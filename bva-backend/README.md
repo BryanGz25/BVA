@@ -20,10 +20,12 @@ Al arrancar, Sequelize crea las tablas que falten a partir de los modelos (`sequ
 | Carpeta | Contenido |
 | --- | --- |
 | `src/config/` | Variables de entorno validadas y conexión de Sequelize |
-| `src/models/` | Modelos Sequelize (14 tablas), relaciones y reglas; las consultas siempre filtran por `tenantId` |
+| `src/models/` | Modelos Sequelize (18 tablas), relaciones y reglas; las consultas siempre filtran por `tenantId` |
 | `src/controllers/` | Validan la entrada y responden |
 | `src/routes/` | Rutas y qué middleware protege cada una |
-| `src/middlewares/` | `verifyToken` (JWT), `requireRole`, manejo de errores |
+| `src/middlewares/` | `verifyToken` (JWT), `verifyAgentAuth` (JWT o token de agente), `requireRole`, manejo de errores |
+| `src/services/` | Cliente de IA y puerto de datos de los agentes (paquete `../agents`) |
+| `src/scripts/` | `grantAgentLicense`: activa licencias de agentes (`npm run agents:license`) |
 
 ## Rutas
 
@@ -34,6 +36,13 @@ Al arrancar, Sequelize crea las tablas que falten a partir de los modelos (`sequ
 | GET | `/api/tenants/:slug/theme` | Pública: color y logo para la marca blanca |
 | GET | `/api/auth/me` | Token |
 | POST | `/api/users` | Token con rol owner o admin |
+| GET | `/api/agents` | JWT o token de agente: catálogo, licencias y qué puede ejecutar |
+| POST | `/api/agents/:slug/run` · `/api/agents/rag/ask` | JWT (según rol) o token de agente (según alcance); licencia vigente; 20 por minuto por empresa |
+| GET | `/api/agent-runs` | JWT: owner, admin y viewer ven la empresa; agent solo las suyas |
+| POST | `/api/agent-runs/:id/approve` | JWT con rol owner o admin |
+| GET · POST · DELETE | `/api/agent-tokens` · `/api/agent-tokens/:id` | JWT con rol owner o admin |
+
+Los agentes de IA viven en [`../agents`](../agents/README.md). `npm run dev`, `build`, `typecheck` y `test` compilan antes ese paquete.
 
 ## Seguridad
 

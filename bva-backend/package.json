@@ -13,10 +13,17 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test \"test/**/*.test.ts\""
+    "test": "node --import tsx --test \"test/**/*.test.ts\"",
+    "agents:build": "npm --prefix ../agents run build",
+    "agents:license": "tsx src/scripts/grantAgentLicense.ts",
+    "predev": "npm run agents:build",
+    "prebuild": "npm run agents:build",
+    "pretypecheck": "npm run agents:build",
+    "pretest": "npm run agents:build"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
+    "bva-agents": "file:../agents",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^5.1.0",

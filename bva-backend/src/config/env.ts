@@ -34,4 +34,10 @@ export const config = Object.freeze({
     audience: process.env.JWT_AUDIENCE ?? 'bva-web',
   }),
   bcryptRounds,
+  // Agentes de IA. Sin llave la API arranca igual y los agentes responden 503.
+  agents: Object.freeze({
+    apiKey: process.env.AGENTS_LLM_API_KEY ?? '',
+    baseUrl: process.env.AGENTS_LLM_BASE_URL ?? 'https://api.deepseek.com',
+    model: process.env.AGENTS_LLM_MODEL ?? 'deepseek-chat',
+  }),
 })

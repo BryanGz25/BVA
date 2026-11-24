@@ -7,9 +7,11 @@ import { Customer, Lead, initCrm } from './crm.js'
 import { Service, Staff, Appointment, initServiceModule } from './serviceModule.js'
 import { Property, Booking, initTourism } from './tourism.js'
 import { Product, Order, OrderItem, InventoryLog, initCommerce } from './commerce.js'
+import { Agent, AgentLicense, AgentToken, AgentRun, initAgents } from './agents.js'
 
 export { Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment }
 export { Property, Booking, Product, Order, OrderItem, InventoryLog }
+export { Agent, AgentLicense, AgentToken, AgentRun }
 export { ValidationError } from './User.js'
 
 /**
@@ -25,6 +27,7 @@ export function initModels(connection: Sequelize) {
   initServiceModule(connection)
   initTourism(connection)
   initCommerce(connection)
+  initAgents(connection)
 
   const restrict = { onDelete: 'RESTRICT', onUpdate: 'CASCADE' } as const
 
@@ -71,7 +74,21 @@ export function initModels(connection: Sequelize) {
   InventoryLog.belongsTo(User, { foreignKey: 'userId', ...restrict })
   Product.hasMany(InventoryLog, { foreignKey: 'productId', ...restrict })
 
-  return { Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment, Property, Booking, Product, Order, OrderItem, InventoryLog }
+  // Agentes de IA: el catálogo es global; licencias, tokens y bitácora son de cada tenant.
+  ownedByTenant(AgentLicense)
+  ownedByTenant(AgentToken)
+  ownedByTenant(AgentRun)
+  AgentLicense.belongsTo(Agent, { foreignKey: 'agentId', ...restrict })
+  AgentRun.belongsTo(Agent, { as: 'agent', foreignKey: 'agentId', ...restrict })
+  AgentRun.belongsTo(User, { foreignKey: 'userId', ...restrict })
+  AgentRun.belongsTo(User, { as: 'approver', foreignKey: 'approvedBy', ...restrict })
+  AgentRun.belongsTo(AgentToken, { foreignKey: 'tokenId', ...restrict })
+  AgentToken.belongsTo(User, { as: 'creator', foreignKey: 'createdBy', ...restrict })
+
+  return {
+    Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment, Property, Booking, Product, Order, OrderItem, InventoryLog,
+    Agent, AgentLicense, AgentToken, AgentRun,
+  }
 }
 
 /** Modelos conectados a MySQL con la configuración del entorno. */

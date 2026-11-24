@@ -5,6 +5,7 @@ import { createUser } from '../controllers/userController.js'
 import { getTheme } from '../controllers/tenantController.js'
 import { verifyToken } from '../middlewares/verifyToken.js'
 import { requireRole } from '../middlewares/requireRole.js'
+import { agentRouter, agentRunRouter, agentTokenRouter } from './agents.js'
 
 /** Frena ataques de fuerza bruta: 10 intentos de inicio de sesión cada 15 minutos por IP. */
 const loginLimiter = rateLimit({
@@ -25,7 +26,12 @@ router.get('/health', (_req, res) => {
 router.post('/auth/login', loginLimiter, login)
 router.get('/tenants/:slug/theme', getTheme)
 
+// Agentes de IA: aceptan JWT o token de agente (bva_agt_...), por eso van antes de verifyToken.
+router.use('/agents', agentRouter)
+
 // Protegidas: de aquí en adelante todo exige un JWT válido.
 router.use(verifyToken)
 router.get('/auth/me', me)
 router.post('/users', requireRole('owner', 'admin'), createUser)
+router.use('/agent-runs', agentRunRouter)
+router.use('/agent-tokens', agentTokenRouter)
