@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express'
-import { Tenant } from '../models/Tenant.js'
+import { Tenant } from '../models/index.js'
 import { HttpError } from '../utils/httpError.js'
 
 /**
@@ -13,7 +13,7 @@ export async function getTheme(req: Request, res: Response): Promise<void> {
   res.json({
     slug: tenant.slug,
     name: tenant.name,
-    primaryColor: tenant.primary_color,
-    logoUrl: tenant.logo_url,
+    primaryColor: tenant.primaryColor,
+    logoUrl: tenant.logoUrl,
   })
 }

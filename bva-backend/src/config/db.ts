@@ -1,38 +1,30 @@
-import mysql from 'mysql2/promise'
+import { Sequelize } from 'sequelize'
 import { config } from './env.js'
 
-/** Lo único que los modelos necesitan de la base de datos (el pool de mysql2 o un doble de prueba). */
-export type SqlValue = string | number | boolean | Date | null
-
-export type Db = {
-  execute(sql: string, params?: SqlValue[]): Promise<unknown>
-}
-
 /**
- * Pool de conexiones compartido. Cada consulta toma una conexión libre y la devuelve sola.
- * Usa siempre `pool.execute(sql, params)` con `?`: mysql2 envía los valores aparte del SQL
- * (sentencia preparada), así que un valor nunca puede alterar la consulta (inyección SQL).
+ * Conexión de Sequelize a MySQL. Todas las consultas pasan por el ORM: los valores nunca se
+ * concatenan en texto, Sequelize los envía como parámetros (sin inyección SQL).
  */
-export const pool = mysql.createPool({
-  ...config.db,
-  waitForConnections: true,
-  connectionLimit: 10,
-  maxIdle: 10,
-  idleTimeout: 60_000,
-  queueLimit: 0,
-  timezone: 'Z',
-  charset: 'utf8mb4',
-  supportBigNumbers: true,
-  bigNumberStrings: true,
-  multipleStatements: false,
+export const sequelize = new Sequelize(config.db.database, config.db.user, config.db.password, {
+  host: config.db.host,
+  port: config.db.port,
+  dialect: 'mysql',
+  timezone: '+00:00', // fechas en UTC
+  logging: false,
+  pool: { max: 10, min: 0, idle: 60_000, acquire: 30_000 },
+  define: { charset: 'utf8mb4', collate: 'utf8mb4_0900_ai_ci', underscored: true },
+  dialectOptions: { supportBigNumbers: true, bigNumberStrings: true },
 })
 
 /** Comprueba la conexión al arrancar para fallar pronto si MySQL no responde. */
 export async function pingDatabase(): Promise<void> {
-  const connection = await pool.getConnection()
-  try {
-    await connection.ping()
-  } finally {
-    connection.release()
-  }
+  await sequelize.authenticate()
+}
+
+/**
+ * Crea las tablas que falten a partir de los modelos (no modifica las existentes).
+ * La base de datos vacía debe existir; el esquema lo define solo el código de `src/models/`.
+ */
+export async function syncDatabase(): Promise<void> {
+  await sequelize.sync()
 }

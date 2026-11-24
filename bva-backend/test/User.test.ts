@@ -1,108 +1,145 @@
-import { test } from 'node:test'
+import { test, before } from 'node:test'
 import assert from 'node:assert/strict'
 import bcrypt from 'bcrypt'
-import type { UserRow } from '../src/models/User.js'
+import { Sequelize } from 'sequelize'
 
 process.env.JWT_SECRET ??= 'secreto-de-prueba-con-mas-de-32-caracteres'
 process.env.BCRYPT_ROUNDS ??= '4'
-const { createUserModel, ValidationError } = await import('../src/models/User.js')
+const { initModels, ValidationError } = await import('../src/models/index.js')
 
 const ROUNDS = 4 // bajo solo para que las pruebas sean rápidas; en producción 12
 
-type Call = { sql: string; params?: unknown[] }
+// Base de datos en memoria: el ORM corre de verdad, sin necesitar MySQL.
+const sequelize = new Sequelize({ dialect: 'sqlite', storage: ':memory:', logging: false })
+const m = initModels(sequelize)
+const { Tenant, User } = m
 
-/** Base de datos falsa: guarda cada consulta y responde con lo que se le indique. */
-function fakeDb(respond: (sql: string, params?: unknown[]) => unknown = () => [[]]) {
-  const calls: Call[] = []
-  return {
-    calls,
-    async execute(sql: string, params?: unknown[]) {
-      calls.push({ sql, params })
-      return respond(sql, params)
-    },
-  }
-}
+let clinic: InstanceType<typeof Tenant>
+let hotel: InstanceType<typeof Tenant>
 
-const userRow = async (password: string, extra: Partial<UserRow> = {}): Promise<UserRow> => ({
-  id: 7,
-  tenant_id: 3,
-  email: 'ana@clinica.cr',
-  full_name: 'Ana Rojas',
-  role: 'admin',
-  status: 'active',
-  password_hash: await bcrypt.hash(password, ROUNDS),
-  ...extra,
+before(async () => {
+  await sequelize.sync({ force: true })
+  clinic = await Tenant.create({ slug: 'clinica-vida', name: 'Clínica Vida', primaryColor: '#14B8A6' })
+  hotel = await Tenant.create({ slug: 'cabinas-arenal', name: 'Cabinas Arenal' })
+})
+
+const makeUser = (tenantId: number | string, email: string, password = 'ClaveSegura2026', extra = {}) =>
+  User.createUser({ tenantId, email, password, fullName: 'Ana Rojas', ...extra }, { rounds: ROUNDS })
+
+test('crea todas las tablas del esquema a partir de los modelos', async () => {
+  const tables = (await sequelize.getQueryInterface().showAllTables()).map(String).sort()
+  assert.deepEqual(tables, [
+    'appointments', 'bookings', 'customers', 'inventory_logs', 'leads', 'order_items', 'orders',
+    'products', 'properties', 'services', 'staff', 'subscriptions', 'tenants', 'users',
+  ])
 })
 
 test('hashPassword guarda un hash bcrypt, nunca la contraseña', async () => {
-  const model = createUserModel(fakeDb(), { rounds: ROUNDS })
-  const hash = await model.hashPassword('ClaveSegura2026')
+  const hash = await User.hashPassword('ClaveSegura2026', { rounds: ROUNDS })
   assert.match(hash, /^\$2[aby]\$04\$.{53}$/)
   assert.notEqual(hash, 'ClaveSegura2026')
   assert.ok(await bcrypt.compare('ClaveSegura2026', hash))
 })
 
 test('dos usuarios con la misma contraseña tienen hashes distintos (sal aleatoria)', async () => {
-  const model = createUserModel(fakeDb(), { rounds: ROUNDS })
-  assert.notEqual(await model.hashPassword('MismaClave123'), await model.hashPassword('MismaClave123'))
+  const a = await User.hashPassword('MismaClave123', { rounds: ROUNDS })
+  const b = await User.hashPassword('MismaClave123', { rounds: ROUNDS })
+  assert.notEqual(a, b)
 })
 
 test('rechaza contraseñas cortas y las que bcrypt truncaría (más de 72 bytes)', async () => {
-  const model = createUserModel(fakeDb(), { rounds: ROUNDS })
-  await assert.rejects(model.hashPassword('corta'), ValidationError)
-  await assert.rejects(model.hashPassword('ñ'.repeat(37)), ValidationError) // 74 bytes
+  await assert.rejects(User.hashPassword('corta'), ValidationError)
+  await assert.rejects(User.hashPassword('ñ'.repeat(37)), ValidationError) // 74 bytes
 })
 
-test('create usa una consulta parametrizada y nunca inserta la contraseña en claro', async () => {
-  const db = fakeDb((sql) =>
-    sql.startsWith('INSERT') ? [{ insertId: 9 }] : [[{ id: 9, tenant_id: 3, email: 'x' }]],
-  )
-  const model = createUserModel(db, { rounds: ROUNDS })
+test('createUser guarda un hash y trata un correo malicioso como un dato más (sin inyección)', async () => {
   const evil = "x@x.cr'); DROP TABLE users; --"
-  await model.create({ tenantId: 3, email: evil, password: 'ClaveSegura2026', fullName: 'Ana' })
+  const created = await makeUser(clinic.id, evil)
+  assert.equal(created.email, evil.toLowerCase())
+  assert.equal((created as Record<string, unknown>).passwordHash, undefined)
 
-  const insert = db.calls[0]
-  const params = insert.params ?? []
-  assert.ok(!insert.sql.includes('DROP'), 'el valor no se concatena en el SQL')
-  assert.equal(params[0], 3)
-  assert.equal(params[1], evil.toLowerCase())
-  assert.ok(!params.includes('ClaveSegura2026'))
-  assert.ok(await bcrypt.compare('ClaveSegura2026', String(params[2])))
+  const stored = await User.scope('withPassword').findOne({ where: { tenantId: clinic.id, email: evil.toLowerCase() } })
+  assert.ok(stored && stored.passwordHash !== 'ClaveSegura2026')
+  assert.ok(await bcrypt.compare('ClaveSegura2026', stored.passwordHash))
+  assert.ok((await User.count()) >= 1, 'la tabla users sigue existiendo')
+})
+
+test('un usuario consultado normalmente no trae el hash', async () => {
+  const created = await makeUser(clinic.id, 'sinhash@clinica.cr')
+  const found = await User.findOne({ where: { id: created.id } })
+  assert.equal(found?.passwordHash, undefined)
 })
 
 test('verifyCredentials devuelve el usuario sin el hash cuando la clave es correcta', async () => {
-  const row = await userRow('ClaveSegura2026')
-  const db = fakeDb((sql) => (sql.startsWith('SELECT') ? [[row]] : [{}]))
-  const model = createUserModel(db, { rounds: ROUNDS })
-
-  const user = await model.verifyCredentials(3, ' ANA@clinica.cr ', 'ClaveSegura2026')
-  assert.equal(user?.id, 7)
-  assert.equal((user as Record<string, unknown>).password_hash, undefined)
-  assert.deepEqual(db.calls[0].params, [3, 'ana@clinica.cr'])
-  assert.match(db.calls[1].sql, /^UPDATE users SET last_login_at/)
+  await makeUser(clinic.id, 'ana@clinica.cr')
+  const user = await User.verifyCredentials(clinic.id, ' ANA@clinica.cr ', 'ClaveSegura2026', { rounds: ROUNDS })
+  assert.equal(user?.email, 'ana@clinica.cr')
+  assert.equal((user as Record<string, unknown>).passwordHash, undefined)
+  assert.ok(user?.lastLoginAt instanceof Date, 'registra el último ingreso')
 })
 
 test('verifyCredentials devuelve null con clave incorrecta, usuario inexistente o inactivo', async () => {
-  const active = await userRow('ClaveSegura2026')
-  const disabled = await userRow('ClaveSegura2026', { status: 'disabled' })
-  const model = (row: UserRow | null) =>
-    createUserModel(
-      fakeDb(() => [row ? [row] : []]),
-      { rounds: ROUNDS },
-    )
+  await makeUser(clinic.id, 'baja@clinica.cr')
+  await User.update({ status: 'disabled' }, { where: { tenantId: clinic.id, email: 'baja@clinica.cr' } })
+  const check = (email: string, pass: string) => User.verifyCredentials(clinic.id, email, pass, { rounds: ROUNDS })
 
-  assert.equal(await model(active).verifyCredentials(3, 'ana@clinica.cr', 'otraClave99'), null)
-  assert.equal(await model(null).verifyCredentials(3, 'nadie@x.cr', 'ClaveSegura2026'), null)
-  assert.equal(await model(disabled).verifyCredentials(3, 'ana@clinica.cr', 'ClaveSegura2026'), null)
+  assert.equal(await check('ana@clinica.cr', 'otraClave99'), null)
+  assert.equal(await check('nadie@x.cr', 'ClaveSegura2026'), null)
+  assert.equal(await check('baja@clinica.cr', 'ClaveSegura2026'), null)
+})
+
+test('aísla los tenants: el mismo correo en otro negocio no entra al primero', async () => {
+  await makeUser(hotel.id, 'ana@clinica.cr', 'OtraClave2026')
+  const own = await User.verifyCredentials(hotel.id, 'ana@clinica.cr', 'OtraClave2026', { rounds: ROUNDS })
+  assert.equal(String(own?.tenantId), String(hotel.id))
+  assert.equal(await User.verifyCredentials(hotel.id, 'ana@clinica.cr', 'ClaveSegura2026', { rounds: ROUNDS }), null)
+
+  const clinicUser = await User.findOne({ where: { tenantId: clinic.id, email: 'ana@clinica.cr' } })
+  assert.ok(clinicUser)
+  assert.equal(await User.findPublicById(hotel.id, clinicUser.id), null)
+})
+
+test('no permite el mismo correo dos veces dentro de un negocio', async () => {
+  await makeUser(clinic.id, 'repetido@clinica.cr')
+  await assert.rejects(makeUser(clinic.id, 'repetido@clinica.cr'), { name: 'SequelizeUniqueConstraintError' })
 })
 
 test('renueva el hash al iniciar sesión si se subió el costo de bcrypt', async () => {
-  const row = await userRow('ClaveSegura2026') // hecho con costo 4
-  const db = fakeDb((sql) => (sql.startsWith('SELECT') ? [[row]] : [{}]))
-  const model = createUserModel(db, { rounds: 5 })
+  await makeUser(clinic.id, 'renueva@clinica.cr')
+  await User.verifyCredentials(clinic.id, 'renueva@clinica.cr', 'ClaveSegura2026', { rounds: 5 })
+  const row = await User.scope('withPassword').findOne({ where: { tenantId: clinic.id, email: 'renueva@clinica.cr' } })
+  assert.equal(bcrypt.getRounds(row?.passwordHash ?? ''), 5)
+})
 
-  await model.verifyCredentials(3, 'ana@clinica.cr', 'ClaveSegura2026')
-  const update = db.calls[1]
-  assert.match(update.sql, /password_hash = \?/)
-  assert.equal(bcrypt.getRounds(String(update.params?.[0])), 5)
+test('Tenant.findActiveBySlug solo ve negocios en prueba o activos', async () => {
+  assert.equal((await Tenant.findActiveBySlug('clinica-vida'))?.name, 'Clínica Vida')
+  await Tenant.create({ slug: 'suspendido', name: 'Suspendido', status: 'suspended' })
+  assert.equal(await Tenant.findActiveBySlug('suspendido'), null)
+  assert.equal(await Tenant.findActiveBySlug(undefined), null)
+})
+
+test('valida datos del tenant: slug y color de marca', async () => {
+  await assert.rejects(Tenant.create({ slug: 'Slug Malo', name: 'X' }))
+  await assert.rejects(Tenant.create({ slug: 'color-malo', name: 'X', primaryColor: 'azul' }))
+})
+
+test('pedido con líneas: relaciones, total calculado y borrado en cascada', async () => {
+  const customer = await m.Customer.create({ tenantId: clinic.id, fullName: 'Cliente Uno' })
+  const product = await m.Product.create({ tenantId: clinic.id, sku: 'SKU-1', name: 'Crema', price: '5000.00', stock: 10 })
+  const order = await m.Order.create({
+    tenantId: clinic.id, customerId: customer.id, orderNumber: 'CV-2026-000001',
+    subtotal: '10000.00', tax: '1300.00', total: '11300.00',
+  })
+  await m.OrderItem.create({ tenantId: clinic.id, orderId: order.id, productId: product.id, quantity: 2, unitPrice: '5000.00' })
+
+  const loaded = await m.Order.findByPk(order.id, { include: [{ model: m.OrderItem, as: 'items' }] })
+  assert.equal(loaded?.items?.length, 1)
+  assert.equal(loaded?.items?.[0].lineTotal, '10000.00')
+
+  await assert.rejects(
+    m.Order.create({ tenantId: clinic.id, customerId: customer.id, orderNumber: 'X', subtotal: '10', tax: '1', total: '99' }),
+    /total debe ser/,
+  )
+  await order.destroy()
+  assert.equal(await m.OrderItem.count({ where: { orderId: order.id } }), 0)
 })

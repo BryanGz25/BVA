@@ -1,7 +1,6 @@
 import type { Request, Response } from 'express'
 import { config } from '../config/env.js'
-import { Tenant } from '../models/Tenant.js'
-import { User } from '../models/User.js'
+import { Tenant, User } from '../models/index.js'
 import { HttpError } from '../utils/httpError.js'
 import { signAccessToken } from '../utils/jwt.js'
 
@@ -31,7 +30,7 @@ export async function login(req: Request, res: Response): Promise<void> {
 /** GET /api/auth/me — datos del usuario dueño del token. */
 export async function me(req: Request, res: Response): Promise<void> {
   if (!req.user) throw new HttpError(401, 'Falta el token de acceso')
-  const user = await User.findById(req.user.tenantId, req.user.id)
+  const user = await User.findPublicById(req.user.tenantId, req.user.id)
   if (!user) throw new HttpError(404, 'Usuario no encontrado')
   res.json({ user })
 }

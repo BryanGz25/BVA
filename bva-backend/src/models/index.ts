@@ -1,0 +1,78 @@
+import type { Model, ModelStatic, Sequelize } from 'sequelize'
+import { sequelize } from '../config/db.js'
+import { Tenant, initTenant } from './Tenant.js'
+import { User, initUser } from './User.js'
+import { Subscription, initSubscription } from './Subscription.js'
+import { Customer, Lead, initCrm } from './crm.js'
+import { Service, Staff, Appointment, initServiceModule } from './serviceModule.js'
+import { Property, Booking, initTourism } from './tourism.js'
+import { Product, Order, OrderItem, InventoryLog, initCommerce } from './commerce.js'
+
+export { Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment }
+export { Property, Booking, Product, Order, OrderItem, InventoryLog }
+export { ValidationError } from './User.js'
+
+/**
+ * Define todos los modelos sobre una conexión y sus relaciones.
+ * Borrado: RESTRICT por defecto (no se borra lo que tiene historia; se desactiva).
+ * Solo las líneas de un pedido se borran con su pedido (CASCADE).
+ */
+export function initModels(connection: Sequelize) {
+  initTenant(connection)
+  initUser(connection)
+  initSubscription(connection)
+  initCrm(connection)
+  initServiceModule(connection)
+  initTourism(connection)
+  initCommerce(connection)
+
+  const restrict = { onDelete: 'RESTRICT', onUpdate: 'CASCADE' } as const
+
+  // Todo cuelga de un tenant.
+  const ownedByTenant = <M extends Model>(model: ModelStatic<M>) => {
+    Tenant.hasMany(model, { foreignKey: 'tenantId', ...restrict })
+    model.belongsTo(Tenant, { foreignKey: 'tenantId', ...restrict })
+  }
+  ownedByTenant(User)
+  ownedByTenant(Subscription)
+  ownedByTenant(Customer)
+  ownedByTenant(Lead)
+  ownedByTenant(Service)
+  ownedByTenant(Staff)
+  ownedByTenant(Appointment)
+  ownedByTenant(Property)
+  ownedByTenant(Booking)
+  ownedByTenant(Product)
+  ownedByTenant(Order)
+  ownedByTenant(OrderItem)
+  ownedByTenant(InventoryLog)
+
+  Lead.belongsTo(Customer, { foreignKey: 'customerId', ...restrict })
+  Lead.belongsTo(User, { as: 'assignee', foreignKey: 'assignedTo', ...restrict })
+  Staff.belongsTo(User, { foreignKey: 'userId', ...restrict })
+
+  Appointment.belongsTo(Customer, { foreignKey: 'customerId', ...restrict })
+  Appointment.belongsTo(Service, { foreignKey: 'serviceId', ...restrict })
+  Appointment.belongsTo(Staff, { foreignKey: 'staffId', ...restrict })
+  Customer.hasMany(Appointment, { foreignKey: 'customerId', ...restrict })
+
+  Booking.belongsTo(Property, { foreignKey: 'propertyId', ...restrict })
+  Booking.belongsTo(Customer, { foreignKey: 'customerId', ...restrict })
+  Property.hasMany(Booking, { foreignKey: 'propertyId', ...restrict })
+
+  Order.belongsTo(Customer, { foreignKey: 'customerId', ...restrict })
+  Customer.hasMany(Order, { foreignKey: 'customerId', ...restrict })
+  Order.hasMany(OrderItem, { as: 'items', foreignKey: 'orderId', onDelete: 'CASCADE', onUpdate: 'CASCADE' })
+  OrderItem.belongsTo(Order, { foreignKey: 'orderId', onDelete: 'CASCADE', onUpdate: 'CASCADE' })
+  OrderItem.belongsTo(Product, { foreignKey: 'productId', ...restrict })
+
+  InventoryLog.belongsTo(Product, { foreignKey: 'productId', ...restrict })
+  InventoryLog.belongsTo(Order, { foreignKey: 'orderId', ...restrict })
+  InventoryLog.belongsTo(User, { foreignKey: 'userId', ...restrict })
+  Product.hasMany(InventoryLog, { foreignKey: 'productId', ...restrict })
+
+  return { Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment, Property, Booking, Product, Order, OrderItem, InventoryLog }
+}
+
+/** Modelos conectados a MySQL con la configuración del entorno. */
+export const models = initModels(sequelize)

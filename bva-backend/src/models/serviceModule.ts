@@ -1,0 +1,121 @@
+import { DataTypes, Model, type CreationOptional, type InferAttributes, type InferCreationAttributes, type Sequelize } from 'sequelize'
+import { CURRENCY, foreignKey, money, primaryKey, type Id } from './shared.js'
+
+/** Servicio que ofrece un negocio (consulta, corte, limpieza...). */
+export class Service extends Model<InferAttributes<Service>, InferCreationAttributes<Service>> {
+  declare id: CreationOptional<Id>
+  declare tenantId: Id
+  declare name: string
+  declare description: CreationOptional<string | null>
+  declare durationMin: number
+  declare price: string
+  declare currency: CreationOptional<string>
+  declare isActive: CreationOptional<boolean>
+  declare createdAt: CreationOptional<Date>
+  declare updatedAt: CreationOptional<Date>
+}
+
+/** Profesional que atiende. */
+export class Staff extends Model<InferAttributes<Staff>, InferCreationAttributes<Staff>> {
+  declare id: CreationOptional<Id>
+  declare tenantId: Id
+  /** Opcional: si el profesional también entra al sistema. */
+  declare userId: CreationOptional<Id | null>
+  declare fullName: string
+  declare specialty: CreationOptional<string | null>
+  declare email: CreationOptional<string | null>
+  declare phone: CreationOptional<string | null>
+  declare isActive: CreationOptional<boolean>
+  declare createdAt: CreationOptional<Date>
+  declare updatedAt: CreationOptional<Date>
+}
+
+/** Cita agendada. Fechas en UTC. */
+export class Appointment extends Model<InferAttributes<Appointment>, InferCreationAttributes<Appointment>> {
+  declare id: CreationOptional<Id>
+  declare tenantId: Id
+  declare customerId: Id
+  declare serviceId: Id
+  declare staffId: CreationOptional<Id | null>
+  declare startsAt: Date
+  declare endsAt: Date
+  declare status: CreationOptional<'scheduled' | 'confirmed' | 'completed' | 'cancelled' | 'no_show'>
+  /** Precio al momento de agendar. */
+  declare price: string
+  declare notes: CreationOptional<string | null>
+  declare createdAt: CreationOptional<Date>
+  declare updatedAt: CreationOptional<Date>
+}
+
+export function initServiceModule(sequelize: Sequelize): void {
+  Service.init(
+    {
+      id: primaryKey,
+      tenantId: foreignKey(),
+      name: { type: DataTypes.STRING(120), allowNull: false },
+      description: { type: DataTypes.TEXT, allowNull: true },
+      durationMin: { type: DataTypes.SMALLINT.UNSIGNED, allowNull: false, validate: { min: 1 } },
+      price: money(),
+      currency: CURRENCY,
+      isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
+      createdAt: DataTypes.DATE(3),
+      updatedAt: DataTypes.DATE(3),
+    },
+    { sequelize, underscored: true, tableName: 'services', indexes: [{ unique: true, fields: ['tenant_id', 'name'] }] },
+  )
+
+  Staff.init(
+    {
+      id: primaryKey,
+      tenantId: foreignKey(),
+      userId: foreignKey(true),
+      fullName: { type: DataTypes.STRING(150), allowNull: false },
+      specialty: { type: DataTypes.STRING(120), allowNull: true },
+      email: { type: DataTypes.STRING(254), allowNull: true },
+      phone: { type: DataTypes.STRING(20), allowNull: true },
+      isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
+      createdAt: DataTypes.DATE(3),
+      updatedAt: DataTypes.DATE(3),
+    },
+    { sequelize, underscored: true, tableName: 'staff', indexes: [{ unique: true, fields: ['tenant_id', 'user_id'] }] },
+  )
+
+  Appointment.init(
+    {
+      id: primaryKey,
+      tenantId: foreignKey(),
+      customerId: foreignKey(),
+      serviceId: foreignKey(),
+      staffId: foreignKey(true),
+      startsAt: { type: DataTypes.DATE(3), allowNull: false },
+      endsAt: { type: DataTypes.DATE(3), allowNull: false },
+      status: {
+        type: DataTypes.ENUM('scheduled', 'confirmed', 'completed', 'cancelled', 'no_show'),
+        allowNull: false,
+        defaultValue: 'scheduled',
+      },
+      price: money(),
+      notes: { type: DataTypes.TEXT, allowNull: true },
+      createdAt: DataTypes.DATE(3),
+      updatedAt: DataTypes.DATE(3),
+    },
+    {
+      sequelize,
+      underscored: true,
+      tableName: 'appointments',
+      indexes: [
+        // Agenda del día o de la semana.
+        { fields: ['tenant_id', 'starts_at'] },
+        // Choques de horario por profesional.
+        { fields: ['tenant_id', 'staff_id', 'starts_at'] },
+        { fields: ['tenant_id', 'customer_id', 'starts_at'] },
+        { fields: ['tenant_id', 'service_id'] },
+      ],
+      validate: {
+        timeOrder(this: Appointment) {
+          if (this.endsAt <= this.startsAt) throw new Error('La cita debe terminar después de empezar')
+        },
+      },
+    },
+  )
+}

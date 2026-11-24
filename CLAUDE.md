@@ -30,6 +30,7 @@ Todo el código es TypeScript (frontend con React/TSX, backend sin JS) y los est
 ## Backend: reglas
 
 - Código en `.ts` (ESM, imports con extensión `.js` como exige NodeNext). `npm run dev` usa tsx; `npm run build` compila a `dist/`.
+- ORM: todo acceso a datos con Sequelize (`src/models/`). Prohibido escribir SQL a mano (`sequelize.query`, `execute`). El esquema se define solo en los modelos.
 - Mantener MVC: `src/routes/` → `src/controllers/` → `src/models/`; middlewares y utilidades aparte.
 - Pruebas con `node --test` dentro de `bva-backend/`.
 

@@ -1,17 +1,19 @@
 import { config } from './config/env.js'
-import { pingDatabase, pool } from './config/db.js'
+import { pingDatabase, sequelize, syncDatabase } from './config/db.js'
+import './models/index.js'
 import { createApp } from './app.js'
 
 /** Arranque: verifica MySQL, levanta la API y cierra limpio al recibir SIGTERM/SIGINT. */
 async function start(): Promise<void> {
   await pingDatabase()
+  await syncDatabase()
   const server = createApp().listen(config.port, () => {
     console.log(`API de BVA escuchando en http://localhost:${config.port}/api`)
   })
 
   const shutdown = () => {
     server.close(async () => {
-      await pool.end()
+      await sequelize.close()
       process.exit(0)
     })
   }
