@@ -1,0 +1,60 @@
+- generic [ref=f4e3]:
+  - link "Saltar al contenido" [ref=f4e4] [cursor=pointer]:
+    - /url: "#contenido"
+  - banner [ref=f4e5]:
+    - generic [ref=f4e6]:
+      - link "BVA Business Solutions, ir al inicio" [ref=f4e7] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f4e12]: BVA
+        - generic [ref=f4e13]: Business Solutions, ir al inicio
+      - navigation "Principal" [ref=f4e14]:
+        - list [ref=f4e15]:
+          - listitem [ref=f4e16]:
+            - link "Inicio" [ref=f4e17] [cursor=pointer]:
+              - /url: /
+          - listitem [ref=f4e18]:
+            - link "Servicios" [ref=f4e19] [cursor=pointer]:
+              - /url: /servicios
+        - link "Contáctanos" [ref=f4e20] [cursor=pointer]:
+          - /url: /contacto
+  - main [ref=f4e21]:
+    - status [ref=f4e22]:
+      - generic [ref=f4e23]: Cargando
+  - contentinfo [ref=f4e31]:
+    - generic [ref=f4e32]:
+      - generic [ref=f4e33]:
+        - link "BVA Business Solutions" [ref=f4e34] [cursor=pointer]:
+          - /url: /
+        - paragraph [ref=f4e40]: Su negocio, en automático.
+      - navigation "Enlaces del sitio" [ref=f4e41]:
+        - heading "Sitio" [level=2] [ref=f4e42]
+        - list [ref=f4e43]:
+          - listitem [ref=f4e44]:
+            - link "Inicio" [ref=f4e45] [cursor=pointer]:
+              - /url: /
+          - listitem [ref=f4e46]:
+            - link "Servicios" [ref=f4e47] [cursor=pointer]:
+              - /url: /servicios
+          - listitem [ref=f4e48]:
+            - link "Plataforma" [ref=f4e49] [cursor=pointer]:
+              - /url: /plataforma
+          - listitem [ref=f4e50]:
+            - link "Contacto" [ref=f4e51] [cursor=pointer]:
+              - /url: /contacto
+          - listitem [ref=f4e52]:
+            - link "Política de privacidad" [ref=f4e53] [cursor=pointer]:
+              - /url: /privacidad
+      - generic [ref=f4e54]:
+        - heading "Contacto" [level=2] [ref=f4e55]
+        - list [ref=f4e56]:
+          - listitem [ref=f4e57]:
+            - link "hola@bva.cr" [ref=f4e58] [cursor=pointer]:
+              - /url: mailto:hola@bva.cr
+          - listitem [ref=f4e59]:
+            - link "WhatsApp +506 8888 8888" [ref=f4e60] [cursor=pointer]:
+              - /url: https://wa.me/50688888888?text=Hola%20BVA%2C%20quiero%20automatizar%20una%20tarea%20de%20mi%20negocio.
+    - generic [ref=f4e61]:
+      - paragraph [ref=f4e62]: Este sitio no usa cookies de analítica ni de publicidad.
+      - paragraph [ref=f4e63]: © 2026 BVA Business Solutions, Costa Rica
+  - link "Escríbanos por WhatsApp (se abre en otra pestaña)" [ref=f4e64] [cursor=pointer]:
+    - /url: https://wa.me/50688888888?text=Hola%20BVA%2C%20quiero%20automatizar%20una%20tarea%20de%20mi%20negocio.

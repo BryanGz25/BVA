@@ -48,8 +48,8 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
           </h1>
           <p className="text-[1.0625rem] text-muted">
             {chunk
-              ? 'Recarga la página para descargarla.'
-              : 'Intenta de nuevo; si sigue pasando, escríbenos y lo revisamos.'}
+              ? 'Recargue la página para descargarla.'
+              : 'Intente de nuevo; si sigue pasando, escríbanos y lo revisamos.'}
           </p>
           <div className="flex flex-wrap justify-center gap-3">
             <button

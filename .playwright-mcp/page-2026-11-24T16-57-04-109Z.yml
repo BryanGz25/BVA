@@ -1,0 +1,268 @@
+- generic [ref=f4e3]:
+  - link "Saltar al contenido" [ref=f4e4] [cursor=pointer]:
+    - /url: "#contenido"
+  - banner [ref=f4e5]:
+    - generic [ref=f4e6]:
+      - link "BVA Business Solutions, ir al inicio" [ref=f4e7] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f4e12]: BVA
+        - generic [ref=f4e13]: Business Solutions, ir al inicio
+      - navigation "Principal" [ref=f4e14]:
+        - list [ref=f4e15]:
+          - listitem [ref=f4e16]:
+            - link "Inicio" [ref=f4e17] [cursor=pointer]:
+              - /url: /
+          - listitem [ref=f4e18]:
+            - link "Servicios" [ref=f4e19] [cursor=pointer]:
+              - /url: /servicios
+        - link "Contáctanos" [ref=f4e20] [cursor=pointer]:
+          - /url: /contacto
+  - main [ref=f4e21]:
+    - region "Su negocio, en automático." [ref=f4e70]:
+      - generic [ref=f4e71]:
+        - generic [ref=f4e72]:
+          - heading "Su negocio, en automático." [level=1] [ref=f4e73]:
+            - generic [ref=f4e74]: Su negocio,
+            - generic [ref=f4e75]: en automático.
+          - paragraph [ref=f4e76]: Páginas web, automatización e inteligencia artificial para pymes y empresarios de Costa Rica. Sistemas que siguen trabajando cuando usted no está.
+          - generic [ref=f4e77]:
+            - link "Contáctenos" [ref=f4e78] [cursor=pointer]:
+              - /url: /contacto
+            - link "Ver servicios" [ref=f4e79] [cursor=pointer]:
+              - /url: /servicios
+        - 'img "Logo de BVA en 3D: una B formada por una base y dos botones de play" [ref=f4e80]'
+    - region "Qué hacemos" [ref=f4e84]:
+      - generic [ref=f4e85]:
+        - generic [ref=f4e86]:
+          - paragraph [ref=f4e87]: Servicios
+          - heading "Qué hacemos" [level=2] [ref=f4e88]
+          - paragraph [ref=f4e89]: Empezamos por la tarea que más tiempo le quita. Después, todo lo demás.
+        - list [ref=f4e90]:
+          - listitem [ref=f4e91]:
+            - heading "Páginas web" [level=3] [ref=f4e93]
+            - paragraph [ref=f4e94]: "Su negocio abierto las 24 horas: sitios rápidos que explican lo que vende y reciben clientes."
+            - paragraph [ref=f4e95]: Sitios de presentación, catálogos, reservas en línea
+          - listitem [ref=f4e96]:
+            - heading "Automatización" [level=3] [ref=f4e98]
+            - paragraph [ref=f4e99]: "Las tareas que repite cada día, hechas solas: citas, recordatorios, cotizaciones y seguimiento."
+            - paragraph [ref=f4e100]: Flujos con WhatsApp, correo, hojas de cálculo y sus sistemas
+          - listitem [ref=f4e101]:
+            - heading "Inteligencia artificial" [level=3] [ref=f4e103]
+            - paragraph [ref=f4e104]: Asistentes que responden a sus clientes con la información de su negocio, a cualquier hora.
+            - paragraph [ref=f4e105]: Chat en su web y WhatsApp, respuestas a preguntas frecuentes
+          - listitem [ref=f4e106]:
+            - heading "SaaS y CRM" [level=3] [ref=f4e108]
+            - paragraph [ref=f4e109]: Un sistema propio para ver clientes, ventas y tareas en un solo lugar, hecho a la medida de cómo trabaja.
+            - paragraph [ref=f4e110]: Paneles de clientes, inventario, reportes
+    - region "Así lo ponemos en marcha" [ref=f4e111]:
+      - generic [ref=f4e112]:
+        - 'img "Modelo 3D de una página web que se arma paso a paso: conversación, plano de diseño, construcción y lanzamiento" [ref=f4e114]'
+        - generic [ref=f4e115]:
+          - generic [ref=f4e116]:
+            - paragraph [ref=f4e117]: Proceso
+            - heading "Así lo ponemos en marcha" [level=2] [ref=f4e118]
+            - paragraph [ref=f4e119]: Cuatro pasos, sin tecnicismos y con el costo claro desde el inicio.
+          - list [ref=f4e120]:
+            - listitem [ref=f4e121]:
+              - generic [aria-hidden] [ref=f4e122]: "01"
+              - generic [ref=f4e123]:
+                - heading "Conversamos" [level=3] [ref=f4e124]
+                - paragraph [ref=f4e125]: Usted nos cuenta cómo funciona su negocio y qué tarea le quita más tiempo.
+            - listitem [ref=f4e126]:
+              - generic [aria-hidden] [ref=f4e127]: "02"
+              - generic [ref=f4e128]:
+                - heading "Diseñamos la solución" [level=3] [ref=f4e129]
+                - paragraph [ref=f4e130]: Le proponemos qué automatizar primero, cómo se verá y cuánto cuesta, antes de empezar.
+            - listitem [ref=f4e131]:
+              - generic [aria-hidden] [ref=f4e132]: "03"
+              - generic [ref=f4e133]:
+                - heading "Lo construimos" [level=3] [ref=f4e134]
+                - paragraph [ref=f4e135]: Desarrollamos su página, sus automatizaciones o su sistema, y lo probamos con usted.
+            - listitem [ref=f4e136]:
+              - generic [aria-hidden] [ref=f4e137]: "04"
+              - generic [ref=f4e138]:
+                - heading "Lo ponemos en marcha" [level=3] [ref=f4e139]
+                - paragraph [ref=f4e140]: Lo dejamos funcionando, le enseñamos a usarlo y seguimos cerca para ajustarlo.
+    - region "Su negocio en una sola pantalla" [ref=f4e141]:
+      - 'img "Demostración animada de la plataforma BVA: llega una consulta por WhatsApp, avanza hasta la venta y se actualizan los reportes"':
+        - generic [aria-hidden]:
+          - generic:
+            - generic: Plataforma BVA
+            - generic: Buscar clientes, ventas o citas
+            - generic: + Nuevo
+          - generic:
+            - generic:
+              - generic: Inicio
+              - generic: Clientes
+              - generic: Ventas
+              - generic: Citas
+              - generic: Reportes
+            - generic:
+              - generic:
+                - generic:
+                  - generic: Clientes activos
+                  - generic: "24"
+                - generic:
+                  - generic: Conversaciones
+                  - generic: "8"
+                - generic:
+                  - generic: Ventas del mes
+                  - generic: ₡1 240 000
+              - generic:
+                - generic:
+                  - generic:
+                    - generic: Nuevos
+                    - generic: Consulta por WhatsApp
+                    - generic: Formulario de la web
+                  - generic:
+                    - generic: En conversación
+                    - generic: Cotización enviada
+                  - generic:
+                    - generic: Cerrados
+                    - generic: Servicio completado
+                  - generic:
+                    - strong: Ana Rojas
+                    - generic: Reserva para 4 personas
+                - generic:
+                  - generic: Ventas de la semana
+                  - generic:
+                    - generic: L
+                    - generic: K
+                    - generic: M
+                    - generic: J
+                    - generic: V
+                    - generic: S
+                    - generic: D
+      - generic [ref=f4e142]:
+        - generic [ref=f4e143]:
+          - paragraph [ref=f4e144]: Plataforma
+          - heading "Su negocio en una sola pantalla" [level=2] [ref=f4e145]
+        - generic [ref=f4e146]:
+          - paragraph [ref=f4e147]: "Además de proyectos a la medida, estamos construyendo nuestra propia plataforma: un CRM sencillo para pymes, con todo lo importante en un mismo lugar."
+          - link "Quiero conocerla" [ref=f4e148] [cursor=pointer]:
+            - /url: /contacto
+      - list [ref=f4e151]:
+        - listitem [ref=f4e152]:
+          - heading "Clientes" [level=3] [ref=f4e153]
+          - paragraph [ref=f4e154]: Historial de cada cliente y sus conversaciones.
+        - listitem [ref=f4e155]:
+          - heading "Ventas" [level=3] [ref=f4e156]
+          - paragraph [ref=f4e157]: Cotizaciones y oportunidades, de la consulta al pago.
+        - listitem [ref=f4e158]:
+          - heading "Citas" [level=3] [ref=f4e159]
+          - paragraph [ref=f4e160]: Agenda con recordatorios automáticos por WhatsApp.
+        - listitem [ref=f4e161]:
+          - heading "Reportes" [level=3] [ref=f4e162]
+          - paragraph [ref=f4e163]: Lo que pasó esta semana, sin armar hojas de cálculo.
+    - region "Para negocios de todo tipo" [ref=f4e164]:
+      - generic [ref=f4e165]:
+        - generic [ref=f4e166]:
+          - paragraph [ref=f4e167]: Para quién
+          - heading "Para negocios de todo tipo" [level=2] [ref=f4e168]
+          - paragraph [ref=f4e169]: "Si su negocio repite tareas, se puede automatizar. Algunos ejemplos:"
+        - list [ref=f4e170]:
+          - listitem [ref=f4e171]:
+            - heading "Restaurantes y sodas" [level=3] [ref=f4e172]
+            - paragraph [ref=f4e173]: Reservas y pedidos por WhatsApp, menú en línea.
+          - listitem [ref=f4e174]:
+            - heading "Salud y bienestar" [level=3] [ref=f4e175]
+            - paragraph [ref=f4e176]: Citas, recordatorios y confirmaciones para clínicas y spas.
+          - listitem [ref=f4e177]:
+            - heading "Tiendas y comercio" [level=3] [ref=f4e178]
+            - paragraph [ref=f4e179]: Catálogo, inventario y avisos de pago.
+          - listitem [ref=f4e180]:
+            - heading "Servicios profesionales" [level=3] [ref=f4e181]
+            - paragraph [ref=f4e182]: Cotizaciones, contratos y seguimiento de clientes.
+          - listitem [ref=f4e183]:
+            - heading "Turismo y hospedaje" [level=3] [ref=f4e184]
+            - paragraph [ref=f4e185]: Disponibilidad, reservas y mensajes a huéspedes.
+          - listitem [ref=f4e186]:
+            - heading "Talleres y técnicos" [level=3] [ref=f4e187]
+            - paragraph [ref=f4e188]: Órdenes de trabajo y avisos cuando todo está listo.
+    - region "¿Qué tarea quiere dejar de hacer a mano?" [ref=f4e189]:
+      - generic [ref=f4e190]:
+        - generic [ref=f4e191]:
+          - generic [ref=f4e192]:
+            - paragraph [ref=f4e193]: Contacto
+            - heading "¿Qué tarea quiere dejar de hacer a mano?" [level=2] [ref=f4e194]
+            - paragraph [ref=f4e195]: "Cuéntenos en dos minutos. Le respondemos con una propuesta clara: qué haríamos, en cuánto tiempo y cuánto cuesta."
+          - generic [ref=f4e196]:
+            - paragraph [ref=f4e197]: O escríbanos directo
+            - list [ref=f4e198]:
+              - listitem [ref=f4e199]:
+                - text: "Correo:"
+                - link "hola@bva.cr" [ref=f4e200] [cursor=pointer]:
+                  - /url: mailto:hola@bva.cr
+              - listitem [ref=f4e201]:
+                - text: "WhatsApp:"
+                - link "+506 8888 8888" [ref=f4e202] [cursor=pointer]:
+                  - /url: https://wa.me/50688888888?text=Hola%20BVA%2C%20quiero%20automatizar%20una%20tarea%20de%20mi%20negocio.
+        - generic [ref=f4e204]:
+          - generic [ref=f4e205]:
+            - generic [ref=f4e206]:
+              - generic [ref=f4e207]: Nombre
+              - textbox "Nombre" [ref=f4e208]
+            - generic [ref=f4e209]:
+              - generic [ref=f4e210]: Correo
+              - textbox "Correo" [ref=f4e211]
+          - generic [ref=f4e212]:
+            - generic [ref=f4e213]:
+              - generic [ref=f4e214]: WhatsApp (opcional)
+              - textbox "WhatsApp (opcional)" [ref=f4e215]
+            - generic [ref=f4e216]:
+              - generic [ref=f4e217]: Tipo de negocio (opcional)
+              - textbox "Tipo de negocio (opcional)" [ref=f4e218]
+          - generic [ref=f4e219]:
+            - generic [ref=f4e220]: ¿Qué le gustaría automatizar?
+            - textbox "¿Qué le gustaría automatizar?" [ref=f4e221]
+          - generic [aria-hidden] [ref=f4e222]:
+            - text: No llenar este campo
+            - textbox [ref=f4e223]
+          - generic [ref=f4e224]:
+            - checkbox "Acepto que BVA use estos datos solo para responder mi solicitud, según la política de privacidad." [ref=f4e225]
+            - generic [ref=f4e226]:
+              - text: Acepto que BVA use estos datos solo para responder mi solicitud, según la política de privacidad.
+              - link "Ver política de privacidad" [ref=f4e227] [cursor=pointer]:
+                - /url: /privacidad
+              - paragraph [ref=f4e228]: Usamos su nombre y correo para responderle. No los compartimos ni enviamos publicidad.
+          - generic [ref=f4e229]:
+            - button "Enviar solicitud" [ref=f4e230] [cursor=pointer]
+            - status
+  - contentinfo [ref=f4e31]:
+    - generic [ref=f4e32]:
+      - generic [ref=f4e33]:
+        - link "BVA Business Solutions" [ref=f4e34] [cursor=pointer]:
+          - /url: /
+        - paragraph [ref=f4e40]: Su negocio, en automático.
+      - navigation "Enlaces del sitio" [ref=f4e41]:
+        - heading "Sitio" [level=2] [ref=f4e42]
+        - list [ref=f4e43]:
+          - listitem [ref=f4e44]:
+            - link "Inicio" [ref=f4e45] [cursor=pointer]:
+              - /url: /
+          - listitem [ref=f4e46]:
+            - link "Servicios" [ref=f4e47] [cursor=pointer]:
+              - /url: /servicios
+          - listitem [ref=f4e48]:
+            - link "Plataforma" [ref=f4e49] [cursor=pointer]:
+              - /url: /plataforma
+          - listitem [ref=f4e50]:
+            - link "Contacto" [ref=f4e51] [cursor=pointer]:
+              - /url: /contacto
+          - listitem [ref=f4e52]:
+            - link "Política de privacidad" [ref=f4e53] [cursor=pointer]:
+              - /url: /privacidad
+      - generic [ref=f4e54]:
+        - heading "Contacto" [level=2] [ref=f4e55]
+        - list [ref=f4e56]:
+          - listitem [ref=f4e57]:
+            - link "hola@bva.cr" [ref=f4e58] [cursor=pointer]:
+              - /url: mailto:hola@bva.cr
+          - listitem [ref=f4e59]:
+            - link "WhatsApp +506 8888 8888" [ref=f4e60] [cursor=pointer]:
+              - /url: https://wa.me/50688888888?text=Hola%20BVA%2C%20quiero%20automatizar%20una%20tarea%20de%20mi%20negocio.
+    - generic [ref=f4e61]:
+      - paragraph [ref=f4e62]: Este sitio no usa cookies de analítica ni de publicidad.
+      - paragraph [ref=f4e63]: © 2026 BVA Business Solutions, Costa Rica
+  - link "Escríbanos por WhatsApp (se abre en otra pestaña)" [ref=f4e64] [cursor=pointer]:
+    - /url: https://wa.me/50688888888?text=Hola%20BVA%2C%20quiero%20automatizar%20una%20tarea%20de%20mi%20negocio.

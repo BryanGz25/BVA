@@ -19,10 +19,10 @@ function renderAt(path: string) {
 }
 
 const CASES: [string, RegExp][] = [
-  [PATHS.home, /Tu negocio/],
-  [PATHS.services, /Servicios que trabajan por ti/],
-  [PATHS.platform, /Tu negocio en una sola pantalla/],
-  [PATHS.contact, /Qué tarea quieres dejar de hacer/],
+  [PATHS.home, /Su negocio/],
+  [PATHS.services, /Servicios que trabajan por usted/],
+  [PATHS.platform, /Su negocio en una sola pantalla/],
+  [PATHS.contact, /Qué tarea quiere dejar de hacer/],
   [PATHS.privacy, /Política de privacidad/],
   ['/ruta-que-no-existe', /Esta página no existe/],
 ]

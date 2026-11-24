@@ -26,7 +26,7 @@ export default function SiteHeader() {
         >
           <NavLinks onNavigate={close} />
           <Button to={PATHS.contact} onClick={close} className="min-h-11">
-            Ponlo en marcha
+            Contáctanos
           </Button>
         </nav>
       </div>
