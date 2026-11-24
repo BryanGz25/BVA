@@ -148,6 +148,18 @@ export function stepError(step: number, draft: Draft): string | null {
 
 const clampStep = (step: number) => Math.min(Math.max(step, 0), LAST_STEP)
 
+/** Se puede ir a un paso ya visitado o a uno nuevo si todos los anteriores están completos. */
+export const canReach = (step: number, state: Pick<PreviewState, 'reached' | 'draft'>): boolean =>
+  step <= state.reached || STEP_IDS.slice(0, step).every((_, i) => !stepError(i, state.draft))
+
+/** Paso que edita cada zona de la página de ejemplo (al tocarla, el asistente salta ahí). */
+export const ZONE_STEP: Readonly<Record<PreviewZoneId, number>> = Object.freeze({
+  header: STEP_IDS.indexOf('marca'),
+  hero: STEP_IDS.indexOf('textos'),
+  items: STEP_IDS.indexOf('servicios'),
+  contact: STEP_IDS.indexOf('contacto'),
+})
+
 function editDraft(state: PreviewState, draft: Draft): PreviewState {
   return { ...state, draft, blocked: false, publish: state.publish === 'done' ? 'idle' : state.publish }
 }
@@ -188,7 +200,7 @@ export function previewReducer(state: PreviewState, action: PreviewAction): Prev
       return editDraft(state, { ...draft, items: draft.items.filter((_, i) => i !== action.index) })
     case 'goTo': {
       const step = clampStep(action.step)
-      return step <= state.reached ? { ...state, step, blocked: false } : state
+      return canReach(step, state) ? { ...state, step, reached: Math.max(state.reached, step), blocked: false } : state
     }
     case 'next': {
       if (state.step === LAST_STEP) return state

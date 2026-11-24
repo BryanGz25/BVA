@@ -363,6 +363,8 @@ export const blankPreview = {
     saved: 'Su avance se guarda en este navegador.',
     editing: 'Está editando',
     stepsNav: 'Pasos de la vista previa',
+    tip: 'Todo lo que cambie se ve al instante en la página. También puede tocar cualquier parte de la página para editarla.',
+    zones: { header: 'la marca', hero: 'la portada', items: 'los productos', contact: 'el contacto' },
   },
   steps: [
     {
@@ -592,6 +594,20 @@ export const blankPreview = {
   ] satisfies BusinessTemplate[],
 }
 
+/* ------------------------------------------------------------------ Asistentes: textos comunes */
+
+export const wizard = {
+  tipTitle: '¿Primera vez aquí?',
+  tipDismiss: 'Entendido',
+  restartConfirm: '¿Borrar todo y empezar de nuevo?',
+  restartYes: 'Sí, empezar de nuevo',
+  restartNo: 'Cancelar',
+  previewBigger: 'Ampliar vista',
+  previewSmaller: 'Reducir vista',
+  edit: (what: string) => `Editar ${what}`,
+  stepReady: 'Listo, puede seguir',
+}
+
 /* ------------------------------------------------------------------ Imágenes subidas en las vistas previas */
 
 export const imageUpload = {
@@ -731,6 +747,13 @@ export const modularPlan = {
     stepsNav: 'Pasos del plan',
     monthly: 'Su mensualidad',
     modulesCount: (n: number) => (n === 1 ? '1 módulo activo' : `${n} módulos activos`),
+    tip: 'Elija su rubro y mire cómo se arma su panel. Puede probar cada módulo con su botón, y la mensualidad se calcula sola.',
+    filters: { todos: 'Todos', sugeridos: 'Sugeridos', activos: 'Activos' },
+    filtersLabel: 'Mostrar módulos',
+    noneInFilter: 'No hay módulos en este filtro.',
+    addModules: 'Agregar módulos',
+    addModulesHint: 'Active más funciones cuando las necesite',
+    seePlan: 'Ver mi plan',
   },
   steps: [
     {

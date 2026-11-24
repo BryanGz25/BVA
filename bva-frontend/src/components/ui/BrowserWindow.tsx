@@ -11,6 +11,8 @@ type BrowserWindowProps = {
   className?: string
   /** Capas encima del contenido (carga, avisos). */
   overlay?: ReactNode
+  /** Botones al final de la barra de dirección (por ejemplo, ampliar la vista). */
+  actions?: ReactNode
   children: ReactNode
 }
 
@@ -18,7 +20,7 @@ type BrowserWindowProps = {
  * Marco de navegador para vistas previas: barra con los tres puntos y la dirección, y un área
  * con desplazamiento propio. El contenido se desplaza sin mover la página completa.
  */
-export default function BrowserWindow({ url, live = false, label, scrollRef, className = '', overlay, children }: BrowserWindowProps) {
+export default function BrowserWindow({ url, live = false, label, scrollRef, className = '', overlay, actions, children }: BrowserWindowProps) {
   return (
     <div
       className={`relative mx-auto flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-white shadow-[0_30px_80px_-40px_rgba(10,10,11,0.45)] ${className}`}
@@ -33,6 +35,7 @@ export default function BrowserWindow({ url, live = false, label, scrollRef, cla
           <span aria-hidden="true" className={live ? 'text-success' : ''}>●</span>
           <span className="truncate">{url}</span>
         </span>
+        {actions}
       </div>
       <div
         ref={scrollRef}

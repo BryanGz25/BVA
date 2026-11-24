@@ -91,13 +91,22 @@ export function planStepError(step: number, state: Pick<PlanState, 'business' | 
 }
 
 const clampStep = (step: number) => Math.min(Math.max(step, 0), PLAN_LAST_STEP)
+
+/** Se puede ir a un paso ya visitado o a uno nuevo si todos los anteriores están completos. */
+export const canReachPlan = (step: number, state: Pick<PlanState, 'reached' | 'business' | 'pack' | 'active'>): boolean =>
+  step <= state.reached || PLAN_STEP_IDS.slice(0, step).every((_, i) => !planStepError(i, state))
+
+export const PLAN_STEP_INDEX = Object.freeze({
+  modulos: PLAN_STEP_IDS.indexOf('modulos'),
+  plan: PLAN_STEP_IDS.indexOf('plan'),
+})
 const sameModules = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id, i) => id === b[i])
 
 function stepReducer(state: PlanState, action: PlanAction): PlanState {
   switch (action.type) {
     case 'goTo': {
       const step = clampStep(action.step)
-      return step <= state.reached ? { ...state, step, blocked: false } : state
+      return canReachPlan(step, state) ? { ...state, step, reached: Math.max(state.reached, step), blocked: false } : state
     }
     case 'next': {
       if (state.step === PLAN_LAST_STEP) return state

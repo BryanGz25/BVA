@@ -53,6 +53,24 @@ describe('editor guiado de la página blanca', () => {
     expect(screen.getByRole('heading', { name: 'Colores y letra' })).toBeInTheDocument()
   })
 
+  it('tocar una parte de la página lleva al paso que la edita', () => {
+    renderBuilder()
+    fireEvent.click(preview().getByRole('button', { name: 'Editar los productos' }))
+    expect(screen.getByRole('heading', { name: 'Productos o servicios' })).toBeInTheDocument()
+    expect(preview().getByText('Está editando: Productos')).toBeInTheDocument()
+  })
+
+  it('"Empezar de nuevo" pide confirmación antes de borrar', () => {
+    renderBuilder()
+    fireEvent.click(screen.getByRole('button', { name: /Taller o servicio técnico/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar de nuevo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(preview().getByText('Su carro en buenas manos')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar de nuevo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, empezar de nuevo' }))
+    expect(preview().queryByText('Su carro en buenas manos')).not.toBeInTheDocument()
+  })
+
   it('al final lleva a contacto con la elección escrita en el mensaje', async () => {
     renderBuilder()
     for (let i = 0; i < 6; i += 1) next()

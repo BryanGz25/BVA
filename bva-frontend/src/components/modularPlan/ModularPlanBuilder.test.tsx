@@ -65,6 +65,24 @@ describe('armado del plan modular', () => {
     expect(panel().getByText(/Entrada 1 · \+20 unidades/)).toBeInTheDocument()
   })
 
+  it('los filtros muestran sugeridos, activos o un grupo', () => {
+    renderBuilder()
+    fireEvent.click(screen.getByRole('button', { name: /Salón de belleza/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Módulos/ }))
+    expect(screen.getByRole('tab', { name: /Sugeridos/ })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByRole('switch', { name: 'Inventario' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('tab', { name: /Agentes de inteligencia artificial/ }))
+    expect(screen.getByRole('switch', { name: 'Agente analista' })).toBeInTheDocument()
+    expect(screen.queryByRole('switch', { name: 'Citas y reservas' })).not.toBeInTheDocument()
+  })
+
+  it('la tarjeta "Agregar módulos" del panel lleva al paso de módulos', () => {
+    renderBuilder()
+    fireEvent.click(screen.getByRole('button', { name: /Restaurante o cafetería/ }))
+    fireEvent.click(panel().getByRole('button', { name: /Agregar módulos/ }))
+    expect(screen.getByRole('heading', { name: 'Active lo que necesita' })).toBeInTheDocument()
+  })
+
   it('la marca cambia el nombre del panel y el resumen lleva a contacto con todo escrito', () => {
     renderBuilder()
     fireEvent.click(screen.getByRole('button', { name: /Salón de belleza/ }))

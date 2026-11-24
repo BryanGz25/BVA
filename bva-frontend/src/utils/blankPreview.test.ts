@@ -34,8 +34,10 @@ describe('vista previa de la página blanca: pasos', () => {
     expect(run([{ type: 'next' }], fixed).step).toBe(2)
   })
 
-  it('solo permite saltar a pasos ya visitados', () => {
-    expect(run([{ type: 'goTo', step: 4 }]).step).toBe(0)
+  it('salta a cualquier paso si los anteriores están completos, y no si falta algo', () => {
+    expect(run([{ type: 'goTo', step: 4 }]).step).toBe(4)
+    const sinNombre = run([{ type: 'field', key: 'name', value: '' }, { type: 'goTo', step: 4 }])
+    expect(sinNombre.step).toBe(0)
     const visited = run([{ type: 'next' }, { type: 'next' }, { type: 'goTo', step: 0 }, { type: 'goTo', step: 2 }])
     expect(visited.step).toBe(2)
   })

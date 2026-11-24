@@ -53,11 +53,6 @@ export default function StepItems({ draft, actions, error }: StepProps & { error
           )
         })}
       </ul>
-      {error && (
-        <p role="alert" className="text-[0.875rem] text-error">
-          {error}
-        </p>
-      )}
       <button
         type="button"
         onClick={actions.addItem}

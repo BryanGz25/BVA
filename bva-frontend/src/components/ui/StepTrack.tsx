@@ -7,13 +7,15 @@ type StepTrackProps = {
   progressLabel: string
   /** Nombre del bloque de navegación para lectores de pantalla. */
   navLabel: string
+  /** Si se puede abrir un paso (por defecto, solo los ya visitados). */
+  canOpen?: (step: number) => boolean
 }
 
 /**
  * Barra de progreso y lista de pasos de un asistente. Se puede volver a cualquier paso ya
  * visitado; los que faltan aparecen punteados y deshabilitados.
  */
-export default function StepTrack({ steps, step, reached, onGoTo, progressLabel, navLabel }: StepTrackProps) {
+export default function StepTrack({ steps, step, reached, onGoTo, progressLabel, navLabel, canOpen }: StepTrackProps) {
   const percent = ((step + 1) / steps.length) * 100
   return (
     <nav aria-label={navLabel} className="flex flex-col gap-3">
@@ -30,7 +32,7 @@ export default function StepTrack({ steps, step, reached, onGoTo, progressLabel,
       <ol className="m-0 flex list-none flex-wrap gap-1.5 p-0">
         {steps.map((item, index) => {
           const current = index === step
-          const open = index <= reached
+          const open = canOpen ? canOpen(index) : index <= reached
           const done = index < reached && !current
           const tone = current
             ? 'bg-ink text-white'

@@ -1,9 +1,9 @@
-import { useRef } from 'react'
+import { useRef, type ReactNode } from 'react'
 import PreviewSite from './site/PreviewSite'
 import BrowserWindow from '../ui/BrowserWindow'
 import { usePreviewFocus } from '../../hooks/usePreviewFocus'
 import { blankPreview } from '../../content/es'
-import { STEP_ZONE, siteAddress, type Device, type Draft, type PublishState, type StepId } from '../../utils/blankPreview'
+import { STEP_ZONE, siteAddress, type Device, type Draft, type PreviewZoneId, type PublishState, type StepId } from '../../utils/blankPreview'
 
 type PreviewFrameProps = {
   draft: Draft
@@ -14,6 +14,9 @@ type PreviewFrameProps = {
   onDevice: (device: Device) => void
   publish: PublishState
   stage: number
+  onEditZone: (zone: PreviewZoneId) => void
+  /** Botón para ampliar o reducir la vista en celular. */
+  sizeToggle?: ReactNode
 }
 
 const { frame, steps, publish: publishText } = blankPreview
@@ -23,7 +26,7 @@ const DEVICES: Device[] = ['desktop', 'mobile']
  * Marco de navegador con la página de ejemplo. Cambia entre computadora y celular,
  * se desplaza solo hasta la zona del paso actual y muestra la publicación simulada.
  */
-export default function PreviewFrame({ draft, logoUrl, coverUrl, stepId, device, onDevice, publish, stage }: PreviewFrameProps) {
+export default function PreviewFrame({ draft, logoUrl, coverUrl, stepId, device, onDevice, publish, stage, onEditZone, sizeToggle }: PreviewFrameProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const zone = STEP_ZONE[stepId]
   usePreviewFocus(scrollRef, zone, { trigger: device })
@@ -71,9 +74,10 @@ export default function PreviewFrame({ draft, logoUrl, coverUrl, stepId, device,
         label={frame.label(draft.name || '—')}
         scrollRef={scrollRef}
         overlay={overlay}
+        actions={sizeToggle}
         className={`transition-[width] duration-[520ms] ease-brand max-[1023px]:w-full ${width}`}
       >
-        <PreviewSite draft={draft} logoUrl={logoUrl} coverUrl={coverUrl} zone={zone} stepLabel={label} />
+        <PreviewSite draft={draft} logoUrl={logoUrl} coverUrl={coverUrl} zone={zone} stepLabel={label} onEditZone={onEditZone} />
       </BrowserWindow>
     </div>
   )
