@@ -301,7 +301,7 @@ export const offerings: { eyebrow: string; title: string; lead: string; items: O
         'Estructura probada: portada, servicios, contacto y WhatsApp.',
         'Personalice logo, colores, fotos y textos sin escribir código.',
         'Adaptada a celular y optimizada para Google.',
-        'Precio fijo y tiempo de entrega corto.',
+        'Planes mensuales o anuales, con 14 días de prueba gratis.',
       ],
       cta: 'Quiero una página blanca',
       previewCta: 'Pruébela en vivo',
@@ -409,9 +409,9 @@ export const blankPreview = {
     },
     {
       id: 'publicar',
-      title: 'Revise y publique',
+      title: 'Elija su plan y publique',
       short: 'Publicar',
-      help: 'Así quedaría su página. Revise cada parte y publique la vista previa.',
+      help: 'Escoja el plan y la forma de pago. La dirección de su página cambia según el plan.',
       tip: 'Publicar aquí es una simulación: no se crea nada real ni se cobra.',
     },
   ],
@@ -421,9 +421,6 @@ export const blankPreview = {
     logoButton: 'Subir logo',
     logoReplace: 'Cambiar logo',
     logoRemove: 'Quitar logo',
-    logoHelp: 'PNG, JPG o SVG de hasta 2 MB. La imagen no sale de su navegador.',
-    logoTooBig: 'El archivo pesa más de 2 MB. Pruebe con uno más liviano.',
-    logoNotImage: 'Ese archivo no es una imagen.',
     shape: 'Forma del logo',
     shapes: { circle: 'Redondo', square: 'Cuadrado' },
     color: 'Color de la marca',
@@ -433,6 +430,9 @@ export const blankPreview = {
     lead: 'Descripción corta',
     ctaLabel: 'Texto del botón',
     cover: 'Foto de portada',
+    coverUpload: 'Subir mi foto',
+    coverOwn: 'Mi foto',
+    coverRemove: 'Quitar foto',
     itemsTitle: 'Título de la sección',
     itemName: (n: number) => `Nombre ${n}`,
     itemPrice: (n: number) => `Precio ${n}`,
@@ -485,13 +485,17 @@ export const blankPreview = {
     footer: (name: string) => `© 2026 ${name}. Hecho con BVA.`,
   },
   publish: {
-    summaryTitle: 'Su página tendrá',
+    planTitle: 'Plan',
+    planFeatures: 'Su plan trae',
     summary: {
       business: 'Plantilla',
       brand: 'Marca',
       color: 'Color',
       items: 'Productos',
       contact: 'WhatsApp',
+      plan: 'Plan',
+      billing: 'Forma de pago',
+      price: 'Precio',
       none: 'Sin agregar',
     },
     button: 'Publicar vista previa',
@@ -588,27 +592,135 @@ export const blankPreview = {
   ] satisfies BusinessTemplate[],
 }
 
+/* ------------------------------------------------------------------ Imágenes subidas en las vistas previas */
+
+export const imageUpload = {
+  help: 'PNG, JPG o SVG de hasta 2 MB. La imagen no sale de su navegador.',
+  tooBig: 'El archivo pesa más de 2 MB. Pruebe con uno más liviano.',
+  notImage: 'Ese archivo no es una imagen.',
+}
+
+/* ------------------------------------------------------------------ Precios y beneficios */
+
+/** Beneficio de un plan. `when`: siempre, solo en pago mensual o solo en anual. */
+export type Benefit = {
+  id: string
+  label: string
+  when: 'siempre' | 'mensual' | 'anual'
+  only?: 'blanca' | 'modular'
+}
+
+/** Plan de página blanca. El precio vive en config/pricing.ts. */
+export type BlankPlan = { id: string; name: string; tagline: string; features: readonly string[]; popular?: boolean }
+
+export const pricing = {
+  billing: { group: 'Forma de pago', mensual: 'Mensual', anual: 'Anual', annualBadge: '2 meses gratis' },
+  perMonth: '/ mes',
+  billedYearly: (amount: string) => `Se cobra ${amount} al año`,
+  billedMonthly: 'Se cobra mes a mes',
+  savings: (amount: string) => `Ahorra ${amount} al año`,
+  benefitsTitle: 'Incluye',
+  lockedHint: 'Con pago anual',
+  note: 'Precios en colones, IVA no incluido. 14 días de prueba gratis en cualquier plan.',
+  benefits: [
+    { id: 'prueba', label: '14 días de prueba gratis', when: 'siempre' },
+    { id: 'hosting', label: 'Hosting, certificado de seguridad y respaldos diarios', when: 'siempre' },
+    { id: 'soporte', label: 'Soporte por WhatsApp en horario laboral', when: 'siempre' },
+    { id: 'tope', label: 'Tope mensual: nunca paga más de {tope}', when: 'siempre', only: 'modular' },
+    { id: 'permanencia', label: 'Sin permanencia: cancele cuando quiera', when: 'mensual' },
+    { id: 'meses', label: '2 meses gratis', when: 'anual' },
+    { id: 'dominio', label: 'Dominio .com gratis el primer año', when: 'anual' },
+    { id: 'instalacion', label: 'Instalación y configuración sin costo', when: 'anual' },
+    { id: 'capacitacion', label: 'Capacitación personalizada de 1 hora', when: 'anual' },
+    { id: 'migracion', label: 'Migración de sus datos actuales', when: 'anual', only: 'modular' },
+  ] satisfies Benefit[],
+  blankPlans: [
+    {
+      id: 'basica',
+      name: 'Básica',
+      tagline: 'Para estar en línea ya',
+      features: ['Página de una sección', 'Dirección sunegocio.bva.cr', 'Botón de WhatsApp', 'Hasta 6 productos o servicios'],
+    },
+    {
+      id: 'negocio',
+      name: 'Negocio',
+      tagline: 'La que más eligen las pymes',
+      popular: true,
+      features: [
+        'Hasta 5 secciones',
+        'Su propio dominio .com',
+        'Catálogo de hasta 30 productos',
+        'Mapa y formulario de contacto',
+        'Estadísticas de visitas',
+      ],
+    },
+    {
+      id: 'premium',
+      name: 'Premium',
+      tagline: 'Para crecer sin límites',
+      features: [
+        'Secciones ilimitadas',
+        'Catálogo ilimitado con fotos',
+        'Blog o noticias',
+        '2 cambios de diseño al mes incluidos',
+        'Posicionamiento local en Google',
+        'Soporte prioritario',
+      ],
+    },
+  ] satisfies BlankPlan[],
+  section: {
+    heroCta: 'Ver planes y precios',
+    eyebrow: 'Planes y precios',
+    title: 'Precios claros, sin sorpresas',
+    lead: 'Elija pago mensual o anual. Con el anual recibe 2 meses gratis y beneficios extra.',
+    blankTitle: 'Página blanca',
+    modularTitle: 'Página modular',
+    modularTagline: 'Active solo los módulos que necesita',
+    modularFrom: 'Desde',
+    modularFeatures: (minModule: string, cap: string) => [
+      'Sitio web y panel de administración incluidos',
+      `Módulos desde ${minModule} al mes`,
+      '−10 % desde 3 módulos y −15 % desde 5',
+      `Tope garantizado: nunca más de ${cap} al mes`,
+    ],
+    blankCta: 'Probar este plan',
+    modularCta: 'Arme su plan',
+    popular: 'Más elegido',
+    capBadge: (cap: string) => `Tope ${cap}`,
+  },
+}
+
 /* ------------------------------------------------------------------ Página modular: plan mensual */
 
-/** Un módulo que se activa en el panel del cliente. El precio vive en config/modularPlan.ts. */
+/** Cifra clave de un módulo. `format` decide cómo se muestra. */
+export type ModuleMetric = { label: string; value: number; format?: 'numero' | 'colones' | 'porcentaje' }
+
+/** Acción para probar un módulo dentro del panel de ejemplo. */
+export type ModuleAction = { label: string; row: (n: number) => string; delta: number }
+
+/** Un módulo que se activa en el panel del cliente. El precio vive en config/pricing.ts. */
 export type PlanModule = {
   id: string
   group: 'operacion' | 'ventas' | 'ia'
   name: string
   summary: string
-  metric: { label: string; value: string }
+  metric: ModuleMetric
   sample: readonly string[]
+  action: ModuleAction
 }
 
 /** Tipo de negocio con los módulos que le sugerimos activar primero. */
 export type PlanBusiness = { id: string; label: string; hint: string; suggested: readonly string[] }
 
+/** Plantilla de plan: un punto de partida que enciende varios módulos de una vez. */
+export type PlanPack = { id: 'arranque' | 'crecimiento' | 'total' | 'medida'; name: string; summary: string; popular?: boolean }
+
 export const modularPlan = {
   hero: {
     eyebrow: 'Página modular · plan mensual',
     title: 'Pague solo por lo que usa',
-    lead: 'Active los módulos que su negocio necesita y vea al instante cómo queda su panel y cuánto paga al mes.',
-    badges: ['Mensualidad clara', 'Active o apague módulos cuando quiera', 'Sin permanencia'],
+    lead: 'Elija una plantilla, active los módulos que necesita, pruébelos aquí mismo y póngale su marca. Su mensualidad se calcula al instante.',
+    badges: ['Tope mensual garantizado', '2 meses gratis en pago anual', 'Pruebe cada módulo aquí mismo'],
   },
   guide: {
     progress: (current: number, total: number) => `Paso ${current} de ${total}`,
@@ -618,7 +730,6 @@ export const modularPlan = {
     saved: 'Su plan se guarda en este navegador.',
     stepsNav: 'Pasos del plan',
     monthly: 'Su mensualidad',
-    perMonth: '/ mes',
     modulesCount: (n: number) => (n === 1 ? '1 módulo activo' : `${n} módulos activos`),
   },
   steps: [
@@ -626,26 +737,41 @@ export const modularPlan = {
       id: 'negocio',
       title: '¿Qué tipo de negocio tiene?',
       short: 'Negocio',
-      help: 'Le sugerimos los módulos que más usan negocios como el suyo. Después puede cambiarlos.',
+      help: 'Con su rubro le sugerimos los módulos que más usan negocios como el suyo.',
       tip: 'Todo plan incluye su sitio web y el panel de administración.',
+    },
+    {
+      id: 'plantilla',
+      title: 'Elija una plantilla',
+      short: 'Plantilla',
+      help: 'Cada plantilla enciende un grupo de módulos. Es un punto de partida: en el siguiente paso puede ajustarla.',
+      tip: 'Toque «Probar» en cualquier tarjeta del panel para usar ese módulo.',
     },
     {
       id: 'modulos',
       title: 'Active lo que necesita',
       short: 'Módulos',
       help: 'Cada módulo aparece en su panel y se suma a su mensualidad. Lo que no active, no lo paga.',
-      tip: 'Empiece con pocos módulos: puede agregar más cuando su negocio crezca.',
+      tip: 'Desde 3 módulos tiene 10 % de descuento, y desde 5, un 15 %.',
     },
     {
-      id: 'resumen',
-      title: 'Su plan mensual',
-      short: 'Resumen',
-      help: 'Revise el detalle de su mensualidad. Si le gusta, le preparamos la cotización final.',
-      tip: 'Sin permanencia: si apaga un módulo, deja de pagarlo desde el mes siguiente.',
+      id: 'marca',
+      title: 'Póngale su marca',
+      short: 'Marca',
+      help: 'Suba su logo, escriba el nombre y elija su color: así se verá el panel de su negocio.',
+      tip: 'El color se ajusta solo para que los textos siempre se lean bien.',
+    },
+    {
+      id: 'plan',
+      title: 'Su plan',
+      short: 'Plan',
+      help: 'Elija pago mensual o anual y revise el detalle. Con el anual recibe 2 meses gratis y más beneficios.',
+      tip: 'Mensual sin permanencia: si apaga un módulo, deja de pagarlo desde el mes siguiente.',
     },
   ],
   errors: {
     business: 'Elija el tipo de negocio que más se parezca al suyo.',
+    pack: 'Elija una plantilla para continuar.',
     modules: 'Active al menos un módulo para armar su plan.',
   },
   groups: {
@@ -653,10 +779,27 @@ export const modularPlan = {
     ventas: 'Ventas y cobros',
     ia: 'Agentes de inteligencia artificial',
   },
-  toggle: {
-    on: 'Activo',
-    off: 'Activar',
-    suggested: 'Sugerido',
+  toggle: { on: 'Activo', off: 'Activar', suggested: 'Sugerido' },
+  packs: [
+    { id: 'arranque', name: 'Arranque', summary: 'Lo esencial para empezar: dos módulos clave.' },
+    { id: 'crecimiento', name: 'Crecimiento', summary: 'Los módulos que más usan negocios como el suyo.', popular: true },
+    { id: 'total', name: 'Todo incluido', summary: 'Los 11 módulos, con el tope mensual.' },
+    { id: 'medida', name: 'A su medida', summary: 'Usted elige módulo por módulo.' },
+  ] satisfies PlanPack[],
+  packMeta: {
+    modules: (n: number) => (n === 1 ? '1 módulo' : `${n} módulos`),
+    popular: 'Más elegida',
+  },
+  brand: {
+    name: 'Nombre de su negocio',
+    logo: 'Logo (opcional)',
+    logoButton: 'Subir logo',
+    logoReplace: 'Cambiar logo',
+    logoRemove: 'Quitar logo',
+    color: 'Color de su marca',
+    customColor: 'Otro color',
+    style: 'Estilo del panel',
+    styles: { oscuro: 'Oscuro', claro: 'Claro' },
   },
   panel: {
     url: (slug: string) => `panel.bva.cr/${slug}`,
@@ -664,23 +807,29 @@ export const modularPlan = {
     home: 'Inicio',
     business: 'Mi negocio',
     base: 'Sitio web y panel',
-    baseSummary: 'Su página, usuarios y configuración. Siempre incluido.',
-    baseMetric: { label: 'Visitas esta semana', value: '1 284' },
+    baseSample: ['Su página, usuarios y configuración', 'Siempre incluido en su plan'],
+    baseMetric: { label: 'Visitas esta semana', value: 1284 },
+    baseAction: { label: 'Ver mi sitio', row: (n: number) => `Visita nueva desde Google (${n})`, delta: 1 },
     empty: 'Active un módulo y aparecerá aquí, listo para usar.',
     justOn: 'Recién activado',
+    tryHint: 'Toque «Probar» en una tarjeta para usar el módulo.',
   },
   summary: {
     title: 'Detalle mensual',
     base: 'Sitio web y panel (incluido siempre)',
-    total: 'Total mensual',
-    note: 'Precios de referencia en colones, IVA no incluido. Le confirmamos la cotización final según su negocio.',
+    bundle: (pct: number) => `Descuento por paquete (−${pct} %)`,
+    cap: 'Tope mensual aplicado',
+    monthly: 'Mensualidad',
+    yearly: 'Pago anual (10 meses por 12)',
     want: 'Quiero este plan',
     change: 'Cambiar módulos',
-    contactMessage: (summary: string) =>
-      `Hola, armé un plan de página modular y me gustaría cotizarlo.\n\n${summary}`,
+    contactMessage: (summary: string) => `Hola, armé un plan de página modular y me gustaría cotizarlo.\n\n${summary}`,
     lines: {
       business: 'Negocio',
+      brand: 'Marca',
+      pack: 'Plantilla',
       modules: 'Módulos',
+      billing: 'Forma de pago',
       total: 'Mensualidad estimada',
     },
   },
@@ -698,88 +847,99 @@ export const modularPlan = {
       group: 'operacion',
       name: 'Citas y reservas',
       summary: 'Agenda en línea con recordatorios automáticos por WhatsApp.',
-      metric: { label: 'Citas hoy', value: '12' },
+      metric: { label: 'Citas hoy', value: 12 },
       sample: ['9:00 · Ana Rojas · Corte', '10:30 · Luis Mora · Revisión', '13:00 · Carla Solís · Consulta'],
+      action: { label: 'Agendar cita', row: (n) => `${14 + n}:00 · Cliente de prueba ${n} · nueva`, delta: 1 },
     },
     {
       id: 'clientes',
       group: 'operacion',
       name: 'Clientes (CRM)',
       summary: 'Historial, notas y seguimiento de cada cliente.',
-      metric: { label: 'Clientes activos', value: '248' },
+      metric: { label: 'Clientes activos', value: 248 },
       sample: ['Ana Rojas · cliente frecuente', 'Luis Mora · cotización enviada', 'Carla Solís · cliente nueva'],
+      action: { label: 'Agregar cliente', row: (n) => `Cliente de prueba ${n} · registrado ahora`, delta: 1 },
     },
     {
       id: 'inventario',
       group: 'operacion',
       name: 'Inventario',
       summary: 'Existencias, alertas de bajo inventario y movimientos.',
-      metric: { label: 'Productos', value: '86' },
+      metric: { label: 'Unidades en bodega', value: 1460 },
       sample: ['Café molido 1 kg · 4 unidades (bajo)', 'Vasos 12 oz · 320 unidades', 'Leche de almendra · 18 unidades'],
+      action: { label: 'Recibir mercadería', row: (n) => `Entrada ${n} · +20 unidades de café molido`, delta: 20 },
     },
     {
       id: 'personal',
       group: 'operacion',
       name: 'Personal y horarios',
       summary: 'Turnos, asistencia y datos para la planilla.',
-      metric: { label: 'En turno ahora', value: '5' },
+      metric: { label: 'En turno ahora', value: 5 },
       sample: ['María · 7:00 a 15:00', 'José · 11:00 a 19:00', 'Elena · día libre'],
+      action: { label: 'Marcar entrada', row: (n) => `Colaborador ${n} · entrada marcada`, delta: 1 },
     },
     {
       id: 'tienda',
       group: 'ventas',
       name: 'Tienda en línea',
       summary: 'Catálogo con carrito y pedidos desde su sitio o WhatsApp.',
-      metric: { label: 'Pedidos hoy', value: '9' },
+      metric: { label: 'Pedidos hoy', value: 9 },
       sample: ['Pedido 1043 · ₡12 500 · en preparación', 'Pedido 1042 · ₡8 900 · entregado', 'Pedido 1041 · ₡21 300 · entregado'],
+      action: { label: 'Simular pedido', row: (n) => `Pedido ${1043 + n} · ₡9 800 · nuevo`, delta: 1 },
     },
     {
       id: 'pagos',
       group: 'ventas',
       name: 'Pagos en línea',
       summary: 'Cobros con tarjeta y SINPE Móvil, conciliados en el panel.',
-      metric: { label: 'Cobrado hoy', value: '₡184 000' },
+      metric: { label: 'Cobrado hoy', value: 184000, format: 'colones' },
       sample: ['SINPE · Ana Rojas · ₡8 000', 'Tarjeta · Pedido 1043 · ₡12 500', 'SINPE · Luis Mora · ₡25 000'],
+      action: { label: 'Cobrar por SINPE', row: (n) => `SINPE · Cliente de prueba ${n} · ₡9 800`, delta: 9800 },
     },
     {
       id: 'facturacion',
       group: 'ventas',
       name: 'Facturación electrónica',
       summary: 'Facturas válidas ante Hacienda, desde el panel.',
-      metric: { label: 'Facturas del mes', value: '132' },
+      metric: { label: 'Facturas del mes', value: 132 },
       sample: ['FE-00132 · ₡25 000 · aceptada', 'FE-00131 · ₡8 900 · aceptada', 'FE-00130 · ₡12 500 · aceptada'],
+      action: { label: 'Emitir factura', row: (n) => `FE-${String(132 + n).padStart(5, '0')} · ₡9 800 · aceptada`, delta: 1 },
     },
     {
       id: 'reportes',
       group: 'ventas',
       name: 'Reportes',
       summary: 'Ventas, clientes y desempeño en un vistazo.',
-      metric: { label: 'Ventas de la semana', value: '+18 %' },
+      metric: { label: 'Ventas frente a la semana pasada', value: 18, format: 'porcentaje' },
       sample: ['Mejor día: viernes', 'Producto estrella: capuchino', 'Ticket promedio: ₡6 400'],
+      action: { label: 'Actualizar', row: (n) => `Reporte actualizado (${n})`, delta: 1 },
     },
     {
       id: 'atencion',
       group: 'ia',
       name: 'Agente de atención al cliente',
       summary: 'Responde en WhatsApp y en su sitio las 24 horas, con la información de su negocio.',
-      metric: { label: 'Conversaciones hoy', value: '37' },
+      metric: { label: 'Conversaciones hoy', value: 37 },
       sample: ['«¿Abren el domingo?» · respondida', '«Quiero una cita» · agendada', '«¿Cuánto cuesta el corte?» · respondida'],
+      action: { label: 'Simular mensaje', row: (n) => `«¿Tienen espacio hoy?» (${n}) · cita ofrecida`, delta: 1 },
     },
     {
       id: 'redes',
       group: 'ia',
       name: 'Agente de redes sociales',
       summary: 'Propone y programa publicaciones con el estilo de su marca.',
-      metric: { label: 'Publicaciones programadas', value: '6' },
+      metric: { label: 'Publicaciones programadas', value: 6 },
       sample: ['Martes · Promoción 2x1', 'Jueves · Detrás de cámaras', 'Sábado · Novedades de la semana'],
+      action: { label: 'Generar publicación', row: (n) => `Idea ${n} · Testimonio de un cliente feliz`, delta: 1 },
     },
     {
       id: 'analista',
       group: 'ia',
       name: 'Agente analista',
       summary: 'Le explica sus números en palabras simples y le sugiere qué hacer.',
-      metric: { label: 'Sugerencias nuevas', value: '3' },
+      metric: { label: 'Decisiones aplicadas esta semana', value: 2 },
       sample: ['Los martes vende 30 % menos: pruebe una promoción', 'El café molido se agota cada 12 días', '5 clientes no vuelven hace 2 meses'],
+      action: { label: 'Aplicar sugerencia', row: (n) => `Decisión ${n} aplicada · promoción del martes activada`, delta: 1 },
     },
   ] satisfies PlanModule[],
 }

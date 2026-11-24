@@ -1,7 +1,7 @@
 import Button from '../../ui/Button'
+import BlankPlanPicker from '../../pricing/BlankPlanPicker'
 import { blankPreview } from '../../../content/es'
-import { PREVIEW_DOMAIN } from '../../../config/blankPreview'
-import { onlyDigits, slugify, type PublishState } from '../../../utils/blankPreview'
+import { siteAddress, type PublishState } from '../../../utils/blankPreview'
 import type { StepProps } from './stepTypes'
 
 type StepPublishProps = StepProps & {
@@ -13,18 +13,8 @@ type StepPublishProps = StepProps & {
 
 const { publish: text } = blankPreview
 
-/** Paso 7: resumen, publicación simulada y paso a contacto con la elección ya escrita. */
+/** Paso 7: elige plan y forma de pago, publica la simulación y pasa a contacto con todo escrito. */
 export default function StepPublish({ draft, actions, publishState, stage, onPublish, onWant }: StepPublishProps) {
-  const template = blankPreview.templates.find((t) => t.id === draft.template)
-  const digits = onlyDigits(draft.whatsapp)
-  const rows: [string, string][] = [
-    [text.summary.business, template?.label ?? '—'],
-    [text.summary.brand, draft.name],
-    [text.summary.color, draft.color.toUpperCase()],
-    [text.summary.items, String(draft.items.filter((i) => i.name.trim()).length)],
-    [text.summary.contact, digits.length === 8 ? `+506 ${digits.slice(0, 4)} ${digits.slice(4)}` : text.summary.none],
-  ]
-
   if (publishState === 'done') {
     return (
       <div className="flex flex-col gap-5 rounded-md border border-[rgba(15,118,110,0.35)] bg-[rgba(15,118,110,0.06)] p-5 animate-[rise_520ms_var(--ease-brand)_both]" role="status">
@@ -32,9 +22,7 @@ export default function StepPublish({ draft, actions, publishState, stage, onPub
         <p className="text-muted">{text.doneText}</p>
         <div className="flex flex-col gap-1">
           <span className="text-[0.75rem] font-semibold tracking-[0.12em] text-muted uppercase">{text.urlLabel}</span>
-          <span className="font-semibold break-all text-success">
-            {slugify(draft.name)}.{PREVIEW_DOMAIN}
-          </span>
+          <span className="font-semibold break-all text-success">{siteAddress(draft.name, draft.plan)}</span>
         </div>
         <div className="flex flex-col gap-3">
           <Button onClick={onWant} className="w-full">{text.want}</Button>
@@ -47,17 +35,7 @@ export default function StepPublish({ draft, actions, publishState, stage, onPub
   const publishing = publishState === 'publishing'
   return (
     <div className="flex flex-col gap-5">
-      <div className="rounded-md border border-line bg-white p-5">
-        <p className="mb-3 text-[0.8rem] font-semibold tracking-[0.12em] text-muted uppercase">{text.summaryTitle}</p>
-        <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[0.95rem]">
-          {rows.map(([label, value]) => (
-            <div key={label} className="contents">
-              <dt className="text-muted">{label}</dt>
-              <dd className="m-0 font-semibold break-words">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
+      <BlankPlanPicker plan={draft.plan} billing={draft.billing} onPlan={actions.setPlan} onBilling={actions.setBilling} />
       <Button onClick={onPublish} disabled={publishing} className="w-full" aria-describedby="pv-publish-status">
         {publishing ? text.stages[stage] : text.button}
       </Button>

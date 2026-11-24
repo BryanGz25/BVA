@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useReducedMotion } from '../context/MotionContext'
 import { PATHS } from '../routing/paths'
 import { PREVIEW_STORAGE_KEY } from '../config/blankPreview'
@@ -7,6 +7,7 @@ import { blankPreview } from '../content/es'
 import {
   STEP_IDS,
   draftSummary,
+  isBlankPlan,
   previewReducer,
   restoreState,
   serializeState,
@@ -15,6 +16,7 @@ import {
   type LogoShape,
   type TextField,
 } from '../utils/blankPreview'
+import type { Billing } from '../utils/pricing'
 import type { PreviewItem } from '../content/es'
 
 /** Estado que el formulario de contacto lee para venir con el mensaje ya escrito. */
@@ -31,15 +33,35 @@ function readSaved(): string | null {
   }
 }
 
+/** Plan elegido en la tabla de precios de /servicios (llega en el estado de la navegación). */
+const planFromNavigation = (state: unknown): string | null => {
+  const plan = (state as { plan?: unknown } | null)?.plan
+  return isBlankPlan(plan) ? plan : null
+}
+
 /**
  * Estado del editor guiado de la página blanca: borrador, paso actual, validación,
  * guardado en este navegador y la publicación simulada (tres etapas con animación).
+ * `coverUrl` es la foto propia de portada: al subirla se elige sola; al quitarla, vuelve el color.
  */
-export function useBlankPreview() {
-  const [state, dispatch] = useReducer(previewReducer, null, () => restoreState(readSaved()))
+export function useBlankPreview({ coverUrl }: { coverUrl: string | null }) {
+  const location = useLocation()
+  const [state, dispatch] = useReducer(previewReducer, location.state, (navState: unknown) => {
+    const restored = restoreState(readSaved())
+    const plan = planFromNavigation(navState)
+    return plan ? previewReducer(restored, { type: 'plan', id: plan }) : restored
+  })
   const reduced = useReducedMotion()
   const navigate = useNavigate()
   const timers = useRef<number[]>([])
+
+  const cover = state.draft.cover
+  useEffect(() => {
+    if (coverUrl) dispatch({ type: 'field', key: 'cover', value: 'propia' })
+    else if (cover === 'propia') dispatch({ type: 'field', key: 'cover', value: 'color' })
+    // Solo reacciona a que la foto aparezca o se quite.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [coverUrl])
 
   useEffect(() => {
     try {
@@ -65,6 +87,8 @@ export function useBlankPreview() {
       chooseTemplate: (id: string) => dispatch({ type: 'template', id }),
       setField: (key: TextField, value: string) => dispatch({ type: 'field', key, value }),
       setShape: (value: LogoShape) => dispatch({ type: 'shape', value }),
+      setPlan: (id: string) => dispatch({ type: 'plan', id }),
+      setBilling: (value: Billing) => dispatch({ type: 'billing', value }),
       setItem: (index: number, patch: Partial<PreviewItem>) => dispatch({ type: 'item', index, patch }),
       addItem: () => dispatch({ type: 'addItem' }),
       removeItem: (index: number) => dispatch({ type: 'removeItem', index }),

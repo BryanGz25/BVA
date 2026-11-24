@@ -5,6 +5,9 @@
 import { blankPreview, type BusinessTemplate, type PreviewItem } from '../content/es'
 import { PREVIEW_COVERS, PREVIEW_FONTS, PREVIEW_LIMITS } from '../config/blankPreview'
 import { contrastRatio, parseHex } from './accentColor'
+import { BLANK_PLAN_PRICES } from '../config/pricing'
+import { blankQuote, formatColones, isBilling, type Billing } from './pricing'
+import { pricing } from '../content/es'
 
 export type LogoShape = 'circle' | 'square'
 export type Device = 'desktop' | 'mobile'
@@ -26,10 +29,13 @@ export type Draft = {
   whatsapp: string
   hours: string
   address: string
+  /** Plan de página blanca (basica, negocio, premium). */
+  plan: string
+  billing: Billing
 }
 
 /** Campos de texto que se editan con un input (los demás tienen su propia acción). */
-export type TextField = Exclude<keyof Draft, 'items' | 'logoShape' | 'template'>
+export type TextField = Exclude<keyof Draft, 'items' | 'logoShape' | 'template' | 'plan' | 'billing'>
 
 export type PreviewState = {
   step: number
@@ -47,6 +53,8 @@ export type PreviewAction =
   | { type: 'template'; id: string }
   | { type: 'field'; key: TextField; value: string }
   | { type: 'shape'; value: LogoShape }
+  | { type: 'plan'; id: string }
+  | { type: 'billing'; value: Billing }
   | { type: 'item'; index: number; patch: Partial<PreviewItem> }
   | { type: 'addItem' }
   | { type: 'removeItem'; index: number }
@@ -104,8 +112,13 @@ export function draftFromTemplate(id: string): Draft {
     whatsapp: '',
     hours: t.hours,
     address: t.address,
+    plan: DEFAULT_PLAN,
+    billing: 'anual',
   }
 }
+
+const DEFAULT_PLAN = 'negocio'
+export const isBlankPlan = (id: unknown): id is string => typeof id === 'string' && id in BLANK_PLAN_PRICES
 
 export function initialState(): PreviewState {
   return {
@@ -143,7 +156,17 @@ export function previewReducer(state: PreviewState, action: PreviewAction): Prev
   const { draft } = state
   switch (action.type) {
     case 'template':
-      return editDraft(state, { ...draftFromTemplate(action.id), logoShape: draft.logoShape, whatsapp: draft.whatsapp })
+      return editDraft(state, {
+        ...draftFromTemplate(action.id),
+        logoShape: draft.logoShape,
+        whatsapp: draft.whatsapp,
+        plan: draft.plan,
+        billing: draft.billing,
+      })
+    case 'plan':
+      return isBlankPlan(action.id) ? editDraft(state, { ...draft, plan: action.id }) : state
+    case 'billing':
+      return editDraft(state, { ...draft, billing: action.value })
     case 'field':
       return editDraft(state, { ...draft, [action.key]: action.value.slice(0, FIELD_LIMITS[action.key] ?? 80) })
     case 'shape':
@@ -233,7 +256,12 @@ export function draftSummary(draft: Draft): string {
   const template = TEMPLATES.find((t) => t.id === draft.template)?.label ?? draft.template
   const items = draft.items.map((item) => item.name.trim()).filter(Boolean).join(', ')
   const digits = onlyDigits(draft.whatsapp)
+  const plan = pricing.blankPlans.find((p) => p.id === draft.plan)?.name ?? draft.plan
+  const quote = blankQuote(draft.plan, draft.billing)
   return [
+    `${s.plan}: ${plan}`,
+    `${s.billing}: ${pricing.billing[draft.billing]}`,
+    `${s.price}: ${formatColones(quote.perMonth)} ${pricing.perMonth}`,
     `${s.business}: ${template}`,
     `${s.brand}: ${draft.name.trim()}`,
     `${s.color}: ${draft.color.toUpperCase()}`,
@@ -241,6 +269,10 @@ export function draftSummary(draft: Draft): string {
     `${s.contact}: ${digits.length === 8 ? `+506 ${digits}` : s.none}`,
   ].join('\n')
 }
+
+/** Dirección de ejemplo: la Básica usa un subdominio de BVA; los demás planes, dominio propio. */
+export const siteAddress = (name: string, plan: string): string =>
+  plan === 'basica' ? `${slugify(name)}.bva.cr` : `${slugify(name)}.com`
 
 /** Recupera un estado guardado; ante cualquier dato raro vuelve al inicio. */
 export function restoreState(raw: string | null): PreviewState {
@@ -257,6 +289,10 @@ export function restoreState(raw: string | null): PreviewState {
       if (key !== 'items' && typeof draft[key] === 'string') (clean as Record<string, unknown>)[key] = draft[key]
     }
     clean.logoShape = draft.logoShape === 'square' ? 'square' : 'circle'
+    clean.plan = isBlankPlan(draft.plan) ? draft.plan : DEFAULT_PLAN
+    clean.billing = isBilling(draft.billing) ? draft.billing : 'anual'
+    // La foto propia vive solo en memoria: al volver, la portada usa el color de marca.
+    if (clean.cover === 'propia') clean.cover = 'color'
     clean.items = draft.items
       .slice(0, PREVIEW_LIMITS.maxItems)
       .map((item) => ({ name: String(item?.name ?? ''), price: String(item?.price ?? '') }))

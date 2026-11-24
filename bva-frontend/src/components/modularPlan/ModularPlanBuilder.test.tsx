@@ -4,8 +4,8 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { MotionProvider } from '../../context/MotionContext'
 import ModularPlanBuilder from './ModularPlanBuilder'
 import { PATHS } from '../../routing/paths'
-import { MODULE_PRICES, PLAN_BASE_PRICE } from '../../config/modularPlan'
-import { formatColones } from '../../utils/modularPlan'
+import { MONTHLY_CAP } from '../../config/pricing'
+import { applyBilling, formatColones } from '../../utils/pricing'
 
 function ContactProbe() {
   const { state } = useLocation()
@@ -35,36 +35,50 @@ describe('armado del plan modular', () => {
     renderBuilder()
     next()
     expect(screen.getByRole('alert')).toHaveTextContent(/Elija el tipo de negocio/)
-    expect(screen.getByRole('heading', { name: /Qué tipo de negocio/ })).toBeInTheDocument()
   })
 
-  it('activar un módulo lo muestra en el panel y sube la mensualidad', () => {
+  it('la plantilla "Todo incluido" activa todo y respeta el tope mensual', () => {
+    renderBuilder()
+    fireEvent.click(screen.getByRole('button', { name: /Taller o servicio técnico/ }))
+    next()
+    fireEvent.click(screen.getByRole('button', { name: /Todo incluido/ }))
+    expect(panel().getAllByText('Agente analista').length).toBeGreaterThan(0)
+    // Pago anual por defecto: el tope mensual pagado en 10 cuotas, repartido en 12 meses.
+    const capPerMonth = formatColones(applyBilling(MONTHLY_CAP, 'anual').perMonth)
+    expect(screen.getAllByText(capPerMonth).length).toBeGreaterThan(0)
+  })
+
+  it('activar un módulo lo muestra en el panel y se puede probar ahí mismo', () => {
     renderBuilder()
     fireEvent.click(screen.getByRole('button', { name: /Otro tipo de negocio/ }))
     next()
-    expect(panel().queryByText('Inventario')).not.toBeInTheDocument()
+    next()
     const inventory = screen.getByRole('switch', { name: 'Inventario' })
     expect(inventory).toHaveAttribute('aria-checked', 'false')
-
     fireEvent.click(inventory)
     expect(inventory).toHaveAttribute('aria-checked', 'true')
-    expect(panel().getAllByText('Inventario').length).toBeGreaterThan(0)
     expect(panel().getByText('Recién activado')).toBeInTheDocument()
-    const total = formatColones(PLAN_BASE_PRICE + MODULE_PRICES.inventario)
-    expect(screen.getAllByText(total).length).toBeGreaterThan(0)
 
-    fireEvent.click(inventory)
-    expect(panel().queryByText('Inventario')).not.toBeInTheDocument()
+    expect(panel().getByText('1 460')).toBeInTheDocument()
+    fireEvent.click(panel().getByRole('button', { name: 'Recibir mercadería' }))
+    expect(panel().getByText('1 480')).toBeInTheDocument()
+    expect(panel().getByText(/Entrada 1 · \+20 unidades/)).toBeInTheDocument()
   })
 
-  it('el resumen lleva a contacto con el plan y la mensualidad escritos', () => {
+  it('la marca cambia el nombre del panel y el resumen lleva a contacto con todo escrito', () => {
     renderBuilder()
     fireEvent.click(screen.getByRole('button', { name: /Salón de belleza/ }))
     next()
     next()
-    expect(screen.getByRole('heading', { name: 'Su plan mensual' })).toBeInTheDocument()
+    next()
+    fireEvent.change(screen.getByLabelText('Nombre de su negocio'), { target: { value: 'Estudio Bella' } })
+    expect(panel().getAllByText('Estudio Bella').length).toBeGreaterThan(0)
+    next()
+    expect(screen.getByRole('heading', { name: 'Su plan' })).toBeInTheDocument()
+    expect(screen.getByText(/Tope mensual/)).toHaveTextContent(formatColones(MONTHLY_CAP))
     fireEvent.click(screen.getByRole('button', { name: 'Quiero este plan' }))
     const state = screen.getByTestId('contact-state').textContent ?? ''
+    expect(state).toContain('Estudio Bella')
     expect(state).toContain('Citas y reservas')
     expect(state).toContain('Mensualidad estimada')
   })

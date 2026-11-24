@@ -5,13 +5,16 @@ import { PLAN_HIGHLIGHT_MS, PLAN_STORAGE_KEY } from '../config/modularPlan'
 import { modularPlan } from '../content/es'
 import {
   PLAN_STEP_IDS,
-  monthlyTotal,
+  displayName,
   planReducer,
   planStepError,
   planSummary,
   restorePlan,
   serializePlan,
+  type PackId,
+  type PanelStyle,
 } from '../utils/modularPlan'
+import { modularQuote, type Billing } from '../utils/pricing'
 import type { ContactPrefill } from './useBlankPreview'
 
 function readSaved(): string | null {
@@ -23,7 +26,7 @@ function readSaved(): string | null {
 }
 
 /**
- * Estado del armado del plan modular: rubro, módulos activos, mensualidad y pasos.
+ * Estado del armado del plan modular: rubro, plantilla, módulos, marca, forma de pago y pasos.
  * Guarda el avance en este navegador y apaga sola la marca de "Recién activado".
  */
 export function useModularPlan() {
@@ -47,7 +50,12 @@ export function useModularPlan() {
   const actions = useMemo(
     () => ({
       chooseBusiness: (id: string) => dispatch({ type: 'business', id }),
+      choosePack: (id: PackId) => dispatch({ type: 'pack', id }),
       toggle: (id: string) => dispatch({ type: 'toggle', id }),
+      setBilling: (value: Billing) => dispatch({ type: 'billing', value }),
+      setBrandName: (value: string) => dispatch({ type: 'brandName', value }),
+      setColor: (value: string) => dispatch({ type: 'color', value }),
+      setPanelStyle: (value: PanelStyle) => dispatch({ type: 'panelStyle', value }),
       goTo: (step: number) => dispatch({ type: 'goTo', step }),
       next: () => dispatch({ type: 'next' }),
       back: () => dispatch({ type: 'back' }),
@@ -57,9 +65,8 @@ export function useModularPlan() {
   )
 
   const wantThisPlan = useCallback(() => {
-    const business = modularPlan.businesses.find((b) => b.id === state.business)?.label ?? ''
     const prefill: ContactPrefill = {
-      prefill: { message: modularPlan.summary.contactMessage(planSummary(state)), business },
+      prefill: { message: modularPlan.summary.contactMessage(planSummary(state)), business: displayName(state) },
     }
     navigate(PATHS.contact, { state: prefill })
   }, [state, navigate])
@@ -68,7 +75,7 @@ export function useModularPlan() {
     state,
     stepId: PLAN_STEP_IDS[state.step],
     error: planStepError(state.step, state),
-    total: monthlyTotal(state.active),
+    quote: modularQuote(state.active, state.billing),
     actions,
     wantThisPlan,
   }

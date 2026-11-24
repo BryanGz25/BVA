@@ -1,6 +1,6 @@
 import { memo } from 'react'
-import { modularPlan, type PlanModule } from '../../content/es'
-import { formatColones, modulePrice } from '../../utils/modularPlan'
+import { modularPlan, pricing, type PlanModule } from '../../content/es'
+import { formatColones, modulePrice } from '../../utils/pricing'
 
 type ModuleSwitchProps = {
   module: PlanModule
@@ -9,7 +9,7 @@ type ModuleSwitchProps = {
   onToggle: (id: string) => void
 }
 
-const { toggle, guide } = modularPlan
+const { toggle } = modularPlan
 
 /** Fila de un módulo con su precio mensual y un interruptor (role="switch") para activarlo. */
 function ModuleSwitchBase({ module, on, suggested, onToggle }: ModuleSwitchProps) {
@@ -33,7 +33,7 @@ function ModuleSwitchBase({ module, on, suggested, onToggle }: ModuleSwitchProps
           {module.summary}
         </p>
         <p className="text-[0.85rem] font-semibold text-ink">
-          + {formatColones(modulePrice(module.id))} <span className="font-normal text-muted">{guide.perMonth}</span>
+          + {formatColones(modulePrice(module.id))} <span className="font-normal text-muted">{pricing.perMonth}</span>
         </p>
       </div>
       <button

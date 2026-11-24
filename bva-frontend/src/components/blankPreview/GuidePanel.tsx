@@ -6,11 +6,11 @@ import { useFocusOnChange } from '../../hooks/useFocusOnChange'
 import { LAST_STEP } from '../../utils/blankPreview'
 import { blankPreview } from '../../content/es'
 import type { BlankPreviewApi } from '../../hooks/useBlankPreview'
-import type { useLogoUpload } from '../../hooks/useLogoUpload'
+import type { PreviewImages } from './StepBody'
 
 type GuidePanelProps = {
   api: BlankPreviewApi
-  logo: ReturnType<typeof useLogoUpload>
+  images: PreviewImages
 }
 
 const { steps, guide } = blankPreview
@@ -19,7 +19,7 @@ const { steps, guide } = blankPreview
  * Panel del asistente: progreso, instrucción del paso, controles y navegación.
  * Al cambiar de paso el foco va al título para que teclado y lector de pantalla lo sigan.
  */
-export default function GuidePanel({ api, logo }: GuidePanelProps) {
+export default function GuidePanel({ api, images }: GuidePanelProps) {
   const { state, actions, error } = api
   const step = steps[state.step]
   const titleRef = useRef<HTMLHeadingElement>(null)
@@ -45,7 +45,7 @@ export default function GuidePanel({ api, logo }: GuidePanelProps) {
       </div>
 
       <div key={`${step.id}-body`} className="animate-[fade-in_300ms_ease-out_both]">
-        <StepBody api={api} logo={logo} error={shownError} />
+        <StepBody api={api} images={images} error={shownError} />
       </div>
 
       <p className="flex gap-2.5 rounded-md bg-mist p-3.5 text-[0.875rem] leading-snug text-muted">

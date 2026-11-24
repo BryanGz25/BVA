@@ -3,12 +3,12 @@ import PreviewSite from './site/PreviewSite'
 import BrowserWindow from '../ui/BrowserWindow'
 import { usePreviewFocus } from '../../hooks/usePreviewFocus'
 import { blankPreview } from '../../content/es'
-import { PREVIEW_DOMAIN } from '../../config/blankPreview'
-import { STEP_ZONE, slugify, type Device, type Draft, type PublishState, type StepId } from '../../utils/blankPreview'
+import { STEP_ZONE, siteAddress, type Device, type Draft, type PublishState, type StepId } from '../../utils/blankPreview'
 
 type PreviewFrameProps = {
   draft: Draft
   logoUrl: string | null
+  coverUrl: string | null
   stepId: StepId
   device: Device
   onDevice: (device: Device) => void
@@ -23,7 +23,7 @@ const DEVICES: Device[] = ['desktop', 'mobile']
  * Marco de navegador con la página de ejemplo. Cambia entre computadora y celular,
  * se desplaza solo hasta la zona del paso actual y muestra la publicación simulada.
  */
-export default function PreviewFrame({ draft, logoUrl, stepId, device, onDevice, publish, stage }: PreviewFrameProps) {
+export default function PreviewFrame({ draft, logoUrl, coverUrl, stepId, device, onDevice, publish, stage }: PreviewFrameProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const zone = STEP_ZONE[stepId]
   usePreviewFocus(scrollRef, zone, { trigger: device })
@@ -66,14 +66,14 @@ export default function PreviewFrame({ draft, logoUrl, stepId, device, onDevice,
       </div>
 
       <BrowserWindow
-        url={`${slugify(draft.name)}.${PREVIEW_DOMAIN}`}
+        url={siteAddress(draft.name, draft.plan)}
         live={live}
         label={frame.label(draft.name || '—')}
         scrollRef={scrollRef}
         overlay={overlay}
         className={`transition-[width] duration-[520ms] ease-brand max-[1023px]:w-full ${width}`}
       >
-        <PreviewSite draft={draft} logoUrl={logoUrl} zone={zone} stepLabel={label} />
+        <PreviewSite draft={draft} logoUrl={logoUrl} coverUrl={coverUrl} zone={zone} stepLabel={label} />
       </BrowserWindow>
     </div>
   )

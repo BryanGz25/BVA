@@ -1,4 +1,4 @@
-import PreviewLogo from '../PreviewLogo'
+import PreviewLogo from '../../ui/PreviewLogo'
 import { blankPreview } from '../../../content/es'
 import type { Draft } from '../../../utils/blankPreview'
 

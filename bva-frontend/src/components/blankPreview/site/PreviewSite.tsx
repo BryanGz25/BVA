@@ -9,6 +9,8 @@ import { whatsappLink, type Draft, type PreviewZoneId } from '../../../utils/bla
 type PreviewSiteProps = {
   draft: Draft
   logoUrl: string | null
+  /** Foto propia de portada (solo en memoria). */
+  coverUrl: string | null
   /** Zona que se está editando; se resalta. */
   zone: PreviewZoneId | null
   /** Nombre corto del paso actual, para la etiqueta de la zona. */
@@ -19,7 +21,7 @@ type PreviewSiteProps = {
  * Página de ejemplo del cliente. Se adapta al ancho del marco (consultas de contenedor),
  * así el modo "celular" del marco muestra la versión móvil aunque la pantalla sea grande.
  */
-export default function PreviewSite({ draft, logoUrl, zone, stepLabel }: PreviewSiteProps) {
+export default function PreviewSite({ draft, logoUrl, coverUrl, zone, stepLabel }: PreviewSiteProps) {
   const whatsappHref = whatsappLink(draft.whatsapp, draft.name)
   const zoneProps = (id: PreviewZoneId) => ({ zone: id, active: zone === id, label: stepLabel })
   return (
@@ -28,7 +30,7 @@ export default function PreviewSite({ draft, logoUrl, zone, stepLabel }: Preview
         <PreviewHeader draft={draft} logoUrl={logoUrl} />
       </PreviewZone>
       <PreviewZone {...zoneProps('hero')}>
-        <PreviewHero draft={draft} />
+        <PreviewHero draft={draft} coverUrl={coverUrl} />
       </PreviewZone>
       <PreviewZone {...zoneProps('items')}>
         <PreviewItems draft={draft} />

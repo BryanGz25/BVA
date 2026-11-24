@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { MODULE_PRICES, PLAN_BASE_PRICE } from '../config/modularPlan'
 import { modularPlan } from '../content/es'
 import {
+  MAX_DEMO_USES,
   PLAN_LAST_STEP,
-  formatColones,
+  demoRows,
+  formatMetric,
   initialPlan,
-  monthlyTotal,
+  packModules,
   planReducer,
   planSummary,
   restorePlan,
@@ -15,73 +16,94 @@ import {
 } from './modularPlan'
 
 const run = (actions: PlanAction[], from: PlanState = initialPlan()) => actions.reduce(planReducer, from)
+const ALL = modularPlan.modules.map((m) => m.id)
 
-describe('plan modular: mensualidad', () => {
-  it('cada módulo del catálogo tiene precio', () => {
-    for (const m of modularPlan.modules) expect(MODULE_PRICES[m.id]).toBeGreaterThan(0)
-  })
-
-  it('sin módulos se paga solo el sitio con panel; cada módulo suma su precio', () => {
-    expect(monthlyTotal([])).toBe(PLAN_BASE_PRICE)
-    expect(monthlyTotal(['citas', 'pagos'])).toBe(PLAN_BASE_PRICE + MODULE_PRICES.citas + MODULE_PRICES.pagos)
-  })
-
-  it('apagar un módulo lo quita de la mensualidad', () => {
-    const on = run([{ type: 'business', id: 'otro' }, { type: 'toggle', id: 'inventario' }])
-    const off = run([{ type: 'toggle', id: 'inventario' }], on)
-    expect(monthlyTotal(on.active) - monthlyTotal(off.active)).toBe(MODULE_PRICES.inventario)
-  })
-
-  it('da formato de colones con espacio de miles', () => {
-    expect(formatColones(19900)).toBe('₡19 900')
-    expect(formatColones(1234567)).toBe('₡1 234 567')
-  })
-})
-
-describe('plan modular: asistente', () => {
-  it('el rubro activa sus módulos sugeridos, en el orden del catálogo', () => {
+describe('plan modular: rubros y plantillas', () => {
+  it('el rubro aplica la plantilla Crecimiento con sus sugerencias, en orden del catálogo', () => {
     const state = run([{ type: 'business', id: 'belleza' }])
+    expect(state.pack).toBe('crecimiento')
     expect(state.active).toEqual(['citas', 'clientes', 'pagos', 'atencion'])
   })
 
-  it('"Otro" conserva lo que ya estaba activo', () => {
-    const state = run([{ type: 'business', id: 'taller' }, { type: 'business', id: 'otro' }])
-    expect(state.active).toEqual(['citas', 'clientes', 'inventario', 'facturacion'])
+  it('cada plantilla enciende sus módulos', () => {
+    expect(packModules('arranque', 'taller', [])).toEqual(['citas', 'clientes'])
+    expect(packModules('total', 'taller', [])).toEqual(ALL)
+    expect(packModules('medida', 'taller', ['pagos'])).toEqual(['pagos'])
+    expect(packModules('crecimiento', 'otro', []).length).toBeGreaterThan(0)
   })
 
+  it('al cambiar un módulo a mano, la plantilla pasa a "A su medida"', () => {
+    const state = run([{ type: 'business', id: 'taller' }, { type: 'toggle', id: 'redes' }])
+    expect(state.pack).toBe('medida')
+    expect(state.lastActivated).toBe('redes')
+  })
+
+  it('ignora rubros, plantillas y módulos que no existen', () => {
+    const state = run([{ type: 'business', id: 'x' }, { type: 'toggle', id: 'y' }])
+    expect(state).toEqual(initialPlan())
+  })
+})
+
+describe('plan modular: pasos y marca', () => {
   it('no avanza sin rubro ni sin módulos', () => {
     expect(run([{ type: 'next' }]).blocked).toBe(true)
-    const noModules = run([{ type: 'business', id: 'otro' }, { type: 'next' }, { type: 'next' }])
-    expect(noModules.step).toBe(1)
+    const noModules = run([
+      { type: 'business', id: 'otro' },
+      { type: 'pack', id: 'medida' },
+      { type: 'toggle', id: 'clientes' },
+      { type: 'toggle', id: 'citas' },
+      { type: 'toggle', id: 'pagos' },
+      { type: 'toggle', id: 'reportes' },
+      { type: 'next' },
+      { type: 'next' },
+      { type: 'next' },
+    ])
+    expect(noModules.active).toEqual([])
+    expect(noModules.step).toBe(2)
     expect(noModules.blocked).toBe(true)
   })
 
-  it('marca el último módulo encendido y lo limpia al apagarlo', () => {
-    const on = run([{ type: 'business', id: 'otro' }, { type: 'toggle', id: 'redes' }])
-    expect(on.lastActivated).toBe('redes')
-    expect(run([{ type: 'toggle', id: 'redes' }], on).lastActivated).toBeNull()
-    expect(run([{ type: 'clearHighlight' }], on).lastActivated).toBeNull()
+  it('acepta solo colores válidos y recorta el nombre', () => {
+    const state = run([{ type: 'color', value: '#E4572E' }, { type: 'color', value: 'rojo' }, { type: 'brandName', value: 'x'.repeat(90) }])
+    expect(state.color).toBe('#e4572e')
+    expect(state.brandName).toHaveLength(40)
   })
 
-  it('ignora módulos y rubros que no existen', () => {
-    const state = run([{ type: 'business', id: 'nave-espacial' }, { type: 'toggle', id: 'teletransporte' }])
-    expect(state).toEqual(initialPlan())
-  })
-
-  it('el resumen lleva rubro, módulos con precio y total', () => {
-    const summary = planSummary(run([{ type: 'business', id: 'profesional' }]))
-    expect(summary).toContain('Servicios profesionales')
-    expect(summary).toContain(`Reportes (${formatColones(MODULE_PRICES.reportes)})`)
-    expect(summary).toContain(formatColones(monthlyTotal(['citas', 'clientes', 'facturacion', 'reportes'])))
+  it('el resumen lleva marca, plantilla, módulos, forma de pago y mensualidad', () => {
+    const summary = planSummary(run([{ type: 'business', id: 'profesional' }, { type: 'brandName', value: 'Solís & Asociados' }]))
+    expect(summary).toContain('Solís & Asociados')
+    expect(summary).toContain('Crecimiento')
+    expect(summary).toContain('Reportes')
+    expect(summary).toContain('Anual')
+    expect(summary).toMatch(/Mensualidad estimada: ₡/)
   })
 
   it('guarda y recupera el plan, y descarta datos dañados', () => {
-    const state = run([{ type: 'business', id: 'tienda' }, { type: 'next' }, { type: 'next' }])
-    const restored = restorePlan(serializePlan(state))
-    expect(restored.step).toBe(PLAN_LAST_STEP)
+    const state = run([{ type: 'business', id: 'tienda' }, { type: 'panelStyle', value: 'oscuro' }, { type: 'billing', value: 'mensual' }])
+    const restored = restorePlan(serializePlan({ ...state, step: PLAN_LAST_STEP, reached: PLAN_LAST_STEP }))
     expect(restored.active).toEqual(state.active)
+    expect(restored.panelStyle).toBe('oscuro')
+    expect(restored.billing).toBe('mensual')
+    expect(restored.step).toBe(PLAN_LAST_STEP)
     expect(restorePlan('{malo')).toEqual(initialPlan())
-    expect(restorePlan(JSON.stringify({ business: 'x', step: 2 })).step).toBe(0)
     expect(restorePlan(JSON.stringify({ business: 'otro', active: ['pagos', 'falso', 'pagos'] })).active).toEqual(['pagos'])
+  })
+})
+
+describe('plan modular: probar módulos', () => {
+  const pagos = modularPlan.modules.find((m) => m.id === 'pagos')!
+
+  it('cada uso mueve la cifra y agrega un movimiento arriba', () => {
+    expect(formatMetric(pagos.metric, 0, pagos.action.delta)).toBe('₡184 000')
+    expect(formatMetric(pagos.metric, 2, pagos.action.delta)).toBe('₡203 600')
+    const rows = demoRows(pagos.action, pagos.sample, 2)
+    expect(rows).toHaveLength(3)
+    expect(rows[0]).toContain('Cliente de prueba 2')
+  })
+
+  it('los porcentajes y números grandes tienen su formato', () => {
+    expect(formatMetric({ label: '', value: 18, format: 'porcentaje' }, 1, 1)).toBe('+19 %')
+    expect(formatMetric({ label: '', value: 1284 }, 0, 1)).toBe('1 284')
+    expect(MAX_DEMO_USES).toBeGreaterThan(0)
   })
 })

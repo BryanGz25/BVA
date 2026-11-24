@@ -1,14 +1,19 @@
 ﻿import TextInput from '../../ui/TextInput'
 import TextArea from '../../ui/TextArea'
 import ChoiceTile from '../../ui/ChoiceTile'
+import ImagePicker from '../../ui/ImagePicker'
 import { blankPreview } from '../../../content/es'
 import { coverImage } from '../../../utils/blankPreview'
+import type { LocalImage } from '../../../hooks/useLocalImage'
 import type { StepProps } from './stepTypes'
+
+type StepCoverProps = StepProps & { error: string | null; cover: LocalImage }
 
 const { fields, covers } = blankPreview
 
-/** Paso 4: portada. Frase principal, descripción, texto del botón y foto de fondo. */
-export default function StepCover({ draft, actions, error }: StepProps & { error: string | null }) {
+/** Paso 4: portada. Frase, descripción, botón y foto: una de ejemplo o la suya propia. */
+export default function StepCover({ draft, actions, error, cover }: StepCoverProps) {
+  const options = cover.url ? [{ id: 'propia', label: fields.coverOwn }, ...covers] : covers
   return (
     <div className="flex flex-col gap-5">
       <TextInput
@@ -35,34 +40,35 @@ export default function StepCover({ draft, actions, error }: StepProps & { error
         value={draft.ctaLabel}
         onChange={(event) => actions.setField('ctaLabel', event.target.value)}
       />
-      <div role="group" aria-label={fields.cover} className="flex flex-col gap-3">
-        <span aria-hidden="true" className="text-[0.9rem] font-semibold">{fields.cover}</span>
-        <div className="grid grid-cols-3 gap-2.5 max-[420px]:grid-cols-2">
-          {covers.map((cover) => {
-            const src = coverImage(cover.id)
-            return (
-              <ChoiceTile
-                key={cover.id}
-                label={cover.label}
-                selected={draft.cover === cover.id}
-                onSelect={() => actions.setField('cover', cover.id)}
-                className="overflow-hidden p-0"
-              >
-                {src ? (
-                  <img src={src} alt="" loading="lazy" className="block aspect-[4/3] w-full object-cover" />
-                ) : (
-                  <span
-                    aria-hidden="true"
-                    className="block aspect-[4/3] w-full bg-[linear-gradient(135deg,var(--pv-accent),#0a0a0b)]"
-                  />
-                )}
-                <span aria-hidden="true" className="block px-2 py-1.5 text-[0.7rem] leading-tight font-semibold text-muted">
-                  {cover.label}
-                </span>
-              </ChoiceTile>
-            )
-          })}
-        </div>
+      <ImagePicker
+        image={cover}
+        label={fields.cover}
+        uploadLabel={fields.coverUpload}
+        replaceLabel={fields.coverUpload}
+        removeLabel={fields.coverRemove}
+      />
+      <div role="group" aria-label={fields.cover} className="grid grid-cols-3 gap-2.5 max-[420px]:grid-cols-2">
+        {options.map((option) => {
+          const src = option.id === 'propia' ? cover.url : coverImage(option.id)
+          return (
+            <ChoiceTile
+              key={option.id}
+              label={option.label}
+              selected={draft.cover === option.id}
+              onSelect={() => actions.setField('cover', option.id)}
+              className="overflow-hidden p-0"
+            >
+              {src ? (
+                <img src={src} alt="" loading="lazy" className="block aspect-[4/3] w-full object-cover" />
+              ) : (
+                <span aria-hidden="true" className="block aspect-[4/3] w-full bg-[linear-gradient(135deg,var(--pv-accent),#0a0a0b)]" />
+              )}
+              <span aria-hidden="true" className="block px-2 py-1.5 text-[0.7rem] leading-tight font-semibold text-muted">
+                {option.label}
+              </span>
+            </ChoiceTile>
+          )
+        })}
       </div>
     </div>
   )

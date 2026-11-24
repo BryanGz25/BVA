@@ -34,6 +34,3 @@ export const PREVIEW_LIMITS = Object.freeze({
 
 /** Clave de localStorage donde se guarda el avance (sin el logo, que es local y temporal). */
 export const PREVIEW_STORAGE_KEY = 'bva:pagina-blanca:v1'
-
-/** Dominio de ejemplo para la dirección simulada al publicar. */
-export const PREVIEW_DOMAIN = 'bva.cr'

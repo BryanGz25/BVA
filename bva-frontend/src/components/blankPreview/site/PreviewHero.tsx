@@ -1,10 +1,10 @@
 import { coverImage, type Draft } from '../../../utils/blankPreview'
 
-type PreviewHeroProps = { draft: Draft }
+type PreviewHeroProps = { draft: Draft; coverUrl: string | null }
 
-/** Portada del sitio del cliente: foto (o degradado con su color), frase, descripción y botón. */
-export default function PreviewHero({ draft }: PreviewHeroProps) {
-  const src = coverImage(draft.cover)
+/** Portada del sitio del cliente: foto (de ejemplo o propia, o degradado), frase, descripción y botón. */
+export default function PreviewHero({ draft, coverUrl }: PreviewHeroProps) {
+  const src = draft.cover === 'propia' ? coverUrl : coverImage(draft.cover)
   return (
     <div className="relative isolate overflow-hidden bg-ink px-5 py-14 text-white @2xl:px-10 @2xl:py-24">
       {src ? (
