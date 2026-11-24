@@ -6,6 +6,8 @@ import { lazyWithRetry } from './lazyWithRetry'
 // Cada página se descarga solo cuando se visita: la portada no carga el código de las demás.
 const HomePage = lazyWithRetry(() => import('../pages/HomePage'))
 const ServicesPage = lazyWithRetry(() => import('../pages/ServicesPage'))
+const BlankPreviewPage = lazyWithRetry(() => import('../pages/BlankPreviewPage'))
+const ModularPlanPage = lazyWithRetry(() => import('../pages/ModularPlanPage'))
 const PlatformPage = lazyWithRetry(() => import('../pages/PlatformPage'))
 const ContactPage = lazyWithRetry(() => import('../pages/ContactPage'))
 const PrivacyPage = lazyWithRetry(() => import('../pages/PrivacyPage'))
@@ -17,6 +19,8 @@ export default function AppRouter() {
       <Route element={<PublicLayout />}>
         <Route path={PATHS.home} element={<HomePage />} />
         <Route path={PATHS.services} element={<ServicesPage />} />
+        <Route path={PATHS.blankPreview} element={<BlankPreviewPage />} />
+        <Route path={PATHS.modularPlan} element={<ModularPlanPage />} />
         <Route path={PATHS.platform} element={<PlatformPage />} />
         <Route path={PATHS.contact} element={<ContactPage />} />
         <Route path={PATHS.privacy} element={<PrivacyPage />} />

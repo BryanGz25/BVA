@@ -5,8 +5,15 @@ import type { OfferingEntry } from '../../content/es'
 
 type OfferingCardProps = { item: OfferingEntry; featured?: boolean }
 
+/** Página interactiva de cada tipo: vista previa de la blanca y armado del plan de la modular. */
+const PREVIEW_PATHS: Readonly<Record<string, string>> = {
+  blanca: PATHS.blankPreview,
+  modular: PATHS.modularPlan,
+}
+
 /** Tarjeta de un tipo de página (blanca o modular): resumen, para quién es y sus puntos clave. */
 function OfferingCardBase({ item, featured = false }: OfferingCardProps) {
+  const previewTo = PREVIEW_PATHS[item.id]
   const tone = featured
     ? 'border-blue bg-ink text-white'
     : 'border-line bg-white text-ink'
@@ -31,7 +38,17 @@ function OfferingCardBase({ item, featured = false }: OfferingCardProps) {
           </li>
         ))}
       </ul>
-      <Button to={PATHS.contact} variant={featured ? 'primary' : 'secondary'} className="mt-2 w-full">
+      {previewTo && item.previewCta && (
+        <Button to={previewTo} className="mt-2 w-full">
+          {item.previewCta}
+        </Button>
+      )}
+      <Button
+        to={PATHS.contact}
+        variant={previewTo ? 'secondary' : 'primary'}
+        onDark={featured}
+        className={previewTo ? 'w-full' : 'mt-2 w-full'}
+      >
         {item.cta}
       </Button>
     </article>

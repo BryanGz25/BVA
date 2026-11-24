@@ -1,0 +1,48 @@
+import { blankPreview } from '../../../content/es'
+import type { Draft } from '../../../utils/blankPreview'
+
+type PreviewContactProps = { draft: Draft; whatsappHref: string | null }
+
+const { site } = blankPreview
+
+/** Sección de contacto del sitio del cliente: horario, dirección y botón de WhatsApp. */
+export default function PreviewContact({ draft, whatsappHref }: PreviewContactProps) {
+  const rows: [string, string][] = [
+    [site.hoursLabel, draft.hours],
+    [site.addressLabel, draft.address],
+  ]
+  return (
+    <div className="grid gap-6 bg-mist px-5 py-12 @2xl:grid-cols-2 @2xl:px-10 @2xl:py-16">
+      <div className="flex flex-col gap-4">
+        <p className="font-(family-name:--pv-font) text-[1.6rem] leading-tight font-bold text-ink">{site.contactTitle}</p>
+        <dl className="m-0 flex flex-col gap-3">
+          {rows
+            .filter(([, value]) => value.trim())
+            .map(([label, value]) => (
+              <div key={label} className="flex flex-col">
+                <dt className="text-[0.75rem] font-semibold tracking-[0.1em] text-muted uppercase">{label}</dt>
+                <dd className="m-0 text-ink">{value}</dd>
+              </div>
+            ))}
+        </dl>
+      </div>
+      <div className="flex flex-col items-start justify-center gap-3">
+        {whatsappHref ? (
+          <a
+            href={whatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-12 items-center gap-2 rounded-md bg-[#25d366] px-5 font-semibold text-ink no-underline animate-[rise_420ms_var(--ease-brand)_both] hover:brightness-95"
+          >
+            <span aria-hidden="true">●</span>
+            {site.writeUs}
+          </a>
+        ) : (
+          <span className="rounded-md border border-dashed border-[#a1a1aa] px-4 py-3 text-[0.875rem] text-muted">
+            {site.noWhatsapp}
+          </span>
+        )}
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,273 @@
+/**
+ * Estado de la vista previa de la página blanca: borrador, pasos y validación.
+ * Todo es puro (sin React ni navegador) para poder probarlo y guardarlo en localStorage.
+ */
+import { blankPreview, type BusinessTemplate, type PreviewItem } from '../content/es'
+import { PREVIEW_COVERS, PREVIEW_FONTS, PREVIEW_LIMITS } from '../config/blankPreview'
+import { contrastRatio, parseHex } from './accentColor'
+
+export type LogoShape = 'circle' | 'square'
+export type Device = 'desktop' | 'mobile'
+export type PublishState = 'idle' | 'publishing' | 'done'
+export type StepId = (typeof blankPreview.steps)[number]['id']
+
+export type Draft = {
+  template: string
+  name: string
+  logoShape: LogoShape
+  color: string
+  font: string
+  headline: string
+  lead: string
+  ctaLabel: string
+  cover: string
+  itemsTitle: string
+  items: PreviewItem[]
+  whatsapp: string
+  hours: string
+  address: string
+}
+
+/** Campos de texto que se editan con un input (los demás tienen su propia acción). */
+export type TextField = Exclude<keyof Draft, 'items' | 'logoShape' | 'template'>
+
+export type PreviewState = {
+  step: number
+  /** Paso más avanzado al que llegó: puede volver a cualquiera de los anteriores. */
+  reached: number
+  draft: Draft
+  device: Device
+  publish: PublishState
+  stage: number
+  /** Se intentó avanzar con un error: se muestra el mensaje hasta que lo corrija. */
+  blocked: boolean
+}
+
+export type PreviewAction =
+  | { type: 'template'; id: string }
+  | { type: 'field'; key: TextField; value: string }
+  | { type: 'shape'; value: LogoShape }
+  | { type: 'item'; index: number; patch: Partial<PreviewItem> }
+  | { type: 'addItem' }
+  | { type: 'removeItem'; index: number }
+  | { type: 'goTo'; step: number }
+  | { type: 'next' }
+  | { type: 'back' }
+  | { type: 'device'; value: Device }
+  | { type: 'publishStage'; stage: number }
+  | { type: 'published' }
+  | { type: 'editAgain' }
+  | { type: 'reset' }
+
+export const STEP_IDS = blankPreview.steps.map((step) => step.id) as StepId[]
+export const LAST_STEP = STEP_IDS.length - 1
+
+/** Zona de la página de ejemplo que cambia en cada paso (null = la página completa). */
+export const STEP_ZONE: Readonly<Record<StepId, PreviewZoneId | null>> = Object.freeze({
+  negocio: null,
+  marca: 'header',
+  colores: 'hero',
+  textos: 'hero',
+  servicios: 'items',
+  contacto: 'contact',
+  publicar: null,
+})
+export type PreviewZoneId = 'header' | 'hero' | 'items' | 'contact'
+
+const TEMPLATES: readonly BusinessTemplate[] = blankPreview.templates
+const FIELD_LIMITS: Partial<Record<TextField, number>> = {
+  name: PREVIEW_LIMITS.nameLength,
+  headline: PREVIEW_LIMITS.headlineLength,
+  lead: PREVIEW_LIMITS.leadLength,
+  ctaLabel: PREVIEW_LIMITS.ctaLength,
+  itemsTitle: PREVIEW_LIMITS.itemLength,
+  hours: PREVIEW_LIMITS.contactLength,
+  address: PREVIEW_LIMITS.contactLength,
+  whatsapp: 12,
+}
+
+/** Borrador a partir de una plantilla de negocio (la primera si el id no existe). */
+export function draftFromTemplate(id: string): Draft {
+  const t = TEMPLATES.find((template) => template.id === id) ?? TEMPLATES[0]
+  return {
+    template: t.id,
+    name: t.name,
+    logoShape: 'circle',
+    color: t.color,
+    font: t.font,
+    headline: t.headline,
+    lead: t.lead,
+    ctaLabel: t.ctaLabel,
+    cover: t.cover,
+    itemsTitle: t.itemsTitle,
+    items: t.items.map((item) => ({ ...item })),
+    whatsapp: '',
+    hours: t.hours,
+    address: t.address,
+  }
+}
+
+export function initialState(): PreviewState {
+  return {
+    step: 0,
+    reached: 0,
+    draft: draftFromTemplate(TEMPLATES[0].id),
+    device: 'desktop',
+    publish: 'idle',
+    stage: 0,
+    blocked: false,
+  }
+}
+
+export const onlyDigits = (value: string) => value.replace(/\D/g, '')
+
+/** Mensaje de error del paso, o null si se puede avanzar. */
+export function stepError(step: number, draft: Draft): string | null {
+  const id = STEP_IDS[step]
+  if (id === 'marca' && !draft.name.trim()) return blankPreview.errors.name
+  if (id === 'textos' && !draft.headline.trim()) return blankPreview.errors.headline
+  if (id === 'servicios' && draft.items.some((item) => !item.name.trim())) return blankPreview.errors.items
+  if (id === 'contacto' && draft.whatsapp && onlyDigits(draft.whatsapp).length !== 8) {
+    return blankPreview.errors.whatsapp
+  }
+  return null
+}
+
+const clampStep = (step: number) => Math.min(Math.max(step, 0), LAST_STEP)
+
+function editDraft(state: PreviewState, draft: Draft): PreviewState {
+  return { ...state, draft, blocked: false, publish: state.publish === 'done' ? 'idle' : state.publish }
+}
+
+export function previewReducer(state: PreviewState, action: PreviewAction): PreviewState {
+  const { draft } = state
+  switch (action.type) {
+    case 'template':
+      return editDraft(state, { ...draftFromTemplate(action.id), logoShape: draft.logoShape, whatsapp: draft.whatsapp })
+    case 'field':
+      return editDraft(state, { ...draft, [action.key]: action.value.slice(0, FIELD_LIMITS[action.key] ?? 80) })
+    case 'shape':
+      return editDraft(state, { ...draft, logoShape: action.value })
+    case 'item': {
+      const patch = {
+        ...action.patch,
+        ...(action.patch.name !== undefined && { name: action.patch.name.slice(0, PREVIEW_LIMITS.itemLength) }),
+        ...(action.patch.price !== undefined && { price: action.patch.price.slice(0, PREVIEW_LIMITS.priceLength) }),
+      }
+      const items = draft.items.map((item, i) => (i === action.index ? { ...item, ...patch } : item))
+      return editDraft(state, { ...draft, items })
+    }
+    case 'addItem':
+      if (draft.items.length >= PREVIEW_LIMITS.maxItems) return state
+      return editDraft(state, { ...draft, items: [...draft.items, { name: '', price: '' }] })
+    case 'removeItem':
+      if (draft.items.length <= 1) return state
+      return editDraft(state, { ...draft, items: draft.items.filter((_, i) => i !== action.index) })
+    case 'goTo': {
+      const step = clampStep(action.step)
+      return step <= state.reached ? { ...state, step, blocked: false } : state
+    }
+    case 'next': {
+      if (state.step === LAST_STEP) return state
+      if (stepError(state.step, draft)) return { ...state, blocked: true }
+      const step = state.step + 1
+      return { ...state, step, reached: Math.max(state.reached, step), blocked: false }
+    }
+    case 'back':
+      return { ...state, step: clampStep(state.step - 1), blocked: false }
+    case 'device':
+      return { ...state, device: action.value }
+    case 'publishStage':
+      return { ...state, publish: 'publishing', stage: action.stage }
+    case 'published':
+      return { ...state, publish: 'done', stage: 0 }
+    case 'editAgain':
+      // Vuelve a la marca: los pasos ya vistos siguen disponibles en la barra de pasos.
+      return { ...state, publish: 'idle', step: 1 }
+    case 'reset':
+      return initialState()
+    default:
+      return state
+  }
+}
+
+/** Color del texto encima del color de marca: blanco o negro, el que se lea mejor. */
+export function previewTheme(color: string) {
+  const rgb = parseHex(color) ?? ([47, 91, 255] as [number, number, number])
+  const onWhite = contrastRatio(rgb, [255, 255, 255]) >= contrastRatio(rgb, [10, 10, 11])
+  return { accent: `rgb(${rgb.join(', ')})`, onAccent: onWhite ? '#ffffff' : '#0a0a0b' }
+}
+
+/** Iniciales para el logo de respaldo: "Café La Esquina" → "CL". */
+export function initials(name: string): string {
+  const words = name.trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w))
+  return words.slice(0, 2).map((w) => w.match(/[\p{L}\p{N}]/u)?.[0] ?? '').join('').toUpperCase() || 'B'
+}
+
+/** Nombre a dirección web de ejemplo: "Café La Esquina" → "cafe-la-esquina". */
+export function slugify(name: string): string {
+  const slug = name
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40)
+  return slug || 'mi-negocio'
+}
+
+/** Enlace de WhatsApp (Costa Rica) con un saludo listo; null sin un número válido. */
+export function whatsappLink(whatsapp: string, name: string): string | null {
+  const digits = onlyDigits(whatsapp)
+  if (digits.length !== 8) return null
+  const text = encodeURIComponent(`Hola ${name.trim()}, vi su página y quiero más información.`)
+  return `https://wa.me/506${digits}?text=${text}`
+}
+
+export const coverImage = (cover: string): string | null => PREVIEW_COVERS[cover] ?? null
+export const fontFamily = (font: string): string => PREVIEW_FONTS[font] ?? PREVIEW_FONTS.moderna
+
+/** Resumen en texto para el mensaje de contacto. */
+export function draftSummary(draft: Draft): string {
+  const s = blankPreview.publish.summary
+  const template = TEMPLATES.find((t) => t.id === draft.template)?.label ?? draft.template
+  const items = draft.items.map((item) => item.name.trim()).filter(Boolean).join(', ')
+  const digits = onlyDigits(draft.whatsapp)
+  return [
+    `${s.business}: ${template}`,
+    `${s.brand}: ${draft.name.trim()}`,
+    `${s.color}: ${draft.color.toUpperCase()}`,
+    `${s.items}: ${items || s.none}`,
+    `${s.contact}: ${digits.length === 8 ? `+506 ${digits}` : s.none}`,
+  ].join('\n')
+}
+
+/** Recupera un estado guardado; ante cualquier dato raro vuelve al inicio. */
+export function restoreState(raw: string | null): PreviewState {
+  const base = initialState()
+  if (!raw) return base
+  try {
+    const saved = JSON.parse(raw) as Partial<PreviewState>
+    const draft = saved.draft as Draft | undefined
+    if (!draft || typeof draft.name !== 'string' || !Array.isArray(draft.items) || draft.items.length === 0) {
+      return base
+    }
+    const clean: Draft = { ...base.draft }
+    for (const key of Object.keys(clean) as (keyof Draft)[]) {
+      if (key !== 'items' && typeof draft[key] === 'string') (clean as Record<string, unknown>)[key] = draft[key]
+    }
+    clean.logoShape = draft.logoShape === 'square' ? 'square' : 'circle'
+    clean.items = draft.items
+      .slice(0, PREVIEW_LIMITS.maxItems)
+      .map((item) => ({ name: String(item?.name ?? ''), price: String(item?.price ?? '') }))
+    const step = clampStep(Number(saved.step) || 0)
+    const reached = Math.max(step, clampStep(Number(saved.reached) || 0))
+    return { ...base, draft: clean, step, reached, device: saved.device === 'mobile' ? 'mobile' : 'desktop' }
+  } catch {
+    return base
+  }
+}
+
+/** Lo que se guarda: sin el estado de publicación (al volver se empieza sin publicar). */
+export const serializeState = (state: PreviewState) =>
+  JSON.stringify({ step: state.step, reached: state.reached, draft: state.draft, device: state.device })

@@ -2,10 +2,15 @@ import { useLocation } from 'react-router-dom'
 import { whatsappUrl } from '../../config/site'
 import { PATHS } from '../../routing/paths'
 
-/** Burbuja flotante verde con el logotipo de WhatsApp. No aparece en /contacto, donde ya están los datos. */
+/**
+ * Burbuja flotante verde con el logotipo de WhatsApp. No aparece en /contacto, donde ya están
+ * los datos, ni en los asistentes de la página blanca y modular, donde taparía sus botones.
+ */
+const HIDDEN_ON: readonly string[] = [PATHS.contact, PATHS.blankPreview, PATHS.modularPlan]
+
 export default function WhatsAppButton() {
   const { pathname } = useLocation()
-  if (pathname === PATHS.contact) return null
+  if (HIDDEN_ON.includes(pathname)) return null
 
   return (
     <a
