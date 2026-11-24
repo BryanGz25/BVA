@@ -1,0 +1,37 @@
+import { Suspense } from 'react'
+import { Outlet, useLocation } from 'react-router-dom'
+import SiteHeader from './SiteHeader'
+import SiteFooter from './SiteFooter'
+import ErrorBoundary from './ErrorBoundary'
+import PageLoader from '../ui/PageLoader'
+import WhatsAppButton from '../contact/WhatsAppButton'
+import SiteBackground from '../three/SiteBackground'
+import { useHashScroll } from '../../hooks/useHashScroll'
+
+/** Encabezado, contenido de la ruta y pie de página. Si una página falla, el resto sigue visible. */
+export default function PublicLayout() {
+  const { pathname } = useLocation()
+  useHashScroll() // enlaces con ancla (/#proceso): desplazamiento al destino
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <a
+        className="absolute top-[-100px] left-4 z-[100] rounded-md bg-blue px-4 py-3 font-semibold text-white no-underline focus:top-4"
+        href="#contenido"
+      >
+        Saltar al contenido
+      </a>
+      <SiteBackground />
+      <SiteHeader />
+      <main id="contenido" tabIndex={-1} className="flex-1 outline-none">
+        <ErrorBoundary resetKey={pathname}>
+          <Suspense fallback={<PageLoader page />}>
+            <Outlet />
+          </Suspense>
+        </ErrorBoundary>
+      </main>
+      <SiteFooter />
+      <WhatsAppButton />
+    </div>
+  )
+}

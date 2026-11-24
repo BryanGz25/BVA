@@ -1,0 +1,243 @@
+@import 'tailwindcss';
+
+/*
+ * Tokens de marca BVA (libro de marca v1.0). Fuente única de colores, tipografía, espaciado,
+ * radios y movimiento. Cada token se usa como clase de Tailwind (bg-ink, text-muted, p-6...).
+ */
+@theme {
+  --color-ink: #0a0a0b;
+  --color-ink-soft: #18181b;
+  --color-blue: #2f5bff;
+  --color-blue-strong: #1e44e0;
+  --color-blue-soft: #7a95ff; /* azul para texto pequeño sobre negro (contraste AA) */
+  --color-white: #ffffff;
+  --color-mist: #f4f4f5;
+  --color-line: #e4e4e7;
+  --color-line-dark: #27272a;
+  --color-muted: #52525b;
+  --color-muted-on-dark: #a1a1aa;
+  --color-error: #c4231f;
+  --color-success: #0f766e;
+
+  /* Acento de marca blanca. ThemeProvider reemplaza las variables --accent-* con el color de cada
+     cliente (ya ajustado para contrastar sobre --ink). El fondo nunca cambia. */
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-contrast: var(--accent-contrast);
+
+  --font-display: 'Sora', 'Inter', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --text-title-xl: clamp(2.5rem, 5vw, 4rem);
+  --text-title-lg: clamp(2.25rem, 4.6vw, 3.75rem);
+
+  /* Espaciado: la escala por defecto de Tailwind (1 = 4 px) coincide con los tokens de marca. */
+  --spacing-gutter: clamp(20px, 4vw, 40px);
+  /* Separación entre columnas de la grilla de 12: nunca suma más que la pantalla. */
+  --spacing-grid: clamp(12px, 2.5vw, 32px);
+  --spacing-header: 72px;
+
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 24px;
+
+  --container-page: 1240px;
+
+  /* Duraciones de marca: 160 ms (fast) y 520 ms (enter); se escriben como duration-[160ms] / duration-[520ms]. */
+  --ease-brand: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-rise: rise 520ms var(--ease-brand) both;
+  --animate-fade-in: fade-in 0.4s ease-out both;
+  --animate-shimmer: shimmer 1.4s linear infinite;
+  --animate-spin-slow: spin 0.9s linear infinite;
+  --animate-target-pulse: target-pulse 0.9s ease-out 2;
+  --animate-tick: tick 600ms var(--ease-brand);
+  --animate-toast-in: toast-in 1.8s var(--ease-brand) both;
+  --animate-ripple: ripple 700ms 600ms ease-out both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(28px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes target-pulse {
+    0% {
+      outline-color: rgba(47, 91, 255, 0.7);
+    }
+    100% {
+      outline-color: rgba(47, 91, 255, 0);
+    }
+  }
+
+  @keyframes tick {
+    from {
+      color: var(--color-blue-soft);
+      transform: translateY(-0.3em);
+    }
+    to {
+      color: var(--color-white);
+      transform: none;
+    }
+  }
+
+  @keyframes toast-in {
+    0% {
+      opacity: 0;
+      transform: translateX(2em);
+    }
+    15%,
+    80% {
+      opacity: 1;
+      transform: none;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-0.6em);
+    }
+  }
+
+  @keyframes ripple {
+    from {
+      opacity: 1;
+      transform: scale(0.3);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.6);
+    }
+  }
+}
+
+/* Variables de acento por defecto (la marca de cada cliente las sobrescribe en <html>). */
+@layer base {
+  :root {
+    --accent: var(--color-blue);
+    --accent-strong: var(--color-blue-strong);
+    --accent-soft: var(--color-blue-soft);
+    --accent-contrast: var(--color-white);
+    --accent-rgb: 47, 91, 255;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: var(--spacing-header);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply m-0 bg-white font-body text-base leading-relaxed text-ink antialiased break-words;
+    /* Sin selección de texto: el doble clic no marca palabras. Los campos siguen editables. */
+    @apply select-none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply m-0 font-display font-extrabold leading-[1.05] tracking-[-0.03em] text-balance;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  input,
+  textarea,
+  select {
+    @apply select-text;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  img,
+  video,
+  svg,
+  canvas {
+    @apply max-w-full;
+  }
+
+  video {
+    -webkit-user-drag: none;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline outline-offset-[3px] outline-blue rounded-[4px];
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Contenedor de página: mismo ancho y margen lateral en todo el sitio. */
+@utility page-container {
+  width: 100%;
+  max-width: var(--container-page);
+  margin-inline: auto;
+  padding-inline: var(--spacing-gutter);
+}
+
+/* Bloque de carga tipo "esqueleto": ocupa el lugar del contenido mientras llega. */
+@utility skeleton {
+  border-radius: var(--radius-md);
+  background: linear-gradient(90deg, var(--color-mist) 25%, var(--color-white) 50%, var(--color-mist) 75%);
+  background-size: 200% 100%;
+  @apply animate-shimmer;
+}
+
+/* Transición del revelado al entrar en pantalla (solo opacity y transform). El estado oculto y
+   el visible los aplica el componente Reveal. */
+@utility reveal-transition {
+  @apply transition-[opacity,transform] duration-[520ms] ease-brand motion-reduce:transition-opacity motion-reduce:duration-200;
+}

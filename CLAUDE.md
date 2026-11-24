@@ -1,26 +1,42 @@
-# BVA Business Solutions · sitio web
+# BVA Business Solutions · monorepo
 
-React 18 + Vite 7 + React Router 7 + Three.js. CSS Modules (no Tailwind). Textos en español.
+Dos proyectos independientes en esta carpeta. Textos en español.
 
-## Estructura (no cambiarla sin preguntar)
+- `bva-frontend/`: sitio web. React 18 + TypeScript + Vite 7 + React Router 7 + Three.js + Tailwind CSS v4.
+- `bva-backend/`: API Node + Express + MySQL (JWT, bcrypt), arquitectura MVC en JavaScript.
 
-- `src/app/` arranque y providers · `src/routing/` rutas, `paths.js` (única fuente de URLs), `lazyWithRetry`
+## Frontend: estructura (no cambiarla sin preguntar)
+
+- `src/app/` arranque y providers · `src/routing/` rutas, `paths.ts` (única fuente de URLs), `lazyWithRetry`
 - `src/pages/` una página por ruta · `src/components/<sección>/` componentes pequeños por sección
 - `src/components/ui/` piezas reutilizables · `src/components/three/` escenas 3D con carga diferida
 - `src/hooks/` lógica y estado · `src/services/` toda llamada de red · `src/utils/` funciones puras
-- `src/content/es.js` todos los textos visibles · `src/config/` datos del sitio y menús
-- `src/styles/tokens.css` colores y espaciado · `src/assets/img/` y `public/img/` imágenes
-- `bva-backend/` API Node + Express + MySQL (JWT, bcrypt), con sus propias pruebas (`npm test` dentro)
+- `src/content/es.ts` todos los textos visibles · `src/config/` datos del sitio y menús
+- `src/styles/index.css` tema Tailwind (`@theme`): colores, tipografía, espaciado, movimiento
+- `public/` imágenes y videos estáticos
 
-## Reglas
+## Frontend: reglas
 
+- Todo estilo va en Tailwind (clases en el JSX o `@utility` en `index.css`). No hay CSS Modules ni CSS nuevo por componente.
 - Componentes solo muestran; la lógica va en un hook. Menos de ~150 líneas por componente.
 - Nada de `fetch` en componentes: usar `services/`.
 - Nunca poner secretos en variables `VITE_*`.
-- Three.js debe quedar fuera de la carga inicial: en `vite.config.js` el `vite/preload-helper` va en el chunk `react`.
-- Marca: #0A0A0B, #2F5BFF, #F4F4F5; fuentes Sora (títulos) e Inter (texto).
-- No leer otros proyectos de la carpeta `BACKEND` ni de `Documentos`.
+- Three.js debe quedar fuera de la carga inicial: en `vite.config.ts` el `vite/preload-helper` va en el chunk `react`.
+- Marca: #0A0A0B, #2F5BFF, #F4F4F5; fuentes Sora (títulos) e Inter (texto). Los tokens viven en `@theme` de `index.css`.
+- Componentes en PascalCase `.tsx`; utilidades y hooks en camelCase `.ts`.
+
+## Backend: reglas
+
+- Mantener MVC: `src/routes/` → `src/controllers/` → `src/models/`; middlewares y utilidades aparte.
+- Pruebas con `node --test` dentro de `bva-backend/`.
 
 ## Comandos
 
-`npm run dev` · `npm run lint` · `npm test` · `npm run build`. Verificar los tres últimos antes de dar algo por terminado.
+Frontend (dentro de `bva-frontend/`): `npm run dev` · `npm run lint` · `npm test` · `npm run build` (incluye `tsc -b`).
+Backend (dentro de `bva-backend/`): `npm run dev` · `npm test`.
+
+Verificar lint, pruebas y build antes de dar algo por terminado.
+
+## No leer
+
+- No leer otros proyectos de la carpeta `BACKEND` ni de `Documentos`.
