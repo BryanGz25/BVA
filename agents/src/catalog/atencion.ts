@@ -3,6 +3,7 @@ import type { AgentDefinition } from '../core/types.js'
 import { buscarCatalogo, buscarClientes, citasDeCliente, registrarProspecto } from './tools.js'
 
 const CHANNELS = ['web', 'whatsapp', 'correo', 'facebook', 'instagram'] as const
+const MAX_REPLY = 1_200
 
 /** Agente 6: responde el mensaje de un cliente y, si hace falta, registra un prospecto o escala. */
 export const atencion: AgentDefinition = {
@@ -28,11 +29,11 @@ export const atencion: AgentDefinition = {
   },
   summarize: (input) => clip(`Mensaje por ${input.canal} (${String(input.mensaje).length} caracteres)`),
   instructions: [
-    'Tu tarea: contestar el mensaje del cliente en nombre de la empresa, con calidez y en pocas líneas.',
+    'Tu tarea: contestar el mensaje del cliente en nombre de la empresa, con calidez y en pocas líneas (máximo 1200 caracteres).',
     'Si el cliente da nombre, correo o teléfono, búscalo con buscar_clientes; si es cliente y pregunta por citas, usa citas_de_cliente.',
     'Para precios o servicios usa buscar_catalogo. No confirmes citas ni reservas: ofrece que una persona lo confirme.',
-    'Si es alguien nuevo con interés de compra, registra un prospecto (una sola vez) y pon su id en prospectoId.',
-    'Escala (escalar = true) quejas, temas de salud o pagos, o cualquier cosa que no puedas resolver con los datos.',
+    'Si es alguien nuevo con interés de compra, registra un prospecto (una sola vez) y pon en prospectoId el id que te devolvió la herramienta.',
+    'Escala (escalar = true, con motivo) quejas, temas de salud o pagos, o cualquier cosa que no puedas resolver con los datos.',
   ].join('\n'),
   tools: [buscarClientes, citasDeCliente, buscarCatalogo, registrarProspecto],
   output: s.object({
@@ -42,5 +43,19 @@ export const atencion: AgentDefinition = {
     motivoEscalamiento: s.nullableString(),
     prospectoId: s.nullableString(),
   }),
+  verify(output, memory) {
+    const problems: string[] = []
+    const created = memory.results<{ id: string }>('registrar_prospecto').map((r) => String(r.id))
+    if (output.prospectoId !== null && !created.includes(String(output.prospectoId))) {
+      problems.push('prospectoId debe ser el id que devolvió registrar_prospecto, o null si no registraste ninguno')
+    }
+    if (output.prospectoId === null && created.length) problems.push(`Registraste el prospecto ${created[0]}: ponlo en prospectoId`)
+    if (output.intencion === 'queja' && !output.escalar) problems.push('Las quejas siempre se escalan: escalar = true con su motivo')
+    if (output.escalar && !String(output.motivoEscalamiento ?? '').trim()) problems.push('Indica motivoEscalamiento')
+    if (String(output.respuesta).length > MAX_REPLY) problems.push(`La respuesta pasa de ${MAX_REPLY} caracteres: acórtala`)
+    if (!String(output.respuesta).trim()) problems.push('La respuesta no puede ir vacía')
+    return problems
+  },
+  finalize: (output) => ({ ...output, motivoEscalamiento: output.escalar ? output.motivoEscalamiento : null }),
   review: (output) => (output.escalar ? `Escalado: ${String(output.motivoEscalamiento ?? 'sin motivo indicado')}` : null),
 }

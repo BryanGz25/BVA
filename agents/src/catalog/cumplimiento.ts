@@ -2,6 +2,9 @@ import { asObject, clip, s, text } from '../core/schema.js'
 import type { AgentDefinition } from '../core/types.js'
 import { resumenBitacora } from './tools.js'
 
+/** Datos sensibles según la Ley 8968: siempre revisión legal. */
+const SENSITIVE = /salud|m[eé]dic|paciente|menor(es)?\b|niñ|biom[eé]tric|huella|religi|sexual|origen [eé]tnico|antecedentes|transfer|extranjer|fuera del pa[ií]s/i
+
 /** Agente 8: revisa cumplimiento de protección de datos y uso de los agentes. Solo orienta. */
 export const cumplimiento: AgentDefinition = {
   code: 'cumplimiento',
@@ -28,6 +31,11 @@ export const cumplimiento: AgentDefinition = {
     riesgos: s.array(s.object({ descripcion: s.string(), nivel: s.enum(['bajo', 'medio', 'alto']) })),
     referencias: s.array(s.string()),
     requiereRevisionLegal: s.boolean(),
+  }),
+  verify: (output) => (String(output.respuesta).trim().length < 20 ? ['La respuesta es demasiado corta para orientar'] : []),
+  finalize: (output, memory) => ({
+    ...output,
+    requiereRevisionLegal: Boolean(output.requiereRevisionLegal) || SENSITIVE.test(String(memory.input.consulta)),
   }),
   review(output) {
     if (output.requiereRevisionLegal) return 'Requiere revisión legal'

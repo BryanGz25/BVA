@@ -134,5 +134,20 @@ export function dateRange(rawFrom: unknown, rawTo: unknown): { from: Date; to: D
   return { from, to }
 }
 
+/** Fecha local AAAA-MM-DD en la zona de la empresa, desplazada `offsetDays` días. */
+export function localDate(now: Date, timezone: string, offsetDays = 0): string {
+  const today = now.toLocaleDateString('en-CA', { timeZone: timezone })
+  return new Date(new Date(`${today}T00:00:00.000Z`).getTime() + offsetDays * DAY_MS).toISOString().slice(0, 10)
+}
+
+/** Fecha de la entrada o, si no viene, la de hoy + `offsetDays` en la zona de la empresa. */
+export function dateOrDefault(raw: unknown, field: string, clock: { now: Date; timezone: string } | undefined, offsetDays: number): string {
+  if (raw === undefined || raw === null || raw === '') {
+    return localDate(clock?.now ?? new Date(), clock?.timezone ?? 'America/Costa_Rica', offsetDays)
+  }
+  isoDate(raw, field)
+  return raw as string
+}
+
 /** Recorta un texto para la bitácora. */
 export const clip = (value: string, max = 120) => (value.length > max ? `${value.slice(0, max - 1)}…` : value)

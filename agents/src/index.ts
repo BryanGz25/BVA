@@ -5,3 +5,5 @@ export type { ChatMessage, ChatRequest, LlmClient, LlmConfig, LlmResponse, LlmTo
 export { runAgent, systemPrompt, FINAL_TOOL, DEFAULT_MAX_STEPS } from './core/runner.js'
 export type { RunOptions, RunOutcome, ToolTrace } from './core/runner.js'
 export { AGENTS, findAgent } from './catalog/index.js'
+export { estimateCosts, costUsd, baseTokens, PROVIDER_PRICES, USAGE_PROFILES, LICENSE_PROPOSAL } from './pricing.js'
+export type { AgentCostEstimate, PricedModel, TokenUsage, UsageProfile } from './pricing.js'

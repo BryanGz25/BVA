@@ -103,6 +103,8 @@ export class AgentRun extends Model<InferAttributes<AgentRun>, InferCreationAttr
   declare steps: number
   declare promptTokens: number
   declare completionTokens: number
+  /** Parte de promptTokens servida desde la caché del proveedor (mucho más barata). */
+  declare cacheHitTokens: CreationOptional<number>
   declare durationMs: number
   declare approvedBy: CreationOptional<Id | null>
   declare approvedAt: CreationOptional<Date | null>
@@ -122,7 +124,7 @@ export class AgentRun extends Model<InferAttributes<AgentRun>, InferCreationAttr
       reviewReason: this.reviewReason ?? null,
       error: this.error ?? null,
       steps: this.steps,
-      usage: { promptTokens: this.promptTokens, completionTokens: this.completionTokens },
+      usage: { promptTokens: this.promptTokens, completionTokens: this.completionTokens, cacheHitTokens: this.cacheHitTokens ?? 0 },
       durationMs: this.durationMs,
       approvedBy: idOrNull(this.approvedBy),
       approvedAt: this.approvedAt ?? null,
@@ -211,6 +213,7 @@ export function initAgents(sequelize: Sequelize): void {
       steps: { type: DataTypes.SMALLINT.UNSIGNED, allowNull: false, defaultValue: 0 },
       promptTokens: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 },
       completionTokens: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 },
+      cacheHitTokens: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 },
       durationMs: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 },
       approvedBy: foreignKey(true),
       approvedAt: { type: DataTypes.DATE(3), allowNull: true },

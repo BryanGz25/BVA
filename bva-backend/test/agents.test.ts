@@ -42,7 +42,7 @@ const fakeLlm: LlmClient = {
     llmCalls++
     return {
       message: { content: null, tool_calls: [{ id: 'x', type: 'function', function: { name: 'entregar_resultado', arguments: JSON.stringify(finalOutput) } }] },
-      usage: { promptTokens: 100, completionTokens: 50 },
+      usage: { promptTokens: 100, completionTokens: 50, cacheHitTokens: 60 },
     }
   },
 }
@@ -129,11 +129,13 @@ test('los tokens de agente son aleatorios, tienen formato fijo y se guardan solo
 /* ---------- Catálogo y ejecución con sesión ---------- */
 
 test('el catálogo se crea al arrancar y exige credencial', async () => {
-  assert.equal(await m.Agent.count(), 9)
+  assert.equal(await m.Agent.count(), 16)
   assert.equal((await api('GET', '/agents')).status, 401)
   const { status, body } = await api('GET', '/agents', { auth: ownerJwt })
   assert.equal(status, 200)
-  assert.equal(body.agents.length, 9)
+  // Los 16 menos el interno de BVA, que una empresa cliente no ve.
+  assert.equal(body.agents.length, 15)
+  assert.ok(!body.agents.some((a: { code: string }) => a.code === 'seguimiento'))
   const facturas = body.agents.find((a: { code: string }) => a.code === 'facturas')
   assert.deepEqual([facturas.licensed, facturas.canRun], [true, true])
   const rag = body.agents.find((a: { code: string }) => a.code === 'rag')
@@ -153,6 +155,7 @@ test('el dueño ejecuta un agente con licencia y queda en la bitácora', async (
   const saved = await m.AgentRun.findByPk(body.run.id)
   assert.equal(String(saved?.tenantId), ids.clinic)
   assert.equal(saved?.promptTokens, 100)
+  assert.equal(saved?.cacheHitTokens, 60)
 })
 
 test('sin licencia vigente responde 402 y no llama a la IA', async () => {

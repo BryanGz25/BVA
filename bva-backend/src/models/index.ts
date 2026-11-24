@@ -8,10 +8,13 @@ import { Service, Staff, Appointment, initServiceModule } from './serviceModule.
 import { Property, Booking, initTourism } from './tourism.js'
 import { Product, Order, OrderItem, InventoryLog, initCommerce } from './commerce.js'
 import { Agent, AgentLicense, AgentToken, AgentRun, initAgents } from './agents.js'
+import { Vehicle, Driver, Dispatch, initLogistics } from './logistics.js'
+import { Receivable, initReceivables } from './receivables.js'
 
 export { Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment }
 export { Property, Booking, Product, Order, OrderItem, InventoryLog }
 export { Agent, AgentLicense, AgentToken, AgentRun }
+export { Vehicle, Driver, Dispatch, Receivable }
 export { ValidationError } from './User.js'
 
 /**
@@ -28,6 +31,8 @@ export function initModels(connection: Sequelize) {
   initTourism(connection)
   initCommerce(connection)
   initAgents(connection)
+  initLogistics(connection)
+  initReceivables(connection)
 
   const restrict = { onDelete: 'RESTRICT', onUpdate: 'CASCADE' } as const
 
@@ -85,9 +90,24 @@ export function initModels(connection: Sequelize) {
   AgentRun.belongsTo(AgentToken, { foreignKey: 'tokenId', ...restrict })
   AgentToken.belongsTo(User, { as: 'creator', foreignKey: 'createdBy', ...restrict })
 
+  // Logística: camiones, conductores y despachos.
+  ownedByTenant(Vehicle)
+  ownedByTenant(Driver)
+  ownedByTenant(Dispatch)
+  Driver.belongsTo(User, { foreignKey: 'userId', ...restrict })
+  Dispatch.belongsTo(Customer, { foreignKey: 'customerId', ...restrict })
+  Dispatch.belongsTo(Order, { foreignKey: 'orderId', ...restrict })
+  Dispatch.belongsTo(Vehicle, { foreignKey: 'vehicleId', ...restrict })
+  Dispatch.belongsTo(Driver, { foreignKey: 'driverId', ...restrict })
+
+  // Cuentas por cobrar.
+  ownedByTenant(Receivable)
+  Receivable.belongsTo(Customer, { foreignKey: 'customerId', ...restrict })
+  Receivable.belongsTo(Order, { foreignKey: 'orderId', ...restrict })
+
   return {
     Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment, Property, Booking, Product, Order, OrderItem, InventoryLog,
-    Agent, AgentLicense, AgentToken, AgentRun,
+    Agent, AgentLicense, AgentToken, AgentRun, Vehicle, Driver, Dispatch, Receivable,
   }
 }
 

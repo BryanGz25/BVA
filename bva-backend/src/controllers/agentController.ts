@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express'
 import { Op, type WhereOptions } from 'sequelize'
 import { AGENTS, AgentInputError, findAgent, runAgent, type AgentDefinition, type Role } from 'bva-agents'
+import { config } from '../config/env.js'
 import { Agent, AgentLicense, AgentRun, Tenant } from '../models/index.js'
 import { AGENT_RUN_RESULTS } from '../models/agents.js'
 import { createAgentDataPort } from '../services/agentDataPort.js'
@@ -11,6 +12,12 @@ import type { AgentCaller } from '../types/express.js'
 /** ¿Puede esta credencial ejecutar el agente? Usuario: por rol (matriz de permisos). Token: por alcance. */
 export const callerCanRun = (caller: AgentCaller, agent: AgentDefinition) =>
   caller.kind === 'user' ? agent.roles.includes(caller.role as Role) : caller.scopes.includes(agent.code)
+
+/** ¿Es la empresa de BVA? Solo ella ve y ejecuta los agentes internos (platformOnly). */
+export const isPlatformTenant = (tenant: { slug: string } | null) => tenant?.slug === config.agents.platformTenantSlug
+
+/** Agentes que existen para esta empresa: los internos de BVA no aparecen para los clientes. */
+export const agentsForTenant = (platform: boolean) => AGENTS.filter((agent) => platform || !agent.platformOnly)
 
 /** Códigos de agente con licencia vigente para la empresa. */
 async function licensedCodes(tenantId: string, now = new Date()): Promise<Set<string>> {
@@ -27,8 +34,9 @@ async function licensedCodes(tenantId: string, now = new Date()): Promise<Set<st
  */
 export async function listAgents(req: Request, res: Response): Promise<void> {
   const caller = req.agentCaller!
-  const licensed = await licensedCodes(caller.tenantId)
-  const agents = AGENTS.filter((agent) => caller.kind === 'user' || caller.scopes.includes(agent.code)).map((agent) => ({
+  const [licensed, tenant] = await Promise.all([licensedCodes(caller.tenantId), Tenant.findByPk(caller.tenantId)])
+  const visible = agentsForTenant(isPlatformTenant(tenant))
+  const agents = visible.filter((agent) => caller.kind === 'user' || caller.scopes.includes(agent.code)).map((agent) => ({
     code: agent.code,
     slug: agent.slug,
     name: agent.name,
@@ -58,11 +66,15 @@ export async function runAgentHandler(req: Request, res: Response): Promise<void
     licensedCodes(caller.tenantId),
   ])
   if (!tenant || !catalogEntry) throw new HttpError(403, 'La empresa no puede usar agentes en este momento')
+  const platform = isPlatformTenant(tenant)
+  // Para una empresa cliente, un agente interno de BVA "no existe".
+  if (agent.platformOnly && !platform) throw new HttpError(404, 'Ese agente no existe')
   if (!licensed.has(agent.code)) throw new HttpError(402, 'La empresa no tiene licencia vigente para este agente')
 
+  const now = new Date()
   let input
   try {
-    input = agent.parseInput(req.body ?? {})
+    input = agent.parseInput(req.body ?? {}, { now, timezone: tenant.timezone })
   } catch (error) {
     if (error instanceof AgentInputError) throw new HttpError(400, error.message)
     throw error
@@ -80,8 +92,8 @@ export async function runAgentHandler(req: Request, res: Response): Promise<void
       tenantName: tenant.name,
       currency: tenant.currency,
       timezone: tenant.timezone,
-      now: new Date(),
-      data: createAgentDataPort(tenant.id),
+      now,
+      data: createAgentDataPort(tenant.id, { platform, timezone: tenant.timezone }),
     },
     llm,
   )
@@ -101,6 +113,7 @@ export async function runAgentHandler(req: Request, res: Response): Promise<void
     steps: outcome.steps,
     promptTokens: outcome.usage.promptTokens,
     completionTokens: outcome.usage.completionTokens,
+    cacheHitTokens: outcome.usage.cacheHitTokens,
     durationMs: Date.now() - startedAt,
   })
   run.agent = catalogEntry

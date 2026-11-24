@@ -1,5 +1,6 @@
+import { listOf, rows, unknownIds } from '../core/checks.js'
 import { asObject, clip, s, text } from '../core/schema.js'
-import type { AgentDefinition } from '../core/types.js'
+import type { AgentDefinition, CatalogItem } from '../core/types.js'
 import { buscarCatalogo } from './tools.js'
 
 /**
@@ -22,14 +23,23 @@ export const rag: AgentDefinition = {
   summarize: (input) => clip(`Pregunta: ${input.pregunta}`),
   instructions: [
     'Tu tarea: responder la pregunta con información real de la empresa.',
-    'Busca primero en el catálogo con buscar_catalogo. Responde solo con lo que encuentres.',
-    'Si no encuentras la respuesta, dilo con amabilidad y entrega sinInformacion = true.',
+    'Busca en el catálogo con buscar_catalogo (prueba con palabras clave cortas; si no hay resultados, busca con consulta null para ver todo).',
+    'En fuentes pon el nombre exacto de cada producto o servicio que usaste. Responde solo con lo que encuentres.',
+    'Si no encuentras la respuesta, dilo con amabilidad, entrega sinInformacion = true y fuentes vacía.',
   ].join('\n'),
   tools: [buscarCatalogo],
+  requiredTools: ['buscar_catalogo'],
   output: s.object({
     respuesta: s.string(),
-    fuentes: s.array(s.string('Nombre del producto o servicio usado'), 'De dónde sale la respuesta'),
+    fuentes: s.array(s.string('Nombre exacto del producto o servicio usado'), 'De dónde sale la respuesta'),
     sinInformacion: s.boolean(),
   }),
+  verify(output, memory) {
+    const fuentes = output.fuentes as string[]
+    const invented = unknownIds(fuentes, rows<CatalogItem>(memory, 'buscar_catalogo').map((item) => item.name))
+    if (invented.length) return [`Estas fuentes no salieron del catálogo: ${listOf(invented)}. Usa nombres exactos o quítalas.`]
+    if (!output.sinInformacion && fuentes.length === 0) return ['Si respondes con datos, indica en fuentes de qué producto o servicio salen']
+    return []
+  },
   review: (output) => (output.sinInformacion ? 'No encontró la información en los datos de la empresa' : null),
 }

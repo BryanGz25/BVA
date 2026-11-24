@@ -1,7 +1,8 @@
 import type { Request, Response } from 'express'
 import { Op } from 'sequelize'
-import { findAgent, type Role } from 'bva-agents'
-import { AgentToken } from '../models/index.js'
+import { AGENTS, findAgent, type Role } from 'bva-agents'
+import { AgentToken, Tenant } from '../models/index.js'
+import { isPlatformTenant } from './agentController.js'
 import { HttpError } from '../utils/httpError.js'
 import { generateAgentToken } from '../utils/agentToken.js'
 
@@ -19,13 +20,16 @@ export async function createAgentToken(req: Request, res: Response): Promise<voi
   if (typeof name !== 'string' || !name.trim() || name.trim().length > 80) {
     throw new HttpError(400, 'Indica un nombre de hasta 80 caracteres (por ejemplo, "n8n facturas")')
   }
-  if (!Array.isArray(agents) || agents.length === 0 || agents.length > 9) {
+  if (!Array.isArray(agents) || agents.length === 0 || agents.length > AGENTS.length) {
     throw new HttpError(400, 'Indica la lista de agentes que podrá ejecutar')
   }
   const scopes = [...new Set(agents.map(String))]
+  const platform = isPlatformTenant(await Tenant.findByPk(user.tenantId))
   for (const code of scopes) {
     const agent = findAgent(code)
-    if (!agent || agent.code !== code) throw new HttpError(400, `Agente no válido: ${code.slice(0, 40)}`)
+    if (!agent || agent.code !== code || (agent.platformOnly && !platform)) {
+      throw new HttpError(400, `Agente no válido: ${code.slice(0, 40)}`)
+    }
     // Nadie entrega a un token más permisos de los que tiene.
     if (!agent.roles.includes(user.role as Role)) throw new HttpError(403, `Tu rol no puede ejecutar el agente ${code}`)
   }

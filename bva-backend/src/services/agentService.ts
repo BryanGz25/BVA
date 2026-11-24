@@ -9,7 +9,12 @@ let override: LlmClient | null = null
 export function getLlmClient(): LlmClient | null {
   if (override) return override
   if (!config.agents.apiKey) return null
-  client ??= createLlmClient({ apiKey: config.agents.apiKey, baseUrl: config.agents.baseUrl, model: config.agents.model })
+  client ??= createLlmClient({
+    apiKey: config.agents.apiKey,
+    baseUrl: config.agents.baseUrl,
+    model: config.agents.model,
+    thinking: config.agents.thinking,
+  })
   return client
 }
 

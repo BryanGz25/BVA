@@ -1,7 +1,11 @@
 import { Op } from 'sequelize'
-import type { AgentDataPort, CountSummary } from 'bva-agents'
-import { Agent, AgentRun, Appointment, Customer, Lead, Order, Product, Service, Staff } from '../models/index.js'
+import type { AgentDataPort, ClientHealth, CountSummary } from 'bva-agents'
+import {
+  Agent, AgentLicense, AgentRun, Appointment, Booking, Customer, Dispatch, Driver, Lead, Order, OrderItem, Product,
+  Property, Receivable, Service, Staff, Subscription, Tenant, User, Vehicle,
+} from '../models/index.js'
 import type { Id } from '../models/shared.js'
+import { getExchangeRate, getWeather } from './externalData.js'
 
 /** Máximo de filas que se suman en memoria por consulta (evita reportes que tumben el servidor). */
 const MAX_ROWS = 20_000
@@ -18,12 +22,26 @@ const countBy = <T>(rows: T[], key: (row: T) => string) =>
     return acc
   }, {})
 const between = (from: Date, to: Date) => ({ [Op.gte]: from, [Op.lt]: to })
+const DAY_MS = 86_400_000
+const isoDay = (date: Date) => date.toISOString().slice(0, 10)
+const dayNumber = (day: string) => Math.floor(new Date(`${day}T00:00:00.000Z`).getTime() / DAY_MS)
+const OPEN_LEAD = ['new', 'contacted', 'qualified']
+
+export type AgentDataPortOptions = {
+  /** true solo para la empresa de BVA: habilita el resumen de clientes (cifras agregadas). */
+  platform?: boolean
+  /** Zona de la empresa, para calcular "hoy" en cobros. */
+  timezone?: string
+}
 
 /**
  * Datos que pueden consultar los agentes, SIEMPRE filtrados por la empresa de la ejecución.
  * Devuelve solo los campos necesarios: nada de hashes, notas internas ni datos de otras empresas.
  */
-export function createAgentDataPort(tenantId: Id): AgentDataPort {
+export function createAgentDataPort(
+  tenantId: Id,
+  { platform = false, timezone = 'America/Costa_Rica' }: AgentDataPortOptions = {},
+): AgentDataPort {
   return {
     async findCustomers(query, limit) {
       const term = likeTerm(query)
@@ -134,6 +152,215 @@ export function createAgentDataPort(tenantId: Id): AgentDataPort {
         limit: MAX_ROWS,
       })
       return { total: rows.length, byResult: countBy(rows, (r) => r.result), byAgent: countBy(rows, (r) => r.agent?.code ?? 'desconocido') }
+    },
+
+    async appointmentsBetween(from, to) {
+      const rows = await Appointment.findAll({
+        where: { tenantId, startsAt: between(from, to) },
+        include: [
+          { model: Customer, attributes: ['fullName', 'phone'], where: { tenantId } },
+          { model: Service, attributes: ['name'], where: { tenantId }, required: false },
+          { model: Staff, attributes: ['fullName'], where: { tenantId }, required: false },
+        ],
+        order: [['startsAt', 'ASC']],
+        limit: 200,
+      })
+      return rows.map((a) => {
+        const r = a as unknown as {
+          Customer: { fullName: string; phone: string | null }
+          Service?: { name: string } | null
+          Staff?: { fullName: string } | null
+        }
+        return {
+          id: String(a.id),
+          startsAt: a.startsAt.toISOString(),
+          endsAt: a.endsAt.toISOString(),
+          status: a.status,
+          service: r.Service?.name ?? null,
+          staff: r.Staff?.fullName ?? null,
+          customer: r.Customer.fullName,
+          phone: r.Customer.phone ?? null,
+        }
+      })
+    },
+
+    async staleLeads(idleSince, limit) {
+      const rows = await Lead.findAll({
+        where: { tenantId, status: { [Op.in]: OPEN_LEAD }, updatedAt: { [Op.lt]: idleSince } },
+        order: [['estimatedValue', 'DESC'], ['updatedAt', 'ASC']],
+        limit,
+      })
+      const now = Date.now()
+      return rows.map((l) => ({
+        id: String(l.id),
+        fullName: l.fullName,
+        status: l.status,
+        source: l.source,
+        estimatedValue: l.estimatedValue ?? null,
+        daysIdle: Math.floor((now - l.updatedAt.getTime()) / DAY_MS),
+        notes: l.notes ? l.notes.slice(0, 200) : null,
+        hasEmail: Boolean(l.email),
+        hasPhone: Boolean(l.phone),
+      }))
+    },
+
+    async productMovement(from, to) {
+      const [products, items] = await Promise.all([
+        Product.findAll({ where: { tenantId, isActive: true }, attributes: ['id', 'sku', 'name', 'price', 'stock'], limit: 500 }),
+        OrderItem.findAll({
+          where: { tenantId },
+          attributes: ['productId', 'quantity'],
+          include: [{ model: Order, attributes: ['createdAt'], where: { tenantId, status: { [Op.in]: [...PAID] }, createdAt: between(from, to) } }],
+          limit: MAX_ROWS,
+        }),
+      ])
+      const sold = new Map<string, { units: number; last: Date | null }>()
+      for (const item of items) {
+        const createdAt = (item as unknown as { Order: { createdAt: Date } }).Order.createdAt
+        const entry = sold.get(String(item.productId)) ?? { units: 0, last: null }
+        entry.units += item.quantity
+        if (!entry.last || createdAt > entry.last) entry.last = createdAt
+        sold.set(String(item.productId), entry)
+      }
+      return products.map((p) => {
+        const entry = sold.get(String(p.id))
+        return {
+          sku: p.sku, name: p.name, price: p.price, stock: p.stock, unitsSold: entry?.units ?? 0, lastSaleAt: entry?.last?.toISOString() ?? null,
+        }
+      })
+    },
+
+    async occupancy(from, to) {
+      const fromDay = isoDay(from)
+      const toDay = isoDay(to)
+      const [properties, bookings] = await Promise.all([
+        Property.findAll({ where: { tenantId, isActive: true }, limit: 200 }),
+        Booking.findAll({
+          where: { tenantId, status: { [Op.ne]: 'cancelled' }, checkIn: { [Op.lt]: toDay }, checkOut: { [Op.gt]: fromDay } },
+          attributes: ['propertyId', 'checkIn', 'checkOut', 'totalAmount'],
+          limit: MAX_ROWS,
+        }),
+      ])
+      const nightsAvailable = dayNumber(toDay) - dayNumber(fromDay)
+      return properties.map((p) => {
+        const own = bookings.filter((b) => String(b.propertyId) === String(p.id))
+        // Solo cuentan las noches que caen dentro del rango.
+        const nightsBooked = own.reduce(
+          (sum, b) => sum + Math.max(0, Math.min(dayNumber(b.checkOut), dayNumber(toDay)) - Math.max(dayNumber(b.checkIn), dayNumber(fromDay))),
+          0,
+        )
+        return {
+          name: p.name,
+          type: p.type,
+          nightsBooked,
+          nightsAvailable,
+          occupancy: nightsAvailable ? Math.round((Math.min(nightsBooked, nightsAvailable) / nightsAvailable) * 1000) / 10 : 0,
+          bookings: own.length,
+          revenue: money(own.reduce((sum, b) => sum + cents(b.totalAmount), 0)),
+          currency: p.currency,
+        }
+      })
+    },
+
+    async dispatchesBetween(from, to) {
+      const rows = await Dispatch.findAll({
+        where: { tenantId, scheduledFor: between(from, to) },
+        include: [
+          { model: Vehicle, attributes: ['plate'], where: { tenantId }, required: false },
+          { model: Driver, attributes: ['fullName'], where: { tenantId }, required: false },
+        ],
+        order: [['scheduledFor', 'ASC']],
+        limit: 300,
+      })
+      return rows.map((d) => {
+        const r = d as unknown as { Vehicle?: { plate: string } | null; Driver?: { fullName: string } | null }
+        return {
+          id: String(d.id),
+          reference: d.reference,
+          destination: d.destination,
+          zone: d.zone ?? null,
+          scheduledFor: d.scheduledFor.toISOString(),
+          windowEnd: d.windowEnd ? d.windowEnd.toISOString() : null,
+          weightKg: d.weightKg ?? null,
+          status: d.status,
+          vehicle: r.Vehicle?.plate ?? null,
+          driver: r.Driver?.fullName ?? null,
+        }
+      })
+    },
+
+    async fleet() {
+      const [vehicles, drivers] = await Promise.all([
+        Vehicle.findAll({ where: { tenantId, status: { [Op.ne]: 'inactive' } }, limit: 100 }),
+        Driver.findAll({ where: { tenantId, status: { [Op.ne]: 'inactive' } }, limit: 100 }),
+      ])
+      return {
+        vehicles: vehicles.map((v) => ({ id: String(v.id), plate: v.plate, name: v.name, capacityKg: v.capacityKg ?? null, status: v.status })),
+        drivers: drivers.map((d) => ({ id: String(d.id), fullName: d.fullName, status: d.status, licenseExpiresAt: d.licenseExpiresAt ?? null })),
+      }
+    },
+
+    async receivables(asOf, dueWithinDays, limit) {
+      const today = asOf.toLocaleDateString('en-CA', { timeZone: timezone })
+      const until = isoDay(new Date(new Date(`${today}T00:00:00.000Z`).getTime() + dueWithinDays * DAY_MS))
+      const rows = await Receivable.findAll({
+        where: { tenantId, status: { [Op.in]: ['open', 'partial'] }, dueDate: { [Op.lte]: until } },
+        include: [{ model: Customer, attributes: ['fullName', 'email', 'phone'], where: { tenantId } }],
+        order: [['dueDate', 'ASC']],
+        limit,
+      })
+      return rows.map((r) => {
+        const customer = (r as unknown as { Customer: { fullName: string; email: string | null; phone: string | null } }).Customer
+        return {
+          id: String(r.id),
+          customer: customer.fullName,
+          number: r.number,
+          issuedAt: r.issuedAt,
+          dueDate: r.dueDate,
+          balance: money(cents(r.amount) - cents(r.paidAmount)),
+          currency: r.currency,
+          daysOverdue: dayNumber(today) - dayNumber(r.dueDate),
+          hasPhone: Boolean(customer.phone),
+          hasEmail: Boolean(customer.email),
+        }
+      })
+    },
+
+    exchangeRate: () => getExchangeRate(),
+
+    weather: (place, days) => getWeather(place, days),
+
+    async clientsHealth(from, to) {
+      // Defensa en profundidad: el controlador ya lo impide, pero el puerto tampoco lo entrega.
+      if (!platform) throw new Error('El resumen de clientes solo está disponible para BVA')
+      const now = new Date()
+      const today = dayNumber(isoDay(now))
+      const tenants = await Tenant.findAll({ where: { id: { [Op.ne]: tenantId } }, order: [['name', 'ASC']], limit: 200 })
+      const health: ClientHealth[] = []
+      for (const t of tenants) {
+        const [subscription, users, licenses, runs] = await Promise.all([
+          Subscription.findOne({ where: { tenantId: t.id }, order: [['currentPeriodEnd', 'DESC']] }),
+          User.count({ where: { tenantId: t.id, status: 'active' } }),
+          AgentLicense.count({ where: { tenantId: t.id, ...AgentLicense.activeAt(now) } }),
+          AgentRun.findAll({ where: { tenantId: t.id, executedAt: between(from, to) }, attributes: ['result', 'executedAt'], limit: MAX_ROWS }),
+        ])
+        const last = runs.reduce<Date | null>((max, r) => (!max || r.executedAt > max ? r.executedAt : max), null)
+        health.push({
+          tenant: t.name,
+          status: t.status,
+          industry: t.industry,
+          plan: subscription?.plan ?? null,
+          subscriptionStatus: subscription?.status ?? null,
+          periodEnd: subscription?.currentPeriodEnd ?? null,
+          daysToRenewal: subscription ? dayNumber(subscription.currentPeriodEnd) - today : null,
+          users,
+          licenses,
+          runs: runs.length,
+          errors: runs.filter((r) => r.result === 'error').length,
+          lastRunAt: last?.toISOString() ?? null,
+        })
+      }
+      return health
     },
   }
 }

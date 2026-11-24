@@ -20,11 +20,11 @@ Al arrancar, Sequelize crea las tablas que falten a partir de los modelos (`sequ
 | Carpeta | Contenido |
 | --- | --- |
 | `src/config/` | Variables de entorno validadas y conexión de Sequelize |
-| `src/models/` | Modelos Sequelize (18 tablas), relaciones y reglas; las consultas siempre filtran por `tenantId` |
+| `src/models/` | Modelos Sequelize (22 tablas, incluidas logística y cuentas por cobrar), relaciones y reglas; las consultas siempre filtran por `tenantId` |
 | `src/controllers/` | Validan la entrada y responden |
 | `src/routes/` | Rutas y qué middleware protege cada una |
 | `src/middlewares/` | `verifyToken` (JWT), `verifyAgentAuth` (JWT o token de agente), `requireRole`, manejo de errores |
-| `src/services/` | Cliente de IA y puerto de datos de los agentes (paquete `../agents`) |
+| `src/services/` | Cliente de IA, puerto de datos de los agentes (paquete `../agents`) y fuentes externas (tipo de cambio BCCR, clima) |
 | `src/scripts/` | `grantAgentLicense`: activa licencias de agentes (`npm run agents:license`) |
 
 ## Rutas

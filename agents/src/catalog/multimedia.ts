@@ -1,3 +1,4 @@
+import { cleanHashtags } from '../core/checks.js'
 import { asObject, clip, oneOf, optionalText, s, text } from '../core/schema.js'
 import type { AgentDefinition } from '../core/types.js'
 import { buscarCatalogo } from './tools.js'
@@ -29,7 +30,7 @@ export const multimedia: AgentDefinition = {
     'Tu tarea: crear una pieza de marketing para el objetivo y formato indicados.',
     'Consulta el catálogo para usar nombres y precios reales; no prometas descuentos que no estén en la entrada.',
     'En video_corto escribe un guion por escenas de máximo 30 segundos; en otros formatos guion = null.',
-    'promptImagen describe la imagen en español, sin texto dentro de la imagen.',
+    'promptImagen describe la imagen en español, sin texto dentro de la imagen. Máximo 10 hashtags.',
   ].join('\n'),
   tools: [buscarCatalogo],
   output: s.object({
@@ -39,6 +40,16 @@ export const multimedia: AgentDefinition = {
     llamadoAccion: s.string(),
     promptImagen: s.string(),
     hashtags: s.array(s.string()),
+  }),
+  verify(output, memory) {
+    if (memory.input.formato === 'video_corto' && !String(output.guion ?? '').trim()) return ['El formato video_corto necesita guion por escenas']
+    if (!String(output.texto).trim() || !String(output.titulo).trim()) return ['titulo y texto no pueden ir vacíos']
+    return []
+  },
+  finalize: (output, memory) => ({
+    ...output,
+    guion: memory.input.formato === 'video_corto' ? output.guion : null,
+    hashtags: cleanHashtags(output.hashtags),
   }),
   review: () => 'Contenido de marketing: requiere aprobación humana antes de publicarse',
 }

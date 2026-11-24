@@ -102,3 +102,95 @@ export const resumenBitacora: ToolDefinition = {
     return ctx.data.agentRunStats(from, to)
   },
 }
+
+const day = s.object({ fecha: s.string('Fecha AAAA-MM-DD') })
+const oneDay = (raw: unknown) => dateRange(raw, raw)
+
+export const citasDelDia: ToolDefinition = {
+  name: 'citas_del_dia',
+  description: 'Citas de un día con el nombre y teléfono del cliente, el servicio, el profesional y el estado.',
+  parameters: day,
+  execute: (args, ctx) => {
+    const { from, to } = oneDay(args.fecha)
+    return ctx.data.appointmentsBetween(from, to)
+  },
+}
+
+export const prospectosEstancados: ToolDefinition = {
+  name: 'prospectos_estancados',
+  description: 'Prospectos abiertos (new, contacted, qualified) sin movimiento desde hace al menos N días, del más valioso al menos.',
+  parameters: s.object({ dias: s.integer('Días sin movimiento (1 a 180)'), limite: s.integer('Cuántos (1 a 30)') }),
+  execute: (args, ctx) => {
+    const days = integer(args.dias, 'dias', 1, 180)
+    return ctx.data.staleLeads(new Date(ctx.now.getTime() - days * 86_400_000), integer(args.limite, 'limite', 1, 30))
+  },
+}
+
+export const movimientoInventario: ToolDefinition = {
+  name: 'movimiento_inventario',
+  description: 'Productos activos con existencias, unidades vendidas en el rango y fecha de la última venta.',
+  parameters: range,
+  execute: (args, ctx) => {
+    const { from, to } = dateRange(args.desde, args.hasta)
+    return ctx.data.productMovement(from, to)
+  },
+}
+
+export const ocupacion: ToolDefinition = {
+  name: 'ocupacion',
+  description: 'Ocupación por propiedad en el rango: noches reservadas, disponibles, porcentaje, reservas e ingresos.',
+  parameters: range,
+  execute: (args, ctx) => {
+    const { from, to } = dateRange(args.desde, args.hasta)
+    return ctx.data.occupancy(from, to)
+  },
+}
+
+export const despachosDelDia: ToolDefinition = {
+  name: 'despachos_del_dia',
+  description: 'Despachos programados para un día: destino, zona, peso, ventana horaria, estado, camión y conductor asignados.',
+  parameters: day,
+  execute: (args, ctx) => {
+    const { from, to } = oneDay(args.fecha)
+    return ctx.data.dispatchesBetween(from, to)
+  },
+}
+
+export const flota: ToolDefinition = {
+  name: 'flota',
+  description: 'Camiones (placa, capacidad, estado) y conductores (estado, vencimiento de licencia) de la empresa.',
+  parameters: s.object({}),
+  execute: (_args, ctx) => ctx.data.fleet(),
+}
+
+export const cuentasPorCobrar: ToolDefinition = {
+  name: 'cuentas_por_cobrar',
+  description: 'Cuentas por cobrar abiertas: vencidas y las que vencen en los próximos N días, con saldo y días de atraso.',
+  parameters: s.object({ diasPorVencer: s.integer('Incluir las que vencen en los próximos N días (0 a 30)'), limite: s.integer('Cuántas (1 a 50)') }),
+  execute: (args, ctx) =>
+    ctx.data.receivables(ctx.now, integer(args.diasPorVencer, 'diasPorVencer', 0, 30), integer(args.limite, 'limite', 1, 50)),
+}
+
+export const tipoCambio: ToolDefinition = {
+  name: 'tipo_cambio',
+  description: 'Tipo de cambio de referencia del dólar del Banco Central de Costa Rica (compra y venta de hoy).',
+  parameters: s.object({}),
+  execute: (_args, ctx) => ctx.data.exchangeRate(),
+}
+
+export const clima: ToolDefinition = {
+  name: 'clima',
+  description: 'Pronóstico diario (lluvia, temperatura) de un lugar de Costa Rica: cantón o ciudad.',
+  parameters: s.object({ lugar: s.string('Cantón o ciudad, por ejemplo "Liberia"'), dias: s.integer('Días de pronóstico (1 a 7)') }, ['dias']),
+  execute: (args, ctx) => ctx.data.weather(text(args.lugar, 'el lugar', { max: 80, min: 2 }), integer(args.dias, 'dias', 1, 7, 3)),
+}
+
+export const estadoClientes: ToolDefinition = {
+  name: 'estado_clientes',
+  description: 'Empresas clientes de BVA con suscripción, renovación, usuarios, licencias y uso de agentes en el rango. Solo cifras agregadas.',
+  parameters: range,
+  execute: (args, ctx) => {
+    const { from, to } = dateRange(args.desde, args.hasta)
+    return ctx.data.clientsHealth(from, to)
+  },
+}
