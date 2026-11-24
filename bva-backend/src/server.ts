@@ -3,7 +3,7 @@ import { pingDatabase, pool } from './config/db.js'
 import { createApp } from './app.js'
 
 /** Arranque: verifica MySQL, levanta la API y cierra limpio al recibir SIGTERM/SIGINT. */
-async function start() {
+async function start(): Promise<void> {
   await pingDatabase()
   const server = createApp().listen(config.port, () => {
     console.log(`API de BVA escuchando en http://localhost:${config.port}/api`)
@@ -19,7 +19,7 @@ async function start() {
   process.on('SIGINT', shutdown)
 }
 
-start().catch((error) => {
-  console.error('No se pudo arrancar la API:', error.message)
+start().catch((error: unknown) => {
+  console.error('No se pudo arrancar la API:', error instanceof Error ? error.message : error)
   process.exit(1)
 })

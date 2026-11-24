@@ -17,7 +17,9 @@ const loginLimiter = rateLimit({
 
 export const router = Router()
 
-router.get('/health', (_req, res) => res.json({ status: 'ok' }))
+router.get('/health', (_req, res) => {
+  res.json({ status: 'ok' })
+})
 
 // Públicas
 router.post('/auth/login', loginLimiter, login)

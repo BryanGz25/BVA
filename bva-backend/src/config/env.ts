@@ -1,7 +1,7 @@
 import 'dotenv/config'
 
 /** Lee una variable obligatoria o detiene el arranque con un mensaje claro. */
-function required(name) {
+function required(name: string): string {
   const value = process.env[name]
   if (!value) throw new Error(`Falta la variable de entorno ${name} (revisa .env.example)`)
   return value

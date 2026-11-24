@@ -3,7 +3,9 @@
 Dos proyectos independientes en esta carpeta. Textos en español.
 
 - `bva-frontend/`: sitio web. React 18 + TypeScript + Vite 7 + React Router 7 + Three.js + Tailwind CSS v4.
-- `bva-backend/`: API Node + Express + MySQL (JWT, bcrypt), arquitectura MVC en JavaScript.
+- `bva-backend/`: API Node + Express + MySQL (JWT, bcrypt), arquitectura MVC en TypeScript.
+
+Todo el código es TypeScript (frontend con React/TSX, backend sin JS) y los estilos son solo Tailwind. No se añade JavaScript, JSX ni CSS propio.
 
 ## Frontend: estructura (no cambiarla sin preguntar)
 
@@ -27,13 +29,14 @@ Dos proyectos independientes en esta carpeta. Textos en español.
 
 ## Backend: reglas
 
+- Código en `.ts` (ESM, imports con extensión `.js` como exige NodeNext). `npm run dev` usa tsx; `npm run build` compila a `dist/`.
 - Mantener MVC: `src/routes/` → `src/controllers/` → `src/models/`; middlewares y utilidades aparte.
 - Pruebas con `node --test` dentro de `bva-backend/`.
 
 ## Comandos
 
 Frontend (dentro de `bva-frontend/`): `npm run dev` · `npm run lint` · `npm test` · `npm run build` (incluye `tsc -b`).
-Backend (dentro de `bva-backend/`): `npm run dev` · `npm test`.
+Backend (dentro de `bva-backend/`): `npm run dev` · `npm run typecheck` · `npm test` · `npm run build`.
 
 Verificar lint, pruebas y build antes de dar algo por terminado.
 

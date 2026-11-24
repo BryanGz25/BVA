@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import bcrypt from 'bcrypt'
+import type { UserRow } from '../src/models/User.js'
 
 process.env.JWT_SECRET ??= 'secreto-de-prueba-con-mas-de-32-caracteres'
 process.env.BCRYPT_ROUNDS ??= '4'
@@ -8,19 +9,21 @@ const { createUserModel, ValidationError } = await import('../src/models/User.js
 
 const ROUNDS = 4 // bajo solo para que las pruebas sean rápidas; en producción 12
 
+type Call = { sql: string; params?: unknown[] }
+
 /** Base de datos falsa: guarda cada consulta y responde con lo que se le indique. */
-function fakeDb(respond = () => [[]]) {
-  const calls = []
+function fakeDb(respond: (sql: string, params?: unknown[]) => unknown = () => [[]]) {
+  const calls: Call[] = []
   return {
     calls,
-    async execute(sql, params) {
+    async execute(sql: string, params?: unknown[]) {
       calls.push({ sql, params })
       return respond(sql, params)
     },
   }
 }
 
-const userRow = async (password, extra = {}) => ({
+const userRow = async (password: string, extra: Partial<UserRow> = {}): Promise<UserRow> => ({
   id: 7,
   tenant_id: 3,
   email: 'ana@clinica.cr',
@@ -59,11 +62,12 @@ test('create usa una consulta parametrizada y nunca inserta la contraseña en cl
   await model.create({ tenantId: 3, email: evil, password: 'ClaveSegura2026', fullName: 'Ana' })
 
   const insert = db.calls[0]
+  const params = insert.params ?? []
   assert.ok(!insert.sql.includes('DROP'), 'el valor no se concatena en el SQL')
-  assert.equal(insert.params[0], 3)
-  assert.equal(insert.params[1], evil.toLowerCase())
-  assert.ok(!insert.params.includes('ClaveSegura2026'))
-  assert.ok(await bcrypt.compare('ClaveSegura2026', insert.params[2]))
+  assert.equal(params[0], 3)
+  assert.equal(params[1], evil.toLowerCase())
+  assert.ok(!params.includes('ClaveSegura2026'))
+  assert.ok(await bcrypt.compare('ClaveSegura2026', String(params[2])))
 })
 
 test('verifyCredentials devuelve el usuario sin el hash cuando la clave es correcta', async () => {
@@ -72,8 +76,8 @@ test('verifyCredentials devuelve el usuario sin el hash cuando la clave es corre
   const model = createUserModel(db, { rounds: ROUNDS })
 
   const user = await model.verifyCredentials(3, ' ANA@clinica.cr ', 'ClaveSegura2026')
-  assert.equal(user.id, 7)
-  assert.equal(user.password_hash, undefined)
+  assert.equal(user?.id, 7)
+  assert.equal((user as Record<string, unknown>).password_hash, undefined)
   assert.deepEqual(db.calls[0].params, [3, 'ana@clinica.cr'])
   assert.match(db.calls[1].sql, /^UPDATE users SET last_login_at/)
 })
@@ -81,7 +85,7 @@ test('verifyCredentials devuelve el usuario sin el hash cuando la clave es corre
 test('verifyCredentials devuelve null con clave incorrecta, usuario inexistente o inactivo', async () => {
   const active = await userRow('ClaveSegura2026')
   const disabled = await userRow('ClaveSegura2026', { status: 'disabled' })
-  const model = (row) =>
+  const model = (row: UserRow | null) =>
     createUserModel(
       fakeDb(() => [row ? [row] : []]),
       { rounds: ROUNDS },
@@ -100,5 +104,5 @@ test('renueva el hash al iniciar sesión si se subió el costo de bcrypt', async
   await model.verifyCredentials(3, 'ana@clinica.cr', 'ClaveSegura2026')
   const update = db.calls[1]
   assert.match(update.sql, /password_hash = \?/)
-  assert.equal(bcrypt.getRounds(update.params[0]), 5)
+  assert.equal(bcrypt.getRounds(String(update.params?.[0])), 5)
 })

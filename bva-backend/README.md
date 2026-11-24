@@ -1,6 +1,6 @@
 # bva-backend
 
-API multi-tenant de BVA Business Solutions: Node.js 20+, Express 5, MySQL 8 (mysql2), JWT y bcrypt.
+API multi-tenant de BVA Business Solutions: Node.js 20+, TypeScript, Express 5, MySQL 8 (mysql2), JWT y bcrypt.
 
 ## Arranque
 
@@ -8,7 +8,9 @@ API multi-tenant de BVA Business Solutions: Node.js 20+, Express 5, MySQL 8 (mys
 cp .env.example .env          # llenar DB_* y JWT_SECRET (mínimo 32 caracteres)
 mysql -u root -p < database/schema.sql
 npm install
-npm run dev
+npm run dev      # tsx watch
+npm run build    # compila a dist/
+npm start        # node dist/server.js
 ```
 
 `npm test` corre las pruebas sin necesitar MySQL.
