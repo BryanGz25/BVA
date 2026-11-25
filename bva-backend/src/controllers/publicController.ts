@@ -1,0 +1,72 @@
+import type { Request, Response } from 'express'
+import { Tenant } from '../models/index.js'
+import { Campaign, ClientRequest, OFFERINGS, TenantModule } from '../models/platform.js'
+import { AuditLog } from '../models/security.js'
+import { auditContext } from '../utils/audit.js'
+import { HttpError } from '../utils/httpError.js'
+import { bodyOf, email, oneOf, optionalText, text } from '../utils/validate.js'
+
+/**
+ * GET /api/tenants/:slug/site — lo que la página de un cliente necesita para dibujarse:
+ * su marca, los módulos habilitados y las promociones y campañas vigentes.
+ * Las campañas solo salen si el super administrador activó el módulo "campaigns".
+ */
+export async function getSite(req: Request, res: Response): Promise<void> {
+  const tenant = await Tenant.findActiveBySlug(req.params.slug)
+  if (!tenant) throw new HttpError(404, 'Negocio no encontrado')
+  const modules = await TenantModule.enabledKeys(tenant.id)
+  const campaigns = modules.includes('campaigns') ? await Campaign.visibleFor(tenant.id) : []
+  res.set('Cache-Control', 'public, max-age=60')
+  res.json({
+    slug: tenant.slug,
+    name: tenant.name,
+    primaryColor: tenant.primaryColor,
+    logoUrl: tenant.logoUrl,
+    modules,
+    promotions: campaigns.map((item) => ({
+      id: item.id,
+      kind: item.kind,
+      title: item.title,
+      description: item.description,
+      discountPercent: item.discountPercent,
+      imageUrl: item.imageUrl,
+      ctaLabel: item.ctaLabel,
+      ctaUrl: item.ctaUrl,
+      startsAt: item.startsAt,
+      endsAt: item.endsAt,
+    })),
+  })
+}
+
+/**
+ * POST /api/requests — formulario de contacto público (de la web de BVA o de la de un cliente).
+ * Pide consentimiento expreso (Ley 8968) y tiene un campo trampa `website` para bots.
+ */
+export async function createRequest(req: Request, res: Response): Promise<void> {
+  const body = bodyOf(req)
+  // Un bot rellena todos los campos: se responde "recibido" sin guardar nada.
+  if (typeof body.website === 'string' && body.website.trim() !== '') {
+    res.status(202).json({ ok: true })
+    return
+  }
+  if (body.consent !== true) throw new HttpError(400, 'Necesitamos su autorización para responderle')
+
+  const name = text(body.name, 'Nombre', 120, 2)
+  const address = email(body.email)
+  const phone = optionalText(body.phone, 'Teléfono', 30) ?? null
+  if (phone && !/^[\d\s+()-]{6,30}$/.test(phone)) throw new HttpError(400, 'Teléfono: solo números')
+  const message = text(body.message, 'Mensaje', 2000)
+  const businessType = optionalText(body.businessType, 'Tipo de negocio', 80) ?? null
+  const offering = body.offering === undefined || body.offering === null ? null : oneOf(body.offering, OFFERINGS, 'Tipo de página')
+
+  let tenantId: string | number | null = null
+  if (body.tenantSlug !== undefined && body.tenantSlug !== null) {
+    const tenant = await Tenant.findActiveBySlug(text(body.tenantSlug, 'Negocio', 63))
+    if (!tenant) throw new HttpError(404, 'Negocio no encontrado')
+    tenantId = tenant.id
+  }
+
+  const request = await ClientRequest.create({ tenantId, type: 'contact', name, email: address, phone, businessType, message, offering, source: 'web' })
+  await AuditLog.record(auditContext(req), { action: 'request.create', tenantId, entityType: 'client_request', entityId: request.id })
+  res.status(201).json({ ok: true })
+}

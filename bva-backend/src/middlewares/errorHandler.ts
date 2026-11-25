@@ -24,6 +24,7 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, _ne
     res.status(413).json({ error: 'La petición es demasiado grande' })
     return
   }
-  console.error(error)
+  // Errores inesperados: se registran en el servidor (sin datos del cliente) y se responde algo genérico.
+  console.error('[error]', error instanceof Error ? (error.stack ?? error.message) : error)
   res.status(500).json({ error: 'Error interno del servidor' })
 }

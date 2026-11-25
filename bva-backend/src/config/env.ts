@@ -7,19 +7,42 @@ function required(name: string): string {
   return value
 }
 
+/** Lee un entero dentro de un rango o detiene el arranque. */
+function integer(name: string, fallback: number, min: number, max: number): number {
+  const value = Number(process.env[name] ?? fallback)
+  if (!Number.isInteger(value) || value < min || value > max) {
+    throw new Error(`${name} debe ser un entero entre ${min} y ${max}`)
+  }
+  return value
+}
+
+const isProduction = process.env.NODE_ENV === 'production'
+
 const jwtSecret = required('JWT_SECRET')
 if (jwtSecret.length < 32) throw new Error('JWT_SECRET debe tener al menos 32 caracteres')
 
-const bcryptRounds = Number(process.env.BCRYPT_ROUNDS ?? 12)
-if (!Number.isInteger(bcryptRounds) || bcryptRounds < 4 || bcryptRounds > 15) {
-  throw new Error('BCRYPT_ROUNDS debe ser un entero entre 4 y 15')
+// Orígenes permitidos para CORS y para las peticiones que cambian datos (lista separada por comas).
+const corsOrigins = (process.env.CORS_ORIGIN ?? 'http://localhost:5173')
+  .split(',')
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
+  .filter(Boolean)
+if (corsOrigins.length === 0 || corsOrigins.includes('*')) {
+  throw new Error('CORS_ORIGIN debe listar orígenes concretos (nunca *)')
 }
+if (isProduction && corsOrigins.some((origin) => !origin.startsWith('https://'))) {
+  throw new Error('En producción CORS_ORIGIN debe usar https')
+}
+
+/** La sesión caduca tras 5 minutos de inactividad como máximo; la cookie caduca a la vez. */
+const sessionIdleMinutes = integer('SESSION_IDLE_MINUTES', 5, 1, 5)
 
 /** Configuración validada una sola vez al arrancar. */
 export const config = Object.freeze({
   port: Number(process.env.PORT ?? 4000),
-  isProduction: process.env.NODE_ENV === 'production',
-  corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
+  isProduction,
+  corsOrigins: Object.freeze(corsOrigins),
+  /** Saltos de proxy de confianza (Nginx, Railway…). Con 0 se ignoran las cabeceras X-Forwarded-*. */
+  trustProxy: integer('TRUST_PROXY', isProduction ? 1 : 0, 0, 5),
   db: Object.freeze({
     host: process.env.DB_HOST ?? '127.0.0.1',
     port: Number(process.env.DB_PORT ?? 3306),
@@ -29,9 +52,30 @@ export const config = Object.freeze({
   }),
   jwt: Object.freeze({
     secret: jwtSecret,
-    expiresIn: process.env.JWT_EXPIRES_IN ?? '1h',
     issuer: process.env.JWT_ISSUER ?? 'bva-api',
     audience: process.env.JWT_AUDIENCE ?? 'bva-web',
   }),
-  bcryptRounds,
+  session: Object.freeze({
+    idleMs: sessionIdleMinutes * 60_000,
+    /** Vida máxima de una sesión aunque haya actividad constante. */
+    absoluteMs: integer('SESSION_ABSOLUTE_HOURS', 8, 1, 24) * 3_600_000,
+    // El prefijo __Host- exige Secure, Path=/ y sin Domain: solo se usa en producción (HTTPS).
+    cookieName: isProduction ? '__Host-bva_session' : 'bva_session',
+    cookieSecure: isProduction,
+  }),
+  bcryptRounds: integer('BCRYPT_ROUNDS', 12, 4, 15),
+  /** Bloqueos automáticos: intentos fallidos dentro de la ventana antes de bloquear. */
+  lockout: Object.freeze({
+    maxFailsPerUser: integer('LOGIN_MAX_FAILS_USER', 5, 2, 50),
+    maxFailsPerIp: integer('LOGIN_MAX_FAILS_IP', 20, 3, 500),
+    windowMs: integer('LOGIN_FAIL_WINDOW_MINUTES', 15, 1, 1440) * 60_000,
+  }),
+  /** Límite de peticiones por IP (o por usuario con sesión) en cada ventana. */
+  rateLimit: Object.freeze({
+    windowMs: 15 * 60_000,
+    global: integer('RATE_LIMIT_GLOBAL', 600, 10, 100_000),
+    login: integer('RATE_LIMIT_LOGIN', 10, 1, 10_000),
+    admin: integer('RATE_LIMIT_ADMIN', 600, 10, 100_000),
+    publicForm: integer('RATE_LIMIT_PUBLIC_FORM', 10, 1, 10_000),
+  }),
 })

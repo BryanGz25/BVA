@@ -8,17 +8,15 @@ import {
   type Sequelize,
 } from 'sequelize'
 import { config } from '../config/env.js'
+import { ValidationError } from '../utils/validationError.js'
+import { assertPasswordPolicy, dummyHash, PASSWORD_MAX_BYTES } from '../utils/password.js'
 import { foreignKey, primaryKey, type Id } from './shared.js'
 
-/** bcrypt solo usa los primeros 72 bytes: una clave más larga se truncaría sin avisar. */
-export const PASSWORD_MIN_LENGTH = 8
-export const PASSWORD_MAX_BYTES = 72
+export { PASSWORD_MIN_LENGTH, PASSWORD_MAX_BYTES } from '../utils/password.js'
+export { ValidationError } from '../utils/validationError.js'
 
 export const ROLES = ['owner', 'admin', 'agent', 'viewer'] as const
 export const USER_STATUSES = ['active', 'invited', 'disabled'] as const
-
-/** Dato de entrada no válido (el controlador lo convierte en 400). */
-export class ValidationError extends Error {}
 
 /** Usuario tal como sale de la API (nunca incluye el hash). */
 export type PublicUser = {
@@ -43,27 +41,6 @@ export type CreateUserInput = {
 type BcryptOptions = { rounds?: number }
 
 const normalizeEmail = (email: unknown) => String(email ?? '').trim().toLowerCase()
-
-function assertPasswordPolicy(password: unknown): asserts password is string {
-  if (typeof password !== 'string' || password.length < PASSWORD_MIN_LENGTH) {
-    throw new ValidationError(`La contraseña debe tener al menos ${PASSWORD_MIN_LENGTH} caracteres`)
-  }
-  if (Buffer.byteLength(password, 'utf8') > PASSWORD_MAX_BYTES) {
-    throw new ValidationError(`La contraseña no puede pasar de ${PASSWORD_MAX_BYTES} bytes`)
-  }
-}
-
-// Hash de relleno: si el correo no existe se compara igual contra él. Así la respuesta
-// tarda lo mismo y no revela qué correos están registrados.
-const dummyHashes = new Map<number, string>()
-function dummyHash(rounds: number): string {
-  let hash = dummyHashes.get(rounds)
-  if (!hash) {
-    hash = bcrypt.hashSync('bva-dummy-password', rounds)
-    dummyHashes.set(rounds, hash)
-  }
-  return hash
-}
 
 /**
  * Usuario de un tenant. Reglas del modelo:

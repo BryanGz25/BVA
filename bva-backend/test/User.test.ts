@@ -29,8 +29,10 @@ const makeUser = (tenantId: number | string, email: string, password = 'ClaveSeg
 test('crea todas las tablas del esquema a partir de los modelos', async () => {
   const tables = (await sequelize.getQueryInterface().showAllTables()).map(String).sort()
   assert.deepEqual(tables, [
-    'appointments', 'bookings', 'customers', 'inventory_logs', 'leads', 'order_items', 'orders',
-    'products', 'properties', 'services', 'staff', 'subscriptions', 'tenants', 'users',
+    'ai_agents', 'appointments', 'audit_logs', 'bookings', 'campaigns', 'client_requests', 'customers',
+    'inventory_logs', 'leads', 'login_attempts', 'order_items', 'orders', 'products', 'properties',
+    'request_notes', 'security_blocks', 'services', 'sessions', 'staff', 'subscriptions', 'super_admins',
+    'tenant_modules', 'tenants', 'users',
   ])
 })
 

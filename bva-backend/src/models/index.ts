@@ -7,9 +7,14 @@ import { Customer, Lead, initCrm } from './crm.js'
 import { Service, Staff, Appointment, initServiceModule } from './serviceModule.js'
 import { Property, Booking, initTourism } from './tourism.js'
 import { Product, Order, OrderItem, InventoryLog, initCommerce } from './commerce.js'
+import { SuperAdmin, initSuperAdmin } from './SuperAdmin.js'
+import { Session, LoginAttempt, SecurityBlock, AuditLog, initSecurity } from './security.js'
+import { TenantModule, Campaign, ClientRequest, RequestNote, AiAgent, initPlatform } from './platform.js'
 
 export { Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment }
 export { Property, Booking, Product, Order, OrderItem, InventoryLog }
+export { SuperAdmin, Session, LoginAttempt, SecurityBlock, AuditLog }
+export { TenantModule, Campaign, ClientRequest, RequestNote, AiAgent }
 export { ValidationError } from './User.js'
 
 /**
@@ -25,6 +30,9 @@ export function initModels(connection: Sequelize) {
   initServiceModule(connection)
   initTourism(connection)
   initCommerce(connection)
+  initSuperAdmin(connection)
+  initSecurity(connection)
+  initPlatform(connection)
 
   const restrict = { onDelete: 'RESTRICT', onUpdate: 'CASCADE' } as const
 
@@ -71,7 +79,23 @@ export function initModels(connection: Sequelize) {
   InventoryLog.belongsTo(User, { foreignKey: 'userId', ...restrict })
   Product.hasMany(InventoryLog, { foreignKey: 'productId', ...restrict })
 
-  return { Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment, Property, Booking, Product, Order, OrderItem, InventoryLog }
+  // Plataforma: lo que el super administrador gestiona sobre las empresas.
+  ownedByTenant(TenantModule)
+  const optionalTenant = <M extends Model>(model: ModelStatic<M>) => {
+    Tenant.hasMany(model, { foreignKey: 'tenantId', ...restrict })
+    model.belongsTo(Tenant, { foreignKey: 'tenantId', ...restrict })
+  }
+  optionalTenant(Campaign)
+  optionalTenant(ClientRequest)
+  optionalTenant(AiAgent)
+  ClientRequest.hasMany(RequestNote, { as: 'notes', foreignKey: 'requestId', ...restrict })
+  RequestNote.belongsTo(ClientRequest, { foreignKey: 'requestId', ...restrict })
+  RequestNote.belongsTo(SuperAdmin, { as: 'author', foreignKey: 'authorId', ...restrict })
+  ClientRequest.belongsTo(SuperAdmin, { as: 'assignee', foreignKey: 'assignedTo', ...restrict })
+  Campaign.belongsTo(SuperAdmin, { foreignKey: 'createdBy', ...restrict })
+  AiAgent.belongsTo(SuperAdmin, { foreignKey: 'createdBy', ...restrict })
+
+  return { Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment, Property, Booking, Product, Order, OrderItem, InventoryLog, SuperAdmin, Session, LoginAttempt, SecurityBlock, AuditLog, TenantModule, Campaign, ClientRequest, RequestNote, AiAgent }
 }
 
 /** Modelos conectados a MySQL con la configuración del entorno. */
