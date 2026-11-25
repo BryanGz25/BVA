@@ -6,6 +6,8 @@ export const PATHS = Object.freeze({
   modularPlan: '/servicios/pagina-modular',
   platform: '/plataforma',
   contact: '/contacto',
+  login: '/ingresar',
+  admin: '/admin',
   privacy: '/privacidad',
 })
 

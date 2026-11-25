@@ -178,6 +178,25 @@ export const contact = {
   },
 }
 
+export const login = {
+  eyebrow: 'Acceso',
+  title: 'Iniciar sesión',
+  lead: 'Ingrese con su correo y contraseña. Si es cliente, indique también el identificador de su negocio.',
+  form: {
+    tenant: 'Negocio (solo clientes)',
+    tenantHelp: 'Déjelo vacío si es administrador de BVA.',
+    email: 'Correo',
+    password: 'Contraseña',
+    submit: 'Ingresar',
+    sending: 'Ingresando…',
+    ok: 'Sesión iniciada. Por seguridad se cierra tras 5 minutos sin actividad.',
+    invalid: 'No fue posible iniciar sesión. Revise sus datos o contacte al administrador.',
+    tooMany: 'Demasiados intentos. Intente de nuevo en unos minutos.',
+    network: 'No se pudo conectar con el servidor. Revise su conexión e inténtelo de nuevo.',
+    required: 'Escriba su correo y su contraseña.',
+  },
+}
+
 export const cta = {
   title: '¿Listo para dejar de hacerlo a mano?',
   lead: 'Cuéntenos qué tarea le quita más tiempo y le decimos cómo automatizarla.',
@@ -208,6 +227,10 @@ export const pages = {
     title: 'Plataforma',
     description:
       'Plataforma BVA: un CRM sencillo para pymes con clientes, ventas, citas y reportes.',
+  },
+  login: {
+    title: 'Iniciar sesión',
+    description: 'Acceso de clientes y administradores de BVA Business Solutions.',
   },
   contact: {
     title: 'Contacto',
@@ -966,3 +989,34 @@ export const modularPlan = {
     },
   ] satisfies PlanModule[],
 }
+
+/** Panel de super administrador (/admin). Los datos de ejemplo viven en config/adminDemo.ts. */
+export const admin = {
+  title: 'Panel de super administrador',
+  description: 'Gestión de empresas, módulos, campañas, solicitudes y agentes de IA.',
+  demoNotice: 'Vista previa con datos de ejemplo. Se conectará a la API cuando el servidor esté en línea.',
+  session: 'Sesión: 5 min de inactividad',
+  tabs: [
+    { id: 'overview', label: 'Resumen' },
+    { id: 'tenants', label: 'Empresas y módulos' },
+    { id: 'income', label: 'Ingresos' },
+    { id: 'audit', label: 'Bitácora' },
+    { id: 'campaigns', label: 'Promociones' },
+    { id: 'requests', label: 'Solicitudes' },
+    { id: 'agents', label: 'Agentes de IA' },
+    { id: 'security', label: 'Seguridad' },
+  ],
+  overview: { title: 'Resumen general', recent: 'Movimientos recientes' },
+  tenants: { title: 'Empresas', lead: 'Marque los módulos que cada cliente puede ver. Los cambios quedan en la bitácora.' },
+  income: { title: 'Ingresos por mes (₡ millones)' },
+  audit: { title: 'Bitácora de movimientos', lead: 'Registro permanente: no se puede editar ni borrar.' },
+  campaigns: { title: 'Promociones y campañas', lead: 'Se muestran en el sitio de cada cliente con el módulo Campañas activo.' },
+  requests: { title: 'Solicitudes (CRM)', lead: 'Clientes que contactaron o compraron.' },
+  agents: { title: 'Agentes de inteligencia artificial', lead: 'Asistentes asignados a cada empresa.' },
+  security: {
+    title: 'Bloqueos activos',
+    lead: 'Solo el super administrador puede liberarlos.',
+    release: 'Liberar',
+    released: 'Liberado',
+  },
+} as const
