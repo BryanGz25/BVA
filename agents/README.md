@@ -102,6 +102,8 @@ Límites a tener en cuenta con DeepSeek: no lee ni genera imágenes (el lector d
 
 ## Comandos
 
+El canal de WhatsApp tiene una [integración WAHA para el backend de BVA](WAHA.md).
+
 ```bash
 npm install
 npm run typecheck
