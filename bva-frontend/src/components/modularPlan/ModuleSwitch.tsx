@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { modularPlan, pricing, type PlanModule } from '../../content/es'
+import { modularPlan, pricing, wizard, type PlanModule } from '../../content/es'
 import { formatColones, modulePrice } from '../../utils/pricing'
 
 type ModuleSwitchProps = {
@@ -32,8 +32,23 @@ function ModuleSwitchBase({ module, on, suggested, onToggle }: ModuleSwitchProps
         <p id={`${id}-desc`} className="text-[0.85rem] leading-snug text-muted">
           {module.summary}
         </p>
+        <details className="group/ex text-[0.85rem]">
+          <summary className="w-fit cursor-pointer list-none font-semibold text-blue-strong hover:underline [&::-webkit-details-marker]:hidden">
+            <span
+              aria-hidden="true"
+              className="mr-1 inline-block transition-transform duration-[160ms] group-open/ex:rotate-90"
+            >
+              ›
+            </span>
+            {wizard.example}
+          </summary>
+          <p className="mt-1.5 rounded-sm border-l-2 border-blue bg-mist px-3 py-2 leading-snug text-ink animate-[fade-in_200ms_ease-out_both]">
+            {module.example}
+          </p>
+        </details>
         <p className="text-[0.85rem] font-semibold text-ink">
-          + {formatColones(modulePrice(module.id))} <span className="font-normal text-muted">{pricing.perMonth}</span>
+          + {formatColones(modulePrice(module.id))}{' '}
+          <span className="font-normal text-muted">{pricing.perMonth}</span>
         </p>
       </div>
       <button

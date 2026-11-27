@@ -1,41 +1,40 @@
-import { MODULE_KEYS, MODULE_LABELS, type DemoTenant, type ModuleKey } from '../../config/adminDemo'
-import { admin } from '../../content/es'
-import AdminCard, { Badge } from './AdminCard'
+import { MODULE_KEYS, type DemoTenant, type ModuleKey } from '../../config/adminDemo'
+import { modularPlan, pricing } from '../../content/es'
+import { formatColones, modulePrice } from '../../utils/pricing'
 
-type Props = { tenants: DemoTenant[]; onToggle: (tenantId: number, key: ModuleKey) => void }
+type Props = { tenant: DemoTenant; onToggle: (tenantId: number, key: ModuleKey) => void }
 
-/** Empresas con casillas para habilitar los módulos de cada una. */
-export default function AdminTenants({ tenants, onToggle }: Props) {
+const nameOf = (key: ModuleKey) => modularPlan.modules.find((m) => m.id === key)?.name ?? key
+
+/** Casillas para habilitar los módulos de una empresa, con el precio mensual de cada uno. */
+export default function AdminTenants({ tenant, onToggle }: Props) {
   return (
-    <AdminCard title={admin.tenants.title} lead={admin.tenants.lead}>
-      <ul className="grid gap-4">
-        {tenants.map((t) => (
-          <li key={t.id} className="rounded-md border border-line p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-semibold">{t.name}</p>
-              <p className="flex items-center gap-3 text-sm text-muted">
-                {t.plan} <Badge>{t.status}</Badge>
-              </p>
-            </div>
-            <fieldset className="mt-3">
-              <legend className="sr-only">Módulos de {t.name}</legend>
-              <div className="flex flex-wrap gap-x-6 gap-y-2">
-                {MODULE_KEYS.map((key) => (
-                  <label key={key} className="flex cursor-pointer items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      className="size-4 accent-blue"
-                      checked={t.modules.includes(key)}
-                      onChange={() => onToggle(t.id, key)}
-                    />
-                    {MODULE_LABELS[key]}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          </li>
-        ))}
-      </ul>
-    </AdminCard>
+    <fieldset>
+      <legend className="sr-only">Módulos de {tenant.name}</legend>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {MODULE_KEYS.map((key) => {
+          const on = tenant.modules.includes(key)
+          return (
+            <label
+              key={key}
+              className={`flex cursor-pointer items-center justify-between gap-3 rounded-md border px-3 py-2.5 text-sm transition-colors ${on ? 'border-blue bg-blue/5' : 'border-line hover:border-muted'}`}
+            >
+              <span className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-blue"
+                  checked={on}
+                  onChange={() => onToggle(tenant.id, key)}
+                />
+                {nameOf(key)}
+              </span>
+              <span className="text-xs whitespace-nowrap text-muted">
+                {formatColones(modulePrice(key))} {pricing.perMonth}
+              </span>
+            </label>
+          )
+        })}
+      </div>
+    </fieldset>
   )
 }

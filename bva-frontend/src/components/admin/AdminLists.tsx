@@ -18,7 +18,13 @@ export function AdminCampaigns() {
     <AdminCard title={admin.campaigns.title} lead={admin.campaigns.lead}>
       <Table
         head={['Campaña', 'Empresa', 'Beneficio', 'Periodo', 'Estado']}
-        rows={DEMO_CAMPAIGNS.map((c) => [c.name, c.tenant, c.discount, c.period, <Badge key="s">{c.status}</Badge>])}
+        rows={DEMO_CAMPAIGNS.map((c) => [
+          c.name,
+          c.tenant,
+          c.discount,
+          c.period,
+          <Badge key="s">{c.status}</Badge>,
+        ])}
       />
     </AdminCard>
   )
@@ -40,7 +46,12 @@ export function AdminAgents() {
     <AdminCard title={admin.agents.title} lead={admin.agents.lead}>
       <Table
         head={['Agente', 'Empresa', 'Modelo', 'Estado']}
-        rows={DEMO_AGENTS.map((a) => [a.name, a.tenant, a.model, <Badge key="s">{a.status}</Badge>])}
+        rows={DEMO_AGENTS.map((a) => [
+          a.name,
+          a.tenant,
+          a.model,
+          <Badge key="s">{a.status}</Badge>,
+        ])}
       />
     </AdminCard>
   )

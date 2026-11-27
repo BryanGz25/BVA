@@ -45,7 +45,11 @@ export async function postJson(
  */
 export async function getJson<T>(
   url: string,
-  { timeoutMs = 10000, signal }: { timeoutMs?: number; signal?: AbortSignal } = {},
+  {
+    timeoutMs = 10000,
+    signal,
+    credentials,
+  }: { timeoutMs?: number; signal?: AbortSignal; credentials?: RequestCredentials } = {},
 ): Promise<T> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
@@ -54,6 +58,7 @@ export async function getJson<T>(
   try {
     const response = await fetch(url, {
       headers: { Accept: 'application/json' },
+      credentials,
       signal: controller.signal,
     })
     if (!response.ok) throw new HttpError(`Error HTTP ${response.status}`, response.status)

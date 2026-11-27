@@ -2,12 +2,14 @@ import { DEMO_AUDIT, DEMO_INCOME, DEMO_STATS } from '../../config/adminDemo'
 import { admin } from '../../content/es'
 import AdminCard, { Table } from './AdminCard'
 
-/** Resumen: cifras clave y últimos movimientos. */
-export default function AdminOverview() {
+type OverviewProps = { stats?: readonly { label: string; value: string }[] }
+
+/** Resumen: cifras clave (calculadas con las empresas y pagos actuales) y últimos movimientos. */
+export default function AdminOverview({ stats = DEMO_STATS }: OverviewProps) {
   return (
     <div className="grid gap-6">
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {DEMO_STATS.map((s) => (
+        {stats.map((s) => (
           <li key={s.label} className="rounded-lg border border-line bg-white p-5 text-ink">
             <p className="text-sm text-muted">{s.label}</p>
             <p className="mt-2 font-display text-3xl font-semibold">{s.value}</p>
@@ -33,7 +35,10 @@ export function AdminIncome() {
         {DEMO_INCOME.map((i) => (
           <div key={i.month} className="flex flex-1 flex-col items-center gap-2">
             <span className="text-xs font-semibold">{i.value}</span>
-            <div className="w-full rounded-t-sm bg-blue" style={{ height: `${(i.value / max) * 100}%` }} />
+            <div
+              className="w-full rounded-t-sm bg-blue"
+              style={{ height: `${(i.value / max) * 100}%` }}
+            />
             <span className="text-xs text-muted">{i.month}</span>
           </div>
         ))}

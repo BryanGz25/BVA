@@ -8,7 +8,7 @@ const { guide } = modularPlan
 
 /**
  * Paso 3: módulos con su interruptor y precio. Las pestañas filtran por sugeridos, activos o
- * grupo para no tener que recorrer los once.
+ * grupo para encontrar rápido lo que busca.
  */
 export default function PlanStepModules({ api }: { api: ModularPlanApi }) {
   const { state, actions } = api

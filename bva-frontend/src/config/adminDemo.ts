@@ -1,4 +1,4 @@
-/** Datos de ejemplo del panel de super administrador (se reemplazan por la API). */
+/** Datos de ejemplo del panel de super administrador (se reemplazan por la API cuando esté conectada). */
 export type ModuleKey = 'crm' | 'appointments' | 'tourism' | 'commerce' | 'campaigns' | 'ai_agents'
 
 export const MODULE_LABELS: Record<ModuleKey, string> = {
@@ -12,13 +12,162 @@ export const MODULE_LABELS: Record<ModuleKey, string> = {
 
 export const MODULE_KEYS = Object.keys(MODULE_LABELS) as ModuleKey[]
 
-export type DemoTenant = { id: number; name: string; plan: string; status: 'Activa' | 'Suspendida'; modules: ModuleKey[] }
+/** Fecha (AAAA-MM-DD) a `days` días de hoy: los ejemplos se mantienen vigentes con el tiempo. */
+const daysFromToday = (days: number): string => {
+  const d = new Date()
+  d.setUTCHours(12, 0, 0, 0)
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+
+export type TenantStatus = 'Activa' | 'Suspendida' | 'En prueba'
+
+/**
+ * Empresa cliente de ejemplo. `kind` dice si tiene página blanca (con su `plan`) o modular
+ * (con sus `modules`). `site` alimenta la vista previa de su página en el panel.
+ */
+export type DemoTenant = {
+  id: number
+  name: string
+  slug: string
+  email: string
+  business: string
+  kind: 'blanca' | 'modular'
+  /** Plan de página blanca (basica, negocio, premium). En modular no se usa. */
+  plan: string
+  status: TenantStatus
+  modules: ModuleKey[]
+  billing: 'mensual' | 'anual'
+  since: string
+  nextCharge: string
+  site: { template: string; color: string; headline?: string }
+}
 
 export const DEMO_TENANTS: DemoTenant[] = [
-  { id: 1, name: 'Hotel Selva Verde', plan: 'Modular', status: 'Activa', modules: ['crm', 'appointments', 'tourism', 'campaigns'] },
-  { id: 2, name: 'Clínica Dental Sonría', plan: 'Página blanca', status: 'Activa', modules: ['appointments', 'crm'] },
-  { id: 3, name: 'Tienda Café Monteverde', plan: 'Modular', status: 'Activa', modules: ['commerce', 'campaigns', 'ai_agents'] },
-  { id: 4, name: 'Taller Mecánico Rojas', plan: 'Página blanca', status: 'Suspendida', modules: [] },
+  {
+    id: 1,
+    name: 'Hotel Selva Verde',
+    slug: 'selva-verde',
+    email: 'reservas@selvaverde.cr',
+    business: 'turismo',
+    kind: 'modular',
+    plan: '',
+    status: 'Activa',
+    modules: ['crm', 'tourism', 'campaigns', 'ai_agents'],
+    billing: 'anual',
+    since: daysFromToday(-310),
+    nextCharge: daysFromToday(55),
+    site: { template: 'cafeteria', color: '#0f766e', headline: 'Despierte entre la selva' },
+  },
+  {
+    id: 2,
+    name: 'Clínica Dental Sonría',
+    slug: 'sonria',
+    email: 'citas@sonria.cr',
+    business: 'profesional',
+    kind: 'modular',
+    plan: '',
+    status: 'Activa',
+    modules: ['crm', 'appointments'],
+    billing: 'mensual',
+    since: daysFromToday(-150),
+    nextCharge: daysFromToday(4),
+    site: { template: 'profesional', color: '#2f5bff', headline: 'Su sonrisa, sin esperas' },
+  },
+  {
+    id: 3,
+    name: 'Tienda Café Monteverde',
+    slug: 'cafe-monteverde',
+    email: 'ventas@cafemonteverde.cr',
+    business: 'tienda',
+    kind: 'modular',
+    plan: '',
+    status: 'Activa',
+    modules: ['commerce', 'campaigns', 'ai_agents'],
+    billing: 'anual',
+    since: daysFromToday(-220),
+    nextCharge: daysFromToday(145),
+    site: {
+      template: 'cafeteria',
+      color: '#8b5e3c',
+      headline: 'Café de altura, directo a su casa',
+    },
+  },
+  {
+    id: 4,
+    name: 'Taller Mecánico Rojas',
+    slug: 'taller-rojas',
+    email: 'taller.rojas@gmail.com',
+    business: 'taller',
+    kind: 'blanca',
+    plan: 'basica',
+    status: 'Suspendida',
+    modules: [],
+    billing: 'mensual',
+    since: daysFromToday(-95),
+    nextCharge: daysFromToday(-12),
+    site: { template: 'taller', color: '#e4572e' },
+  },
+  {
+    id: 5,
+    name: 'Café La Esquina',
+    slug: 'cafe-la-esquina',
+    email: 'hola@laesquina.cr',
+    business: 'restaurante',
+    kind: 'blanca',
+    plan: 'negocio',
+    status: 'Activa',
+    modules: [],
+    billing: 'anual',
+    since: daysFromToday(-60),
+    nextCharge: daysFromToday(305),
+    site: { template: 'cafeteria', color: '#8b5e3c' },
+  },
+  {
+    id: 6,
+    name: 'Estudio Bella',
+    slug: 'estudio-bella',
+    email: 'agenda@estudiobella.cr',
+    business: 'belleza',
+    kind: 'blanca',
+    plan: 'premium',
+    status: 'En prueba',
+    modules: [],
+    billing: 'mensual',
+    since: daysFromToday(-5),
+    nextCharge: daysFromToday(9),
+    site: { template: 'belleza', color: '#b83280' },
+  },
+  {
+    id: 7,
+    name: 'Solís & Asociados',
+    slug: 'solis-asociados',
+    email: 'contacto@solis.cr',
+    business: 'profesional',
+    kind: 'blanca',
+    plan: 'negocio',
+    status: 'Activa',
+    modules: [],
+    billing: 'mensual',
+    since: daysFromToday(-40),
+    nextCharge: daysFromToday(-2),
+    site: { template: 'profesional', color: '#0f766e' },
+  },
+  {
+    id: 8,
+    name: 'Soda La Amistad',
+    slug: 'soda-la-amistad',
+    email: 'soda.amistad@gmail.com',
+    business: 'restaurante',
+    kind: 'modular',
+    plan: '',
+    status: 'Activa',
+    modules: ['commerce', 'ai_agents'],
+    billing: 'mensual',
+    since: daysFromToday(-75),
+    nextCharge: daysFromToday(15),
+    site: { template: 'cafeteria', color: '#e4572e', headline: 'Casados y batidos como en casa' },
+  },
 ]
 
 export const DEMO_STATS = [
@@ -38,33 +187,118 @@ export const DEMO_INCOME = [
 ]
 
 export const DEMO_AUDIT = [
-  { when: '24 nov · 10:42', who: 'admin@bva', action: 'Activó el módulo Campañas', target: 'Tienda Café Monteverde', ip: '190.x.x.21' },
-  { when: '24 nov · 10:15', who: 'admin@bva', action: 'Creó la promoción "Black Friday"', target: 'Tienda Café Monteverde', ip: '190.x.x.21' },
-  { when: '23 nov · 16:03', who: 'admin@bva', action: 'Suspendió la empresa', target: 'Taller Mecánico Rojas', ip: '190.x.x.21' },
-  { when: '23 nov · 09:30', who: 'sistema', action: 'Bloqueó la IP por 20 intentos fallidos', target: '45.x.x.8', ip: '—' },
-  { when: '22 nov · 14:20', who: 'admin@bva', action: 'Creó la empresa', target: 'Clínica Dental Sonría', ip: '190.x.x.21' },
+  {
+    when: '24 nov · 10:42',
+    who: 'admin@bva',
+    action: 'Activó el módulo Campañas',
+    target: 'Tienda Café Monteverde',
+    ip: '190.x.x.21',
+  },
+  {
+    when: '24 nov · 10:15',
+    who: 'admin@bva',
+    action: 'Creó la promoción "Black Friday"',
+    target: 'Tienda Café Monteverde',
+    ip: '190.x.x.21',
+  },
+  {
+    when: '23 nov · 16:03',
+    who: 'admin@bva',
+    action: 'Suspendió la empresa',
+    target: 'Taller Mecánico Rojas',
+    ip: '190.x.x.21',
+  },
+  {
+    when: '23 nov · 09:30',
+    who: 'sistema',
+    action: 'Bloqueó la IP por 20 intentos fallidos',
+    target: '45.x.x.8',
+    ip: '—',
+  },
+  {
+    when: '22 nov · 14:20',
+    who: 'admin@bva',
+    action: 'Creó la empresa',
+    target: 'Clínica Dental Sonría',
+    ip: '190.x.x.21',
+  },
 ]
 
 export const DEMO_CAMPAIGNS = [
-  { name: 'Black Friday', tenant: 'Tienda Café Monteverde', discount: '20 %', period: '24–30 nov', status: 'Vigente' },
-  { name: 'Temporada verde', tenant: 'Hotel Selva Verde', discount: '2x1 noches', period: '1–31 dic', status: 'Programada' },
-  { name: 'Limpieza gratis', tenant: 'Clínica Dental Sonría', discount: 'Gratis', period: 'Octubre', status: 'Finalizada' },
+  {
+    name: 'Black Friday',
+    tenant: 'Tienda Café Monteverde',
+    discount: '20 %',
+    period: '24–30 nov',
+    status: 'Vigente',
+  },
+  {
+    name: 'Temporada verde',
+    tenant: 'Hotel Selva Verde',
+    discount: '2x1 noches',
+    period: '1–31 dic',
+    status: 'Programada',
+  },
+  {
+    name: 'Limpieza gratis',
+    tenant: 'Clínica Dental Sonría',
+    discount: 'Gratis',
+    period: 'Octubre',
+    status: 'Finalizada',
+  },
 ]
 
 export const DEMO_REQUESTS = [
-  { name: 'María Quesada', from: 'Formulario web', topic: 'Página blanca para spa', stage: 'Nueva' },
-  { name: 'Grupo Pacífico', from: 'WhatsApp', topic: 'Sistema modular de reservas', stage: 'En contacto' },
-  { name: 'Ferretería El Tornillo', from: 'Formulario web', topic: 'Tienda en línea', stage: 'Cotizada' },
+  {
+    name: 'María Quesada',
+    from: 'Formulario web',
+    topic: 'Página blanca para spa',
+    stage: 'Nueva',
+  },
+  {
+    name: 'Grupo Pacífico',
+    from: 'WhatsApp',
+    topic: 'Sistema modular de reservas',
+    stage: 'En contacto',
+  },
+  {
+    name: 'Ferretería El Tornillo',
+    from: 'Formulario web',
+    topic: 'Tienda en línea',
+    stage: 'Cotizada',
+  },
   { name: 'Dr. Salas', from: 'Compra directa', topic: 'Página blanca clínica', stage: 'Ganada' },
 ]
 
 export const DEMO_AGENTS = [
   { name: 'Asistente de reservas', tenant: 'Hotel Selva Verde', model: 'Claude', status: 'Activo' },
-  { name: 'Ventas por WhatsApp', tenant: 'Tienda Café Monteverde', model: 'DeepSeek', status: 'Activo' },
-  { name: 'Recordatorio de citas', tenant: 'Clínica Dental Sonría', model: 'OpenAI', status: 'Pausado' },
+  {
+    name: 'Ventas por WhatsApp',
+    tenant: 'Tienda Café Monteverde',
+    model: 'DeepSeek',
+    status: 'Activo',
+  },
+  {
+    name: 'Recordatorio de citas',
+    tenant: 'Clínica Dental Sonría',
+    model: 'OpenAI',
+    status: 'Pausado',
+  },
 ]
 
 export const DEMO_BLOCKS = [
-  { id: 1, kind: 'IP', target: '45.x.x.8', reason: '20 intentos fallidos', since: '23 nov · 09:30' },
-  { id: 2, kind: 'Usuario', target: 'recepcion@selvaverde.cr', reason: '5 intentos fallidos', since: '21 nov · 18:11' },
+  {
+    id: 1,
+    kind: 'IP',
+    target: '45.x.x.8',
+    reason: '20 intentos fallidos',
+    since: '23 nov · 09:30',
+  },
+  {
+    id: 2,
+    kind: 'Usuario',
+    target: 'recepcion@selvaverde.cr',
+    reason: '5 intentos fallidos',
+    since: '21 nov · 18:11',
+  },
 ]

@@ -35,7 +35,10 @@ export type Draft = {
 }
 
 /** Campos de texto que se editan con un input (los demás tienen su propia acción). */
-export type TextField = Exclude<keyof Draft, 'items' | 'logoShape' | 'template' | 'plan' | 'billing'>
+export type TextField = Exclude<
+  keyof Draft,
+  'items' | 'logoShape' | 'template' | 'plan' | 'billing'
+>
 
 export type PreviewState = {
   step: number
@@ -118,7 +121,8 @@ export function draftFromTemplate(id: string): Draft {
 }
 
 const DEFAULT_PLAN = 'negocio'
-export const isBlankPlan = (id: unknown): id is string => typeof id === 'string' && id in BLANK_PLAN_PRICES
+export const isBlankPlan = (id: unknown): id is string =>
+  typeof id === 'string' && id in BLANK_PLAN_PRICES
 
 export function initialState(): PreviewState {
   return {
@@ -139,7 +143,8 @@ export function stepError(step: number, draft: Draft): string | null {
   const id = STEP_IDS[step]
   if (id === 'marca' && !draft.name.trim()) return blankPreview.errors.name
   if (id === 'textos' && !draft.headline.trim()) return blankPreview.errors.headline
-  if (id === 'servicios' && draft.items.some((item) => !item.name.trim())) return blankPreview.errors.items
+  if (id === 'servicios' && draft.items.some((item) => !item.name.trim()))
+    return blankPreview.errors.items
   if (id === 'contacto' && draft.whatsapp && onlyDigits(draft.whatsapp).length !== 8) {
     return blankPreview.errors.whatsapp
   }
@@ -161,7 +166,12 @@ export const ZONE_STEP: Readonly<Record<PreviewZoneId, number>> = Object.freeze(
 })
 
 function editDraft(state: PreviewState, draft: Draft): PreviewState {
-  return { ...state, draft, blocked: false, publish: state.publish === 'done' ? 'idle' : state.publish }
+  return {
+    ...state,
+    draft,
+    blocked: false,
+    publish: state.publish === 'done' ? 'idle' : state.publish,
+  }
 }
 
 export function previewReducer(state: PreviewState, action: PreviewAction): PreviewState {
@@ -180,16 +190,25 @@ export function previewReducer(state: PreviewState, action: PreviewAction): Prev
     case 'billing':
       return editDraft(state, { ...draft, billing: action.value })
     case 'field':
-      return editDraft(state, { ...draft, [action.key]: action.value.slice(0, FIELD_LIMITS[action.key] ?? 80) })
+      return editDraft(state, {
+        ...draft,
+        [action.key]: action.value.slice(0, FIELD_LIMITS[action.key] ?? 80),
+      })
     case 'shape':
       return editDraft(state, { ...draft, logoShape: action.value })
     case 'item': {
       const patch = {
         ...action.patch,
-        ...(action.patch.name !== undefined && { name: action.patch.name.slice(0, PREVIEW_LIMITS.itemLength) }),
-        ...(action.patch.price !== undefined && { price: action.patch.price.slice(0, PREVIEW_LIMITS.priceLength) }),
+        ...(action.patch.name !== undefined && {
+          name: action.patch.name.slice(0, PREVIEW_LIMITS.itemLength),
+        }),
+        ...(action.patch.price !== undefined && {
+          price: action.patch.price.slice(0, PREVIEW_LIMITS.priceLength),
+        }),
       }
-      const items = draft.items.map((item, i) => (i === action.index ? { ...item, ...patch } : item))
+      const items = draft.items.map((item, i) =>
+        i === action.index ? { ...item, ...patch } : item,
+      )
       return editDraft(state, { ...draft, items })
     }
     case 'addItem':
@@ -200,7 +219,9 @@ export function previewReducer(state: PreviewState, action: PreviewAction): Prev
       return editDraft(state, { ...draft, items: draft.items.filter((_, i) => i !== action.index) })
     case 'goTo': {
       const step = clampStep(action.step)
-      return canReach(step, state) ? { ...state, step, reached: Math.max(state.reached, step), blocked: false } : state
+      return canReach(step, state)
+        ? { ...state, step, reached: Math.max(state.reached, step), blocked: false }
+        : state
     }
     case 'next': {
       if (state.step === LAST_STEP) return state
@@ -235,8 +256,17 @@ export function previewTheme(color: string) {
 
 /** Iniciales para el logo de respaldo: "Café La Esquina" → "CL". */
 export function initials(name: string): string {
-  const words = name.trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w))
-  return words.slice(0, 2).map((w) => w.match(/[\p{L}\p{N}]/u)?.[0] ?? '').join('').toUpperCase() || 'B'
+  const words = name
+    .trim()
+    .split(/\s+/)
+    .filter((w) => /[\p{L}\p{N}]/u.test(w))
+  return (
+    words
+      .slice(0, 2)
+      .map((w) => w.match(/[\p{L}\p{N}]/u)?.[0] ?? '')
+      .join('')
+      .toUpperCase() || 'B'
+  )
 }
 
 /** Nombre a dirección web de ejemplo: "Café La Esquina" → "cafe-la-esquina". */
@@ -266,7 +296,10 @@ export const fontFamily = (font: string): string => PREVIEW_FONTS[font] ?? PREVI
 export function draftSummary(draft: Draft): string {
   const s = blankPreview.publish.summary
   const template = TEMPLATES.find((t) => t.id === draft.template)?.label ?? draft.template
-  const items = draft.items.map((item) => item.name.trim()).filter(Boolean).join(', ')
+  const items = draft.items
+    .map((item) => item.name.trim())
+    .filter(Boolean)
+    .join(', ')
   const digits = onlyDigits(draft.whatsapp)
   const plan = pricing.blankPlans.find((p) => p.id === draft.plan)?.name ?? draft.plan
   const quote = blankQuote(draft.plan, draft.billing)
@@ -293,12 +326,18 @@ export function restoreState(raw: string | null): PreviewState {
   try {
     const saved = JSON.parse(raw) as Partial<PreviewState>
     const draft = saved.draft as Draft | undefined
-    if (!draft || typeof draft.name !== 'string' || !Array.isArray(draft.items) || draft.items.length === 0) {
+    if (
+      !draft ||
+      typeof draft.name !== 'string' ||
+      !Array.isArray(draft.items) ||
+      draft.items.length === 0
+    ) {
       return base
     }
     const clean: Draft = { ...base.draft }
     for (const key of Object.keys(clean) as (keyof Draft)[]) {
-      if (key !== 'items' && typeof draft[key] === 'string') (clean as Record<string, unknown>)[key] = draft[key]
+      if (key !== 'items' && typeof draft[key] === 'string')
+        (clean as Record<string, unknown>)[key] = draft[key]
     }
     clean.logoShape = draft.logoShape === 'square' ? 'square' : 'circle'
     clean.plan = isBlankPlan(draft.plan) ? draft.plan : DEFAULT_PLAN
@@ -310,12 +349,41 @@ export function restoreState(raw: string | null): PreviewState {
       .map((item) => ({ name: String(item?.name ?? ''), price: String(item?.price ?? '') }))
     const step = clampStep(Number(saved.step) || 0)
     const reached = Math.max(step, clampStep(Number(saved.reached) || 0))
-    return { ...base, draft: clean, step, reached, device: saved.device === 'mobile' ? 'mobile' : 'desktop' }
+    return {
+      ...base,
+      draft: clean,
+      step,
+      reached,
+      device: saved.device === 'mobile' ? 'mobile' : 'desktop',
+    }
   } catch {
     return base
   }
 }
 
+/**
+ * Punto de partida al abrir el asistente desde otra página:
+ * - desde la tabla de precios llega `plan`: se respeta el avance guardado y se elige ese plan;
+ * - desde la ayuda para elegir llega también `template`: se empieza de nuevo con esa plantilla
+ *   y ese plan, ya en el paso de la marca (el rubro ya se eligió).
+ */
+export function startFromNavigation(saved: PreviewState, navState: unknown): PreviewState {
+  const nav = (navState ?? {}) as { plan?: unknown; template?: unknown }
+  const plan = isBlankPlan(nav.plan) ? nav.plan : null
+  const template = TEMPLATES.some((t) => t.id === nav.template) ? (nav.template as string) : null
+  if (template) {
+    const fresh = previewReducer(initialState(), { type: 'template', id: template })
+    const withPlan = plan ? previewReducer(fresh, { type: 'plan', id: plan }) : fresh
+    return previewReducer(withPlan, { type: 'next' })
+  }
+  return plan ? previewReducer(saved, { type: 'plan', id: plan }) : saved
+}
+
 /** Lo que se guarda: sin el estado de publicación (al volver se empieza sin publicar). */
 export const serializeState = (state: PreviewState) =>
-  JSON.stringify({ step: state.step, reached: state.reached, draft: state.draft, device: state.device })
+  JSON.stringify({
+    step: state.step,
+    reached: state.reached,
+    draft: state.draft,
+    device: state.device,
+  })

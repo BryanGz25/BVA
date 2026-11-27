@@ -16,7 +16,8 @@ import {
   type PreviewState,
 } from './blankPreview'
 
-const run = (actions: PreviewAction[], from: PreviewState = initialState()) => actions.reduce(previewReducer, from)
+const run = (actions: PreviewAction[], from: PreviewState = initialState()) =>
+  actions.reduce(previewReducer, from)
 
 describe('vista previa de la página blanca: pasos', () => {
   it('avanza paso a paso y recuerda el paso más lejano', () => {
@@ -26,7 +27,11 @@ describe('vista previa de la página blanca: pasos', () => {
   })
 
   it('no deja avanzar sin nombre y marca el error hasta que se corrige', () => {
-    const blocked = run([{ type: 'next' }, { type: 'field', key: 'name', value: '   ' }, { type: 'next' }])
+    const blocked = run([
+      { type: 'next' },
+      { type: 'field', key: 'name', value: '   ' },
+      { type: 'next' },
+    ])
     expect(blocked.step).toBe(1)
     expect(blocked.blocked).toBe(true)
     const fixed = run([{ type: 'field', key: 'name', value: 'Mi Pulpería' }], blocked)
@@ -36,9 +41,17 @@ describe('vista previa de la página blanca: pasos', () => {
 
   it('salta a cualquier paso si los anteriores están completos, y no si falta algo', () => {
     expect(run([{ type: 'goTo', step: 4 }]).step).toBe(4)
-    const sinNombre = run([{ type: 'field', key: 'name', value: '' }, { type: 'goTo', step: 4 }])
+    const sinNombre = run([
+      { type: 'field', key: 'name', value: '' },
+      { type: 'goTo', step: 4 },
+    ])
     expect(sinNombre.step).toBe(0)
-    const visited = run([{ type: 'next' }, { type: 'next' }, { type: 'goTo', step: 0 }, { type: 'goTo', step: 2 }])
+    const visited = run([
+      { type: 'next' },
+      { type: 'next' },
+      { type: 'goTo', step: 0 },
+      { type: 'goTo', step: 2 },
+    ])
     expect(visited.step).toBe(2)
   })
 
@@ -71,7 +84,11 @@ describe('vista previa de la página blanca: borrador', () => {
   it('agrega hasta seis productos y nunca deja la lista vacía', () => {
     const many = run(Array.from({ length: 10 }, () => ({ type: 'addItem' }) as PreviewAction))
     expect(many.draft.items).toHaveLength(6)
-    const one = run([{ type: 'removeItem', index: 0 }, { type: 'removeItem', index: 0 }, { type: 'removeItem', index: 0 }])
+    const one = run([
+      { type: 'removeItem', index: 0 },
+      { type: 'removeItem', index: 0 },
+      { type: 'removeItem', index: 0 },
+    ])
     expect(one.draft.items).toHaveLength(1)
   })
 
@@ -115,7 +132,11 @@ describe('vista previa de la página blanca: ayudas', () => {
     expect(restored.step).toBe(1)
     expect(restored.draft.name).toBe('Soda Doña Ana')
     expect(restoreState('{malo').step).toBe(0)
-    expect(restoreState(JSON.stringify({ draft: { name: 1 } })).draft.name).toBe(initialState().draft.name)
-    expect(restoreState(JSON.stringify({ step: 99, draft: { ...state.draft } })).step).toBe(LAST_STEP)
+    expect(restoreState(JSON.stringify({ draft: { name: 1 } })).draft.name).toBe(
+      initialState().draft.name,
+    )
+    expect(restoreState(JSON.stringify({ step: 99, draft: { ...state.draft } })).step).toBe(
+      LAST_STEP,
+    )
   })
 })

@@ -4,9 +4,15 @@ import { PATHS } from '../../routing/paths'
 
 /**
  * Burbuja flotante verde con el logotipo de WhatsApp. No aparece en /contacto, donde ya están
- * los datos, ni en los asistentes de la página blanca y modular, donde taparía sus botones.
+ * los datos, ni en los asistentes, el ingreso o el panel de administración, donde estorba.
  */
-const HIDDEN_ON: readonly string[] = [PATHS.contact, PATHS.blankPreview, PATHS.modularPlan]
+const HIDDEN_ON: readonly string[] = [
+  PATHS.contact,
+  PATHS.blankPreview,
+  PATHS.modularPlan,
+  PATHS.login,
+  PATHS.admin,
+]
 
 export default function WhatsAppButton() {
   const { pathname } = useLocation()

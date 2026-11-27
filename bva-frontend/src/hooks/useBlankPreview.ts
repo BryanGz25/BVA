@@ -7,7 +7,7 @@ import { blankPreview } from '../content/es'
 import {
   STEP_IDS,
   draftSummary,
-  isBlankPlan,
+  startFromNavigation,
   previewReducer,
   restoreState,
   serializeState,
@@ -33,12 +33,6 @@ function readSaved(): string | null {
   }
 }
 
-/** Plan elegido en la tabla de precios de /servicios (llega en el estado de la navegación). */
-const planFromNavigation = (state: unknown): string | null => {
-  const plan = (state as { plan?: unknown } | null)?.plan
-  return isBlankPlan(plan) ? plan : null
-}
-
 /**
  * Estado del editor guiado de la página blanca: borrador, paso actual, validación,
  * guardado en este navegador y la publicación simulada (tres etapas con animación).
@@ -46,11 +40,9 @@ const planFromNavigation = (state: unknown): string | null => {
  */
 export function useBlankPreview({ coverUrl }: { coverUrl: string | null }) {
   const location = useLocation()
-  const [state, dispatch] = useReducer(previewReducer, location.state, (navState: unknown) => {
-    const restored = restoreState(readSaved())
-    const plan = planFromNavigation(navState)
-    return plan ? previewReducer(restored, { type: 'plan', id: plan }) : restored
-  })
+  const [state, dispatch] = useReducer(previewReducer, location.state, (navState: unknown) =>
+    startFromNavigation(restoreState(readSaved()), navState),
+  )
   const reduced = useReducedMotion()
   const navigate = useNavigate()
   const timers = useRef<number[]>([])
@@ -77,8 +69,12 @@ export function useBlankPreview({ coverUrl }: { coverUrl: string | null }) {
     timers.current.forEach((id) => window.clearTimeout(id))
     const ms = reduced ? STAGE_MS_REDUCED : STAGE_MS
     const stages = blankPreview.publish.stages
-    timers.current = stages.map((_, i) => window.setTimeout(() => dispatch({ type: 'publishStage', stage: i }), i * ms))
-    timers.current.push(window.setTimeout(() => dispatch({ type: 'published' }), stages.length * ms))
+    timers.current = stages.map((_, i) =>
+      window.setTimeout(() => dispatch({ type: 'publishStage', stage: i }), i * ms),
+    )
+    timers.current.push(
+      window.setTimeout(() => dispatch({ type: 'published' }), stages.length * ms),
+    )
     dispatch({ type: 'publishStage', stage: 0 })
   }, [reduced])
 
@@ -89,7 +85,8 @@ export function useBlankPreview({ coverUrl }: { coverUrl: string | null }) {
       setShape: (value: LogoShape) => dispatch({ type: 'shape', value }),
       setPlan: (id: string) => dispatch({ type: 'plan', id }),
       setBilling: (value: Billing) => dispatch({ type: 'billing', value }),
-      setItem: (index: number, patch: Partial<PreviewItem>) => dispatch({ type: 'item', index, patch }),
+      setItem: (index: number, patch: Partial<PreviewItem>) =>
+        dispatch({ type: 'item', index, patch }),
       addItem: () => dispatch({ type: 'addItem' }),
       removeItem: (index: number) => dispatch({ type: 'removeItem', index }),
       goTo: (step: number) => dispatch({ type: 'goTo', step }),
@@ -105,7 +102,10 @@ export function useBlankPreview({ coverUrl }: { coverUrl: string | null }) {
   const { draft } = state
   const wantThisPage = useCallback(() => {
     const prefill: ContactPrefill = {
-      prefill: { message: blankPreview.publish.contactMessage(draftSummary(draft)), business: draft.name.trim() },
+      prefill: {
+        message: blankPreview.publish.contactMessage(draftSummary(draft)),
+        business: draft.name.trim(),
+      },
     }
     navigate(PATHS.contact, { state: prefill })
   }, [draft, navigate])

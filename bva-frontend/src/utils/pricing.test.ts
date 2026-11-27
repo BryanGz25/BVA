@@ -1,14 +1,30 @@
 import { describe, expect, it } from 'vitest'
-import { BLANK_PLAN_PRICES, MODULAR_BASE_PRICE, MODULE_PRICES, MONTHLY_CAP } from '../config/pricing'
+import {
+  BLANK_PLAN_PRICES,
+  MODULAR_BASE_PRICE,
+  MODULE_PRICES,
+  MONTHLY_CAP,
+} from '../config/pricing'
 import { modularPlan } from '../content/es'
-import { applyBilling, benefitsFor, blankQuote, bundleRate, formatColones, modularQuote } from './pricing'
+import {
+  applyBilling,
+  benefitsFor,
+  blankQuote,
+  bundleRate,
+  formatColones,
+  modularQuote,
+} from './pricing'
 
 describe('precios: forma de pago', () => {
   it('en anual se cobran 10 meses y se reciben 12', () => {
     const anual = applyBilling(12_000, 'anual')
     expect(anual.yearlyCharge).toBe(120_000)
     expect(anual.perMonth).toBe(10_000)
-    expect(applyBilling(12_000, 'mensual')).toEqual({ perMonth: 12_000, yearlyCharge: null, perYear: 144_000 })
+    expect(applyBilling(12_000, 'mensual')).toEqual({
+      perMonth: 12_000,
+      yearlyCharge: null,
+      perYear: 144_000,
+    })
   })
 
   it('los planes de página blanca cuestan menos de ₡35 000 al mes y el anual ahorra 2 meses', () => {
@@ -32,8 +48,8 @@ describe('precios: página modular', () => {
     expect(bundleRate(2)).toBe(0)
     expect(bundleRate(3)).toBe(0.1)
     expect(bundleRate(5)).toBe(0.15)
-    const quote = modularQuote(['citas', 'clientes', 'pagos'], 'mensual')
-    const list = MODULE_PRICES.citas + MODULE_PRICES.clientes + MODULE_PRICES.pagos
+    const quote = modularQuote(['crm', 'appointments', 'campaigns'], 'mensual')
+    const list = MODULE_PRICES.crm + MODULE_PRICES.appointments + MODULE_PRICES.campaigns
     expect(quote.discount).toBe(Math.round((list * 0.1) / 100) * 100)
     expect(quote.monthly).toBe(MODULAR_BASE_PRICE + list - quote.discount)
   })

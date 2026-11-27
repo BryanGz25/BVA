@@ -20,19 +20,17 @@ export const BLANK_PLAN_PRICES: Readonly<Record<string, number>> = Object.freeze
 /** Página modular: sitio web + panel de administración, siempre incluido. */
 export const MODULAR_BASE_PRICE = 9_900
 
-/** Mensualidad de cada módulo (clave = id del módulo en content/es.ts). */
+/**
+ * Mensualidad de cada módulo. Las claves son las del catálogo del backend
+ * (bva-backend/src/config/modules.ts), así lo que se vende es lo que se puede activar.
+ */
 export const MODULE_PRICES: Readonly<Record<string, number>> = Object.freeze({
-  citas: 4_900,
-  clientes: 4_900,
-  inventario: 4_900,
-  personal: 3_900,
-  tienda: 5_900,
-  pagos: 2_900,
-  facturacion: 4_900,
-  reportes: 2_900,
-  atencion: 7_900,
-  redes: 5_900,
-  analista: 5_900,
+  crm: 4_900,
+  appointments: 4_900,
+  tourism: 6_900,
+  commerce: 6_900,
+  campaigns: 3_900,
+  ai_agents: 7_900,
 })
 
 /** Descuento por paquete sobre los módulos, de mayor a menor cantidad. */

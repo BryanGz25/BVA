@@ -42,7 +42,7 @@ describe('armado del plan modular', () => {
     fireEvent.click(screen.getByRole('button', { name: /Taller o servicio técnico/ }))
     next()
     fireEvent.click(screen.getByRole('button', { name: /Todo incluido/ }))
-    expect(panel().getAllByText('Agente analista').length).toBeGreaterThan(0)
+    expect(panel().getAllByText('Agentes de inteligencia artificial').length).toBeGreaterThan(0)
     // Pago anual por defecto: el tope mensual pagado en 10 cuotas, repartido en 12 meses.
     const capPerMonth = formatColones(applyBilling(MONTHLY_CAP, 'anual').perMonth)
     expect(screen.getAllByText(capPerMonth).length).toBeGreaterThan(0)
@@ -53,16 +53,16 @@ describe('armado del plan modular', () => {
     fireEvent.click(screen.getByRole('button', { name: /Otro tipo de negocio/ }))
     next()
     next()
-    const inventory = screen.getByRole('switch', { name: 'Inventario' })
+    const inventory = screen.getByRole('switch', { name: 'Turismo: propiedades y reservas' })
     expect(inventory).toHaveAttribute('aria-checked', 'false')
     fireEvent.click(inventory)
     expect(inventory).toHaveAttribute('aria-checked', 'true')
     expect(panel().getByText('Recién activado')).toBeInTheDocument()
 
-    expect(panel().getByText('1 460')).toBeInTheDocument()
-    fireEvent.click(panel().getByRole('button', { name: 'Recibir mercadería' }))
-    expect(panel().getByText('1 480')).toBeInTheDocument()
-    expect(panel().getByText(/Entrada 1 · \+20 unidades/)).toBeInTheDocument()
+    expect(panel().getByText('34')).toBeInTheDocument()
+    fireEvent.click(panel().getByRole('button', { name: 'Simular reserva' }))
+    expect(panel().getByText('35')).toBeInTheDocument()
+    expect(panel().getByText(/Reserva 1 · habitación doble/)).toBeInTheDocument()
   })
 
   it('los filtros muestran sugeridos, activos o un grupo', () => {
@@ -70,10 +70,14 @@ describe('armado del plan modular', () => {
     fireEvent.click(screen.getByRole('button', { name: /Salón de belleza/ }))
     fireEvent.click(screen.getByRole('button', { name: /Módulos/ }))
     expect(screen.getByRole('tab', { name: /Sugeridos/ })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.queryByRole('switch', { name: 'Inventario' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('tab', { name: /Agentes de inteligencia artificial/ }))
-    expect(screen.getByRole('switch', { name: 'Agente analista' })).toBeInTheDocument()
-    expect(screen.queryByRole('switch', { name: 'Citas y reservas' })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('switch', { name: 'Turismo: propiedades y reservas' }),
+    ).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('tab', { name: /Inteligencia artificial/ }))
+    expect(
+      screen.getByRole('switch', { name: 'Agentes de inteligencia artificial' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('switch', { name: 'Citas y agenda' })).not.toBeInTheDocument()
   })
 
   it('la tarjeta "Agregar módulos" del panel lleva al paso de módulos', () => {
@@ -89,7 +93,9 @@ describe('armado del plan modular', () => {
     next()
     next()
     next()
-    fireEvent.change(screen.getByLabelText('Nombre de su negocio'), { target: { value: 'Estudio Bella' } })
+    fireEvent.change(screen.getByLabelText('Nombre de su negocio'), {
+      target: { value: 'Estudio Bella' },
+    })
     expect(panel().getAllByText('Estudio Bella').length).toBeGreaterThan(0)
     next()
     expect(screen.getByRole('heading', { name: 'Su plan' })).toBeInTheDocument()
@@ -97,7 +103,7 @@ describe('armado del plan modular', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Quiero este plan' }))
     const state = screen.getByTestId('contact-state').textContent ?? ''
     expect(state).toContain('Estudio Bella')
-    expect(state).toContain('Citas y reservas')
+    expect(state).toContain('Citas y agenda')
     expect(state).toContain('Mensualidad estimada')
   })
 })

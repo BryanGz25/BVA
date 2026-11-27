@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { PATHS } from '../routing/paths'
 import { PLAN_HIGHLIGHT_MS, PLAN_STORAGE_KEY } from '../config/modularPlan'
 import { modularPlan } from '../content/es'
@@ -11,6 +11,7 @@ import {
   planSummary,
   restorePlan,
   serializePlan,
+  startPlanFromNavigation,
   type PackId,
   type PanelStyle,
 } from '../utils/modularPlan'
@@ -30,7 +31,10 @@ function readSaved(): string | null {
  * Guarda el avance en este navegador y apaga sola la marca de "Recién activado".
  */
 export function useModularPlan() {
-  const [state, dispatch] = useReducer(planReducer, null, () => restorePlan(readSaved()))
+  const location = useLocation()
+  const [state, dispatch] = useReducer(planReducer, location.state, (navState: unknown) =>
+    startPlanFromNavigation(restorePlan(readSaved()), navState),
+  )
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -66,7 +70,10 @@ export function useModularPlan() {
 
   const wantThisPlan = useCallback(() => {
     const prefill: ContactPrefill = {
-      prefill: { message: modularPlan.summary.contactMessage(planSummary(state)), business: displayName(state) },
+      prefill: {
+        message: modularPlan.summary.contactMessage(planSummary(state)),
+        business: displayName(state),
+      },
     }
     navigate(PATHS.contact, { state: prefill })
   }, [state, navigate])

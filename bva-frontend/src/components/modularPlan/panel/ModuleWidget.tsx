@@ -19,7 +19,17 @@ type ModuleWidgetProps = {
  * Tarjeta de un módulo dentro del panel de ejemplo: cifra clave, últimos movimientos y un botón
  * para probarlo. Al usarlo, la cifra cambia y aparece un movimiento nuevo arriba.
  */
-function ModuleWidgetBase({ id, name, metricLabel, metricValue, rows, actionLabel, onTry, maxed, fresh = false }: ModuleWidgetProps) {
+function ModuleWidgetBase({
+  id,
+  name,
+  metricLabel,
+  metricValue,
+  rows,
+  actionLabel,
+  onTry,
+  maxed,
+  fresh = false,
+}: ModuleWidgetProps) {
   return (
     <article
       data-zone={id}
@@ -34,14 +44,20 @@ function ModuleWidgetBase({ id, name, metricLabel, metricValue, rows, actionLabe
         )}
       </div>
       <div className="flex flex-col">
-        <span key={metricValue} className="inline-block font-display text-[1.5rem] leading-none font-extrabold animate-[rise_320ms_var(--ease-brand)_both]">
+        <span
+          key={metricValue}
+          className="inline-block font-display text-[1.5rem] leading-none font-extrabold animate-[rise_320ms_var(--ease-brand)_both]"
+        >
           {metricValue}
         </span>
         <span className="text-[0.75rem] text-(--panel-muted)">{metricLabel}</span>
       </div>
       <ul className="m-0 flex list-none flex-col gap-1.5 border-t border-(--panel-line) p-0 pt-3">
         {rows.map((row, i) => (
-          <li key={row} className={`flex items-center gap-2 text-[0.8rem] text-(--panel-muted) ${i === 0 ? 'animate-[fade-in_300ms_ease-out_both]' : ''}`}>
+          <li
+            key={row}
+            className={`flex items-center gap-2 text-[0.8rem] text-(--panel-muted) ${i === 0 ? 'animate-[fade-in_300ms_ease-out_both]' : ''}`}
+          >
             <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-(--pv-accent)" />
             <span className="truncate">{row}</span>
           </li>

@@ -16,21 +16,28 @@ type PreviewSiteProps = {
   /** Nombre corto del paso actual, para la etiqueta de la zona. */
   stepLabel: string
   /** Al tocar "Editar …" en una zona, el asistente salta al paso que la cambia. */
-  onEditZone: (zone: PreviewZoneId) => void
+  onEditZone?: (zone: PreviewZoneId) => void
 }
 
 /**
  * Página de ejemplo del cliente. Se adapta al ancho del marco (consultas de contenedor),
  * así el modo "celular" del marco muestra la versión móvil aunque la pantalla sea grande.
  */
-export default function PreviewSite({ draft, logoUrl, coverUrl, zone, stepLabel, onEditZone }: PreviewSiteProps) {
+export default function PreviewSite({
+  draft,
+  logoUrl,
+  coverUrl,
+  zone,
+  stepLabel,
+  onEditZone,
+}: PreviewSiteProps) {
   const whatsappHref = whatsappLink(draft.whatsapp, draft.name)
   const zoneProps = (id: PreviewZoneId) => ({
     zone: id,
     active: zone === id,
     label: stepLabel,
     editName: blankPreview.guide.zones[id],
-    onEdit: () => onEditZone(id),
+    onEdit: onEditZone ? () => onEditZone(id) : undefined,
   })
   return (
     <div className="@container relative min-h-full bg-white font-body text-ink select-text">
