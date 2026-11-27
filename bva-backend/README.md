@@ -1,6 +1,6 @@
 # bva-backend
 
-API multi-tenant de BVA Business Solutions: Node.js 20+, TypeScript, Express 5, MySQL 8 con el ORM Sequelize, JWT y bcrypt. No se escribe SQL a mano: todo pasa por los modelos.
+API multi-tenant de BVA Business Solutions: Node.js 20+, TypeScript, Express 5, MySQL 8 con el ORM Sequelize, sesiones JWT en cookie, bcrypt y panel de super administrador. No se escribe SQL a mano: todo pasa por los modelos.
 
 ## Arranque
 
@@ -20,36 +20,109 @@ Al arrancar, Sequelize crea las tablas que falten a partir de los modelos (`sequ
 | Carpeta | Contenido |
 | --- | --- |
 | `src/config/` | Variables de entorno validadas y conexión de Sequelize |
-| `src/models/` | Modelos Sequelize (22 tablas, incluidas logística y cuentas por cobrar), relaciones y reglas; las consultas siempre filtran por `tenantId` |
+| `src/models/` | Modelos Sequelize (32 tablas: plataforma, seguridad, agentes, logística y cuentas por cobrar), relaciones y reglas; las consultas siempre filtran por `tenantId` |
 | `src/controllers/` | Validan la entrada y responden |
 | `src/routes/` | Rutas y qué middleware protege cada una |
-| `src/middlewares/` | `verifyToken` (JWT), `verifyAgentAuth` (JWT o token de agente), `requireRole`, manejo de errores |
+| `src/middlewares/` | `verifyToken` (sesión), `verifyAgentAuth` (sesión o token de agente), `requireRole`/`requireSuperAdmin`/`requireModule`, cabeceras, CORS, CSRF, bloqueo por IP, límites, errores |
 | `src/services/` | Cliente de IA, puerto de datos de los agentes (paquete `../agents`) y fuentes externas (tipo de cambio BCCR, clima) |
-| `src/scripts/` | `grantAgentLicense`: activa licencias de agentes (`npm run agents:license`) |
+| `src/utils/` | JWT, cookies, sesión, flujo de ingreso, bitácora, validación, contraseñas, tokens de agente |
+| `src/scripts/` | `admin.ts`: primer super administrador y desbloqueos de emergencia · `grantAgentLicense`: activa licencias de agentes (`npm run agents:license`) |
+
+## Primer super administrador
+
+```bash
+# PowerShell:  $env:ADMIN_PASSWORD='una-clave-de-12-o-mas-caracteres'; npm run admin -- create correo@bva.cr "Nombre Apellido"
+ADMIN_PASSWORD='una-clave-de-12-o-mas-caracteres' npm run admin -- create correo@bva.cr "Nombre Apellido"
+```
+
+Si el propio super administrador queda bloqueado (desde el panel solo otro super administrador puede liberarlo), el
+operador del servidor tiene una salida de emergencia: `npm run admin -- unblock-admin correo@bva.cr` o
+`npm run admin -- unblock-ip 203.0.113.5`. Queda en la bitácora como actor `system`.
+
+## Perfiles
+
+| Perfil | Ingreso | Qué hace |
+| --- | --- | --- |
+| **Super administrador** (`super_admins`, sin empresa) | `POST /api/admin/auth/login` | Gestiona todas las empresas: módulos, bitácora, ingresos, bloqueos, campañas, solicitudes y agentes de IA |
+| **Usuarios de una empresa** (`owner`, `admin`, `agent`, `viewer`) | `POST /api/auth/login` | Operan solo los datos de su empresa y ven únicamente los módulos que se les habilitó |
 
 ## Rutas
 
+Todas bajo `/api`. Las peticiones que cambian datos (`POST/PUT/PATCH/DELETE`) exigen `Origin` permitido y cuerpo JSON,
+y el navegador debe enviarlas con `credentials: 'include'` (la sesión viaja en una cookie).
+
 | Método | Ruta | Acceso |
 | --- | --- | --- |
-| GET | `/api/health` | Pública |
-| POST | `/api/auth/login` | Pública, máximo 10 intentos cada 15 min por IP |
-| GET | `/api/tenants/:slug/theme` | Pública: color y logo para la marca blanca |
-| GET | `/api/auth/me` | Token |
-| POST | `/api/users` | Token con rol owner o admin |
-| GET | `/api/agents` | JWT o token de agente: catálogo, licencias y qué puede ejecutar |
-| POST | `/api/agents/:slug/run` · `/api/agents/rag/ask` | JWT (según rol) o token de agente (según alcance); licencia vigente; 20 por minuto por empresa |
-| GET | `/api/agent-runs` | JWT: owner, admin y viewer ven la empresa; agent solo las suyas |
-| POST | `/api/agent-runs/:id/approve` | JWT con rol owner o admin |
-| GET · POST · DELETE | `/api/agent-tokens` · `/api/agent-tokens/:id` | JWT con rol owner o admin |
+| GET | `/health` | Pública |
+| GET | `/tenants/:slug/theme` | Pública: color y logo de la marca blanca |
+| GET | `/tenants/:slug/site` | Pública: marca, módulos habilitados y promociones vigentes de la empresa |
+| POST | `/requests` | Pública (10 cada 15 min por IP): contacto; exige consentimiento y trae campo trampa para bots |
+| POST | `/auth/login` · `/auth/logout` | Ingreso y salida de una empresa |
+| GET | `/auth/me` · `/tenant/modules` | Usuario de empresa con sesión |
+| POST | `/users` | Sesión de empresa con rol owner o admin |
+| POST | `/admin/auth/login` | Ingreso del super administrador |
+| GET/POST/PATCH | `/admin/tenants`, `/admin/tenants/:id` | Super administrador: empresas (estado, marca, dueño inicial) |
+| GET · PUT | `/admin/modules` · `/admin/tenants/:id/modules` | Catálogo y checks de módulos por empresa |
+| GET | `/admin/dashboard` | Resumen del panel |
+| GET | `/admin/audit-logs` · `/admin/logins` | Bitácora de movimientos y historial de ingresos (solo lectura) |
+| GET/POST/DELETE | `/admin/security/blocks` | Bloqueos por IP y cuenta; solo aquí se desbloquea |
+| GET/DELETE | `/admin/security/sessions` | Sesiones abiertas y cierre forzado |
+| GET/POST/PATCH/DELETE | `/admin/campaigns` | Promociones y campañas que se ven en las páginas de los clientes |
+| GET/PATCH · POST | `/admin/requests` · `/admin/requests/:id/notes` | Solicitudes (CRM): contactos y compras, estado, responsable y notas |
+| GET/POST/PATCH/DELETE | `/admin/ai-agents` | Agentes de inteligencia artificial |
+| GET | `/agents` | Sesión de empresa o token de agente: catálogo, licencias y qué puede ejecutar |
+| POST | `/agents/:slug/run` · `/agents/rag/ask` | Sesión (según rol) o token de agente (según alcance); licencia vigente; 20 por minuto por empresa |
+| GET | `/agent-runs` | Sesión: owner, admin y viewer ven la empresa; agent solo las suyas |
+| POST | `/agent-runs/:id/approve` | Sesión con rol owner o admin |
+| GET · POST · DELETE | `/agent-tokens` · `/agent-tokens/:id` | Sesión con rol owner o admin |
 
+Con token de agente (`Authorization: Bearer bva_agt_...`, para n8n o tareas autónomas) las rutas `/agents` no exigen
+`Origin`: esa credencial no viaja en la cookie, así que no hay riesgo de CSRF.
 Los agentes de IA viven en [`../agents`](../agents/README.md). `npm run dev`, `build`, `typecheck` y `test` compilan antes ese paquete.
 
-## Seguridad
+Los listados paginan con `?page=` y `?limit=` (máximo 100).
 
-- **Contraseñas con bcrypt**, costo 12. Se rechazan las de menos de 8 caracteres y las de más de 72 bytes, porque bcrypt ignoraría el resto. Si se sube el costo, el hash se renueva solo en el siguiente inicio de sesión.
-- **El inicio de sesión no revela nada.** Siempre responde lo mismo y tarda lo mismo, exista o no el correo.
-- **JWT solo HS256**, con emisor, audiencia y vencimiento. Lleva el id del usuario, el tenant y el rol, nada más.
-- **El tenant sale siempre del token**, nunca del cuerpo de la petición.
-- **Aislamiento por tenant en el código.** Todo modelo lleva `tenantId` y las consultas lo filtran. Sequelize crea claves foráneas simples, no compuestas `(tenant_id, id)`, así que la base de datos ya no impide por sí sola mezclar datos de dos negocios: cada consulta nueva debe filtrar por tenant.
-- **Validaciones en los modelos** (slug, color, precios >= 0, fechas ordenadas, total = subtotal + impuesto) en lugar de restricciones CHECK de MySQL.
-- **Sin inyección SQL:** el ORM envía los valores como parámetros.
+## Sesión y cookie
+
+- El JWT (HS256, con emisor y audiencia) viaja solo en una **cookie HttpOnly, `SameSite=Strict` y `Secure` en producción**
+  (`__Host-bva_session`). Nunca va en el cuerpo de la respuesta ni queda al alcance de JavaScript.
+- Cada JWT apunta a una **sesión guardada en el servidor** (`sessions`). Sin sesión vigente el token no sirve, y se
+  puede revocar al instante (cierre de sesión, bloqueo, empresa suspendida, cuenta desactivada).
+- **Cookie, token y sesión caducan a la vez: 5 minutos de inactividad como máximo** (`SESSION_IDLE_MINUTES`, tope 5).
+  Cada petición válida renueva las tres. Además, vida máxima de 8 horas (`SESSION_ABSOLUTE_HOURS`) aunque haya actividad.
+
+## Bloqueos y límites
+
+- **Por cuenta:** `LOGIN_MAX_FAILS_USER` fallos dentro de la ventana bloquean la cuenta (de empresa o super administrador)
+  y cierran sus sesiones. **Por IP:** `LOGIN_MAX_FAILS_IP` fallos, de cualquier cuenta o correo inventado, bloquean la IP.
+- Los bloqueos son persistentes y **solo un super administrador los libera** (`DELETE /admin/security/blocks/:id`).
+  Una IP bloqueada no puede ni abrir la API, salvo el área de administración con sesión de super administrador abierta,
+  para que nunca nadie quede sin poder desbloquear.
+- Un ingreso fallido responde siempre lo mismo y tarda lo mismo (exista o no la cuenta, o esté bloqueada).
+- Límites de peticiones (`express-rate-limit`): global por IP, ingreso por IP, administración por cuenta y formularios públicos por IP; al pasarlos responde 429.
+- Nota de diseño: bloquear por intentos permite que alguien bloquee a propósito una cuenta ajena a base de fallos.
+  Es el costo de la política elegida; por eso solo se bloquean cuentas reales y el super administrador las libera.
+
+## Seguridad (OWASP Top 10:2025)
+
+| # | Riesgo | Qué se aplica |
+| --- | --- | --- |
+| A01 | Control de acceso | Denegar por defecto: `/admin` exige sesión de super administrador; el tenant sale siempre de la sesión, nunca del cuerpo; módulos por empresa (`requireModule`); ids de ruta solo dígitos; campos permitidos explícitos (sin asignación masiva) |
+| A02 | Configuración incorrecta | Helmet con CSP `default-src 'none'`, HSTS en producción, CORS con lista de orígenes (nunca `*`), `x-powered-by` apagado, `Cache-Control: no-store` en sesión y administración, variables validadas al arrancar, errores genéricos |
+| A03 | Cadena de suministro | Pocas dependencias, `package-lock.json` fijo (use `npm ci`), cookies y validación sin paquetes extra. `npm audit` reporta un aviso moderado en `uuid` (dependencia de Sequelize) que no se aprovecha: Sequelize solo usa uuid v4 sin el parámetro afectado; revisar al actualizar Sequelize |
+| A04 | Criptografía | bcrypt costo 12 (renovación automática), JWT HS256 fijo con secreto de 32+ caracteres, cookie Secure/HttpOnly, ids de sesión aleatorios (UUID v4), sin secretos en la bitácora |
+| A05 | Inyección | Solo ORM (sin SQL a mano), LIKE con comodines escapados, URL solo http(s) (sin `javascript:`), webhooks y imágenes solo https |
+| A06 | Diseño inseguro | Super administrador en tabla y flujo aparte, contraseña de 12+ caracteres, módulos apagados por defecto, campañas y agentes se pausan en vez de borrarse, solicitudes con consentimiento (Ley 8968) |
+| A07 | Fallas de autenticación | bcrypt, bloqueo por cuenta e IP, mensaje y tiempo parejos, sesión de 5 min de inactividad, revocación inmediata, límite de ingresos |
+| A08 | Integridad | JSON estricto con límite de 100 kB, cuerpo solo `application/json`, `Origin` obligatorio al cambiar datos (CSRF), bitácora que no se puede modificar ni borrar |
+| A09 | Registro y monitoreo | Bitácora de todo cambio dentro de la misma transacción que el cambio (si no se registra, no se hace), historial de ingresos, eventos de bloqueo, panel con fallos de las últimas 24 h |
+| A10 | Condiciones excepcionales | Todo error de sesión deniega el acceso, los errores de Express 5 pasan al manejador central, procesos con `unhandledRejection`/`uncaughtException` que reinician limpio |
+
+Pendiente para producción: HTTPS con `TRUST_PROXY=1`, un MySQL propio con usuario de mínimos privilegios, rotación de
+`JWT_SECRET`, y pruebas contra MySQL real (las de `npm test` usan SQLite en memoria).
+
+## Aislamiento por tenant
+
+Todo modelo de empresa lleva `tenantId` y las consultas lo filtran. Sequelize crea claves foráneas simples, no compuestas
+`(tenant_id, id)`, así que la base de datos no impide por sí sola mezclar datos de dos negocios: cada consulta nueva
+debe filtrar por tenant. Las validaciones de los modelos (slug, color, precios, fechas) reemplazan los CHECK de MySQL.

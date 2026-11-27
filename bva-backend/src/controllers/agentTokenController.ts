@@ -4,6 +4,7 @@ import { AGENTS, findAgent, type Role } from 'bva-agents'
 import { AgentToken, Tenant } from '../models/index.js'
 import { isPlatformTenant } from './agentController.js'
 import { HttpError } from '../utils/httpError.js'
+import { companyUser } from '../utils/companyUser.js'
 import { generateAgentToken } from '../utils/agentToken.js'
 
 const MAX_ACTIVE_TOKENS = 20
@@ -15,7 +16,7 @@ const DAY_MS = 86_400_000
  * El token completo se devuelve UNA sola vez; después solo se ve su prefijo.
  */
 export async function createAgentToken(req: Request, res: Response): Promise<void> {
-  const user = req.user!
+  const user = companyUser(req)
   const { name, agents, expiresInDays = 90 } = (req.body ?? {}) as Record<string, unknown>
   if (typeof name !== 'string' || !name.trim() || name.trim().length > 80) {
     throw new HttpError(400, 'Indica un nombre de hasta 80 caracteres (por ejemplo, "n8n facturas")')
@@ -55,14 +56,14 @@ export async function createAgentToken(req: Request, res: Response): Promise<voi
 
 /** GET /api/agent-tokens — tokens de la empresa (sin el secreto). */
 export async function listAgentTokens(req: Request, res: Response): Promise<void> {
-  const tokens = await AgentToken.findAll({ where: { tenantId: req.user!.tenantId }, order: [['id', 'DESC']], limit: 100 })
+  const tokens = await AgentToken.findAll({ where: { tenantId: companyUser(req).tenantId }, order: [['id', 'DESC']], limit: 100 })
   res.json({ agentTokens: tokens.map((t) => t.toPublic()) })
 }
 
 /** DELETE /api/agent-tokens/:id — revoca el token al instante. Queda en la lista como historial. */
 export async function revokeAgentToken(req: Request, res: Response): Promise<void> {
   if (!/^\d{1,19}$/.test(String(req.params.id))) throw new HttpError(404, 'Token no encontrado')
-  const token = await AgentToken.findOne({ where: { tenantId: req.user!.tenantId, id: req.params.id } })
+  const token = await AgentToken.findOne({ where: { tenantId: companyUser(req).tenantId, id: req.params.id } })
   if (!token) throw new HttpError(404, 'Token no encontrado')
   if (!token.revokedAt) await token.update({ revokedAt: new Date() })
   res.status(204).end()

@@ -12,7 +12,7 @@ process.env.BVA_PLATFORM_TENANT_SLUG = 'bva'
 const { initModels } = await import('../src/models/index.js')
 const { createApp } = await import('../src/app.js')
 const { config } = await import('../src/config/env.js')
-const { signAccessToken } = await import('../src/utils/jwt.js')
+const { signSessionToken } = await import('../src/utils/jwt.js')
 const { setLlmClientForTests, syncAgentCatalog } = await import('../src/services/agentService.js')
 const { createAgentDataPort } = await import('../src/services/agentDataPort.js')
 const { setExternalFetchForTests, getExchangeRate, getWeather } = await import('../src/services/externalData.js')
@@ -28,13 +28,24 @@ let baseUrl = ''
 let shop: InstanceType<typeof m.Tenant>
 let other: InstanceType<typeof m.Tenant>
 let bva: InstanceType<typeof m.Tenant>
-let shopJwt = ''
-let bvaJwt = ''
+let shopSession = ''
+let bvaSession = ''
+
+/** Abre una sesión real en el servidor y devuelve la cookie (nombre=valor), como tras iniciar sesión. */
+async function sessionCookie(id: unknown, tenantId: unknown, role: string): Promise<string> {
+  const session = await m.Session.start({ kind: 'user', subjectId: String(id), tenantId: String(tenantId), ip: '127.0.0.1', userAgent: 'test' })
+  const token = signSessionToken({ subjectId: String(id), sessionId: session.id, kind: 'user', tenantId: String(tenantId), role }, session.expiresAt, config.jwt)
+  return `${config.session.cookieName}=${token}`
+}
+
+/** La plataforma usa la cookie (y el navegador manda Origin); n8n usa el token de agente en la cabecera. */
+const authHeaders = (auth?: string): Record<string, string> =>
+  !auth ? {} : auth.startsWith('bva_agt_') ? { authorization: `Bearer ${auth}` } : { cookie: auth, origin: config.corsOrigins[0] }
 
 async function api(method: string, path: string, auth: string, body?: unknown) {
   const response = await fetch(`${baseUrl}/api${path}`, {
     method,
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${auth}` },
+    headers: { 'content-type': 'application/json', ...authHeaders(auth) },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   const text = await response.text()
@@ -82,8 +93,8 @@ before(async () => {
   bva = await m.Tenant.create({ slug: 'bva', name: 'BVA Business Solutions', status: 'active' })
   const owner = await m.User.createUser({ tenantId: shop.id, email: 'a@sol.cr', password: 'ClaveSegura2026', fullName: 'Ana', role: 'owner' }, { rounds: 4 })
   const bvaOwner = await m.User.createUser({ tenantId: bva.id, email: 'equipo@bva.cr', password: 'ClaveSegura2026', fullName: 'BVA', role: 'owner' }, { rounds: 4 })
-  shopJwt = signAccessToken({ id: owner.id, tenantId: shop.id, role: 'owner' }, config.jwt)
-  bvaJwt = signAccessToken({ id: bvaOwner.id, tenantId: bva.id, role: 'owner' }, config.jwt)
+  shopSession = await sessionCookie(owner.id, shop.id, 'owner')
+  bvaSession = await sessionCookie(bvaOwner.id, bva.id, 'owner')
   await license(shop.id, 'seguimiento')
   await license(shop.id, 'citas')
   await license(bva.id, 'seguimiento')
@@ -104,17 +115,17 @@ after(async () => {
 /* ---------- Agente interno de BVA ---------- */
 
 test('el agente interno de BVA no existe para una empresa cliente, aunque tenga licencia', async () => {
-  const list = await api('GET', '/agents', shopJwt)
+  const list = await api('GET', '/agents', shopSession)
   assert.ok(!list.body.agents.some((a: { code: string }) => a.code === 'seguimiento'))
-  assert.equal((await api('POST', '/agents/clients/run', shopJwt, {})).status, 404)
-  assert.equal((await api('POST', '/agent-tokens', shopJwt, { name: 'x', agents: ['seguimiento'] })).status, 400)
+  assert.equal((await api('POST', '/agents/clients/run', shopSession, {})).status, 404)
+  assert.equal((await api('POST', '/agent-tokens', shopSession, { name: 'x', agents: ['seguimiento'] })).status, 400)
   await assert.rejects(createAgentDataPort(shop.id).clientsHealth(new Date(0), new Date()), /solo está disponible para BVA/)
 })
 
 test('la empresa de BVA sí lo ve, lo ejecuta y obtiene solo cifras agregadas de sus clientes', async () => {
-  const list = await api('GET', '/agents', bvaJwt)
+  const list = await api('GET', '/agents', bvaSession)
   assert.ok(list.body.agents.some((a: { code: string; canRun: boolean }) => a.code === 'seguimiento' && a.canRun))
-  const run = await api('POST', '/agents/clients/run', bvaJwt, { dias: 30 })
+  const run = await api('POST', '/agents/clients/run', bvaSession, { dias: 30 })
   assert.equal(run.status, 200)
   assert.equal(run.body.run.agent, 'seguimiento')
 
@@ -131,7 +142,7 @@ test('la empresa de BVA sí lo ve, lo ejecuta y obtiene solo cifras agregadas de
 })
 
 test('las fechas por defecto se calculan en el servidor (citas de mañana)', async () => {
-  const run = await api('POST', '/agents/appointments/run', shopJwt, {})
+  const run = await api('POST', '/agents/appointments/run', shopSession, {})
   assert.equal(run.status, 200)
   assert.match(run.body.run.inputSummary, /^Citas del \d{4}-\d{2}-\d{2} por whatsapp$/)
 })

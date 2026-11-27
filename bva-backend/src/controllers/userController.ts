@@ -12,15 +12,15 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
  * La contraseña se guarda solo como hash bcrypt.
  */
 export async function createUser(req: Request, res: Response): Promise<void> {
-  if (!req.user) throw new HttpError(401, 'Falta el token de acceso')
+  if (req.user?.kind !== 'user' || !req.user.tenantId) throw new HttpError(401, 'Inicie sesión para continuar')
   const { email, password, fullName, role } = (req.body ?? {}) as Record<string, unknown>
   if (typeof email !== 'string' || !EMAIL.test(email) || email.length > 254) {
     throw new HttpError(400, 'Correo no válido')
   }
   if (typeof fullName !== 'string' || !fullName.trim() || fullName.length > 120) {
-    throw new HttpError(400, 'Indica el nombre completo')
+    throw new HttpError(400, 'Indique el nombre completo')
   }
-  if (typeof password !== 'string') throw new HttpError(400, 'Indica la contraseña')
+  if (typeof password !== 'string') throw new HttpError(400, 'Indique la contraseña')
   if (role !== undefined && typeof role !== 'string') throw new HttpError(400, 'Rol no válido')
   // Un admin no puede crear owners: solo un owner da ese rol.
   if (role === 'owner' && req.user.role !== 'owner') {

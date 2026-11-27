@@ -7,6 +7,7 @@ import { AGENT_RUN_RESULTS } from '../models/agents.js'
 import { createAgentDataPort } from '../services/agentDataPort.js'
 import { getLlmClient } from '../services/agentService.js'
 import { HttpError } from '../utils/httpError.js'
+import { companyUser } from '../utils/companyUser.js'
 import type { AgentCaller } from '../types/express.js'
 
 /** ¿Puede esta credencial ejecutar el agente? Usuario: por rol (matriz de permisos). Token: por alcance. */
@@ -127,7 +128,7 @@ const MAX_PAGE = 100
  * Bitácora. Owner, admin y auditor (viewer) ven la de la empresa; un colaborador solo las suyas.
  */
 export async function listRuns(req: Request, res: Response): Promise<void> {
-  const user = req.user!
+  const user = companyUser(req)
   const { agent, result, limit, before } = req.query
   const where: WhereOptions = { tenantId: user.tenantId }
   if (user.role === 'agent') Object.assign(where, { userId: user.id })
@@ -151,7 +152,7 @@ export async function listRuns(req: Request, res: Response): Promise<void> {
 
 /** POST /api/agent-runs/:id/approve — owner o admin aprueban una salida que quedó en "revisar". */
 export async function approveRun(req: Request, res: Response): Promise<void> {
-  const user = req.user!
+  const user = companyUser(req)
   if (!/^\d{1,19}$/.test(String(req.params.id))) throw new HttpError(404, 'Ejecución no encontrada')
   const run = await AgentRun.findOne({
     where: { tenantId: user.tenantId, id: req.params.id },

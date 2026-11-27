@@ -22,7 +22,7 @@ const STATUS_TONE: Record<ContactStatus, 'ok' | 'neutral' | 'error'> = {
 function statusText(status: ContactStatus): string {
   if (status === 'sent') return text.sent
   if (status === 'simulated') return text.simulated
-  if (status === 'error') return `${text.error} También puedes escribirnos a ${SITE.email}.`
+  if (status === 'error') return `${text.error} También puede escribirnos a ${SITE.email}.`
   return ''
 }
 

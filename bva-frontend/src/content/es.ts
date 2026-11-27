@@ -4,10 +4,10 @@
  */
 
 export const hero = {
-  title: ['Tu negocio,', 'en', 'automático.'],
-  lead: 'Páginas web, automatización e inteligencia artificial para pymes y empresarios de Costa Rica. Sistemas que siguen trabajando cuando tú no estás.',
-  primaryCta: 'Ponlo en marcha',
-  secondaryCta: 'Ver qué hacemos',
+  title: ['Su negocio,', 'en', 'automático.'],
+  lead: 'Páginas web, automatización e inteligencia artificial para pymes y empresarios de Costa Rica. Sistemas que siguen trabajando cuando usted no está.',
+  primaryCta: 'Contáctenos',
+  secondaryCta: 'Ver servicios',
   sceneLabel: 'Logo de BVA en 3D: una B formada por una base y dos botones de play',
   videoLabel: 'Video de tecnología: interfaces y automatizaciones que avanzan con el scroll',
 }
@@ -24,37 +24,37 @@ export type ServiceEntry = {
 export const services: { eyebrow: string; title: string; lead: string; items: ServiceEntry[] } = {
   eyebrow: 'Servicios',
   title: 'Qué hacemos',
-  lead: 'Empezamos por la tarea que más tiempo te quita. Después, todo lo demás.',
+  lead: 'Empezamos por la tarea que más tiempo le quita. Después, todo lo demás.',
   items: [
     {
       id: 'web',
       name: 'Páginas web',
-      text: 'Tu negocio abierto las 24 horas: sitios rápidos que explican lo que vendes y reciben clientes.',
+      text: 'Su negocio abierto las 24 horas: sitios rápidos que explican lo que vende y reciben clientes.',
       examples: 'Sitios de presentación, catálogos, reservas en línea',
       details: [
-        'Diseño a la medida de tu marca, pensado primero para celular.',
-        'Formularios que llegan a tu WhatsApp o correo al instante.',
-        'Optimizado para que Google te encuentre en Costa Rica.',
+        'Diseño a la medida de su marca, pensado primero para celular.',
+        'Formularios que llegan a su WhatsApp o correo al instante.',
+        'Optimizado para que Google lo encuentre en Costa Rica.',
       ],
     },
     {
       id: 'automatizacion',
       name: 'Automatización',
-      text: 'Las tareas que repites cada día, hechas solas: citas, recordatorios, cotizaciones y seguimiento.',
-      examples: 'Flujos con WhatsApp, correo, hojas de cálculo y tus sistemas',
+      text: 'Las tareas que repite cada día, hechas solas: citas, recordatorios, cotizaciones y seguimiento.',
+      examples: 'Flujos con WhatsApp, correo, hojas de cálculo y sus sistemas',
       details: [
         'Recordatorios de citas y cobros sin que nadie los escriba.',
         'Cotizaciones que se generan y envían en segundos.',
-        'Conexión entre las herramientas que ya usas.',
+        'Conexión entre las herramientas que ya usa.',
       ],
     },
     {
       id: 'ia',
       name: 'Inteligencia artificial',
-      text: 'Asistentes que responden a tus clientes con la información de tu negocio, a cualquier hora.',
-      examples: 'Chat en tu web y WhatsApp, respuestas a preguntas frecuentes',
+      text: 'Asistentes que responden a sus clientes con la información de su negocio, a cualquier hora.',
+      examples: 'Chat en su web y WhatsApp, respuestas a preguntas frecuentes',
       details: [
-        'Responde preguntas frecuentes con tus precios y horarios reales.',
+        'Responde preguntas frecuentes con sus precios y horarios reales.',
         'Agenda citas y toma pedidos desde la conversación.',
         'Pasa la conversación a una persona cuando hace falta.',
       ],
@@ -62,7 +62,7 @@ export const services: { eyebrow: string; title: string; lead: string; items: Se
     {
       id: 'saas',
       name: 'SaaS y CRM',
-      text: 'Un sistema propio para ver clientes, ventas y tareas en un solo lugar, hecho a la medida de cómo trabajas.',
+      text: 'Un sistema propio para ver clientes, ventas y tareas en un solo lugar, hecho a la medida de cómo trabaja.',
       examples: 'Paneles de clientes, inventario, reportes',
       details: [
         'Historial de cada cliente y de cada venta.',
@@ -82,26 +82,26 @@ export const workProcess = {
   steps: [
     {
       name: 'Conversamos',
-      text: 'Nos cuentas cómo funciona tu negocio y qué tarea te quita más tiempo.',
+      text: 'Usted nos cuenta cómo funciona su negocio y qué tarea le quita más tiempo.',
     },
     {
       name: 'Diseñamos la solución',
-      text: 'Te proponemos qué automatizar primero, cómo se verá y cuánto cuesta, antes de empezar.',
+      text: 'Le proponemos qué automatizar primero, cómo se verá y cuánto cuesta, antes de empezar.',
     },
     {
       name: 'Lo construimos',
-      text: 'Desarrollamos tu página, tus automatizaciones o tu sistema, y lo probamos contigo.',
+      text: 'Desarrollamos su página, sus automatizaciones o su sistema, y lo probamos con usted.',
     },
     {
       name: 'Lo ponemos en marcha',
-      text: 'Lo dejamos funcionando, te enseñamos a usarlo y seguimos cerca para ajustarlo.',
+      text: 'Lo dejamos funcionando, le enseñamos a usarlo y seguimos cerca para ajustarlo.',
     },
   ],
 }
 
 export const platform = {
   eyebrow: 'Plataforma',
-  title: 'Tu negocio en una sola pantalla',
+  title: 'Su negocio en una sola pantalla',
   lead: 'Además de proyectos a la medida, estamos construyendo nuestra propia plataforma: un CRM sencillo para pymes, con todo lo importante en un mismo lugar.',
   features: [
     { name: 'Clientes', text: 'Historial de cada cliente y sus conversaciones.' },
@@ -138,7 +138,7 @@ export const platform = {
 export const industries = {
   eyebrow: 'Para quién',
   title: 'Para negocios de todo tipo',
-  lead: 'Si tu negocio repite tareas, se puede automatizar. Algunos ejemplos:',
+  lead: 'Si su negocio repite tareas, se puede automatizar. Algunos ejemplos:',
   items: [
     { name: 'Restaurantes y sodas', text: 'Reservas y pedidos por WhatsApp, menú en línea.' },
     {
@@ -154,33 +154,52 @@ export const industries = {
 
 export const contact = {
   eyebrow: 'Contacto',
-  title: '¿Qué tarea quieres dejar de hacer a mano?',
-  lead: 'Cuéntanos en dos minutos. Te respondemos con una propuesta clara: qué haríamos, en cuánto tiempo y cuánto cuesta.',
+  title: '¿Qué tarea quiere dejar de hacer a mano?',
+  lead: 'Cuéntenos en dos minutos. Le respondemos con una propuesta clara: qué haríamos, en cuánto tiempo y cuánto cuesta.',
   sceneLabel: 'Botones de play en 3D flotando de fondo',
-  directTitle: 'O escríbenos directo',
+  directTitle: 'O escríbanos directo',
   form: {
     name: 'Nombre',
     email: 'Correo',
     whatsapp: 'WhatsApp (opcional)',
     business: 'Tipo de negocio (opcional)',
-    message: '¿Qué te gustaría automatizar?',
+    message: '¿Qué le gustaría automatizar?',
     consent:
       'Acepto que BVA use estos datos solo para responder mi solicitud, según la política de privacidad.',
     privacyLink: 'Ver política de privacidad',
     submit: 'Enviar solicitud',
     sending: 'Enviando…',
-    sent: 'Recibimos tu solicitud. Te escribimos al correo que dejaste.',
+    sent: 'Recibimos su solicitud. Le escribimos al correo que dejó.',
     simulated:
       'Envío de prueba: configura VITE_CONTACT_WEBHOOK_URL para recibir solicitudes reales.',
-    error: 'No se pudo enviar. Revisa tu conexión e inténtalo de nuevo.',
+    error: 'No se pudo enviar. Revise su conexión e inténtelo de nuevo.',
     purpose:
-      'Usamos tu nombre y correo para responderte. No los compartimos ni enviamos publicidad.',
+      'Usamos su nombre y correo para responderle. No los compartimos ni enviamos publicidad.',
+  },
+}
+
+export const login = {
+  eyebrow: 'Acceso',
+  title: 'Iniciar sesión',
+  lead: 'Ingrese con su correo y contraseña. Si es cliente, indique también el identificador de su negocio.',
+  form: {
+    tenant: 'Negocio (solo clientes)',
+    tenantHelp: 'Déjelo vacío si es administrador de BVA.',
+    email: 'Correo',
+    password: 'Contraseña',
+    submit: 'Ingresar',
+    sending: 'Ingresando…',
+    ok: 'Sesión iniciada. Por seguridad se cierra tras 5 minutos sin actividad.',
+    invalid: 'No fue posible iniciar sesión. Revise sus datos o contacte al administrador.',
+    tooMany: 'Demasiados intentos. Intente de nuevo en unos minutos.',
+    network: 'No se pudo conectar con el servidor. Revise su conexión e inténtelo de nuevo.',
+    required: 'Escriba su correo y su contraseña.',
   },
 }
 
 export const cta = {
   title: '¿Listo para dejar de hacerlo a mano?',
-  lead: 'Cuéntanos qué tarea te quita más tiempo y te decimos cómo automatizarla.',
+  lead: 'Cuéntenos qué tarea le quita más tiempo y le decimos cómo automatizarla.',
   button: 'Hablemos',
 }
 
@@ -197,30 +216,44 @@ export const pages = {
       'Páginas web, automatización e inteligencia artificial para pymes y empresarios de Costa Rica.',
   },
   services: {
-    title: 'Qué hacemos',
+    title: 'Servicios',
     description:
       'Páginas web, automatización, asistentes con inteligencia artificial y CRM a la medida para pymes de Costa Rica.',
-    heroTitle: 'Servicios que trabajan por ti',
+    heroTitle: 'Servicios que trabajan por usted',
     heroLead:
-      'Elige por dónde empezar. Cada servicio se diseña a la medida de tu negocio y se entrega funcionando.',
+      'Elija entre una página blanca lista para personalizar o una solución modular a la medida de su negocio.',
   },
   platform: {
     title: 'Plataforma',
     description:
       'Plataforma BVA: un CRM sencillo para pymes con clientes, ventas, citas y reportes.',
   },
+  login: {
+    title: 'Iniciar sesión',
+    description: 'Acceso de clientes y administradores de BVA Business Solutions.',
+  },
   contact: {
     title: 'Contacto',
-    description: 'Cuéntanos qué quieres automatizar y te respondemos con una propuesta clara.',
+    description: 'Cuéntenos qué quiere automatizar y le respondemos con una propuesta clara.',
   },
   privacy: {
     title: 'Política de privacidad',
     description: 'Cómo BVA Business Solutions trata los datos del formulario de contacto.',
   },
+  blankPreview: {
+    title: 'Pruebe su página blanca',
+    description:
+      'Arme en dos minutos una vista previa de su página blanca: elija su negocio, su marca, sus colores y sus productos.',
+  },
+  modularPlan: {
+    title: 'Arme su página modular',
+    description:
+      'Active solo los módulos que su negocio necesita (citas, inventario, facturación, agentes de IA) y vea su mensualidad al instante.',
+  },
   notFound: {
     title: 'Página no encontrada',
     heading: 'Esta página no existe',
-    text: 'La dirección que buscas no existe o cambió de lugar. Vuelve al inicio o cuéntanos qué necesitas.',
+    text: 'La dirección que busca no existe o cambió de lugar. Vuelva al inicio o cuéntenos qué necesita.',
     home: 'Volver al inicio',
     contact: 'Ir a contacto',
   },
@@ -228,20 +261,20 @@ export const pages = {
 
 export const privacy = {
   draftNotice:
-    'Borrador para revisión. Este texto debe revisarlo un abogado antes de publicar el sitio. Reemplaza todos los datos entre corchetes.',
+    'Borrador para revisión. Este texto debe revisarlo un abogado antes de publicar el sitio. Reemplace todos los datos entre corchetes.',
   updatedAt: 'Última actualización: [FECHA]',
   sections: [
     {
-      title: 'Quién es responsable de tus datos',
+      title: 'Quién es responsable de sus datos',
       text: 'BVA Business Solutions, [RAZÓN SOCIAL], cédula [NÚMERO], con domicilio en [DIRECCIÓN], Costa Rica. Contacto: [CORREO].',
     },
     {
       title: 'Qué datos recogemos',
-      text: 'Solo los que escribes en el formulario de contacto: nombre, correo y, si decides darlos, número de WhatsApp, tipo de negocio y el mensaje.',
+      text: 'Solo los que usted escribe en el formulario de contacto: nombre, correo y, si decide darlos, número de WhatsApp, tipo de negocio y el mensaje.',
     },
     {
       title: 'Para qué los usamos',
-      text: 'Para responder tu solicitud y enviarte una propuesta. No los usamos para publicidad ni los vendemos.',
+      text: 'Para responder su solicitud y enviarle una propuesta. No los usamos para publicidad ni los vendemos.',
     },
     {
       title: 'Con quién se comparten',
@@ -252,12 +285,1494 @@ export const privacy = {
       text: '[PLAZO], después del cual se eliminan.',
     },
     {
-      title: 'Tus derechos',
-      text: 'Puedes pedir acceso, rectificación, cancelación u oposición al uso de tus datos, y retirar tu consentimiento, escribiendo a [CORREO]. Conforme a la Ley 8968 de Protección de la Persona frente al Tratamiento de sus Datos Personales y su reglamento.',
+      title: 'Sus derechos',
+      text: 'Puede pedir acceso, rectificación, cancelación u oposición al uso de sus datos, y retirar su consentimiento, escribiendo a [CORREO]. Conforme a la Ley 8968 de Protección de la Persona frente al Tratamiento de sus Datos Personales y su reglamento.',
     },
     {
       title: 'Cookies',
-      text: 'Este sitio no usa cookies de analítica ni de publicidad. Si en el futuro se agregan, se pedirá tu consentimiento antes de activarlas.',
+      text: 'Este sitio no usa cookies de analítica ni de publicidad. Si en el futuro se agregan, se pedirá su consentimiento antes de activarlas.',
     },
   ],
 }
+
+/** Un tipo de página que BVA ofrece: la página blanca (general) y la modular (a la medida). */
+export type OfferingEntry = {
+  id: string
+  tag: string
+  name: string
+  summary: string
+  audience: string
+  points: readonly string[]
+  cta: string
+  /** Enlace a la vista previa interactiva (blanca) o al armado del plan (modular). */
+  previewCta?: string
+}
+
+export const offerings: { eyebrow: string; title: string; lead: string; items: OfferingEntry[] } = {
+  eyebrow: 'Tipos de página',
+  title: 'Dos formas de tener su sitio',
+  lead: 'Una base lista para comprar y personalizar, o una solución diseñada desde cero con la lógica de su negocio.',
+  items: [
+    {
+      id: 'blanca',
+      tag: 'Lista para usar',
+      name: 'Página blanca',
+      summary:
+        'Una página general que usted compra y personaliza con su marca, sus textos, sus colores y sus productos. Sale al aire en pocos días.',
+      audience: 'Ideal para negocios que quieren presencia en línea rápido y a un costo accesible.',
+      points: [
+        'Estructura probada: portada, servicios, contacto y WhatsApp.',
+        'Personalice logo, colores, fotos y textos sin escribir código.',
+        'Adaptada a celular y optimizada para Google.',
+        'Planes mensuales o anuales, con 14 días de prueba gratis.',
+      ],
+      cta: 'Quiero una página blanca',
+      previewCta: 'Pruébela en vivo',
+    },
+    {
+      id: 'modular',
+      tag: 'A la medida',
+      name: 'Página modular',
+      summary:
+        'Una solución diseñada con las especificaciones propias de su negocio: usted elige los módulos y nosotros construimos la lógica que los conecta.',
+      audience:
+        'Ideal para negocios con procesos propios: reservas, inventario, pagos, clientes o paneles.',
+      points: [
+        'Módulos a elección: reservas, inventario, facturación, CRM, pagos.',
+        'Lógica de negocio hecha según sus reglas y su forma de trabajar.',
+        'Integración con WhatsApp, correo y las herramientas que ya usa.',
+        'Crece con su negocio: se agregan módulos cuando los necesite.',
+      ],
+      cta: 'Quiero una página modular',
+      previewCta: 'Arme su plan mensual',
+    },
+  ],
+}
+
+/* ------------------------------------------------------------------ Vista previa: página blanca */
+
+/** Un producto o servicio de la página de ejemplo. */
+export type PreviewItem = { name: string; price: string }
+
+/** Plantilla de partida por tipo de negocio. El cliente la cambia en cada paso. */
+export type BusinessTemplate = {
+  id: string
+  label: string
+  hint: string
+  name: string
+  headline: string
+  lead: string
+  ctaLabel: string
+  itemsTitle: string
+  items: readonly PreviewItem[]
+  color: string
+  font: string
+  cover: string
+  hours: string
+  address: string
+}
+
+export const blankPreview = {
+  hero: {
+    eyebrow: 'Página blanca · vista previa',
+    title: 'Arme su página en dos minutos',
+    lead: 'Elija su tipo de negocio y personalícela paso a paso. Lo que cambie aquí se ve al instante, tal como lo verían sus clientes.',
+    badges: ['Sin registro', 'Siete pasos guiados', 'Nada se envía hasta que usted lo decida'],
+  },
+  guide: {
+    progress: (current: number, total: number) => `Paso ${current} de ${total}`,
+    back: 'Atrás',
+    next: 'Siguiente',
+    restart: 'Empezar de nuevo',
+    saved: 'Su avance se guarda en este navegador.',
+    editing: 'Está editando',
+    stepsNav: 'Pasos de la vista previa',
+    tip: 'Todo lo que cambie se ve al instante en la página. También puede tocar cualquier parte de la página para editarla.',
+    zones: {
+      header: 'la marca',
+      hero: 'la portada',
+      items: 'los productos',
+      contact: 'el contacto',
+    },
+  },
+  steps: [
+    {
+      id: 'negocio',
+      title: '¿Qué tipo de negocio tiene?',
+      short: 'Negocio',
+      help: 'Partimos de una plantilla pensada para su rubro. Todo se puede cambiar después.',
+      tip: 'Si su rubro no aparece, elija el más parecido: la estructura es la misma.',
+    },
+    {
+      id: 'marca',
+      title: 'Su marca',
+      short: 'Marca',
+      help: 'Escriba el nombre de su negocio y, si quiere, suba su logo.',
+      tip: 'Sin logo, armamos uno con sus iniciales y su color.',
+    },
+    {
+      id: 'colores',
+      title: 'Colores y letra',
+      short: 'Colores',
+      help: 'Elija el color de su marca y el estilo de letra de los títulos.',
+      tip: 'Ajustamos el texto de los botones para que siempre se lea bien.',
+    },
+    {
+      id: 'textos',
+      title: 'Portada',
+      short: 'Portada',
+      help: 'Lo primero que ve su cliente: una frase corta, una descripción y una foto.',
+      tip: 'Las mejores frases dicen qué hace y para quién, en menos de ocho palabras.',
+    },
+    {
+      id: 'servicios',
+      title: 'Productos o servicios',
+      short: 'Productos',
+      help: 'Agregue lo que vende con su precio. Puede tener hasta seis.',
+      tip: 'En la página real puede tener todos los que quiera, con foto.',
+    },
+    {
+      id: 'contacto',
+      title: 'Cómo lo contactan',
+      short: 'Contacto',
+      help: 'Su WhatsApp, horario y dirección. Así sus clientes le escriben con un toque.',
+      tip: 'El botón verde abre WhatsApp con un mensaje listo para enviarle.',
+    },
+    {
+      id: 'publicar',
+      title: 'Elija su plan y publique',
+      short: 'Publicar',
+      help: 'Escoja el plan y la forma de pago. La dirección de su página cambia según el plan.',
+      tip: 'Publicar aquí es una simulación: no se crea nada real ni se cobra.',
+    },
+  ],
+  fields: {
+    name: 'Nombre del negocio',
+    logo: 'Logo (opcional)',
+    logoButton: 'Subir logo',
+    logoReplace: 'Cambiar logo',
+    logoRemove: 'Quitar logo',
+    shape: 'Forma del logo',
+    shapes: { circle: 'Redondo', square: 'Cuadrado' },
+    color: 'Color de la marca',
+    customColor: 'Otro color',
+    font: 'Letra de los títulos',
+    headline: 'Frase principal',
+    lead: 'Descripción corta',
+    ctaLabel: 'Texto del botón',
+    cover: 'Foto de portada',
+    coverUpload: 'Subir mi foto',
+    coverOwn: 'Mi foto',
+    coverRemove: 'Quitar foto',
+    itemsTitle: 'Título de la sección',
+    itemName: (n: number) => `Nombre ${n}`,
+    itemPrice: (n: number) => `Precio ${n}`,
+    addItem: 'Agregar otro',
+    removeItem: (name: string) => `Quitar ${name || 'este producto'}`,
+    whatsapp: 'WhatsApp (8 dígitos)',
+    hours: 'Horario',
+    address: 'Dirección',
+  },
+  errors: {
+    name: 'Escriba el nombre de su negocio.',
+    headline: 'Escriba una frase principal.',
+    items: 'Cada producto necesita un nombre.',
+    whatsapp: 'El WhatsApp debe tener 8 dígitos.',
+  },
+  colors: [
+    { value: '#2f5bff', label: 'Azul' },
+    { value: '#0f766e', label: 'Verde' },
+    { value: '#e4572e', label: 'Naranja' },
+    { value: '#8b5e3c', label: 'Café' },
+    { value: '#b83280', label: 'Fucsia' },
+    { value: '#0a0a0b', label: 'Negro' },
+  ],
+  fonts: [
+    { id: 'moderna', label: 'Moderna' },
+    { id: 'clasica', label: 'Clásica' },
+    { id: 'amigable', label: 'Amigable' },
+  ],
+  covers: [
+    { id: 'local', label: 'Atención en el local' },
+    { id: 'equipo', label: 'Equipo de trabajo' },
+    { id: 'acuerdo', label: 'Reunión y acuerdos' },
+    { id: 'digital', label: 'Mundo digital' },
+    { id: 'color', label: 'Fondo con su color' },
+  ],
+  frame: {
+    devices: { desktop: 'Computadora', mobile: 'Celular' },
+    deviceGroup: 'Ver la página en',
+    label: (name: string) => `Vista previa de la página de ${name}`,
+  },
+  site: {
+    nav: ['Inicio', 'Servicios', 'Contacto'],
+    order: 'Pedir',
+    contactTitle: 'Visítenos o escríbanos',
+    hoursLabel: 'Horario',
+    addressLabel: 'Dirección',
+    whatsappLabel: 'WhatsApp',
+    writeUs: 'Escríbanos por WhatsApp',
+    noWhatsapp: 'Agregue su WhatsApp en el paso 6',
+    footer: (name: string) => `© 2026 ${name}. Hecho con BVA.`,
+  },
+  publish: {
+    planTitle: 'Plan',
+    planFeatures: 'Su plan trae',
+    summary: {
+      business: 'Plantilla',
+      brand: 'Marca',
+      color: 'Color',
+      items: 'Productos',
+      contact: 'WhatsApp',
+      plan: 'Plan',
+      billing: 'Forma de pago',
+      price: 'Precio',
+      none: 'Sin agregar',
+    },
+    button: 'Publicar vista previa',
+    stages: ['Optimizando imágenes…', 'Adaptando a celular…', 'Publicando su página…'],
+    doneTitle: '¡Su página está lista!',
+    doneText:
+      'Así se vería en línea. Si le gusta, la dejamos al aire con su dominio en pocos días.',
+    urlLabel: 'Su dirección de ejemplo',
+    want: 'Quiero esta página',
+    keepEditing: 'Seguir editando',
+    contactMessage: (summary: string) =>
+      `Hola, armé una vista previa de la página blanca y me gustaría tenerla.\n\n${summary}`,
+  },
+  templates: [
+    {
+      id: 'cafeteria',
+      label: 'Cafetería o restaurante',
+      hint: 'Menú, pedidos y horario',
+      name: 'Café La Esquina',
+      headline: 'Café de altura, hecho con calma',
+      lead: 'Granos de Tarrazú tostados cada semana. Pase a desayunar o pida para llevar por WhatsApp.',
+      ctaLabel: 'Ver el menú',
+      itemsTitle: 'Nuestro menú',
+      items: [
+        { name: 'Café chorreado', price: '₡1 500' },
+        { name: 'Capuchino', price: '₡2 200' },
+        { name: 'Queque de zanahoria', price: '₡1 800' },
+      ],
+      color: '#8b5e3c',
+      font: 'clasica',
+      cover: 'local',
+      hours: 'Lunes a sábado, 7:00 a. m. a 6:00 p. m.',
+      address: 'Barrio Escalante, San José',
+    },
+    {
+      id: 'belleza',
+      label: 'Salón de belleza o spa',
+      hint: 'Servicios, precios y citas',
+      name: 'Estudio Bella',
+      headline: 'Su mejor versión, con cita en minutos',
+      lead: 'Cortes, color y uñas con productos profesionales. Reserve su espacio por WhatsApp.',
+      ctaLabel: 'Reservar cita',
+      itemsTitle: 'Servicios',
+      items: [
+        { name: 'Corte y secado', price: '₡8 000' },
+        { name: 'Manicure en gel', price: '₡6 500' },
+        { name: 'Tinte completo', price: '₡18 000' },
+      ],
+      color: '#b83280',
+      font: 'amigable',
+      cover: 'color',
+      hours: 'Martes a sábado, 9:00 a. m. a 7:00 p. m.',
+      address: 'Centro de Heredia',
+    },
+    {
+      id: 'taller',
+      label: 'Taller o servicio técnico',
+      hint: 'Trabajos, cotizaciones y ubicación',
+      name: 'Taller Hermanos Mora',
+      headline: 'Su carro en buenas manos',
+      lead: 'Mecánica general, frenos y diagnóstico por computadora. Le enviamos la cotización por WhatsApp.',
+      ctaLabel: 'Pedir cotización',
+      itemsTitle: 'Trabajos',
+      items: [
+        { name: 'Cambio de aceite', price: 'Desde ₡25 000' },
+        { name: 'Revisión de frenos', price: 'Desde ₡15 000' },
+        { name: 'Diagnóstico por computadora', price: '₡20 000' },
+      ],
+      color: '#e4572e',
+      font: 'moderna',
+      cover: 'equipo',
+      hours: 'Lunes a viernes, 8:00 a. m. a 5:00 p. m.',
+      address: 'Alajuela centro, 200 m norte del parque',
+    },
+    {
+      id: 'profesional',
+      label: 'Servicios profesionales',
+      hint: 'Asesorías, paquetes y consultas',
+      name: 'Solís & Asociados',
+      headline: 'Contabilidad clara para su pyme',
+      lead: 'Declaraciones, planillas y asesoría tributaria con un precio fijo al mes.',
+      ctaLabel: 'Agendar una consulta',
+      itemsTitle: 'Planes',
+      items: [
+        { name: 'Plan emprendedor', price: '₡45 000 / mes' },
+        { name: 'Plan pyme', price: '₡85 000 / mes' },
+        { name: 'Consulta tributaria', price: '₡30 000' },
+      ],
+      color: '#0f766e',
+      font: 'moderna',
+      cover: 'acuerdo',
+      hours: 'Lunes a viernes, 8:00 a. m. a 5:00 p. m.',
+      address: 'Escazú, Plaza Itskatzú, oficina 12',
+    },
+    {
+      id: 'salud',
+      label: 'Clínica o consultorio',
+      hint: 'Tratamientos, citas y confianza',
+      name: 'Clínica Vida Plena',
+      headline: 'Su salud, sin filas ni esperas',
+      lead: 'Médicos y odontólogos certificados. Reserve su cita en línea y reciba un recordatorio por WhatsApp.',
+      ctaLabel: 'Reservar cita',
+      itemsTitle: 'Tratamientos',
+      items: [
+        { name: 'Consulta general', price: '₡30 000' },
+        { name: 'Limpieza dental', price: '₡25 000' },
+        { name: 'Valoración de ortodoncia', price: '₡15 000' },
+      ],
+      color: '#2f5bff',
+      font: 'amigable',
+      cover: 'acuerdo',
+      hours: 'Lunes a sábado, 7:00 a. m. a 7:00 p. m.',
+      address: 'San Pedro de Montes de Oca, 100 m sur del mall',
+    },
+    {
+      id: 'turismo',
+      label: 'Hotel, cabinas o tours',
+      hint: 'Habitaciones, tours y reservas',
+      name: 'Cabinas Río Celeste',
+      headline: 'Despierte junto al río',
+      lead: 'Cabinas rodeadas de bosque, desayuno incluido y tours guiados al volcán Tenorio.',
+      ctaLabel: 'Ver disponibilidad',
+      itemsTitle: 'Tours y experiencias',
+      items: [
+        { name: 'Tour al Río Celeste', price: '₡25 000' },
+        { name: 'Caminata nocturna', price: '₡18 000' },
+        { name: 'Paquete fin de semana', price: '₡95 000' },
+      ],
+      color: '#0f766e',
+      font: 'clasica',
+      cover: 'color',
+      hours: 'Recepción todos los días, 7:00 a. m. a 9:00 p. m.',
+      address: 'Bijagua de Upala, Alajuela',
+    },
+  ] satisfies BusinessTemplate[],
+}
+
+/* ------------------------------------------------------------------ Páginas de los clientes (completas) */
+
+/** Contenido de las secciones extra de la página de un cliente, según su tipo de negocio. */
+export type SiteExtras = {
+  about: { title: string; text: string; highlights: readonly string[] }
+  testimonials: readonly { name: string; text: string }[]
+  faq: readonly { q: string; a: string }[]
+  gallery: readonly string[]
+  news: readonly { title: string; date: string; text: string }[]
+  rooms: readonly { name: string; price: string; detail: string }[]
+  promo: { title: string; text: string }
+}
+
+export const clientSite = {
+  layoutLabel: 'Estilo de la página',
+  layouts: [
+    { id: 'clasico', label: 'Clásico', hint: 'Foto de fondo con el texto encima' },
+    { id: 'moderno', label: 'Moderno', hint: 'Texto y foto lado a lado, tarjetas suaves' },
+    { id: 'editorial', label: 'Editorial', hint: 'Títulos grandes, líneas finas y mucho aire' },
+  ],
+  nav: {
+    about: 'Nosotros',
+    items: 'Servicios',
+    booking: 'Citas',
+    rooms: 'Hospedaje',
+    shop: 'Tienda',
+    testimonials: 'Opiniones',
+    gallery: 'Galería',
+    faq: 'Preguntas',
+    news: 'Novedades',
+    contact: 'Contacto',
+  },
+  sectionLabels: {
+    promo: 'Promoción',
+    hero: 'Portada',
+    about: 'Nosotros',
+    items: 'Productos o servicios',
+    booking: 'Reserva de citas',
+    rooms: 'Hospedaje',
+    shop: 'Tienda con carrito',
+    testimonials: 'Opiniones',
+    lead: 'Formulario de contacto',
+    gallery: 'Galería',
+    faq: 'Preguntas frecuentes',
+    news: 'Novedades',
+    contact: 'Contacto y ubicación',
+  },
+  aboutEyebrow: 'Quiénes somos',
+  testimonialsTitle: 'Lo que dicen nuestros clientes',
+  galleryTitle: 'Galería',
+  faqTitle: 'Preguntas frecuentes',
+  newsTitle: 'Novedades',
+  booking: {
+    title: 'Reserve su cita',
+    lead: 'Elija el servicio, el día y la hora. Le llega un recordatorio por WhatsApp.',
+    service: 'Servicio',
+    day: 'Día',
+    time: 'Hora',
+    confirm: 'Reservar cita',
+    done: (service: string, day: string, time: string) =>
+      `Listo: ${service}, ${day.toLowerCase()} a las ${time}. Le enviamos un recordatorio por WhatsApp.`,
+    days: ['Hoy', 'Mañana', 'Jueves', 'Viernes', 'Sábado'],
+    times: ['9:00', '10:30', '13:00', '15:30', '17:00'],
+    taken: 'Ocupado',
+  },
+  rooms: {
+    title: 'Hospedaje',
+    lead: 'Disponibilidad en tiempo real. Reserve en línea en menos de un minuto.',
+    perNight: 'por noche',
+    book: 'Reservar',
+    booked: 'Reservada ✓',
+  },
+  shop: {
+    title: 'Tienda en línea',
+    lead: 'Pida desde aquí y lo recibe en su casa, o páselo a recoger.',
+    add: 'Agregar al carrito',
+    added: 'Agregado ✓',
+    cart: (n: number) => (n === 1 ? '1 producto' : `${n} productos`),
+    checkout: 'Ir a pagar',
+  },
+  promo: { badge: 'Promoción' },
+  lead: {
+    title: '¿Le ayudamos?',
+    text: 'Déjenos sus datos y le contactamos hoy mismo.',
+    name: 'Su nombre',
+    phone: 'Su teléfono',
+    send: 'Quiero que me contacten',
+    sent: '¡Gracias! Le contactaremos muy pronto.',
+  },
+  chat: {
+    open: 'Abrir chat',
+    close: 'Cerrar chat',
+    title: (name: string) => `Asistente de ${name}`,
+    greeting: '¡Hola! Soy el asistente virtual. ¿En qué le ayudo?',
+    quick: ['¿Cuál es el horario?', '¿Dónde están?', 'Quiero reservar'],
+    hoursAnswer: (hours: string) => `Nuestro horario es: ${hours}.`,
+    addressAnswer: (address: string) => `Estamos en ${address}. ¿Le comparto la ubicación?`,
+    bookAnswer:
+      'Con gusto. Puede hacerlo aquí mismo en la página, o le paso con alguien del equipo.',
+  },
+  social: ['Facebook', 'Instagram', 'WhatsApp'],
+  newsletter: 'Reciba nuestras novedades',
+  extras: {
+    cafeteria: {
+      about: {
+        title: 'Café de verdad, desde 2014',
+        text: 'Somos una familia de caficultores de Tarrazú. Tostamos cada semana y preparamos cada taza con calma, como en casa.',
+        highlights: ['Grano 100 % costarricense', 'Repostería hecha aquí', 'Opciones sin lactosa'],
+      },
+      testimonials: [
+        {
+          name: 'Daniela M.',
+          text: 'El mejor chorreado de Escalante. Siempre que paso, me llevo un queque.',
+        },
+        { name: 'Óscar R.', text: 'Pido por WhatsApp y en 10 minutos está listo. Muy amables.' },
+        { name: 'Lucía V.', text: 'Ambiente tranquilo para trabajar y el wifi vuela.' },
+      ],
+      faq: [
+        {
+          q: '¿Tienen opciones veganas?',
+          a: 'Sí: leche de almendra o avena y dos postres veganos cada día.',
+        },
+        {
+          q: '¿Hacen pedidos para eventos?',
+          a: 'Sí, con 48 horas de anticipación. Escríbanos por WhatsApp.',
+        },
+        { q: '¿Venden el café en grano?', a: 'Sí, en bolsas de 340 g y 1 kg, molido a su gusto.' },
+      ],
+      gallery: ['Nuestra barra', 'Tostado de la semana', 'Repostería del día', 'Terraza'],
+      news: [
+        {
+          title: 'Nuevo café de temporada',
+          date: 'Noviembre',
+          text: 'Llegó la cosecha de este año: notas de chocolate y naranja.',
+        },
+        {
+          title: 'Horario de diciembre',
+          date: 'Diciembre',
+          text: 'Abrimos también los domingos de 8:00 a. m. a 2:00 p. m.',
+        },
+      ],
+      rooms: [],
+      promo: { title: '2x1 en capuchinos los martes', text: 'Todo el mes, de 2:00 a 5:00 p. m.' },
+    },
+    belleza: {
+      about: {
+        title: 'Un espacio para usted',
+        text: 'Estilistas certificadas, productos profesionales y un ambiente tranquilo. Atendemos con cita para que nunca espere.',
+        highlights: ['Productos libres de crueldad', 'Atención con cita', 'Estacionamiento propio'],
+      },
+      testimonials: [
+        {
+          name: 'Andrea S.',
+          text: 'Me encantó el corte y el trato. Reservé desde la página en un minuto.',
+        },
+        { name: 'Karla P.', text: 'El manicure en gel me duró tres semanas perfecto.' },
+        { name: 'María J.', text: 'Siempre puntuales y muy higiénicas. Las recomiendo.' },
+      ],
+      faq: [
+        {
+          q: '¿Necesito cita?',
+          a: 'Sí, así le garantizamos su espacio. Puede reservar aquí mismo.',
+        },
+        {
+          q: '¿Qué pasa si llego tarde?',
+          a: 'Le esperamos 10 minutos; después reprogramamos sin costo.',
+        },
+        { q: '¿Aceptan SINPE Móvil?', a: 'Sí, SINPE, tarjeta y efectivo.' },
+      ],
+      gallery: ['Nuestro salón', 'Color y balayage', 'Uñas en gel', 'Zona de lavado'],
+      news: [
+        {
+          title: 'Nueva estilista en el equipo',
+          date: 'Noviembre',
+          text: 'Bienvenida Paola, especialista en rizos.',
+        },
+        {
+          title: 'Tratamiento de temporada',
+          date: 'Diciembre',
+          text: 'Hidratación profunda con aceite de argán.',
+        },
+      ],
+      rooms: [],
+      promo: { title: '20 % en tinte completo', text: 'Reservando de lunes a miércoles este mes.' },
+    },
+    taller: {
+      about: {
+        title: 'Mecánicos de confianza',
+        text: 'Más de 15 años reparando carros en Alajuela. Le explicamos qué tiene su carro y le damos la cotización antes de tocar nada.',
+        highlights: ['Garantía de 3 meses', 'Diagnóstico por computadora', 'Repuestos originales'],
+      },
+      testimonials: [
+        {
+          name: 'Jorge A.',
+          text: 'Me mandaron fotos del problema y el precio por WhatsApp. Cero sorpresas.',
+        },
+        { name: 'Silvia C.', text: 'Rápidos y honestos. Ya es mi taller de siempre.' },
+        { name: 'Pablo N.', text: 'Me entregaron el carro el mismo día, como prometieron.' },
+      ],
+      faq: [
+        { q: '¿Atienden sin cita?', a: 'Sí, pero con cita le atendemos en el momento.' },
+        { q: '¿Dan garantía?', a: 'Tres meses en mano de obra y la del fabricante en repuestos.' },
+        { q: '¿Revisan para la RTV?', a: 'Sí, hacemos la pre-revisión completa antes de su cita.' },
+      ],
+      gallery: ['Nuestro taller', 'Diagnóstico', 'Frenos y suspensión', 'Entrega'],
+      news: [
+        {
+          title: 'Revisión gratis de frenos',
+          date: 'Noviembre',
+          text: 'Para todos los clientes antes de las vacaciones.',
+        },
+        {
+          title: 'Nuevo equipo de diagnóstico',
+          date: 'Octubre',
+          text: 'Ahora leemos todos los sistemas de los carros híbridos.',
+        },
+      ],
+      rooms: [],
+      promo: {
+        title: 'Cambio de aceite + revisión gratis',
+        text: 'Agendando por la página este mes.',
+      },
+    },
+    profesional: {
+      about: {
+        title: 'Sus números, en orden',
+        text: 'Contadores públicos autorizados que hablan claro. Llevamos la contabilidad de más de 120 pymes en Costa Rica.',
+        highlights: ['Contadores incorporados', 'Precio fijo al mes', 'Atención en línea'],
+      },
+      testimonials: [
+        {
+          name: 'Ricardo F.',
+          text: 'Por fin entiendo mis impuestos. Responden rápido y sin enredos.',
+        },
+        { name: 'Ana Lucía B.', text: 'Me ayudaron a pasar al régimen general sin multas.' },
+        { name: 'Esteban Q.', text: 'Precio justo y siempre a tiempo con Hacienda.' },
+      ],
+      faq: [
+        {
+          q: '¿Atienden a personas físicas?',
+          a: 'Sí, a profesionales independientes y a empresas.',
+        },
+        {
+          q: '¿Pueden hacer la declaración de renta?',
+          a: 'Sí, y le explicamos cada rubro antes de presentarla.',
+        },
+        {
+          q: '¿Las reuniones son en línea?',
+          a: 'Como prefiera: en línea o en nuestra oficina de Escazú.',
+        },
+      ],
+      gallery: ['Nuestra oficina', 'Sala de reuniones', 'Equipo', 'Capacitaciones'],
+      news: [
+        {
+          title: 'Cambios en el IVA para 2027',
+          date: 'Noviembre',
+          text: 'Le resumimos qué cambia y cómo prepararse.',
+        },
+        {
+          title: 'Charla gratuita para pymes',
+          date: 'Diciembre',
+          text: 'Facturación electrónica sin miedo, el 5 de diciembre.',
+        },
+      ],
+      rooms: [],
+      promo: {
+        title: 'Primer mes a mitad de precio',
+        text: 'Para empresas nuevas que se unan este mes.',
+      },
+    },
+    salud: {
+      about: {
+        title: 'Atención cercana y a tiempo',
+        text: 'Un equipo de médicos y odontólogos que le explica cada tratamiento con calma. Agenda en línea, sin filas y con recordatorios.',
+        highlights: [
+          'Profesionales colegiados',
+          'Citas en línea las 24 horas',
+          'Aceptamos seguros médicos',
+        ],
+      },
+      testimonials: [
+        {
+          name: 'Marcela G.',
+          text: 'Me atendieron puntual y me explicaron todo. La limpieza no dolió nada.',
+        },
+        {
+          name: 'Andrés L.',
+          text: 'Reservé por la página a las 11 p. m. y al otro día ya me estaban atendiendo.',
+        },
+        {
+          name: 'Sofía R.',
+          text: 'El recordatorio por WhatsApp me salvó: siempre se me olvidan las citas.',
+        },
+      ],
+      faq: [
+        {
+          q: '¿Atienden con seguro médico?',
+          a: 'Sí, trabajamos con las principales aseguradoras del país.',
+        },
+        {
+          q: '¿Puedo cambiar la hora de mi cita?',
+          a: 'Sí, hasta 4 horas antes desde el enlace del recordatorio.',
+        },
+        { q: '¿Atienden niños?', a: 'Sí, contamos con odontopediatría los sábados.' },
+      ],
+      gallery: ['Sala de espera', 'Consultorio', 'Equipo médico', 'Recepción'],
+      news: [
+        {
+          title: 'Campaña de limpieza dental',
+          date: 'Noviembre',
+          text: '15 % de descuento en limpiezas durante todo el mes.',
+        },
+        {
+          title: 'Nuevo horario sabatino',
+          date: 'Diciembre',
+          text: 'Ahora atendemos los sábados hasta las 3:00 p. m.',
+        },
+      ],
+      rooms: [],
+      promo: {
+        title: 'Limpieza dental con 15 % de descuento',
+        text: 'Reservando en línea este mes.',
+      },
+    },
+    soda: {
+      about: {
+        title: 'Sazón de casa desde 1998',
+        text: 'Doña Marta y su familia cocinan cada mañana con productos del mercado de Heredia. Porciones generosas y precios de barrio.',
+        highlights: [
+          'Comida típica hecha al momento',
+          'Pedidos para llevar',
+          'Almuerzos para empresas',
+        ],
+      },
+      testimonials: [
+        {
+          name: 'Luis M.',
+          text: 'El mejor casado de Heredia. Pido por la página y en 15 minutos está listo.',
+        },
+        {
+          name: 'Karina V.',
+          text: 'El gallo pinto como el de mi abuela. Y el batido de cas, buenísimo.',
+        },
+        {
+          name: 'Equipo de Contabilidad Z',
+          text: 'Pedimos almuerzos para la oficina todos los viernes. Siempre a tiempo.',
+        },
+      ],
+      faq: [
+        { q: '¿Hacen entregas?', a: 'Sí, en un radio de 3 km del centro de Heredia.' },
+        {
+          q: '¿Tienen opción vegetariana?',
+          a: 'Sí, casado vegetariano con tortas de garbanzo todos los días.',
+        },
+        { q: '¿Aceptan SINPE Móvil?', a: 'Sí, SINPE, tarjeta y efectivo.' },
+      ],
+      gallery: ['Nuestra cocina', 'Casado del día', 'Desayunos típicos', 'El comedor'],
+      news: [
+        {
+          title: 'Tamales de diciembre',
+          date: 'Diciembre',
+          text: 'Ya recibimos pedidos de tamales de cerdo y de pollo.',
+        },
+        {
+          title: 'Nuevo horario',
+          date: 'Noviembre',
+          text: 'Ahora abrimos los domingos de 7:00 a. m. a 1:00 p. m.',
+        },
+      ],
+      rooms: [],
+      promo: {
+        title: 'Casado + fresco natural a ₡4 200',
+        text: 'De lunes a viernes, de 11:00 a. m. a 2:00 p. m.',
+      },
+    },
+    turismo: {
+      about: {
+        title: 'Hospedaje en medio del bosque',
+        text: 'Cinco cabinas a la orilla del río, con desayuno típico incluido. Somos una familia de Bijagua y conocemos cada sendero.',
+        highlights: [
+          'Desayuno incluido',
+          'Guías locales certificados',
+          'A 15 minutos del parque nacional',
+        ],
+      },
+      testimonials: [
+        {
+          name: 'Familia Rojas',
+          text: 'Las cabinas impecables y el desayuno delicioso. Volveremos.',
+        },
+        { name: 'Emma & Tom', text: 'The night walk was the highlight of our trip to Costa Rica!' },
+        { name: 'Gabriela T.', text: 'Reservamos en línea y nos esperaban con todo listo.' },
+      ],
+      faq: [
+        { q: '¿El desayuno está incluido?', a: 'Sí, desayuno típico para todos los huéspedes.' },
+        { q: '¿Se puede llegar en carro bajo?', a: 'Sí, el camino es asfaltado hasta la entrada.' },
+        { q: '¿Aceptan mascotas?', a: 'Sí, en las cabinas 1 y 2, con aviso previo.' },
+      ],
+      gallery: ['Cabina junto al río', 'Desayuno típico', 'Sendero al volcán', 'Río Celeste'],
+      news: [
+        {
+          title: 'Temporada verde con descuento',
+          date: 'Noviembre',
+          text: 'Dos noches por el precio de una, de lunes a jueves.',
+        },
+        {
+          title: 'Nuevo tour de aves',
+          date: 'Diciembre',
+          text: 'Salidas al amanecer con guía especializado.',
+        },
+      ],
+      rooms: [
+        { name: 'Cabina estándar', price: '₡45 000', detail: '2 personas · vista al bosque' },
+        { name: 'Cabina familiar', price: '₡65 000', detail: '4 personas · cocineta' },
+        { name: 'Cabina junto al río', price: '₡78 000', detail: '2 personas · terraza privada' },
+      ],
+      promo: {
+        title: '2 noches por el precio de 1',
+        text: 'De lunes a jueves durante la temporada verde.',
+      },
+    },
+  } satisfies Record<string, SiteExtras>,
+}
+
+/* ------------------------------------------------------------------ Asistentes: textos comunes */
+
+export const wizard = {
+  tipTitle: '¿Primera vez aquí?',
+  tipDismiss: 'Entendido',
+  restartConfirm: '¿Borrar todo y empezar de nuevo?',
+  restartYes: 'Sí, empezar de nuevo',
+  restartNo: 'Cancelar',
+  previewBigger: 'Ampliar vista',
+  previewSmaller: 'Reducir vista',
+  edit: (what: string) => `Editar ${what}`,
+  stepReady: 'Listo, puede seguir',
+  example: 'Ver un ejemplo',
+  shortcutBlank: 'Usar esta plantilla y ver precios',
+  shortcutBlankHint: '¿Le gusta así? Puede personalizarla después.',
+  shortcutModular: 'Ver mi plan sugerido',
+  shortcutModularHint: 'Ya le dejamos activos los módulos que más usan negocios como el suyo.',
+}
+
+/* ------------------------------------------------------------------ Ayuda para elegir tipo de página */
+
+/** Una necesidad en palabras simples. `id` se traduce a módulos en config/chooser.ts. */
+export type ChooserNeed = { id: string; label: string; hint: string }
+
+export const chooser = {
+  heroCta: 'Ayúdeme a elegir',
+  eyebrow: 'Le ayudamos a elegir',
+  title: '¿Qué necesita su negocio?',
+  lead: 'Marque lo que quiere que haga su página. Le decimos qué opción le conviene y cuánto costaría, sin compromiso.',
+  needsTitle: '1. ¿Qué quiere que haga su página?',
+  needsHelp: 'Puede marcar varias.',
+  businessTitle: '2. ¿Qué tipo de negocio tiene?',
+  resultTitle: 'Le recomendamos',
+  see: 'Ver',
+  empty: 'Marque al menos una opción y aquí verá su recomendación.',
+  why: 'Porque quiere:',
+  includes: 'Incluye',
+  estimate: 'Precio estimado con pago anual',
+  goBlank: 'Ver cómo quedaría mi página',
+  goModular: 'Armar mi plan con esto',
+  other: {
+    blanca: 'Prefiero ver la página modular',
+    modular: 'Prefiero algo más simple: página blanca',
+  },
+  blankReason:
+    'Una página blanca alcanza: muestra su negocio y sus clientes le escriben por WhatsApp.',
+  modularReason:
+    'Necesita funciones que trabajan por usted: la página modular las activa una por una.',
+  needs: [
+    {
+      id: 'mostrar',
+      label: 'Mostrar mi negocio y que me escriban',
+      hint: 'Portada, servicios, ubicación y WhatsApp',
+    },
+    { id: 'citas', label: 'Recibir citas', hint: 'Agenda en línea sin anotar a mano' },
+    {
+      id: 'hospedaje',
+      label: 'Recibir reservas de hospedaje o tours',
+      hint: 'Habitaciones, cabinas y paquetes',
+    },
+    {
+      id: 'vender',
+      label: 'Vender productos y recibir pedidos',
+      hint: 'Catálogo, pedidos e inventario',
+    },
+    { id: 'clientes', label: 'Llevar el control de mis clientes', hint: 'Historial y seguimiento' },
+    {
+      id: 'promociones',
+      label: 'Publicar promociones en mi página',
+      hint: 'Descuentos con fecha de inicio y fin',
+    },
+    { id: 'responder', label: 'Responder mensajes solo', hint: 'Un agente de IA atiende 24/7' },
+  ] satisfies ChooserNeed[],
+}
+
+/* ------------------------------------------------------------------ Imágenes subidas en las vistas previas */
+
+export const imageUpload = {
+  help: 'PNG, JPG o SVG de hasta 2 MB. La imagen no sale de su navegador.',
+  tooBig: 'El archivo pesa más de 2 MB. Pruebe con uno más liviano.',
+  notImage: 'Ese archivo no es una imagen.',
+}
+
+/* ------------------------------------------------------------------ Precios y beneficios */
+
+/** Beneficio de un plan. `when`: siempre, solo en pago mensual o solo en anual. */
+export type Benefit = {
+  id: string
+  label: string
+  when: 'siempre' | 'mensual' | 'anual'
+  only?: 'blanca' | 'modular'
+}
+
+/** Plan de página blanca. El precio vive en config/pricing.ts. */
+export type BlankPlan = {
+  id: string
+  name: string
+  tagline: string
+  features: readonly string[]
+  popular?: boolean
+}
+
+export const pricing = {
+  billing: {
+    group: 'Forma de pago',
+    mensual: 'Mensual',
+    anual: 'Anual',
+    annualBadge: '2 meses gratis',
+  },
+  perMonth: '/ mes',
+  billedYearly: (amount: string) => `Se cobra ${amount} al año`,
+  billedMonthly: 'Se cobra mes a mes',
+  savings: (amount: string) => `Ahorra ${amount} al año`,
+  benefitsTitle: 'Incluye',
+  lockedHint: 'Con pago anual',
+  note: 'Precios en colones, IVA no incluido. 14 días de prueba gratis en cualquier plan.',
+  benefits: [
+    { id: 'prueba', label: '14 días de prueba gratis', when: 'siempre' },
+    {
+      id: 'hosting',
+      label: 'Hosting, certificado de seguridad y respaldos diarios',
+      when: 'siempre',
+    },
+    { id: 'soporte', label: 'Soporte por WhatsApp en horario laboral', when: 'siempre' },
+    {
+      id: 'tope',
+      label: 'Tope mensual: nunca paga más de {tope}',
+      when: 'siempre',
+      only: 'modular',
+    },
+    { id: 'permanencia', label: 'Sin permanencia: cancele cuando quiera', when: 'mensual' },
+    { id: 'meses', label: '2 meses gratis', when: 'anual' },
+    { id: 'dominio', label: 'Dominio .com gratis el primer año', when: 'anual' },
+    { id: 'instalacion', label: 'Instalación y configuración sin costo', when: 'anual' },
+    { id: 'capacitacion', label: 'Capacitación personalizada de 1 hora', when: 'anual' },
+    { id: 'migracion', label: 'Migración de sus datos actuales', when: 'anual', only: 'modular' },
+  ] satisfies Benefit[],
+  blankPlans: [
+    {
+      id: 'basica',
+      name: 'Básica',
+      tagline: 'Para estar en línea ya',
+      features: [
+        'Página de una sección',
+        'Dirección sunegocio.bva.cr',
+        'Botón de WhatsApp',
+        'Hasta 6 productos o servicios',
+      ],
+    },
+    {
+      id: 'negocio',
+      name: 'Negocio',
+      tagline: 'La que más eligen las pymes',
+      popular: true,
+      features: [
+        'Hasta 5 secciones',
+        'Su propio dominio .com',
+        'Catálogo de hasta 30 productos',
+        'Mapa y formulario de contacto',
+        'Estadísticas de visitas',
+      ],
+    },
+    {
+      id: 'premium',
+      name: 'Premium',
+      tagline: 'Para crecer sin límites',
+      features: [
+        'Secciones ilimitadas',
+        'Catálogo ilimitado con fotos',
+        'Blog o noticias',
+        '2 cambios de diseño al mes incluidos',
+        'Posicionamiento local en Google',
+        'Soporte prioritario',
+      ],
+    },
+  ] satisfies BlankPlan[],
+  section: {
+    heroCta: 'Ver planes y precios',
+    eyebrow: 'Planes y precios',
+    title: 'Precios claros, sin sorpresas',
+    lead: 'Elija pago mensual o anual. Con el anual recibe 2 meses gratis y beneficios extra.',
+    blankTitle: 'Página blanca',
+    modularTitle: 'Página modular',
+    modularTagline: 'Active solo los módulos que necesita',
+    modularFrom: 'Desde',
+    modularFeatures: (minModule: string, cap: string) => [
+      'Sitio web y panel de administración incluidos',
+      `Módulos desde ${minModule} al mes`,
+      '−10 % desde 3 módulos y −15 % desde 5',
+      `Tope garantizado: nunca más de ${cap} al mes`,
+    ],
+    blankCta: 'Probar este plan',
+    modularCta: 'Arme su plan',
+    popular: 'Más elegido',
+    capBadge: (cap: string) => `Tope ${cap}`,
+  },
+}
+
+/* ------------------------------------------------------------------ Página modular: plan mensual */
+
+/** Cifra clave de un módulo. `format` decide cómo se muestra. */
+export type ModuleMetric = {
+  label: string
+  value: number
+  format?: 'numero' | 'colones' | 'porcentaje'
+}
+
+/** Acción para probar un módulo dentro del panel de ejemplo. */
+export type ModuleAction = { label: string; row: (n: number) => string; delta: number }
+
+/** Un módulo que se activa en el panel del cliente. El precio vive en config/pricing.ts. */
+export type PlanModule = {
+  id: string
+  group: 'operacion' | 'ventas' | 'ia'
+  name: string
+  summary: string
+  /** Ejemplo en palabras simples de para qué sirve. */
+  example: string
+  metric: ModuleMetric
+  sample: readonly string[]
+  action: ModuleAction
+}
+
+/** Tipo de negocio con los módulos que le sugerimos activar primero. */
+export type PlanBusiness = { id: string; label: string; hint: string; suggested: readonly string[] }
+
+/** Plantilla de plan: un punto de partida que enciende varios módulos de una vez. */
+export type PlanPack = {
+  id: 'arranque' | 'crecimiento' | 'total' | 'medida'
+  name: string
+  summary: string
+  popular?: boolean
+}
+
+export const modularPlan = {
+  hero: {
+    eyebrow: 'Página modular · plan mensual',
+    title: 'Pague solo por lo que usa',
+    lead: 'Elija una plantilla, active los módulos que necesita, pruébelos aquí mismo y póngale su marca. Su mensualidad se calcula al instante.',
+    badges: [
+      'Tope mensual garantizado',
+      '2 meses gratis en pago anual',
+      'Pruebe cada módulo aquí mismo',
+    ],
+  },
+  guide: {
+    progress: (current: number, total: number) => `Paso ${current} de ${total}`,
+    back: 'Atrás',
+    next: 'Siguiente',
+    restart: 'Empezar de nuevo',
+    saved: 'Su plan se guarda en este navegador.',
+    stepsNav: 'Pasos del plan',
+    monthly: 'Su mensualidad',
+    modulesCount: (n: number) => (n === 1 ? '1 módulo activo' : `${n} módulos activos`),
+    tip: 'Elija su rubro y mire cómo se arma su panel. Puede probar cada módulo con su botón, y la mensualidad se calcula sola.',
+    filters: { todos: 'Todos', sugeridos: 'Sugeridos', activos: 'Activos' },
+    filtersLabel: 'Mostrar módulos',
+    noneInFilter: 'No hay módulos en este filtro.',
+    addModules: 'Agregar módulos',
+    addModulesHint: 'Active más funciones cuando las necesite',
+    seePlan: 'Ver mi plan',
+  },
+  steps: [
+    {
+      id: 'negocio',
+      title: '¿Qué tipo de negocio tiene?',
+      short: 'Negocio',
+      help: 'Con su rubro le sugerimos los módulos que más usan negocios como el suyo.',
+      tip: 'Todo plan incluye su sitio web y el panel de administración.',
+    },
+    {
+      id: 'plantilla',
+      title: 'Elija una plantilla',
+      short: 'Plantilla',
+      help: 'Cada plantilla enciende un grupo de módulos. Es un punto de partida: en el siguiente paso puede ajustarla.',
+      tip: 'Toque «Probar» en cualquier tarjeta del panel para usar ese módulo.',
+    },
+    {
+      id: 'modulos',
+      title: 'Active lo que necesita',
+      short: 'Módulos',
+      help: 'Cada módulo aparece en su panel y se suma a su mensualidad. Lo que no active, no lo paga.',
+      tip: 'Desde 3 módulos tiene 10 % de descuento, y desde 5, un 15 %.',
+    },
+    {
+      id: 'marca',
+      title: 'Póngale su marca',
+      short: 'Marca',
+      help: 'Suba su logo, escriba el nombre y elija su color: así se verá el panel de su negocio.',
+      tip: 'El color se ajusta solo para que los textos siempre se lean bien.',
+    },
+    {
+      id: 'plan',
+      title: 'Su plan',
+      short: 'Plan',
+      help: 'Elija pago mensual o anual y revise el detalle. Con el anual recibe 2 meses gratis y más beneficios.',
+      tip: 'Mensual sin permanencia: si apaga un módulo, deja de pagarlo desde el mes siguiente.',
+    },
+  ],
+  errors: {
+    business: 'Elija el tipo de negocio que más se parezca al suyo.',
+    pack: 'Elija una plantilla para continuar.',
+    modules: 'Active al menos un módulo para armar su plan.',
+  },
+  groups: {
+    operacion: 'Clientes, agenda y reservas',
+    ventas: 'Ventas y promociones',
+    ia: 'Inteligencia artificial',
+  },
+  toggle: { on: 'Activo', off: 'Activar', suggested: 'Sugerido' },
+  packs: [
+    { id: 'arranque', name: 'Arranque', summary: 'Lo esencial para empezar: dos módulos clave.' },
+    {
+      id: 'crecimiento',
+      name: 'Crecimiento',
+      summary: 'Los módulos que más usan negocios como el suyo.',
+      popular: true,
+    },
+    { id: 'total', name: 'Todo incluido', summary: 'Los 6 módulos, con el tope mensual.' },
+    { id: 'medida', name: 'A su medida', summary: 'Usted elige módulo por módulo.' },
+  ] satisfies PlanPack[],
+  packMeta: {
+    modules: (n: number) => (n === 1 ? '1 módulo' : `${n} módulos`),
+    popular: 'Más elegida',
+  },
+  brand: {
+    name: 'Nombre de su negocio',
+    logo: 'Logo (opcional)',
+    logoButton: 'Subir logo',
+    logoReplace: 'Cambiar logo',
+    logoRemove: 'Quitar logo',
+    color: 'Color de su marca',
+    customColor: 'Otro color',
+    style: 'Estilo del panel',
+    styles: { oscuro: 'Oscuro', claro: 'Claro' },
+  },
+  panel: {
+    url: (slug: string) => `panel.bva.cr/${slug}`,
+    label: 'Vista previa de su panel de administración',
+    home: 'Inicio',
+    business: 'Mi negocio',
+    base: 'Sitio web y panel',
+    baseSample: ['Su página, usuarios y configuración', 'Siempre incluido en su plan'],
+    baseMetric: { label: 'Visitas esta semana', value: 1284 },
+    baseAction: {
+      label: 'Ver mi sitio',
+      row: (n: number) => `Visita nueva desde Google (${n})`,
+      delta: 1,
+    },
+    empty: 'Active un módulo y aparecerá aquí, listo para usar.',
+    justOn: 'Recién activado',
+    tryHint: 'Toque «Probar» en una tarjeta para usar el módulo.',
+  },
+  summary: {
+    title: 'Detalle mensual',
+    base: 'Sitio web y panel (incluido siempre)',
+    bundle: (pct: number) => `Descuento por paquete (−${pct} %)`,
+    cap: 'Tope mensual aplicado',
+    monthly: 'Mensualidad',
+    yearly: 'Pago anual (10 meses por 12)',
+    want: 'Quiero este plan',
+    change: 'Cambiar módulos',
+    contactMessage: (summary: string) =>
+      `Hola, armé un plan de página modular y me gustaría cotizarlo.\n\n${summary}`,
+    lines: {
+      business: 'Negocio',
+      brand: 'Marca',
+      pack: 'Plantilla',
+      modules: 'Módulos',
+      billing: 'Forma de pago',
+      total: 'Mensualidad estimada',
+    },
+  },
+  businesses: [
+    {
+      id: 'restaurante',
+      label: 'Restaurante o cafetería',
+      hint: 'Pedidos, promociones y mensajes',
+      suggested: ['commerce', 'campaigns', 'ai_agents'],
+    },
+    {
+      id: 'belleza',
+      label: 'Salón de belleza o spa',
+      hint: 'Citas, clientes y promociones',
+      suggested: ['crm', 'appointments', 'campaigns'],
+    },
+    {
+      id: 'turismo',
+      label: 'Hotel, cabinas o tours',
+      hint: 'Reservas, clientes y temporadas',
+      suggested: ['crm', 'tourism', 'campaigns'],
+    },
+    {
+      id: 'taller',
+      label: 'Taller o servicio técnico',
+      hint: 'Citas y clientes',
+      suggested: ['crm', 'appointments'],
+    },
+    {
+      id: 'tienda',
+      label: 'Tienda o comercio',
+      hint: 'Catálogo, pedidos y promociones',
+      suggested: ['crm', 'commerce', 'campaigns'],
+    },
+    {
+      id: 'profesional',
+      label: 'Servicios profesionales',
+      hint: 'Consultas, clientes y asistente',
+      suggested: ['crm', 'appointments', 'ai_agents'],
+    },
+    { id: 'otro', label: 'Otro tipo de negocio', hint: 'Elija usted cada módulo', suggested: [] },
+  ] satisfies PlanBusiness[],
+  modules: [
+    {
+      id: 'crm',
+      group: 'operacion',
+      name: 'Clientes (CRM)',
+      summary: 'Clientes y oportunidades en un solo lugar, con historial y seguimiento.',
+      example:
+        'Antes de atender a Ana ve que vino 4 veces, qué compró y que le quedó pendiente una cotización.',
+      metric: { label: 'Clientes activos', value: 248 },
+      sample: [
+        'Ana Rojas · cliente frecuente',
+        'Luis Mora · cotización enviada',
+        'Carla Solís · cliente nueva',
+      ],
+      action: {
+        label: 'Agregar cliente',
+        row: (n) => `Cliente de prueba ${n} · registrado ahora`,
+        delta: 1,
+      },
+    },
+    {
+      id: 'appointments',
+      group: 'operacion',
+      name: 'Citas y agenda',
+      summary: 'Agenda en línea: sus clientes reservan solos y usted ve el día completo.',
+      example:
+        'Su cliente elige «corte, jueves 3 p. m.» desde su página y la cita aparece en su agenda. Usted ya no anota citas en un cuaderno.',
+      metric: { label: 'Citas hoy', value: 12 },
+      sample: [
+        '9:00 · Ana Rojas · Corte',
+        '10:30 · Luis Mora · Revisión',
+        '13:00 · Carla Solís · Consulta',
+      ],
+      action: {
+        label: 'Agendar cita',
+        row: (n) => `${14 + n}:00 · Cliente de prueba ${n} · nueva`,
+        delta: 1,
+      },
+    },
+    {
+      id: 'tourism',
+      group: 'operacion',
+      name: 'Turismo: propiedades y reservas',
+      summary: 'Habitaciones, cabinas o tours con disponibilidad y reservas en línea.',
+      example:
+        'Una pareja reserva la cabina 2 del viernes al domingo desde su página, y esas noches quedan bloqueadas para nadie más.',
+      metric: { label: 'Reservas este mes', value: 34 },
+      sample: [
+        'Cabina 2 · 2 noches · Ana Rojas',
+        'Tour al volcán · 4 personas',
+        'Habitación doble · fin de semana',
+      ],
+      action: {
+        label: 'Simular reserva',
+        row: (n) => `Reserva ${n} · habitación doble · 2 noches`,
+        delta: 1,
+      },
+    },
+    {
+      id: 'commerce',
+      group: 'ventas',
+      name: 'Comercio: productos, pedidos e inventario',
+      summary: 'Catálogo con pedidos desde su página y control de existencias.',
+      example:
+        'Un cliente arma su pedido de 3 productos en su página; a usted le llega completo y el inventario se descuenta solo.',
+      metric: { label: 'Pedidos hoy', value: 9 },
+      sample: [
+        'Pedido 1043 · ₡12 500 · en preparación',
+        'Pedido 1042 · ₡8 900 · entregado',
+        'Café molido 1 kg · quedan 4',
+      ],
+      action: {
+        label: 'Simular pedido',
+        row: (n) => `Pedido ${1043 + n} · ₡9 800 · nuevo`,
+        delta: 1,
+      },
+    },
+    {
+      id: 'campaigns',
+      group: 'ventas',
+      name: 'Promociones y campañas',
+      summary: 'Promociones con fecha de inicio y fin que aparecen solas en su página.',
+      example:
+        'Programa «2x1 los martes» del 1 al 31 de diciembre: aparece en su página ese mes y desaparece sola al terminar.',
+      metric: { label: 'Promociones activas', value: 2 },
+      sample: ['Black Friday · 20 % en todo', '2x1 los martes', 'Envío gratis sobre ₡20 000'],
+      action: {
+        label: 'Lanzar promoción',
+        row: (n) => `Promoción ${n} · publicada en su página`,
+        delta: 1,
+      },
+    },
+    {
+      id: 'ai_agents',
+      group: 'ia',
+      name: 'Agentes de inteligencia artificial',
+      summary:
+        'Asistentes que responden por WhatsApp y en su sitio con la información de su negocio.',
+      example:
+        'A las 10 p. m. alguien pregunta «¿abren el domingo?» y el agente responde al instante con su horario real.',
+      metric: { label: 'Conversaciones hoy', value: 37 },
+      sample: [
+        '«¿Abren el domingo?» · respondida',
+        '«Quiero una cita» · agendada',
+        '«¿Cuánto cuesta?» · respondida',
+      ],
+      action: {
+        label: 'Simular mensaje',
+        row: (n) => `«¿Tienen espacio hoy?» (${n}) · respondida`,
+        delta: 1,
+      },
+    },
+  ] satisfies PlanModule[],
+}
+
+/** Panel de super administrador (/admin). Los datos de ejemplo viven en config/adminDemo.ts. */
+export const admin = {
+  title: 'Panel de super administrador',
+  description: 'Gestión de empresas, módulos, campañas, solicitudes y agentes de IA.',
+  demoNotice:
+    'Vista previa con datos de ejemplo. Se conectará a la API cuando el servidor esté en línea.',
+  session: 'Sesión: 5 min de inactividad',
+  tabs: [
+    { id: 'overview', label: 'Resumen' },
+    { id: 'tenants', label: 'Empresas' },
+    { id: 'subscriptions', label: 'Suscripciones' },
+    { id: 'payments', label: 'Pagos' },
+    { id: 'income', label: 'Ingresos' },
+    { id: 'audit', label: 'Bitácora' },
+    { id: 'campaigns', label: 'Promociones' },
+    { id: 'requests', label: 'Solicitudes' },
+    { id: 'agents', label: 'Agentes de IA' },
+    { id: 'security', label: 'Seguridad' },
+  ],
+  overview: { title: 'Resumen general', recent: 'Movimientos recientes' },
+  tenants: {
+    title: 'Empresas',
+    lead: 'Marque los módulos que cada cliente puede ver. Los cambios quedan en la bitácora.',
+  },
+  income: { title: 'Ingresos por mes (₡ millones)' },
+  audit: {
+    title: 'Bitácora de movimientos',
+    lead: 'Registro permanente: no se puede editar ni borrar.',
+  },
+  campaigns: {
+    title: 'Promociones y campañas',
+    lead: 'Se muestran en el sitio de cada cliente con el módulo Campañas activo.',
+  },
+  requests: { title: 'Solicitudes (CRM)', lead: 'Clientes que contactaron o compraron.' },
+  agents: {
+    title: 'Agentes de inteligencia artificial',
+    lead: 'Asistentes asignados a cada empresa.',
+  },
+  security: {
+    title: 'Bloqueos activos',
+    lead: 'Solo el super administrador puede liberarlos.',
+    release: 'Liberar',
+    released: 'Liberado',
+  },
+  preview: {
+    page: 'Página pública',
+    panel: 'Panel del cliente',
+    desktop: 'Computadora',
+    mobile: 'Celular',
+    full: 'Pantalla completa',
+    close: 'Cerrar (Esc)',
+    label: (name: string) => `Página de ${name}`,
+    sections: 'Secciones de esta página',
+    byPlan: (plan: string) => `Según el plan ${plan}`,
+    byModules: 'Una sección por cada módulo activo',
+    fromModule: 'módulo',
+    chat: 'Chat del asistente',
+  },
+  design: {
+    title: 'Diseño de la página',
+    lead: 'Cambie el estilo, el color o la letra: la página se actualiza al instante.',
+    layout: 'Estilo',
+    color: 'Color',
+    font: 'Letra',
+  },
+  sessionCheck: 'Verificando su sesión…',
+  offlineNotice:
+    'Sin conexión con el servidor: se muestra la demostración con datos de ejemplo. Al conectarse, el panel pedirá iniciar sesión.',
+  signedIn: (name: string) => `Sesión de ${name} · se cierra tras 5 min sin actividad`,
+  logout: 'Cerrar sesión',
+  companies: {
+    title: 'Empresas',
+    lead: 'Páginas blancas y modulares de sus clientes: plan, forma de pago, mensualidad y estado.',
+    search: 'Buscar empresa',
+    add: 'Agregar empresa',
+    view: 'Ver',
+    empty: 'No hay empresas con ese filtro.',
+    kinds: { todas: 'Todas', blanca: 'Página blanca', modular: 'Página modular' },
+    head: ['Empresa', 'Tipo y plan', 'Pago', 'Mensualidad', 'Próximo cobro', 'Estado', ''],
+    count: (n: number) => (n === 1 ? '1 empresa' : `${n} empresas`),
+  },
+  detail: {
+    back: 'Volver a empresas',
+    since: 'Cliente desde',
+    nextCharge: 'Próximo cobro',
+    monthly: 'Mensualidad',
+    billing: 'Forma de pago',
+    suspend: 'Suspender',
+    reactivate: 'Reactivar',
+    toAnnual: 'Pasar a pago anual',
+    toMonthly: 'Pasar a pago mensual',
+    modules: 'Módulos activos',
+    modulesLead: 'Lo que el cliente ve en su panel. Cada cambio ajusta la mensualidad.',
+    plan: 'Plan de la página',
+    preview: 'Así se ve su página',
+    previewPanel: 'Así se ve su panel',
+    payments: 'Pagos de esta empresa',
+    noPayments: 'Todavía no tiene pagos (está en periodo de prueba).',
+  },
+  newCompany: {
+    title: 'Agregar empresa',
+    lead: 'Empieza con 14 días de prueba. Al terminar, se cobra según la forma de pago.',
+    name: 'Nombre de la empresa',
+    email: 'Correo del responsable',
+    business: 'Tipo de negocio',
+    kind: 'Tipo de página',
+    plan: 'Plan',
+    modules: 'Módulos',
+    billing: 'Forma de pago',
+    price: 'Mensualidad estimada',
+    create: 'Crear empresa',
+    cancel: 'Cancelar',
+    created: (name: string) => `${name} quedó creada en periodo de prueba.`,
+    errors: {
+      name: 'Escriba el nombre de la empresa.',
+      email: 'Escriba un correo válido.',
+      modules: 'Active al menos un módulo.',
+      duplicate: 'Ya existe una empresa con ese nombre.',
+    },
+  },
+  subscriptions: {
+    title: 'Suscripciones',
+    lead: 'Quién paga, cuánto, cada cuánto y cuándo toca el próximo cobro.',
+    mrr: 'Ingreso mensual recurrente',
+    arr: 'Equivale al año',
+    active: 'Activas',
+    trial: 'En prueba',
+    attention: 'Por vencer o vencidas',
+    head: ['Empresa', 'Plan', 'Pago', 'Mensualidad', 'Próximo cobro', 'Estado'],
+    filters: {
+      todas: 'Todas',
+      'Al día': 'Al día',
+      'Por vencer': 'Por vencer',
+      Vencida: 'Vencidas',
+      'En prueba': 'En prueba',
+      Suspendida: 'Suspendidas',
+    },
+  },
+  payments: {
+    title: 'Pagos',
+    lead: 'Cobros de los últimos meses. Los pendientes se pueden marcar como pagados.',
+    collected: 'Cobrado este mes',
+    pending: 'Pendiente de cobro',
+    rejected: 'Rechazados',
+    head: ['Fecha', 'Empresa', 'Concepto', 'Método', 'Monto', 'Estado', ''],
+    markPaid: 'Marcar como pagado',
+    filters: {
+      todos: 'Todos',
+      Pagado: 'Pagados',
+      Pendiente: 'Pendientes',
+      Rechazado: 'Rechazados',
+    },
+    concept: { mensual: 'Mensualidad', anual: 'Pago anual' },
+  },
+  stats: {
+    active: 'Empresas activas',
+    mrr: 'Ingreso mensual',
+    trial: 'En prueba',
+    pending: 'Pagos pendientes',
+  },
+} as const

@@ -5,7 +5,7 @@ const env = import.meta.env
 export const SITE = Object.freeze({
   name: 'BVA Business Solutions',
   shortName: 'BVA',
-  tagline: 'Tu negocio, en automático.',
+  tagline: 'Su negocio, en automático.',
   country: 'Costa Rica',
   email: (env.VITE_CONTACT_EMAIL as string | undefined) ?? 'hola@bva.cr',
   whatsapp: ((env.VITE_CONTACT_WHATSAPP as string | undefined) ?? '50688888888').replace(/\D/g, ''),

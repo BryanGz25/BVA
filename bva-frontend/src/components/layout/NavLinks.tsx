@@ -23,6 +23,7 @@ function NavLinksBase({ onNavigate }: NavLinksProps) {
             <NavLink
               to={item.to}
               className={({ isActive }) => `${LINK} ${isActive ? 'text-white' : ''}`}
+              end={item.to === '/'}
               onClick={onNavigate}
             >
               {item.label}

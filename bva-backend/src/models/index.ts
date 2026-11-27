@@ -7,12 +7,17 @@ import { Customer, Lead, initCrm } from './crm.js'
 import { Service, Staff, Appointment, initServiceModule } from './serviceModule.js'
 import { Property, Booking, initTourism } from './tourism.js'
 import { Product, Order, OrderItem, InventoryLog, initCommerce } from './commerce.js'
+import { SuperAdmin, initSuperAdmin } from './SuperAdmin.js'
+import { Session, LoginAttempt, SecurityBlock, AuditLog, initSecurity } from './security.js'
+import { TenantModule, Campaign, ClientRequest, RequestNote, AiAgent, initPlatform } from './platform.js'
 import { Agent, AgentLicense, AgentToken, AgentRun, initAgents } from './agents.js'
 import { Vehicle, Driver, Dispatch, initLogistics } from './logistics.js'
 import { Receivable, initReceivables } from './receivables.js'
 
 export { Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment }
 export { Property, Booking, Product, Order, OrderItem, InventoryLog }
+export { SuperAdmin, Session, LoginAttempt, SecurityBlock, AuditLog }
+export { TenantModule, Campaign, ClientRequest, RequestNote, AiAgent }
 export { Agent, AgentLicense, AgentToken, AgentRun }
 export { Vehicle, Driver, Dispatch, Receivable }
 export { ValidationError } from './User.js'
@@ -30,6 +35,9 @@ export function initModels(connection: Sequelize) {
   initServiceModule(connection)
   initTourism(connection)
   initCommerce(connection)
+  initSuperAdmin(connection)
+  initSecurity(connection)
+  initPlatform(connection)
   initAgents(connection)
   initLogistics(connection)
   initReceivables(connection)
@@ -105,8 +113,25 @@ export function initModels(connection: Sequelize) {
   Receivable.belongsTo(Customer, { foreignKey: 'customerId', ...restrict })
   Receivable.belongsTo(Order, { foreignKey: 'orderId', ...restrict })
 
+  // Plataforma: lo que el super administrador gestiona sobre las empresas.
+  ownedByTenant(TenantModule)
+  const optionalTenant = <M extends Model>(model: ModelStatic<M>) => {
+    Tenant.hasMany(model, { foreignKey: 'tenantId', ...restrict })
+    model.belongsTo(Tenant, { foreignKey: 'tenantId', ...restrict })
+  }
+  optionalTenant(Campaign)
+  optionalTenant(ClientRequest)
+  optionalTenant(AiAgent)
+  ClientRequest.hasMany(RequestNote, { as: 'notes', foreignKey: 'requestId', ...restrict })
+  RequestNote.belongsTo(ClientRequest, { foreignKey: 'requestId', ...restrict })
+  RequestNote.belongsTo(SuperAdmin, { as: 'author', foreignKey: 'authorId', ...restrict })
+  ClientRequest.belongsTo(SuperAdmin, { as: 'assignee', foreignKey: 'assignedTo', ...restrict })
+  Campaign.belongsTo(SuperAdmin, { foreignKey: 'createdBy', ...restrict })
+  AiAgent.belongsTo(SuperAdmin, { foreignKey: 'createdBy', ...restrict })
+
   return {
     Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment, Property, Booking, Product, Order, OrderItem, InventoryLog,
+    SuperAdmin, Session, LoginAttempt, SecurityBlock, AuditLog, TenantModule, Campaign, ClientRequest, RequestNote, AiAgent,
     Agent, AgentLicense, AgentToken, AgentRun, Vehicle, Driver, Dispatch, Receivable,
   }
 }

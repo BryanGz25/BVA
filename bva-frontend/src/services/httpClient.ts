@@ -12,12 +12,17 @@ export class HttpError extends Error {
 /**
  * Envía JSON por POST con tiempo límite.
  */
-export async function postJson(url: string, body: unknown, { timeoutMs = 10000 } = {}): Promise<unknown> {
+export async function postJson(
+  url: string,
+  body: unknown,
+  { timeoutMs = 10000, credentials }: { timeoutMs?: number; credentials?: RequestCredentials } = {},
+): Promise<unknown> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
     const response = await fetch(url, {
       method: 'POST',
+      credentials,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
       signal: controller.signal,
@@ -40,7 +45,11 @@ export async function postJson(url: string, body: unknown, { timeoutMs = 10000 }
  */
 export async function getJson<T>(
   url: string,
-  { timeoutMs = 10000, signal }: { timeoutMs?: number; signal?: AbortSignal } = {},
+  {
+    timeoutMs = 10000,
+    signal,
+    credentials,
+  }: { timeoutMs?: number; signal?: AbortSignal; credentials?: RequestCredentials } = {},
 ): Promise<T> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
@@ -49,6 +58,7 @@ export async function getJson<T>(
   try {
     const response = await fetch(url, {
       headers: { Accept: 'application/json' },
+      credentials,
       signal: controller.signal,
     })
     if (!response.ok) throw new HttpError(`Error HTTP ${response.status}`, response.status)

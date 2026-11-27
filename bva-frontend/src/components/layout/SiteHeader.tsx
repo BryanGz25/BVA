@@ -25,8 +25,11 @@ export default function SiteHeader() {
           className={`flex items-center gap-8 max-[860px]:absolute max-[860px]:top-header max-[860px]:left-0 max-[860px]:right-0 max-[860px]:flex-col max-[860px]:items-stretch max-[860px]:gap-4 max-[860px]:border-b max-[860px]:border-line-dark max-[860px]:bg-ink max-[860px]:px-gutter max-[860px]:pt-6 max-[860px]:pb-8 max-[860px]:animate-[fade-in_200ms_ease-out_both] ${open ? 'max-[860px]:flex' : 'max-[860px]:hidden'}`}
         >
           <NavLinks onNavigate={close} />
+          <Button to={PATHS.login} onClick={close} variant="secondary" onDark className="min-h-11">
+            Iniciar sesión
+          </Button>
           <Button to={PATHS.contact} onClick={close} className="min-h-11">
-            Ponlo en marcha
+            Contáctanos
           </Button>
         </nav>
       </div>

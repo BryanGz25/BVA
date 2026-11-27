@@ -2,7 +2,7 @@
   "name": "bva-backend",
   "version": "0.1.0",
   "private": true,
-  "description": "API multi-tenant de BVA Business Solutions: autenticación JWT, bcrypt y MySQL.",
+  "description": "API multi-tenant de BVA Business Solutions: sesiones JWT en cookie, bcrypt, panel de super administrador y MySQL.",
   "type": "module",
   "main": "dist/server.js",
   "engines": {
@@ -14,6 +14,7 @@
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test \"test/**/*.test.ts\"",
+    "admin": "tsx src/scripts/admin.ts",
     "agents:build": "npm --prefix ../agents run build",
     "agents:license": "tsx src/scripts/grantAgentLicense.ts",
     "predev": "npm run agents:build",

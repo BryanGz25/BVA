@@ -12,7 +12,7 @@ process.env.AGENTS_LLM_API_KEY = ''
 const { initModels } = await import('../src/models/index.js')
 const { createApp } = await import('../src/app.js')
 const { config } = await import('../src/config/env.js')
-const { signAccessToken } = await import('../src/utils/jwt.js')
+const { signSessionToken } = await import('../src/utils/jwt.js')
 const { generateAgentToken, parseAgentToken, agentTokenMatches } = await import('../src/utils/agentToken.js')
 const { setLlmClientForTests, syncAgentCatalog } = await import('../src/services/agentService.js')
 const { createAgentDataPort } = await import('../src/services/agentDataPort.js')
@@ -52,16 +52,26 @@ const fakeLlm: LlmClient = {
 let server: Server
 let baseUrl = ''
 const ids = {} as Record<'clinic' | 'hotel' | 'owner' | 'collab' | 'viewer' | 'hotelOwner', string>
-const jwt = (id: string, tenantId: string, role: string) => signAccessToken({ id, tenantId, role }, config.jwt)
-let ownerJwt = ''
-let collabJwt = ''
-let viewerJwt = ''
-let hotelJwt = ''
+let ownerSession = ''
+let collabSession = ''
+let viewerSession = ''
+let hotelSession = ''
+
+/** Abre una sesión real en el servidor y devuelve la cookie (nombre=valor), como tras iniciar sesión. */
+async function sessionCookie(id: unknown, tenantId: unknown, role: string): Promise<string> {
+  const session = await m.Session.start({ kind: 'user', subjectId: String(id), tenantId: String(tenantId), ip: '127.0.0.1', userAgent: 'test' })
+  const token = signSessionToken({ subjectId: String(id), sessionId: session.id, kind: 'user', tenantId: String(tenantId), role }, session.expiresAt, config.jwt)
+  return `${config.session.cookieName}=${token}`
+}
+
+/** La plataforma usa la cookie (y el navegador manda Origin); n8n usa el token de agente en la cabecera. */
+const authHeaders = (auth?: string): Record<string, string> =>
+  !auth ? {} : auth.startsWith('bva_agt_') ? { authorization: `Bearer ${auth}` } : { cookie: auth, origin: config.corsOrigins[0] }
 
 async function api(method: string, path: string, { auth, body }: { auth?: string; body?: unknown } = {}) {
   const response = await fetch(`${baseUrl}/api${path}`, {
     method,
-    headers: { 'content-type': 'application/json', ...(auth ? { authorization: `Bearer ${auth}` } : {}) },
+    headers: { 'content-type': 'application/json', ...authHeaders(auth) },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   const text = await response.text()
@@ -88,10 +98,10 @@ before(async () => {
     clinic: String(clinic.id), hotel: String(hotel.id), owner: String(owner.id), collab: String(collab.id),
     viewer: String(viewer.id), hotelOwner: String(hotelOwner.id),
   })
-  ownerJwt = jwt(ids.owner, ids.clinic, 'owner')
-  collabJwt = jwt(ids.collab, ids.clinic, 'agent')
-  viewerJwt = jwt(ids.viewer, ids.clinic, 'viewer')
-  hotelJwt = jwt(ids.hotelOwner, ids.hotel, 'owner')
+  ownerSession = await sessionCookie(ids.owner, ids.clinic, 'owner')
+  collabSession = await sessionCookie(ids.collab, ids.clinic, 'agent')
+  viewerSession = await sessionCookie(ids.viewer, ids.clinic, 'viewer')
+  hotelSession = await sessionCookie(ids.hotelOwner, ids.hotel, 'owner')
   await license(ids.clinic, 'facturas')
   await license(ids.clinic, 'redes')
   await license(ids.clinic, 'cumplimiento')
@@ -131,7 +141,7 @@ test('los tokens de agente son aleatorios, tienen formato fijo y se guardan solo
 test('el catálogo se crea al arrancar y exige credencial', async () => {
   assert.equal(await m.Agent.count(), 16)
   assert.equal((await api('GET', '/agents')).status, 401)
-  const { status, body } = await api('GET', '/agents', { auth: ownerJwt })
+  const { status, body } = await api('GET', '/agents', { auth: ownerSession })
   assert.equal(status, 200)
   // Los 16 menos el interno de BVA, que una empresa cliente no ve.
   assert.equal(body.agents.length, 15)
@@ -144,7 +154,7 @@ test('el catálogo se crea al arrancar y exige credencial', async () => {
 
 test('el dueño ejecuta un agente con licencia y queda en la bitácora', async () => {
   const before = llmCalls
-  const { status, body } = await runInvoice(ownerJwt)
+  const { status, body } = await runInvoice(ownerSession)
   assert.equal(status, 200)
   assert.equal(body.run.result, 'ok')
   assert.equal(body.run.agent, 'facturas')
@@ -160,32 +170,32 @@ test('el dueño ejecuta un agente con licencia y queda en la bitácora', async (
 
 test('sin licencia vigente responde 402 y no llama a la IA', async () => {
   const before = llmCalls
-  assert.equal((await api('POST', '/agents/rag/ask', { auth: ownerJwt, body: { pregunta: '¿Horario?' } })).status, 402)
-  assert.equal((await runInvoice(hotelJwt)).status, 402)
+  assert.equal((await api('POST', '/agents/rag/ask', { auth: ownerSession, body: { pregunta: '¿Horario?' } })).status, 402)
+  assert.equal((await runInvoice(hotelSession)).status, 402)
   assert.equal(llmCalls, before)
 })
 
 test('respeta la matriz de permisos por rol', async () => {
   await license(ids.clinic, 'analista')
   const analytics = { pregunta: '¿Cómo vamos?', desde: '2026-11-01', hasta: '2026-11-30' }
-  assert.equal((await api('POST', '/agents/analytics/run', { auth: collabJwt, body: analytics })).status, 403)
-  assert.equal((await runInvoice(viewerJwt)).status, 403)
+  assert.equal((await api('POST', '/agents/analytics/run', { auth: collabSession, body: analytics })).status, 403)
+  assert.equal((await runInvoice(viewerSession)).status, 403)
   finalOutput = { respuesta: 'Todo en orden', riesgos: [], referencias: [], requiereRevisionLegal: false }
-  assert.equal((await api('POST', '/agents/compliance/run', { auth: viewerJwt, body: { consulta: '¿Cumplimos la ley 8968?' } })).status, 200)
+  assert.equal((await api('POST', '/agents/compliance/run', { auth: viewerSession, body: { consulta: '¿Cumplimos la ley 8968?' } })).status, 200)
 })
 
 test('valida la entrada, el agente y la configuración de la IA', async () => {
-  assert.equal((await api('POST', '/agents/invoices/run', { auth: ownerJwt, body: { correo: 'corto' } })).status, 400)
-  assert.equal((await api('POST', '/agents/no-existe/run', { auth: ownerJwt, body: {} })).status, 404)
+  assert.equal((await api('POST', '/agents/invoices/run', { auth: ownerSession, body: { correo: 'corto' } })).status, 400)
+  assert.equal((await api('POST', '/agents/no-existe/run', { auth: ownerSession, body: {} })).status, 404)
   setLlmClientForTests(null)
-  const { status, body } = await runInvoice(ownerJwt)
+  const { status, body } = await runInvoice(ownerSession)
   assert.equal(status, 503)
   assert.match(body.error, /no están configurados/)
 })
 
 test('una falla del proveedor responde 502 y también queda en la bitácora', async () => {
   setLlmClientForTests({ chat: async () => { throw new Error('caído') } })
-  const { status, body } = await runInvoice(ownerJwt)
+  const { status, body } = await runInvoice(ownerSession)
   assert.equal(status, 502)
   assert.equal(body.run.result, 'error')
   assert.doesNotMatch(body.run.error, /caído/)
@@ -194,7 +204,7 @@ test('una falla del proveedor responde 502 y también queda en la bitácora', as
 /* ---------- Tokens desde la plataforma ---------- */
 
 test('el dueño crea un token y el agente trabaja solo con él, dentro de su alcance', async () => {
-  const created = await api('POST', '/agent-tokens', { auth: ownerJwt, body: { name: 'n8n facturas', agents: ['facturas'], expiresInDays: 30 } })
+  const created = await api('POST', '/agent-tokens', { auth: ownerSession, body: { name: 'n8n facturas', agents: ['facturas'], expiresInDays: 30 } })
   assert.equal(created.status, 201)
   const token = created.body.token as string
   assert.match(token, /^bva_agt_/)
@@ -215,67 +225,67 @@ test('el dueño crea un token y el agente trabaja solo con él, dentro de su alc
   const list = await api('GET', '/agents', { auth: token })
   assert.deepEqual(list.body.agents.map((a: { code: string }) => a.code), ['facturas'])
 
-  const tokens = await api('GET', '/agent-tokens', { auth: ownerJwt })
+  const tokens = await api('GET', '/agent-tokens', { auth: ownerSession })
   assert.ok(tokens.body.agentTokens[0].lastUsedAt)
 })
 
 test('un token revocado, vencido, alterado o de otra forma no sirve', async () => {
-  const created = await api('POST', '/agent-tokens', { auth: ownerJwt, body: { name: 'temporal', agents: ['facturas'] } })
+  const created = await api('POST', '/agent-tokens', { auth: ownerSession, body: { name: 'temporal', agents: ['facturas'] } })
   const token = created.body.token as string
-  assert.equal((await api('DELETE', `/agent-tokens/${created.body.agentToken.id}`, { auth: ownerJwt })).status, 204)
+  assert.equal((await api('DELETE', `/agent-tokens/${created.body.agentToken.id}`, { auth: ownerSession })).status, 204)
   assert.equal((await runInvoice(token)).status, 401)
 
-  const expired = await api('POST', '/agent-tokens', { auth: ownerJwt, body: { name: 'vence', agents: ['facturas'] } })
+  const expired = await api('POST', '/agent-tokens', { auth: ownerSession, body: { name: 'vence', agents: ['facturas'] } })
   await m.AgentToken.update({ expiresAt: new Date(Date.now() - 1000) }, { where: { id: expired.body.agentToken.id } })
   assert.equal((await runInvoice(expired.body.token)).status, 401)
 
-  const live = await api('POST', '/agent-tokens', { auth: ownerJwt, body: { name: 'vivo', agents: ['facturas'] } })
+  const live = await api('POST', '/agent-tokens', { auth: ownerSession, body: { name: 'vivo', agents: ['facturas'] } })
   const tampered = live.body.token.slice(0, -1) + (live.body.token.endsWith('A') ? 'B' : 'A')
   assert.equal((await runInvoice(tampered)).status, 401)
   assert.equal((await runInvoice('bva_agt_nada')).status, 401)
 })
 
 test('solo owner o admin crean tokens, y solo para agentes que su rol puede usar', async () => {
-  assert.equal((await api('POST', '/agent-tokens', { auth: collabJwt, body: { name: 'x', agents: ['facturas'] } })).status, 403)
-  assert.equal((await api('POST', '/agent-tokens', { auth: ownerJwt, body: { name: 'x', agents: ['inventado'] } })).status, 400)
-  assert.equal((await api('POST', '/agent-tokens', { auth: ownerJwt, body: { name: 'x', agents: [] } })).status, 400)
-  assert.equal((await api('POST', '/agent-tokens', { auth: ownerJwt, body: { name: 'x', agents: ['facturas'], expiresInDays: 999 } })).status, 400)
+  assert.equal((await api('POST', '/agent-tokens', { auth: collabSession, body: { name: 'x', agents: ['facturas'] } })).status, 403)
+  assert.equal((await api('POST', '/agent-tokens', { auth: ownerSession, body: { name: 'x', agents: ['inventado'] } })).status, 400)
+  assert.equal((await api('POST', '/agent-tokens', { auth: ownerSession, body: { name: 'x', agents: [] } })).status, 400)
+  assert.equal((await api('POST', '/agent-tokens', { auth: ownerSession, body: { name: 'x', agents: ['facturas'], expiresInDays: 999 } })).status, 400)
 })
 
 test('los tokens de una empresa no se ven ni se revocan desde otra', async () => {
-  const created = await api('POST', '/agent-tokens', { auth: ownerJwt, body: { name: 'privado', agents: ['facturas'] } })
-  const hotelTokens = await api('GET', '/agent-tokens', { auth: hotelJwt })
+  const created = await api('POST', '/agent-tokens', { auth: ownerSession, body: { name: 'privado', agents: ['facturas'] } })
+  const hotelTokens = await api('GET', '/agent-tokens', { auth: hotelSession })
   assert.equal(hotelTokens.body.agentTokens.length, 0)
-  assert.equal((await api('DELETE', `/agent-tokens/${created.body.agentToken.id}`, { auth: hotelJwt })).status, 404)
+  assert.equal((await api('DELETE', `/agent-tokens/${created.body.agentToken.id}`, { auth: hotelSession })).status, 404)
 })
 
 /* ---------- Bitácora y aprobación ---------- */
 
 test('la bitácora respeta empresa y rol, y la aprobación solo aplica a "revisar"', async () => {
-  await runInvoice(collabJwt)
+  await runInvoice(collabSession)
   finalOutput = { publicaciones: [{ red: 'facebook', texto: 'Hola', hashtags: [], horaSugerida: 'lunes 18:00', ideaVisual: 'Foto' }] }
-  const social = await api('POST', '/agents/social/run', { auth: ownerJwt, body: { tema: 'Navidad' } })
+  const social = await api('POST', '/agents/social/run', { auth: ownerSession, body: { tema: 'Navidad' } })
   assert.equal(social.body.run.result, 'revisar')
 
-  const all = await api('GET', '/agent-runs', { auth: ownerJwt })
-  const mine = await api('GET', '/agent-runs', { auth: collabJwt })
-  const audit = await api('GET', '/agent-runs?result=revisar', { auth: viewerJwt })
-  const other = await api('GET', '/agent-runs', { auth: hotelJwt })
+  const all = await api('GET', '/agent-runs', { auth: ownerSession })
+  const mine = await api('GET', '/agent-runs', { auth: collabSession })
+  const audit = await api('GET', '/agent-runs?result=revisar', { auth: viewerSession })
+  const other = await api('GET', '/agent-runs', { auth: hotelSession })
   assert.ok(all.body.runs.length > mine.body.runs.length)
   assert.ok(mine.body.runs.every((r: { userId: string }) => r.userId === ids.collab))
   assert.ok(audit.body.runs.length >= 1 && audit.body.runs.every((r: { result: string }) => r.result === 'revisar'))
   assert.equal(other.body.runs.length, 0)
-  assert.equal((await api('GET', '/agent-runs?result=malo', { auth: ownerJwt })).status, 400)
+  assert.equal((await api('GET', '/agent-runs?result=malo', { auth: ownerSession })).status, 400)
 
   const id = social.body.run.id
-  assert.equal((await api('POST', `/agent-runs/${id}/approve`, { auth: viewerJwt })).status, 403)
-  assert.equal((await api('POST', `/agent-runs/${id}/approve`, { auth: hotelJwt })).status, 404)
-  const approved = await api('POST', `/agent-runs/${id}/approve`, { auth: ownerJwt })
+  assert.equal((await api('POST', `/agent-runs/${id}/approve`, { auth: viewerSession })).status, 403)
+  assert.equal((await api('POST', `/agent-runs/${id}/approve`, { auth: hotelSession })).status, 404)
+  const approved = await api('POST', `/agent-runs/${id}/approve`, { auth: ownerSession })
   assert.equal(approved.status, 200)
   assert.equal(approved.body.run.approvedBy, ids.owner)
-  assert.equal((await api('POST', `/agent-runs/${id}/approve`, { auth: ownerJwt })).status, 409)
+  assert.equal((await api('POST', `/agent-runs/${id}/approve`, { auth: ownerSession })).status, 409)
   const okRun = all.body.runs.find((r: { result: string }) => r.result === 'ok')
-  assert.equal((await api('POST', `/agent-runs/${okRun.id}/approve`, { auth: ownerJwt })).status, 409)
+  assert.equal((await api('POST', `/agent-runs/${okRun.id}/approve`, { auth: ownerSession })).status, 409)
 })
 
 /* ---------- Datos que ven los agentes ---------- */
@@ -304,4 +314,13 @@ test('el puerto de datos solo ve la empresa de la ejecución', async () => {
   const saved = await m.Lead.findByPk(lead.id)
   assert.equal(String(saved?.tenantId), ids.clinic)
   assert.match(String(saved?.notes), /Agente de atención/)
+})
+
+test('CSRF: con la cookie de sesión se exige Origin; con token de agente no hace falta', async () => {
+  const post = (headers: Record<string, string>) =>
+    fetch(`${baseUrl}/api/agents/invoices/run`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: '{}' })
+  assert.equal((await post({ cookie: ownerSession })).status, 403)
+  assert.equal((await post({ cookie: ownerSession, origin: 'https://atacante.example' })).status, 403)
+  // Un token falso no pasa por la exención: llega a la verificación y se rechaza.
+  assert.equal((await post({ authorization: 'Bearer bva_agt_falso' })).status, 401)
 })
