@@ -92,4 +92,51 @@ describe('panel de super administrador', () => {
       before - 1,
     )
   })
+  it('muestra la página completa de una empresa modular, con su diseño y sus módulos', async () => {
+    offline()
+    renderAdmin()
+    await screen.findByText(/Sin conexión/)
+    fireEvent.click(screen.getByRole('button', { name: 'Empresas' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ver Hotel Selva Verde' }))
+    const page = () => within(screen.getByRole('region', { name: 'Página de Hotel Selva Verde' }))
+    expect(
+      page().getByText('Disponibilidad en tiempo real. Reserve en línea en menos de un minuto.'),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/Hospedaje · módulo Turismo/)).toBeInTheDocument()
+    expect(screen.getByText(/Chat del asistente · módulo/)).toBeInTheDocument()
+
+    fireEvent.click(page().getAllByRole('button', { name: 'Reservar' })[0])
+    expect(page().getByText('Reservada ✓')).toBeInTheDocument()
+
+    expect(screen.getByRole('button', { name: /^Editorial/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    fireEvent.click(screen.getByRole('button', { name: /^Moderno/ }))
+    expect(screen.getByRole('button', { name: /^Moderno/ })).toHaveAttribute('aria-pressed', 'true')
+
+    fireEvent.click(screen.getByRole('button', { name: /Pantalla completa/ }))
+    expect(screen.getByRole('dialog', { name: 'Página de Hotel Selva Verde' })).toBeInTheDocument()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(
+      screen.queryByRole('dialog', { name: 'Página de Hotel Selva Verde' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('la página blanca muestra solo las secciones de su plan', async () => {
+    offline()
+    renderAdmin()
+    await screen.findByText(/Sin conexión/)
+    fireEvent.click(screen.getByRole('button', { name: 'Empresas' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ver Taller Mecánico Rojas' }))
+    expect(screen.getByText(/Según el plan Básica/)).toBeInTheDocument()
+    const page = within(screen.getByRole('region', { name: 'Página de Taller Mecánico Rojas' }))
+    expect(page.queryByText('Preguntas frecuentes')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: 'Premium' }))
+    expect(
+      within(screen.getByRole('region', { name: 'Página de Taller Mecánico Rojas' })).getByText(
+        'Preguntas frecuentes',
+      ),
+    ).toBeInTheDocument()
+  })
 })

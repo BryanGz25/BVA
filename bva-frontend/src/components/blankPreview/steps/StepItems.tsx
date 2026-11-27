@@ -24,7 +24,10 @@ export default function StepItems({ draft, actions, error }: StepProps & { error
           const n = index + 1
           const missing = Boolean(error) && !item.name.trim()
           return (
-            <li key={index} className="grid grid-cols-[1fr_8.5rem_auto] items-center gap-2 animate-[rise_320ms_var(--ease-brand)_both] max-[420px]:grid-cols-[1fr_auto]">
+            <li
+              key={index}
+              className="grid grid-cols-[1fr_8.5rem_auto] items-center gap-2 animate-[rise_320ms_var(--ease-brand)_both] max-[420px]:grid-cols-[1fr_auto]"
+            >
               <input
                 aria-label={fields.itemName(n)}
                 placeholder={fields.itemName(n)}

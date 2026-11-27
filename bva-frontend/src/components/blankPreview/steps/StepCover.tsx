@@ -47,7 +47,11 @@ export default function StepCover({ draft, actions, error, cover }: StepCoverPro
         replaceLabel={fields.coverUpload}
         removeLabel={fields.coverRemove}
       />
-      <div role="group" aria-label={fields.cover} className="grid grid-cols-3 gap-2.5 max-[420px]:grid-cols-2">
+      <div
+        role="group"
+        aria-label={fields.cover}
+        className="grid grid-cols-3 gap-2.5 max-[420px]:grid-cols-2"
+      >
         {options.map((option) => {
           const src = option.id === 'propia' ? cover.url : coverImage(option.id)
           return (
@@ -59,11 +63,22 @@ export default function StepCover({ draft, actions, error, cover }: StepCoverPro
               className="overflow-hidden p-0"
             >
               {src ? (
-                <img src={src} alt="" loading="lazy" className="block aspect-[4/3] w-full object-cover" />
+                <img
+                  src={src}
+                  alt=""
+                  loading="lazy"
+                  className="block aspect-[4/3] w-full object-cover"
+                />
               ) : (
-                <span aria-hidden="true" className="block aspect-[4/3] w-full bg-[linear-gradient(135deg,var(--pv-accent),#0a0a0b)]" />
+                <span
+                  aria-hidden="true"
+                  className="block aspect-[4/3] w-full bg-[linear-gradient(135deg,var(--pv-accent),#0a0a0b)]"
+                />
               )}
-              <span aria-hidden="true" className="block px-2 py-1.5 text-[0.7rem] leading-tight font-semibold text-muted">
+              <span
+                aria-hidden="true"
+                className="block px-2 py-1.5 text-[0.7rem] leading-tight font-semibold text-muted"
+              >
                 {option.label}
               </span>
             </ChoiceTile>

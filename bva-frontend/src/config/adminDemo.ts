@@ -40,7 +40,21 @@ export type DemoTenant = {
   billing: 'mensual' | 'anual'
   since: string
   nextCharge: string
-  site: { template: string; color: string; headline?: string }
+  /** Diseño de su página: plantilla de contenido, color, letra y estilo (clasico, moderno, editorial). */
+  site: {
+    template: string
+    color: string
+    headline?: string
+    font?: string
+    layout?: string
+    /** Contenido de las secciones extra (Nosotros, opiniones…), si no es el de su plantilla. */
+    content?: string
+    /** Textos y productos propios de la empresa (si no, los de la plantilla de su rubro). */
+    lead?: string
+    ctaLabel?: string
+    itemsTitle?: string
+    items?: { name: string; price: string }[]
+  }
 }
 
 export const DEMO_TENANTS: DemoTenant[] = [
@@ -57,7 +71,13 @@ export const DEMO_TENANTS: DemoTenant[] = [
     billing: 'anual',
     since: daysFromToday(-310),
     nextCharge: daysFromToday(55),
-    site: { template: 'cafeteria', color: '#0f766e', headline: 'Despierte entre la selva' },
+    site: {
+      template: 'turismo',
+      color: '#0f766e',
+      headline: 'Despierte entre la selva',
+      font: 'clasica',
+      layout: 'editorial',
+    },
   },
   {
     id: 2,
@@ -72,7 +92,20 @@ export const DEMO_TENANTS: DemoTenant[] = [
     billing: 'mensual',
     since: daysFromToday(-150),
     nextCharge: daysFromToday(4),
-    site: { template: 'profesional', color: '#2f5bff', headline: 'Su sonrisa, sin esperas' },
+    site: {
+      template: 'salud',
+      color: '#2f5bff',
+      headline: 'Su sonrisa, sin esperas',
+      font: 'amigable',
+      layout: 'moderno',
+      lead: 'Limpiezas, ortodoncia y blanqueamiento con odontólogos certificados. Reserve su cita en línea.',
+      itemsTitle: 'Tratamientos',
+      items: [
+        { name: 'Limpieza dental', price: '₡25 000' },
+        { name: 'Blanqueamiento', price: '₡120 000' },
+        { name: 'Valoración de ortodoncia', price: '₡15 000' },
+      ],
+    },
   },
   {
     id: 3,
@@ -91,6 +124,8 @@ export const DEMO_TENANTS: DemoTenant[] = [
       template: 'cafeteria',
       color: '#8b5e3c',
       headline: 'Café de altura, directo a su casa',
+      font: 'clasica',
+      layout: 'clasico',
     },
   },
   {
@@ -106,7 +141,7 @@ export const DEMO_TENANTS: DemoTenant[] = [
     billing: 'mensual',
     since: daysFromToday(-95),
     nextCharge: daysFromToday(-12),
-    site: { template: 'taller', color: '#e4572e' },
+    site: { template: 'taller', color: '#e4572e', font: 'moderna', layout: 'moderno' },
   },
   {
     id: 5,
@@ -121,7 +156,7 @@ export const DEMO_TENANTS: DemoTenant[] = [
     billing: 'anual',
     since: daysFromToday(-60),
     nextCharge: daysFromToday(305),
-    site: { template: 'cafeteria', color: '#8b5e3c' },
+    site: { template: 'cafeteria', color: '#8b5e3c', font: 'clasica', layout: 'clasico' },
   },
   {
     id: 6,
@@ -136,7 +171,7 @@ export const DEMO_TENANTS: DemoTenant[] = [
     billing: 'mensual',
     since: daysFromToday(-5),
     nextCharge: daysFromToday(9),
-    site: { template: 'belleza', color: '#b83280' },
+    site: { template: 'belleza', color: '#b83280', font: 'amigable', layout: 'editorial' },
   },
   {
     id: 7,
@@ -151,7 +186,7 @@ export const DEMO_TENANTS: DemoTenant[] = [
     billing: 'mensual',
     since: daysFromToday(-40),
     nextCharge: daysFromToday(-2),
-    site: { template: 'profesional', color: '#0f766e' },
+    site: { template: 'profesional', color: '#0f766e', font: 'moderna', layout: 'moderno' },
   },
   {
     id: 8,
@@ -166,7 +201,22 @@ export const DEMO_TENANTS: DemoTenant[] = [
     billing: 'mensual',
     since: daysFromToday(-75),
     nextCharge: daysFromToday(15),
-    site: { template: 'cafeteria', color: '#e4572e', headline: 'Casados y batidos como en casa' },
+    site: {
+      template: 'cafeteria',
+      color: '#e4572e',
+      content: 'soda',
+      headline: 'Casados y batidos como en casa',
+      font: 'amigable',
+      layout: 'clasico',
+      lead: 'Comida típica hecha al momento en Heredia. Pida por la página y pase a recoger, o se lo llevamos.',
+      ctaLabel: 'Ver el menú',
+      itemsTitle: 'Menú del día',
+      items: [
+        { name: 'Casado con pollo', price: '₡3 800' },
+        { name: 'Gallo pinto con huevo', price: '₡2 900' },
+        { name: 'Batido de cas en leche', price: '₡1 500' },
+      ],
+    },
   },
 ]
 

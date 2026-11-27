@@ -5,7 +5,11 @@ import type { StepProps } from './stepTypes'
 const { fields } = blankPreview
 
 /** Paso 6: WhatsApp, horario y dirección que aparecen en la sección de contacto. */
-export default function StepContact({ draft, actions, error }: StepProps & { error: string | null }) {
+export default function StepContact({
+  draft,
+  actions,
+  error,
+}: StepProps & { error: string | null }) {
   return (
     <div className="flex flex-col gap-5">
       <TextInput

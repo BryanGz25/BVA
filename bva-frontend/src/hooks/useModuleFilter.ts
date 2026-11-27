@@ -11,8 +11,13 @@ export function useModuleFilter(active: readonly string[], suggested: readonly s
   const [filter, setFilter] = useState<ModuleFilter>(suggested.length ? 'sugeridos' : 'todos')
 
   const tabs = useMemo(() => {
-    const count = (f: ModuleFilter) => modularPlan.modules.filter((m) => matches(m, f, active, suggested)).length
-    const fixed = (['todos', 'sugeridos', 'activos'] as const).map((id) => ({ id, label: modularPlan.guide.filters[id], count: count(id) }))
+    const count = (f: ModuleFilter) =>
+      modularPlan.modules.filter((m) => matches(m, f, active, suggested)).length
+    const fixed = (['todos', 'sugeridos', 'activos'] as const).map((id) => ({
+      id,
+      label: modularPlan.guide.filters[id],
+      count: count(id),
+    }))
     const groups = (Object.keys(modularPlan.groups) as PlanModule['group'][]).map((id) => ({
       id,
       label: modularPlan.groups[id],
@@ -25,7 +30,12 @@ export function useModuleFilter(active: readonly string[], suggested: readonly s
   return { filter, setFilter, tabs, modules }
 }
 
-function matches(m: PlanModule, f: ModuleFilter, active: readonly string[], suggested: readonly string[]): boolean {
+function matches(
+  m: PlanModule,
+  f: ModuleFilter,
+  active: readonly string[],
+  suggested: readonly string[],
+): boolean {
   if (f === 'todos') return true
   if (f === 'sugeridos') return suggested.includes(m.id)
   if (f === 'activos') return active.includes(m.id)

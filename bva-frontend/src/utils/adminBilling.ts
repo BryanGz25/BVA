@@ -8,6 +8,7 @@ import { admin, modularPlan, pricing } from '../content/es'
 import { blankQuote, formatColones, modularQuote, type Billed, type Billing } from './pricing'
 import { draftFromTemplate, type Draft } from './blankPreview'
 import { initialPlan, normalizeActive, type PlanState } from './modularPlan'
+import { extrasFor, isSiteLayout, type SiteModel } from './siteModel'
 
 export type SubscriptionState = 'Al día' | 'Por vencer' | 'Vencida' | 'En prueba' | 'Suspendida'
 export type PaymentStatus = 'Pagado' | 'Pendiente' | 'Rechazado'
@@ -179,8 +180,29 @@ export function tenantDraft(t: DemoTenant): Draft {
     name: t.name,
     color: t.site.color,
     headline: t.site.headline ?? base.headline,
+    font: t.site.font ?? base.font,
+    lead: t.site.lead ?? base.lead,
+    ctaLabel: t.site.ctaLabel ?? base.ctaLabel,
+    itemsTitle: t.site.itemsTitle ?? base.itemsTitle,
+    items: t.site.items ? t.site.items.map((i) => ({ ...i })) : base.items,
+    layout: t.site.layout ?? base.layout,
     plan: t.plan || base.plan,
     billing: t.billing,
+  }
+}
+
+/**
+ * Página pública de la empresa tal como la ven sus clientes: en página blanca, con las
+ * secciones de su plan; en modular, con una sección por cada módulo activo.
+ */
+export function siteFromTenant(t: DemoTenant): SiteModel {
+  const draft = tenantDraft(t)
+  return {
+    draft,
+    kind: t.kind,
+    modules: t.modules,
+    layout: isSiteLayout(draft.layout) ? draft.layout : 'clasico',
+    extras: extrasFor(t.site.content ?? t.site.template),
   }
 }
 

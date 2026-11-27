@@ -42,8 +42,15 @@ export default function GuidePanel({ api, images }: GuidePanelProps) {
         navLabel={guide.stepsNav}
       />
 
-      <div key={step.id} className="flex flex-col gap-2 animate-[rise_420ms_var(--ease-brand)_both]">
-        <h2 ref={titleRef} tabIndex={-1} className="scroll-mt-[calc(var(--spacing-header)+1rem)] text-[1.6rem] outline-none max-[1023px]:scroll-mt-[calc(var(--spacing-header)+40svh+1.5rem)]">
+      <div
+        key={step.id}
+        className="flex flex-col gap-2 animate-[rise_420ms_var(--ease-brand)_both]"
+      >
+        <h2
+          ref={titleRef}
+          tabIndex={-1}
+          className="scroll-mt-[calc(var(--spacing-header)+1rem)] text-[1.6rem] outline-none max-[1023px]:scroll-mt-[calc(var(--spacing-header)+40svh+1.5rem)]"
+        >
           {step.title}
         </h2>
         <p className="text-muted">{step.help}</p>
@@ -54,11 +61,17 @@ export default function GuidePanel({ api, images }: GuidePanelProps) {
       </div>
 
       <p className="flex gap-2.5 rounded-md bg-mist p-3.5 text-[0.875rem] leading-snug text-muted">
-        <span aria-hidden="true" className="text-blue">●</span>
+        <span aria-hidden="true" className="text-blue">
+          ●
+        </span>
         <span>{step.tip}</span>
       </p>
 
-      <WizardFooter savedLabel={guide.saved} restartLabel={guide.restart} onRestart={actions.reset} />
+      <WizardFooter
+        savedLabel={guide.saved}
+        restartLabel={guide.restart}
+        onRestart={actions.reset}
+      />
 
       {!publishing && (
         <WizardActions

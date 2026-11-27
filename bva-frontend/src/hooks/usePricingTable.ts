@@ -3,7 +3,13 @@ import { useNavigate } from 'react-router-dom'
 import { PATHS } from '../routing/paths'
 import { MODULE_PRICES, MONTHLY_CAP, MODULAR_BASE_PRICE } from '../config/pricing'
 import { pricing } from '../content/es'
-import { applyBilling, benefitsFor, blankQuote, formatColones, type Billing } from '../utils/pricing'
+import {
+  applyBilling,
+  benefitsFor,
+  blankQuote,
+  formatColones,
+  type Billing,
+} from '../utils/pricing'
 
 /**
  * Tabla de planes de /servicios: forma de pago elegida, precio de cada plan con esa forma de pago
@@ -23,12 +29,25 @@ export function usePricingTable() {
     const minModule = Math.min(...Object.values(MODULE_PRICES))
     return {
       quote: { ...base, yearlySavings: MODULAR_BASE_PRICE * 12 - base.perYear },
-      features: pricing.section.modularFeatures(formatColones(minModule), formatColones(MONTHLY_CAP)),
+      features: pricing.section.modularFeatures(
+        formatColones(minModule),
+        formatColones(MONTHLY_CAP),
+      ),
       cap: formatColones(MONTHLY_CAP),
     }
   }, [billing])
 
-  const tryPlan = useCallback((plan: string) => navigate(PATHS.blankPreview, { state: { plan } }), [navigate])
+  const tryPlan = useCallback(
+    (plan: string) => navigate(PATHS.blankPreview, { state: { plan } }),
+    [navigate],
+  )
 
-  return { billing, setBilling, blankPlans, modular, benefits: benefitsFor('blanca', billing), tryPlan }
+  return {
+    billing,
+    setBilling,
+    blankPlans,
+    modular,
+    benefits: benefitsFor('blanca', billing),
+    tryPlan,
+  }
 }

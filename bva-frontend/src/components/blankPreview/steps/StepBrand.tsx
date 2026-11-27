@@ -37,7 +37,9 @@ export default function StepBrand({ draft, actions, error, logo }: StepBrandProp
       />
 
       <div role="group" aria-label={fields.shape} className="flex flex-col gap-3">
-        <span aria-hidden="true" className="text-[0.9rem] font-semibold">{fields.shape}</span>
+        <span aria-hidden="true" className="text-[0.9rem] font-semibold">
+          {fields.shape}
+        </span>
         <div className="flex gap-3">
           {SHAPES.map((shape) => (
             <ChoiceTile

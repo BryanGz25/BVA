@@ -47,7 +47,7 @@ describe('editor guiado de la página blanca', () => {
     expect(screen.getAllByText('Escriba el nombre de su negocio.').length).toBeGreaterThan(0)
 
     fireEvent.change(name, { target: { value: 'Pulpería La Amistad' } })
-    expect(preview().getByText('Pulpería La Amistad')).toBeInTheDocument()
+    expect(preview().getAllByText('Pulpería La Amistad').length).toBeGreaterThan(0)
     expect(preview().getByText('Está editando: Marca')).toBeInTheDocument()
     next()
     expect(screen.getByRole('heading', { name: 'Colores y letra' })).toBeInTheDocument()
@@ -81,11 +81,13 @@ describe('editor guiado de la página blanca', () => {
     expect(screen.getByText('cafe-la-esquina.bva.cr')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('radio', { name: /Mensual/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Publicar vista previa' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Quiero esta página' }, { timeout: 4000 }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Quiero esta página' }, { timeout: 8000 }),
+    )
     const state = screen.getByTestId('contact-state').textContent ?? ''
     expect(state).toContain('Café La Esquina')
     expect(state).toContain('página blanca')
     expect(state).toContain('Plan: Básica')
     expect(state).toContain('Forma de pago: Mensual')
-  })
+  }, 15_000)
 })

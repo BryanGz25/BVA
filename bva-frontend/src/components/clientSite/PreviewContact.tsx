@@ -1,26 +1,33 @@
-import { blankPreview } from '../../../content/es'
-import type { Draft } from '../../../utils/blankPreview'
+import { blankPreview } from '../../content/es'
+import type { Draft } from '../../utils/blankPreview'
+import { SITE_STYLES, type SiteStyle } from './siteStyles'
 
-type PreviewContactProps = { draft: Draft; whatsappHref: string | null }
+type PreviewContactProps = { draft: Draft; whatsappHref: string | null; style?: SiteStyle }
 
 const { site } = blankPreview
 
 /** Sección de contacto del sitio del cliente: horario, dirección y botón de WhatsApp. */
-export default function PreviewContact({ draft, whatsappHref }: PreviewContactProps) {
+export default function PreviewContact({
+  draft,
+  whatsappHref,
+  style = SITE_STYLES.clasico,
+}: PreviewContactProps) {
   const rows: [string, string][] = [
     [site.hoursLabel, draft.hours],
     [site.addressLabel, draft.address],
   ]
   return (
-    <div className="grid gap-6 bg-mist px-5 py-12 @2xl:grid-cols-2 @2xl:px-10 @2xl:py-16">
+    <div className={`grid gap-6 @2xl:grid-cols-2 ${style.alt} ${style.section}`}>
       <div className="flex flex-col gap-4">
-        <p className="font-(family-name:--pv-font) text-[1.6rem] leading-tight font-bold text-ink">{site.contactTitle}</p>
+        <p className={style.title}>{site.contactTitle}</p>
         <dl className="m-0 flex flex-col gap-3">
           {rows
             .filter(([, value]) => value.trim())
             .map(([label, value]) => (
               <div key={label} className="flex flex-col">
-                <dt className="text-[0.75rem] font-semibold tracking-[0.1em] text-muted uppercase">{label}</dt>
+                <dt className="text-[0.75rem] font-semibold tracking-[0.1em] text-muted uppercase">
+                  {label}
+                </dt>
                 <dd className="m-0 text-ink">{value}</dd>
               </div>
             ))}

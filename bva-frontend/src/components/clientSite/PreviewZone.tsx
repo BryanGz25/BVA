@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { blankPreview, wizard } from '../../../content/es'
+import { blankPreview, wizard } from '../../content/es'
 
 type PreviewZoneProps = {
   zone: string

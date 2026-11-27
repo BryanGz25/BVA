@@ -18,7 +18,7 @@ export const NEED_MODULES: Readonly<Record<string, readonly string[]>> = Object.
 export const BUSINESS_TEMPLATE: Readonly<Record<string, string>> = Object.freeze({
   restaurante: 'cafeteria',
   belleza: 'belleza',
-  turismo: 'cafeteria',
+  turismo: 'turismo',
   taller: 'taller',
   tienda: 'cafeteria',
   profesional: 'profesional',

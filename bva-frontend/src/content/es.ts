@@ -621,7 +621,471 @@ export const blankPreview = {
       hours: 'Lunes a viernes, 8:00 a. m. a 5:00 p. m.',
       address: 'Escazú, Plaza Itskatzú, oficina 12',
     },
+    {
+      id: 'salud',
+      label: 'Clínica o consultorio',
+      hint: 'Tratamientos, citas y confianza',
+      name: 'Clínica Vida Plena',
+      headline: 'Su salud, sin filas ni esperas',
+      lead: 'Médicos y odontólogos certificados. Reserve su cita en línea y reciba un recordatorio por WhatsApp.',
+      ctaLabel: 'Reservar cita',
+      itemsTitle: 'Tratamientos',
+      items: [
+        { name: 'Consulta general', price: '₡30 000' },
+        { name: 'Limpieza dental', price: '₡25 000' },
+        { name: 'Valoración de ortodoncia', price: '₡15 000' },
+      ],
+      color: '#2f5bff',
+      font: 'amigable',
+      cover: 'acuerdo',
+      hours: 'Lunes a sábado, 7:00 a. m. a 7:00 p. m.',
+      address: 'San Pedro de Montes de Oca, 100 m sur del mall',
+    },
+    {
+      id: 'turismo',
+      label: 'Hotel, cabinas o tours',
+      hint: 'Habitaciones, tours y reservas',
+      name: 'Cabinas Río Celeste',
+      headline: 'Despierte junto al río',
+      lead: 'Cabinas rodeadas de bosque, desayuno incluido y tours guiados al volcán Tenorio.',
+      ctaLabel: 'Ver disponibilidad',
+      itemsTitle: 'Tours y experiencias',
+      items: [
+        { name: 'Tour al Río Celeste', price: '₡25 000' },
+        { name: 'Caminata nocturna', price: '₡18 000' },
+        { name: 'Paquete fin de semana', price: '₡95 000' },
+      ],
+      color: '#0f766e',
+      font: 'clasica',
+      cover: 'color',
+      hours: 'Recepción todos los días, 7:00 a. m. a 9:00 p. m.',
+      address: 'Bijagua de Upala, Alajuela',
+    },
   ] satisfies BusinessTemplate[],
+}
+
+/* ------------------------------------------------------------------ Páginas de los clientes (completas) */
+
+/** Contenido de las secciones extra de la página de un cliente, según su tipo de negocio. */
+export type SiteExtras = {
+  about: { title: string; text: string; highlights: readonly string[] }
+  testimonials: readonly { name: string; text: string }[]
+  faq: readonly { q: string; a: string }[]
+  gallery: readonly string[]
+  news: readonly { title: string; date: string; text: string }[]
+  rooms: readonly { name: string; price: string; detail: string }[]
+  promo: { title: string; text: string }
+}
+
+export const clientSite = {
+  layoutLabel: 'Estilo de la página',
+  layouts: [
+    { id: 'clasico', label: 'Clásico', hint: 'Foto de fondo con el texto encima' },
+    { id: 'moderno', label: 'Moderno', hint: 'Texto y foto lado a lado, tarjetas suaves' },
+    { id: 'editorial', label: 'Editorial', hint: 'Títulos grandes, líneas finas y mucho aire' },
+  ],
+  nav: {
+    about: 'Nosotros',
+    items: 'Servicios',
+    booking: 'Citas',
+    rooms: 'Hospedaje',
+    shop: 'Tienda',
+    testimonials: 'Opiniones',
+    gallery: 'Galería',
+    faq: 'Preguntas',
+    news: 'Novedades',
+    contact: 'Contacto',
+  },
+  sectionLabels: {
+    promo: 'Promoción',
+    hero: 'Portada',
+    about: 'Nosotros',
+    items: 'Productos o servicios',
+    booking: 'Reserva de citas',
+    rooms: 'Hospedaje',
+    shop: 'Tienda con carrito',
+    testimonials: 'Opiniones',
+    lead: 'Formulario de contacto',
+    gallery: 'Galería',
+    faq: 'Preguntas frecuentes',
+    news: 'Novedades',
+    contact: 'Contacto y ubicación',
+  },
+  aboutEyebrow: 'Quiénes somos',
+  testimonialsTitle: 'Lo que dicen nuestros clientes',
+  galleryTitle: 'Galería',
+  faqTitle: 'Preguntas frecuentes',
+  newsTitle: 'Novedades',
+  booking: {
+    title: 'Reserve su cita',
+    lead: 'Elija el servicio, el día y la hora. Le llega un recordatorio por WhatsApp.',
+    service: 'Servicio',
+    day: 'Día',
+    time: 'Hora',
+    confirm: 'Reservar cita',
+    done: (service: string, day: string, time: string) =>
+      `Listo: ${service}, ${day.toLowerCase()} a las ${time}. Le enviamos un recordatorio por WhatsApp.`,
+    days: ['Hoy', 'Mañana', 'Jueves', 'Viernes', 'Sábado'],
+    times: ['9:00', '10:30', '13:00', '15:30', '17:00'],
+    taken: 'Ocupado',
+  },
+  rooms: {
+    title: 'Hospedaje',
+    lead: 'Disponibilidad en tiempo real. Reserve en línea en menos de un minuto.',
+    perNight: 'por noche',
+    book: 'Reservar',
+    booked: 'Reservada ✓',
+  },
+  shop: {
+    title: 'Tienda en línea',
+    lead: 'Pida desde aquí y lo recibe en su casa, o páselo a recoger.',
+    add: 'Agregar al carrito',
+    added: 'Agregado ✓',
+    cart: (n: number) => (n === 1 ? '1 producto' : `${n} productos`),
+    checkout: 'Ir a pagar',
+  },
+  promo: { badge: 'Promoción' },
+  lead: {
+    title: '¿Le ayudamos?',
+    text: 'Déjenos sus datos y le contactamos hoy mismo.',
+    name: 'Su nombre',
+    phone: 'Su teléfono',
+    send: 'Quiero que me contacten',
+    sent: '¡Gracias! Le contactaremos muy pronto.',
+  },
+  chat: {
+    open: 'Abrir chat',
+    close: 'Cerrar chat',
+    title: (name: string) => `Asistente de ${name}`,
+    greeting: '¡Hola! Soy el asistente virtual. ¿En qué le ayudo?',
+    quick: ['¿Cuál es el horario?', '¿Dónde están?', 'Quiero reservar'],
+    hoursAnswer: (hours: string) => `Nuestro horario es: ${hours}.`,
+    addressAnswer: (address: string) => `Estamos en ${address}. ¿Le comparto la ubicación?`,
+    bookAnswer:
+      'Con gusto. Puede hacerlo aquí mismo en la página, o le paso con alguien del equipo.',
+  },
+  social: ['Facebook', 'Instagram', 'WhatsApp'],
+  newsletter: 'Reciba nuestras novedades',
+  extras: {
+    cafeteria: {
+      about: {
+        title: 'Café de verdad, desde 2014',
+        text: 'Somos una familia de caficultores de Tarrazú. Tostamos cada semana y preparamos cada taza con calma, como en casa.',
+        highlights: ['Grano 100 % costarricense', 'Repostería hecha aquí', 'Opciones sin lactosa'],
+      },
+      testimonials: [
+        {
+          name: 'Daniela M.',
+          text: 'El mejor chorreado de Escalante. Siempre que paso, me llevo un queque.',
+        },
+        { name: 'Óscar R.', text: 'Pido por WhatsApp y en 10 minutos está listo. Muy amables.' },
+        { name: 'Lucía V.', text: 'Ambiente tranquilo para trabajar y el wifi vuela.' },
+      ],
+      faq: [
+        {
+          q: '¿Tienen opciones veganas?',
+          a: 'Sí: leche de almendra o avena y dos postres veganos cada día.',
+        },
+        {
+          q: '¿Hacen pedidos para eventos?',
+          a: 'Sí, con 48 horas de anticipación. Escríbanos por WhatsApp.',
+        },
+        { q: '¿Venden el café en grano?', a: 'Sí, en bolsas de 340 g y 1 kg, molido a su gusto.' },
+      ],
+      gallery: ['Nuestra barra', 'Tostado de la semana', 'Repostería del día', 'Terraza'],
+      news: [
+        {
+          title: 'Nuevo café de temporada',
+          date: 'Noviembre',
+          text: 'Llegó la cosecha de este año: notas de chocolate y naranja.',
+        },
+        {
+          title: 'Horario de diciembre',
+          date: 'Diciembre',
+          text: 'Abrimos también los domingos de 8:00 a. m. a 2:00 p. m.',
+        },
+      ],
+      rooms: [],
+      promo: { title: '2x1 en capuchinos los martes', text: 'Todo el mes, de 2:00 a 5:00 p. m.' },
+    },
+    belleza: {
+      about: {
+        title: 'Un espacio para usted',
+        text: 'Estilistas certificadas, productos profesionales y un ambiente tranquilo. Atendemos con cita para que nunca espere.',
+        highlights: ['Productos libres de crueldad', 'Atención con cita', 'Estacionamiento propio'],
+      },
+      testimonials: [
+        {
+          name: 'Andrea S.',
+          text: 'Me encantó el corte y el trato. Reservé desde la página en un minuto.',
+        },
+        { name: 'Karla P.', text: 'El manicure en gel me duró tres semanas perfecto.' },
+        { name: 'María J.', text: 'Siempre puntuales y muy higiénicas. Las recomiendo.' },
+      ],
+      faq: [
+        {
+          q: '¿Necesito cita?',
+          a: 'Sí, así le garantizamos su espacio. Puede reservar aquí mismo.',
+        },
+        {
+          q: '¿Qué pasa si llego tarde?',
+          a: 'Le esperamos 10 minutos; después reprogramamos sin costo.',
+        },
+        { q: '¿Aceptan SINPE Móvil?', a: 'Sí, SINPE, tarjeta y efectivo.' },
+      ],
+      gallery: ['Nuestro salón', 'Color y balayage', 'Uñas en gel', 'Zona de lavado'],
+      news: [
+        {
+          title: 'Nueva estilista en el equipo',
+          date: 'Noviembre',
+          text: 'Bienvenida Paola, especialista en rizos.',
+        },
+        {
+          title: 'Tratamiento de temporada',
+          date: 'Diciembre',
+          text: 'Hidratación profunda con aceite de argán.',
+        },
+      ],
+      rooms: [],
+      promo: { title: '20 % en tinte completo', text: 'Reservando de lunes a miércoles este mes.' },
+    },
+    taller: {
+      about: {
+        title: 'Mecánicos de confianza',
+        text: 'Más de 15 años reparando carros en Alajuela. Le explicamos qué tiene su carro y le damos la cotización antes de tocar nada.',
+        highlights: ['Garantía de 3 meses', 'Diagnóstico por computadora', 'Repuestos originales'],
+      },
+      testimonials: [
+        {
+          name: 'Jorge A.',
+          text: 'Me mandaron fotos del problema y el precio por WhatsApp. Cero sorpresas.',
+        },
+        { name: 'Silvia C.', text: 'Rápidos y honestos. Ya es mi taller de siempre.' },
+        { name: 'Pablo N.', text: 'Me entregaron el carro el mismo día, como prometieron.' },
+      ],
+      faq: [
+        { q: '¿Atienden sin cita?', a: 'Sí, pero con cita le atendemos en el momento.' },
+        { q: '¿Dan garantía?', a: 'Tres meses en mano de obra y la del fabricante en repuestos.' },
+        { q: '¿Revisan para la RTV?', a: 'Sí, hacemos la pre-revisión completa antes de su cita.' },
+      ],
+      gallery: ['Nuestro taller', 'Diagnóstico', 'Frenos y suspensión', 'Entrega'],
+      news: [
+        {
+          title: 'Revisión gratis de frenos',
+          date: 'Noviembre',
+          text: 'Para todos los clientes antes de las vacaciones.',
+        },
+        {
+          title: 'Nuevo equipo de diagnóstico',
+          date: 'Octubre',
+          text: 'Ahora leemos todos los sistemas de los carros híbridos.',
+        },
+      ],
+      rooms: [],
+      promo: {
+        title: 'Cambio de aceite + revisión gratis',
+        text: 'Agendando por la página este mes.',
+      },
+    },
+    profesional: {
+      about: {
+        title: 'Sus números, en orden',
+        text: 'Contadores públicos autorizados que hablan claro. Llevamos la contabilidad de más de 120 pymes en Costa Rica.',
+        highlights: ['Contadores incorporados', 'Precio fijo al mes', 'Atención en línea'],
+      },
+      testimonials: [
+        {
+          name: 'Ricardo F.',
+          text: 'Por fin entiendo mis impuestos. Responden rápido y sin enredos.',
+        },
+        { name: 'Ana Lucía B.', text: 'Me ayudaron a pasar al régimen general sin multas.' },
+        { name: 'Esteban Q.', text: 'Precio justo y siempre a tiempo con Hacienda.' },
+      ],
+      faq: [
+        {
+          q: '¿Atienden a personas físicas?',
+          a: 'Sí, a profesionales independientes y a empresas.',
+        },
+        {
+          q: '¿Pueden hacer la declaración de renta?',
+          a: 'Sí, y le explicamos cada rubro antes de presentarla.',
+        },
+        {
+          q: '¿Las reuniones son en línea?',
+          a: 'Como prefiera: en línea o en nuestra oficina de Escazú.',
+        },
+      ],
+      gallery: ['Nuestra oficina', 'Sala de reuniones', 'Equipo', 'Capacitaciones'],
+      news: [
+        {
+          title: 'Cambios en el IVA para 2027',
+          date: 'Noviembre',
+          text: 'Le resumimos qué cambia y cómo prepararse.',
+        },
+        {
+          title: 'Charla gratuita para pymes',
+          date: 'Diciembre',
+          text: 'Facturación electrónica sin miedo, el 5 de diciembre.',
+        },
+      ],
+      rooms: [],
+      promo: {
+        title: 'Primer mes a mitad de precio',
+        text: 'Para empresas nuevas que se unan este mes.',
+      },
+    },
+    salud: {
+      about: {
+        title: 'Atención cercana y a tiempo',
+        text: 'Un equipo de médicos y odontólogos que le explica cada tratamiento con calma. Agenda en línea, sin filas y con recordatorios.',
+        highlights: [
+          'Profesionales colegiados',
+          'Citas en línea las 24 horas',
+          'Aceptamos seguros médicos',
+        ],
+      },
+      testimonials: [
+        {
+          name: 'Marcela G.',
+          text: 'Me atendieron puntual y me explicaron todo. La limpieza no dolió nada.',
+        },
+        {
+          name: 'Andrés L.',
+          text: 'Reservé por la página a las 11 p. m. y al otro día ya me estaban atendiendo.',
+        },
+        {
+          name: 'Sofía R.',
+          text: 'El recordatorio por WhatsApp me salvó: siempre se me olvidan las citas.',
+        },
+      ],
+      faq: [
+        {
+          q: '¿Atienden con seguro médico?',
+          a: 'Sí, trabajamos con las principales aseguradoras del país.',
+        },
+        {
+          q: '¿Puedo cambiar la hora de mi cita?',
+          a: 'Sí, hasta 4 horas antes desde el enlace del recordatorio.',
+        },
+        { q: '¿Atienden niños?', a: 'Sí, contamos con odontopediatría los sábados.' },
+      ],
+      gallery: ['Sala de espera', 'Consultorio', 'Equipo médico', 'Recepción'],
+      news: [
+        {
+          title: 'Campaña de limpieza dental',
+          date: 'Noviembre',
+          text: '15 % de descuento en limpiezas durante todo el mes.',
+        },
+        {
+          title: 'Nuevo horario sabatino',
+          date: 'Diciembre',
+          text: 'Ahora atendemos los sábados hasta las 3:00 p. m.',
+        },
+      ],
+      rooms: [],
+      promo: {
+        title: 'Limpieza dental con 15 % de descuento',
+        text: 'Reservando en línea este mes.',
+      },
+    },
+    soda: {
+      about: {
+        title: 'Sazón de casa desde 1998',
+        text: 'Doña Marta y su familia cocinan cada mañana con productos del mercado de Heredia. Porciones generosas y precios de barrio.',
+        highlights: [
+          'Comida típica hecha al momento',
+          'Pedidos para llevar',
+          'Almuerzos para empresas',
+        ],
+      },
+      testimonials: [
+        {
+          name: 'Luis M.',
+          text: 'El mejor casado de Heredia. Pido por la página y en 15 minutos está listo.',
+        },
+        {
+          name: 'Karina V.',
+          text: 'El gallo pinto como el de mi abuela. Y el batido de cas, buenísimo.',
+        },
+        {
+          name: 'Equipo de Contabilidad Z',
+          text: 'Pedimos almuerzos para la oficina todos los viernes. Siempre a tiempo.',
+        },
+      ],
+      faq: [
+        { q: '¿Hacen entregas?', a: 'Sí, en un radio de 3 km del centro de Heredia.' },
+        {
+          q: '¿Tienen opción vegetariana?',
+          a: 'Sí, casado vegetariano con tortas de garbanzo todos los días.',
+        },
+        { q: '¿Aceptan SINPE Móvil?', a: 'Sí, SINPE, tarjeta y efectivo.' },
+      ],
+      gallery: ['Nuestra cocina', 'Casado del día', 'Desayunos típicos', 'El comedor'],
+      news: [
+        {
+          title: 'Tamales de diciembre',
+          date: 'Diciembre',
+          text: 'Ya recibimos pedidos de tamales de cerdo y de pollo.',
+        },
+        {
+          title: 'Nuevo horario',
+          date: 'Noviembre',
+          text: 'Ahora abrimos los domingos de 7:00 a. m. a 1:00 p. m.',
+        },
+      ],
+      rooms: [],
+      promo: {
+        title: 'Casado + fresco natural a ₡4 200',
+        text: 'De lunes a viernes, de 11:00 a. m. a 2:00 p. m.',
+      },
+    },
+    turismo: {
+      about: {
+        title: 'Hospedaje en medio del bosque',
+        text: 'Cinco cabinas a la orilla del río, con desayuno típico incluido. Somos una familia de Bijagua y conocemos cada sendero.',
+        highlights: [
+          'Desayuno incluido',
+          'Guías locales certificados',
+          'A 15 minutos del parque nacional',
+        ],
+      },
+      testimonials: [
+        {
+          name: 'Familia Rojas',
+          text: 'Las cabinas impecables y el desayuno delicioso. Volveremos.',
+        },
+        { name: 'Emma & Tom', text: 'The night walk was the highlight of our trip to Costa Rica!' },
+        { name: 'Gabriela T.', text: 'Reservamos en línea y nos esperaban con todo listo.' },
+      ],
+      faq: [
+        { q: '¿El desayuno está incluido?', a: 'Sí, desayuno típico para todos los huéspedes.' },
+        { q: '¿Se puede llegar en carro bajo?', a: 'Sí, el camino es asfaltado hasta la entrada.' },
+        { q: '¿Aceptan mascotas?', a: 'Sí, en las cabinas 1 y 2, con aviso previo.' },
+      ],
+      gallery: ['Cabina junto al río', 'Desayuno típico', 'Sendero al volcán', 'Río Celeste'],
+      news: [
+        {
+          title: 'Temporada verde con descuento',
+          date: 'Noviembre',
+          text: 'Dos noches por el precio de una, de lunes a jueves.',
+        },
+        {
+          title: 'Nuevo tour de aves',
+          date: 'Diciembre',
+          text: 'Salidas al amanecer con guía especializado.',
+        },
+      ],
+      rooms: [
+        { name: 'Cabina estándar', price: '₡45 000', detail: '2 personas · vista al bosque' },
+        { name: 'Cabina familiar', price: '₡65 000', detail: '4 personas · cocineta' },
+        { name: 'Cabina junto al río', price: '₡78 000', detail: '2 personas · terraza privada' },
+      ],
+      promo: {
+        title: '2 noches por el precio de 1',
+        text: 'De lunes a jueves durante la temporada verde.',
+      },
+    },
+  } satisfies Record<string, SiteExtras>,
 }
 
 /* ------------------------------------------------------------------ Asistentes: textos comunes */
@@ -1194,6 +1658,27 @@ export const admin = {
     lead: 'Solo el super administrador puede liberarlos.',
     release: 'Liberar',
     released: 'Liberado',
+  },
+  preview: {
+    page: 'Página pública',
+    panel: 'Panel del cliente',
+    desktop: 'Computadora',
+    mobile: 'Celular',
+    full: 'Pantalla completa',
+    close: 'Cerrar (Esc)',
+    label: (name: string) => `Página de ${name}`,
+    sections: 'Secciones de esta página',
+    byPlan: (plan: string) => `Según el plan ${plan}`,
+    byModules: 'Una sección por cada módulo activo',
+    fromModule: 'módulo',
+    chat: 'Chat del asistente',
+  },
+  design: {
+    title: 'Diseño de la página',
+    lead: 'Cambie el estilo, el color o la letra: la página se actualiza al instante.',
+    layout: 'Estilo',
+    color: 'Color',
+    font: 'Letra',
   },
   sessionCheck: 'Verificando su sesión…',
   offlineNotice:

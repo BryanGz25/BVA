@@ -1,6 +1,7 @@
 import AdminCard, { Badge, StatTiles } from './AdminCard'
 import AdminTenants from './AdminTenants'
 import AdminSitePreview from './AdminSitePreview'
+import AdminDesign from './AdminDesign'
 import AdminPaymentTable from './AdminPaymentTable'
 import { admin, pricing } from '../../content/es'
 import { formatColones } from '../../utils/pricing'
@@ -93,7 +94,11 @@ export default function AdminCompanyDetail({
         </AdminCard>
       )}
 
-      <AdminCard title={tenant.kind === 'modular' ? text.previewPanel : text.preview}>
+      <AdminCard title={admin.design.title} lead={admin.design.lead}>
+        <AdminDesign tenant={tenant} onChange={api.setDesign} />
+      </AdminCard>
+
+      <AdminCard title={text.preview}>
         <AdminSitePreview tenant={tenant} />
       </AdminCard>
 

@@ -64,6 +64,13 @@ export function useAdminPanel() {
     [update],
   )
 
+  /** Cambia el diseño de la página de una empresa (estilo, color o letra). */
+  const setDesign = useCallback(
+    (id: number, design: Partial<DemoTenant['site']>) =>
+      update(id, (t) => ({ ...t, site: { ...t.site, ...design } })),
+    [update],
+  )
+
   const addCompany = useCallback(
     (input: NewCompanyInput) => {
       const id = Math.max(0, ...tenants.map((t) => t.id)) + 1
@@ -113,6 +120,7 @@ export function useAdminPanel() {
     setStatus,
     setPlan,
     toggleBilling,
+    setDesign,
     addCompany,
     payments,
     markPaid,

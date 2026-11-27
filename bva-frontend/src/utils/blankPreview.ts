@@ -7,7 +7,7 @@ import { PREVIEW_COVERS, PREVIEW_FONTS, PREVIEW_LIMITS } from '../config/blankPr
 import { contrastRatio, parseHex } from './accentColor'
 import { BLANK_PLAN_PRICES } from '../config/pricing'
 import { blankQuote, formatColones, isBilling, type Billing } from './pricing'
-import { pricing } from '../content/es'
+import { clientSite, pricing } from '../content/es'
 
 export type LogoShape = 'circle' | 'square'
 export type Device = 'desktop' | 'mobile'
@@ -32,6 +32,8 @@ export type Draft = {
   /** Plan de página blanca (basica, negocio, premium). */
   plan: string
   billing: Billing
+  /** Estilo de diseño de la página (clasico, moderno, editorial). */
+  layout: string
 }
 
 /** Campos de texto que se editan con un input (los demás tienen su propia acción). */
@@ -117,10 +119,15 @@ export function draftFromTemplate(id: string): Draft {
     address: t.address,
     plan: DEFAULT_PLAN,
     billing: 'anual',
+    layout: DEFAULT_LAYOUT,
   }
 }
 
 const DEFAULT_PLAN = 'negocio'
+const DEFAULT_LAYOUT = 'clasico'
+/** Estilos de diseño disponibles para las páginas de los clientes. */
+export const isLayout = (id: unknown): id is string =>
+  typeof id === 'string' && clientSite.layouts.some((l) => l.id === id)
 export const isBlankPlan = (id: unknown): id is string =>
   typeof id === 'string' && id in BLANK_PLAN_PRICES
 
@@ -184,6 +191,7 @@ export function previewReducer(state: PreviewState, action: PreviewAction): Prev
         whatsapp: draft.whatsapp,
         plan: draft.plan,
         billing: draft.billing,
+        layout: draft.layout,
       })
     case 'plan':
       return isBlankPlan(action.id) ? editDraft(state, { ...draft, plan: action.id }) : state
@@ -341,6 +349,7 @@ export function restoreState(raw: string | null): PreviewState {
     }
     clean.logoShape = draft.logoShape === 'square' ? 'square' : 'circle'
     clean.plan = isBlankPlan(draft.plan) ? draft.plan : DEFAULT_PLAN
+    clean.layout = isLayout(draft.layout) ? draft.layout : DEFAULT_LAYOUT
     clean.billing = isBilling(draft.billing) ? draft.billing : 'anual'
     // La foto propia vive solo en memoria: al volver, la portada usa el color de marca.
     if (clean.cover === 'propia') clean.cover = 'color'

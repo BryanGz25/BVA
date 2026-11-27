@@ -14,19 +14,37 @@ type StepPublishProps = StepProps & {
 const { publish: text } = blankPreview
 
 /** Paso 7: elige plan y forma de pago, publica la simulación y pasa a contacto con todo escrito. */
-export default function StepPublish({ draft, actions, publishState, stage, onPublish, onWant }: StepPublishProps) {
+export default function StepPublish({
+  draft,
+  actions,
+  publishState,
+  stage,
+  onPublish,
+  onWant,
+}: StepPublishProps) {
   if (publishState === 'done') {
     return (
-      <div className="flex flex-col gap-5 rounded-md border border-[rgba(15,118,110,0.35)] bg-[rgba(15,118,110,0.06)] p-5 animate-[rise_520ms_var(--ease-brand)_both]" role="status">
+      <div
+        className="flex flex-col gap-5 rounded-md border border-[rgba(15,118,110,0.35)] bg-[rgba(15,118,110,0.06)] p-5 animate-[rise_520ms_var(--ease-brand)_both]"
+        role="status"
+      >
         <p className="font-display text-[1.35rem] font-bold">{text.doneTitle}</p>
         <p className="text-muted">{text.doneText}</p>
         <div className="flex flex-col gap-1">
-          <span className="text-[0.75rem] font-semibold tracking-[0.12em] text-muted uppercase">{text.urlLabel}</span>
-          <span className="font-semibold break-all text-success">{siteAddress(draft.name, draft.plan)}</span>
+          <span className="text-[0.75rem] font-semibold tracking-[0.12em] text-muted uppercase">
+            {text.urlLabel}
+          </span>
+          <span className="font-semibold break-all text-success">
+            {siteAddress(draft.name, draft.plan)}
+          </span>
         </div>
         <div className="flex flex-col gap-3">
-          <Button onClick={onWant} className="w-full">{text.want}</Button>
-          <Button variant="secondary" onClick={actions.editAgain} className="w-full">{text.keepEditing}</Button>
+          <Button onClick={onWant} className="w-full">
+            {text.want}
+          </Button>
+          <Button variant="secondary" onClick={actions.editAgain} className="w-full">
+            {text.keepEditing}
+          </Button>
         </div>
       </div>
     )
@@ -35,8 +53,18 @@ export default function StepPublish({ draft, actions, publishState, stage, onPub
   const publishing = publishState === 'publishing'
   return (
     <div className="flex flex-col gap-5">
-      <BlankPlanPicker plan={draft.plan} billing={draft.billing} onPlan={actions.setPlan} onBilling={actions.setBilling} />
-      <Button onClick={onPublish} disabled={publishing} className="w-full" aria-describedby="pv-publish-status">
+      <BlankPlanPicker
+        plan={draft.plan}
+        billing={draft.billing}
+        onPlan={actions.setPlan}
+        onBilling={actions.setBilling}
+      />
+      <Button
+        onClick={onPublish}
+        disabled={publishing}
+        className="w-full"
+        aria-describedby="pv-publish-status"
+      >
         {publishing ? text.stages[stage] : text.button}
       </Button>
       <div id="pv-publish-status" role="status" className="flex flex-col gap-2">

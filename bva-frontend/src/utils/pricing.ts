@@ -15,11 +15,14 @@ import { pricing } from '../content/es'
 export type Billing = 'mensual' | 'anual'
 export type OfferKind = 'blanca' | 'modular'
 
-export const isBilling = (value: unknown): value is Billing => value === 'mensual' || value === 'anual'
+export const isBilling = (value: unknown): value is Billing =>
+  value === 'mensual' || value === 'anual'
 
 /** 19900 → "₡19 900" (mismo formato que el resto del sitio). */
 export const formatColones = (amount: number): string =>
-  `₡${Math.round(amount).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')}`
+  `₡${Math.round(amount)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ' ')}`
 
 const round100 = (amount: number) => Math.round(amount / 100) * 100
 
@@ -40,7 +43,8 @@ export function applyBilling(monthly: number, billing: Billing): Billed {
 }
 
 export const modulePrice = (id: string): number => MODULE_PRICES[id] ?? 0
-export const blankPlanPrice = (id: string): number => BLANK_PLAN_PRICES[id] ?? BLANK_PLAN_PRICES.negocio
+export const blankPlanPrice = (id: string): number =>
+  BLANK_PLAN_PRICES[id] ?? BLANK_PLAN_PRICES.negocio
 
 /** Descuento por paquete según la cantidad de módulos (0 si son menos de 3). */
 export const bundleRate = (count: number): number =>
@@ -82,7 +86,10 @@ export function modularQuote(active: readonly string[], billing: Billing): Modul
 }
 
 /** Cotización de un plan de página blanca con la forma de pago. */
-export function blankQuote(planId: string, billing: Billing): Billed & { monthly: number; yearlySavings: number } {
+export function blankQuote(
+  planId: string,
+  billing: Billing,
+): Billed & { monthly: number; yearlySavings: number } {
   const monthly = blankPlanPrice(planId)
   const billed = applyBilling(monthly, billing)
   return { ...billed, monthly, yearlySavings: monthly * 12 - billed.perYear }

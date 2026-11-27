@@ -1,9 +1,18 @@
 import { useRef, type ReactNode } from 'react'
-import PreviewSite from './site/PreviewSite'
+import PreviewSite from '../clientSite/PreviewSite'
 import BrowserWindow from '../ui/BrowserWindow'
 import { usePreviewFocus } from '../../hooks/usePreviewFocus'
+import { siteFromDraft } from '../../utils/siteModel'
 import { blankPreview } from '../../content/es'
-import { STEP_ZONE, siteAddress, type Device, type Draft, type PreviewZoneId, type PublishState, type StepId } from '../../utils/blankPreview'
+import {
+  STEP_ZONE,
+  siteAddress,
+  type Device,
+  type Draft,
+  type PreviewZoneId,
+  type PublishState,
+  type StepId,
+} from '../../utils/blankPreview'
 
 type PreviewFrameProps = {
   draft: Draft
@@ -26,7 +35,18 @@ const DEVICES: Device[] = ['desktop', 'mobile']
  * Marco de navegador con la página de ejemplo. Cambia entre computadora y celular,
  * se desplaza solo hasta la zona del paso actual y muestra la publicación simulada.
  */
-export default function PreviewFrame({ draft, logoUrl, coverUrl, stepId, device, onDevice, publish, stage, onEditZone, sizeToggle }: PreviewFrameProps) {
+export default function PreviewFrame({
+  draft,
+  logoUrl,
+  coverUrl,
+  stepId,
+  device,
+  onDevice,
+  publish,
+  stage,
+  onEditZone,
+  sizeToggle,
+}: PreviewFrameProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const zone = STEP_ZONE[stepId]
   usePreviewFocus(scrollRef, zone, { trigger: device })
@@ -39,7 +59,10 @@ export default function PreviewFrame({ draft, logoUrl, coverUrl, stepId, device,
       {publish === 'publishing' && (
         <div className="absolute inset-0 z-30 grid place-items-center bg-[rgba(255,255,255,0.86)] backdrop-blur-[2px] animate-[fade-in_200ms_ease-out_both]">
           <div className="flex flex-col items-center gap-4 px-6 text-center">
-            <span aria-hidden="true" className="size-10 rounded-full border-[3px] border-line border-t-blue animate-spin-slow" />
+            <span
+              aria-hidden="true"
+              className="size-10 rounded-full border-[3px] border-line border-t-blue animate-spin-slow"
+            />
             <span className="font-semibold text-ink">{publishText.stages[stage]}</span>
           </div>
         </div>
@@ -54,7 +77,11 @@ export default function PreviewFrame({ draft, logoUrl, coverUrl, stepId, device,
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
-      <div role="group" aria-label={frame.deviceGroup} className="flex justify-center gap-1 self-center rounded-full bg-white p-1 shadow-sm max-[1023px]:hidden">
+      <div
+        role="group"
+        aria-label={frame.deviceGroup}
+        className="flex justify-center gap-1 self-center rounded-full bg-white p-1 shadow-sm max-[1023px]:hidden"
+      >
         {DEVICES.map((d) => (
           <button
             key={d}
@@ -77,7 +104,14 @@ export default function PreviewFrame({ draft, logoUrl, coverUrl, stepId, device,
         actions={sizeToggle}
         className={`transition-[width] duration-[520ms] ease-brand max-[1023px]:w-full ${width}`}
       >
-        <PreviewSite draft={draft} logoUrl={logoUrl} coverUrl={coverUrl} zone={zone} stepLabel={label} onEditZone={onEditZone} />
+        <PreviewSite
+          site={siteFromDraft(draft)}
+          logoUrl={logoUrl}
+          coverUrl={coverUrl}
+          zone={zone}
+          stepLabel={label}
+          onEditZone={onEditZone}
+        />
       </BrowserWindow>
     </div>
   )
