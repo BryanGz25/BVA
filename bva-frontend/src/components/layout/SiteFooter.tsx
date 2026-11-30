@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import BrandLink from '../brand/BrandLink'
-import { FOOTER_LINKS } from '../../config/navigation'
+import { FOOTER_LINKS, LEGAL_LINKS } from '../../config/navigation'
 import { SITE, whatsappLabel, whatsappUrl } from '../../config/site'
 import { footer } from '../../content/es'
 
@@ -14,10 +14,23 @@ export default function SiteFooter() {
   return (
     <footer className="border-t border-line-dark bg-ink pt-16 pb-8 text-white max-[520px]:pb-[calc(6rem+env(safe-area-inset-bottom))]">
       <div className="page-container grid grid-cols-12 items-start gap-x-grid gap-y-8">
-        <div className="col-span-6 flex flex-col gap-2 max-[860px]:col-span-full">
+        <div className="col-span-3 flex flex-col gap-2 max-[860px]:col-span-full">
           <BrandLink size={40} showFullName />
           <p className="text-muted-on-dark">{SITE.tagline}</p>
         </div>
+
+        <nav aria-label="Documentos legales" className="col-span-3 max-[860px]:col-span-full">
+          <h2 className={COLUMN_TITLE}>{footer.columns.legal}</h2>
+          <ul className={LINK_LIST}>
+            {LEGAL_LINKS.map((item) => (
+              <li key={item.to}>
+                <Link to={item.to} className={FOOTER_LINK}>
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
         <nav aria-label="Enlaces del sitio" className="col-span-3 max-[860px]:col-span-full">
           <h2 className={COLUMN_TITLE}>{footer.columns.site}</h2>

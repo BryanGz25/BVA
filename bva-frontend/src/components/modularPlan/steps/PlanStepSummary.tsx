@@ -2,6 +2,7 @@ import Button from '../../ui/Button'
 import BillingToggle from '../../pricing/BillingToggle'
 import BenefitList from '../../pricing/BenefitList'
 import PriceLine from '../../pricing/PriceLine'
+import JourneySteps from '../../ui/JourneySteps'
 import { modularPlan, pricing } from '../../../content/es'
 import { benefitsFor, formatColones, modulePrice } from '../../../utils/pricing'
 import type { ModularPlanApi } from '../../../hooks/useModularPlan'
@@ -61,6 +62,9 @@ export default function PlanStepSummary({ api }: { api: ModularPlanApi }) {
       <div className="flex flex-col gap-3">
         <Button onClick={wantThisPlan} className="w-full">{summary.want}</Button>
         <Button variant="secondary" onClick={() => actions.goTo(2)} className="w-full">{summary.change}</Button>
+      </div>
+      <div className="rounded-md border border-line p-4">
+        <JourneySteps compact />
       </div>
     </div>
   )

@@ -5,6 +5,7 @@ import { AuditLog } from '../models/security.js'
 import { auditContext } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
 import { bodyOf, email, oneOf, optionalText, text } from '../utils/validate.js'
+import { idFromTrackingCode, trackingCodeFor } from '../utils/trackingCode.js'
 
 /**
  * GET /api/tenants/:slug/site — lo que la página de un cliente necesita para dibujarse:
@@ -38,9 +39,18 @@ export async function getSite(req: Request, res: Response): Promise<void> {
   })
 }
 
+/** Versión de un documento legal aceptado (p. ej. "2026-11-30"): texto corto, opcional. */
+function legalVersion(value: unknown, label: string): string | null {
+  const version = optionalText(value, label, 40) ?? null
+  if (version && !/^[\w.-]+$/.test(version)) throw new HttpError(400, `${label}: formato no válido`)
+  return version
+}
+
 /**
  * POST /api/requests — formulario de contacto público (de la web de BVA o de la de un cliente).
  * Pide consentimiento expreso (Ley 8968) y tiene un campo trampa `website` para bots.
+ * Con `intent: "purchase"` (viene de armar una página) es una solicitud de compra y exige
+ * aceptar los términos. Responde con el código para darle seguimiento en /seguimiento.
  */
 export async function createRequest(req: Request, res: Response): Promise<void> {
   const body = bodyOf(req)
@@ -66,7 +76,43 @@ export async function createRequest(req: Request, res: Response): Promise<void> 
     tenantId = tenant.id
   }
 
-  const request = await ClientRequest.create({ tenantId, type: 'contact', name, email: address, phone, businessType, message, offering, source: 'web' })
-  await AuditLog.record(auditContext(req), { action: 'request.create', tenantId, entityType: 'client_request', entityId: request.id })
-  res.status(201).json({ ok: true })
+  const type = body.intent === 'purchase' ? 'purchase' : 'contact'
+  if (type === 'purchase' && body.termsAccepted !== true) {
+    throw new HttpError(400, 'Para contratar debe aceptar los términos y condiciones')
+  }
+  const privacyVersion = legalVersion(body.privacyVersion, 'Versión de la política')
+  const termsVersion = type === 'purchase' ? legalVersion(body.termsVersion, 'Versión de los términos') : null
+
+  const request = await ClientRequest.create({ tenantId, type, name, email: address, phone, businessType, message, offering, source: 'web' })
+  // La prueba del consentimiento (qué versión aceptó y cuándo) queda en la bitácora, que no se puede alterar.
+  await AuditLog.record(auditContext(req), {
+    action: 'request.create',
+    tenantId,
+    entityType: 'client_request',
+    entityId: request.id,
+    metadata: { type, consent: true, privacyVersion, termsAccepted: type === 'purchase', termsVersion },
+  })
+  res.status(201).json({ ok: true, trackingCode: trackingCodeFor(request.id) })
+}
+
+/**
+ * POST /api/requests/track — seguimiento público de una solicitud con su código y el correo
+ * con que se envió. Es POST para que el correo no quede en la URL ni en los registros.
+ * Código falso, firma mala o correo distinto responden lo mismo (404) para no revelar nada.
+ * Solo devuelve el estado y fechas: nunca notas internas, responsable ni datos de contacto.
+ */
+export async function trackRequest(req: Request, res: Response): Promise<void> {
+  const body = bodyOf(req)
+  const id = idFromTrackingCode(body.code)
+  const address = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
+  const request = id ? await ClientRequest.findByPk(id) : null
+  if (!request || request.email !== address) throw new HttpError(404, 'No encontramos una solicitud con ese código y correo')
+  res.json({
+    code: trackingCodeFor(request.id),
+    type: request.type,
+    status: request.status,
+    offering: request.offering,
+    createdAt: request.createdAt,
+    updatedAt: request.updatedAt,
+  })
 }

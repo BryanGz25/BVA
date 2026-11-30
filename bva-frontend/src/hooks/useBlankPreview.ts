@@ -19,8 +19,13 @@ import {
 import type { Billing } from '../utils/pricing'
 import type { PreviewItem } from '../content/es'
 
-/** Estado que el formulario de contacto lee para venir con el mensaje ya escrito. */
-export type ContactPrefill = { prefill: { message: string; business: string } }
+/**
+ * Estado que el formulario de contacto lee para venir con el mensaje ya escrito.
+ * `offering` indica qué página armó: convierte la solicitud en una contratación.
+ */
+export type ContactPrefill = {
+  prefill: { message: string; business: string; offering: 'white_page' | 'modular' }
+}
 
 const STAGE_MS = 900
 const STAGE_MS_REDUCED = 250
@@ -105,6 +110,7 @@ export function useBlankPreview({ coverUrl }: { coverUrl: string | null }) {
       prefill: {
         message: blankPreview.publish.contactMessage(draftSummary(draft)),
         business: draft.name.trim(),
+        offering: 'white_page',
       },
     }
     navigate(PATHS.contact, { state: prefill })

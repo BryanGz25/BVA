@@ -1,7 +1,11 @@
 import { postJson } from './httpClient'
-import { SITE } from '../config/site'
+import { API_URL } from './apiBase'
+import { LEGAL } from '../config/legal'
 
 const WEBHOOK_URL = import.meta.env.VITE_CONTACT_WEBHOOK_URL as string | undefined
+
+/** Página que la persona armó antes de escribir (si vino de un asistente). */
+export type Offering = 'white_page' | 'modular'
 
 /** Datos del formulario de contacto tal como los escribe la persona. */
 export type ContactRequest = {
@@ -10,36 +14,40 @@ export type ContactRequest = {
   whatsapp: string
   business: string
   message: string
+  /** Si viene de armar una página: es una solicitud de compra y exige aceptar los términos. */
+  offering: Offering | null
+  termsAccepted: boolean
 }
 
 /**
- * Envía la solicitud de contacto al webhook de n8n.
- * Sin URL configurada, en desarrollo simula el envío para poder probar la interfaz.
+ * Envía la solicitud a la API de BVA, que la guarda en el CRM del panel y devuelve el código de
+ * seguimiento. Si hay webhook de n8n configurado, también le avisa (sin bloquear si falla).
  */
-export async function sendContactRequest(data: ContactRequest): Promise<{ simulated: boolean }> {
+export async function sendContactRequest(data: ContactRequest): Promise<{ trackingCode: string | null }> {
+  const purchase = data.offering !== null
   const payload = {
     name: data.name.trim(),
     email: data.email.trim(),
-    whatsapp: data.whatsapp.trim() || null,
-    business: data.business.trim() || null,
+    phone: data.whatsapp.trim() || null,
+    businessType: data.business.trim() || null,
     message: data.message.trim(),
-    consent: {
-      accepted: true,
-      at: new Date().toISOString(),
-      policyVersion: SITE.privacyVersion,
-    },
-    source: 'web-bva',
+    offering: data.offering,
+    intent: purchase ? 'purchase' : 'contact',
+    consent: true,
+    privacyVersion: LEGAL.privacyVersion,
+    termsAccepted: purchase && data.termsAccepted,
+    termsVersion: purchase ? LEGAL.termsVersion : null,
   }
 
-  if (!WEBHOOK_URL) {
-    if (import.meta.env.DEV) {
-      console.info('[contacto] Sin VITE_CONTACT_WEBHOOK_URL: envío simulado.', payload)
-      await new Promise((resolve) => setTimeout(resolve, 700))
-      return { simulated: true }
-    }
-    throw new Error('Falta configurar VITE_CONTACT_WEBHOOK_URL')
-  }
+  const reply = await postJson(`${API_URL}/requests`, payload)
+  const trackingCode =
+    reply && typeof reply === 'object' && 'trackingCode' in reply && typeof reply.trackingCode === 'string'
+      ? reply.trackingCode
+      : null
 
-  await postJson(WEBHOOK_URL, payload)
-  return { simulated: false }
+  if (WEBHOOK_URL) {
+    // Aviso a la automatización: la solicitud ya quedó guardada, así que un fallo aquí no se muestra.
+    postJson(WEBHOOK_URL, { ...payload, trackingCode, source: 'web-bva' }).catch(() => undefined)
+  }
+  return { trackingCode }
 }

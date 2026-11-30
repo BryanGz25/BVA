@@ -5,6 +5,7 @@ import SiteFooter from './SiteFooter'
 import ErrorBoundary from './ErrorBoundary'
 import PageLoader from '../ui/PageLoader'
 import WhatsAppButton from '../contact/WhatsAppButton'
+import CookieNotice from './CookieNotice'
 import SiteBackground from '../three/SiteBackground'
 import { useHashScroll } from '../../hooks/useHashScroll'
 
@@ -32,6 +33,7 @@ export default function PublicLayout() {
       </main>
       <SiteFooter />
       <WhatsAppButton />
+      <CookieNotice />
     </div>
   )
 }

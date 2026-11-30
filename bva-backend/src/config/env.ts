@@ -77,5 +77,6 @@ export const config = Object.freeze({
     login: integer('RATE_LIMIT_LOGIN', 10, 1, 10_000),
     admin: integer('RATE_LIMIT_ADMIN', 600, 10, 100_000),
     publicForm: integer('RATE_LIMIT_PUBLIC_FORM', 10, 1, 10_000),
+    tracking: integer('RATE_LIMIT_TRACKING', 30, 1, 10_000),
   }),
 })

@@ -27,6 +27,12 @@ describe('validateContact', () => {
     expect(validateContact({ ...valid, whatsapp: '+506 8888 8888' })).toEqual({})
   })
 
+  it('al contratar exige aceptar los términos; en un contacto simple no', () => {
+    expect(validateContact(valid)).toEqual({})
+    expect(validateContact(valid, { requireTerms: true })).toHaveProperty('terms')
+    expect(validateContact({ ...valid, termsAccepted: true }, { requireTerms: true })).toEqual({})
+  })
+
   it('limita el largo del mensaje', () => {
     expect(validateContact({ ...valid, message: 'x'.repeat(2001) })).toHaveProperty('message')
   })

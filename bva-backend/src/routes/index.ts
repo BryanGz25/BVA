@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { login, logout, me, myModules } from '../controllers/authController.js'
 import { createUser } from '../controllers/userController.js'
 import { getTheme } from '../controllers/tenantController.js'
-import { createRequest, getSite } from '../controllers/publicController.js'
+import { createRequest, getSite, trackRequest } from '../controllers/publicController.js'
 import { adminLogin, adminLogout, adminMe } from '../controllers/adminAuthController.js'
 import { dashboard } from '../controllers/adminDashboardController.js'
 import { createTenant, getTenant, listTenants, moduleCatalog, setTenantModules, updateTenant } from '../controllers/adminTenantController.js'
@@ -32,6 +32,7 @@ export function createRouter(limits: Partial<RateLimits> = {}) {
   router.get('/tenants/:slug/theme', getTheme)
   router.get('/tenants/:slug/site', getSite)
   router.post('/requests', limiters.publicForm, createRequest)
+  router.post('/requests/track', noStore, limiters.tracking, trackRequest)
 
   // ── Ingreso de empresas ──
   router.post('/auth/login', noStore, limiters.login, login)

@@ -13,6 +13,9 @@ const ContactPage = lazyWithRetry(() => import('../pages/ContactPage'))
 const LoginPage = lazyWithRetry(() => import('../pages/LoginPage'))
 const AdminPage = lazyWithRetry(() => import('../pages/AdminPage'))
 const PrivacyPage = lazyWithRetry(() => import('../pages/PrivacyPage'))
+const TermsPage = lazyWithRetry(() => import('../pages/TermsPage'))
+const CookiesPage = lazyWithRetry(() => import('../pages/CookiesPage'))
+const TrackingPage = lazyWithRetry(() => import('../pages/TrackingPage'))
 const NotFoundPage = lazyWithRetry(() => import('../pages/NotFoundPage'))
 
 export default function AppRouter() {
@@ -28,6 +31,9 @@ export default function AppRouter() {
         <Route path={PATHS.login} element={<LoginPage />} />
         <Route path={PATHS.admin} element={<AdminPage />} />
         <Route path={PATHS.privacy} element={<PrivacyPage />} />
+        <Route path={PATHS.terms} element={<TermsPage />} />
+        <Route path={PATHS.cookies} element={<CookiesPage />} />
+        <Route path={PATHS.tracking} element={<TrackingPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

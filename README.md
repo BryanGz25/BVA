@@ -55,8 +55,13 @@ Dentro de `bva-frontend/`, copia `.env.example` como `.env` y completa:
 | `/`           | Portada con todas las secciones (`/#proceso`, `/#negocios`) |
 | `/servicios`  | Detalle de cada servicio y proceso de trabajo             |
 | `/plataforma` | Plataforma BVA (CRM)                                      |
-| `/contacto`   | Formulario y datos directos                               |
-| `/privacidad` | Política de privacidad                                    |
+| `/servicios/pagina-blanca`  | Vista previa guiada de la página blanca, con recorrido «¿Cómo funciona?» |
+| `/servicios/pagina-modular` | Armado del plan modular, con recorrido y mensualidad en vivo |
+| `/contacto`   | Formulario. Si viene de un asistente es una contratación: pide aceptar los términos y entrega un código de seguimiento |
+| `/seguimiento` | Estado de una solicitud con su código y correo            |
+| `/terminos`   | Términos y condiciones (Ley 7472, encargo de datos, IA)   |
+| `/privacidad` | Política de privacidad (Ley 8968)                         |
+| `/cookies`    | Política de cookies con la tabla de lo que se guarda      |
 
 ## Estructura
 
@@ -100,6 +105,7 @@ Reglas: los componentes solo muestran; la lógica vive en `hooks/`; toda llamada
 ## Antes de publicar
 
 - [ ] Configurar `VITE_CONTACT_EMAIL`, `VITE_CONTACT_WHATSAPP` y `VITE_SITE_URL`
-- [ ] Completar y revisar con un abogado `src/content/es.ts` → `privacy`
-- [ ] Configurar `VITE_CONTACT_WEBHOOK_URL` y validar los datos de nuevo en n8n
+- [ ] Completar los datos entre corchetes de `src/config/legal.ts` (razón social, cédula, dirección, hosting) y pedir a un abogado que revise `/terminos`, `/privacidad` y `/cookies`. Al cambiar un documento, subir su versión en ese archivo
+- [ ] Si se agrega analítica o publicidad, pedir consentimiento antes de activarla y sumarla a `STORAGE_ITEMS`
+- [ ] El formulario envía a la API (`/api/requests`); `VITE_CONTACT_WEBHOOK_URL` (n8n) es opcional y solo recibe un aviso
 - [ ] Probar en un celular de gama media

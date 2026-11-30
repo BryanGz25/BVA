@@ -55,7 +55,8 @@ y el navegador debe enviarlas con `credentials: 'include'` (la sesión viaja en 
 | GET | `/health` | Pública |
 | GET | `/tenants/:slug/theme` | Pública: color y logo de la marca blanca |
 | GET | `/tenants/:slug/site` | Pública: marca, módulos habilitados y promociones vigentes de la empresa |
-| POST | `/requests` | Pública (10 cada 15 min por IP): contacto; exige consentimiento y trae campo trampa para bots |
+| POST | `/requests` | Pública (10 cada 15 min por IP): contacto; exige consentimiento y trae campo trampa para bots. Con `intent: "purchase"` es una contratación y exige `termsAccepted`. Las versiones legales aceptadas quedan en la bitácora. Responde `trackingCode` |
+| POST | `/requests/track` | Pública (30 cada 15 min por IP): `{ code, email }` → estado y fechas de la solicitud, sin datos personales ni notas. Código o correo incorrecto: siempre 404 |
 | POST | `/auth/login` · `/auth/logout` | Ingreso y salida de una empresa |
 | GET | `/auth/me` · `/tenant/modules` | Usuario de empresa con sesión |
 | POST | `/users` | Sesión de empresa con rol owner o admin |
@@ -110,6 +111,12 @@ Los listados paginan con `?page=` y `?limit=` (máximo 100).
 
 Pendiente para producción: HTTPS con `TRUST_PROXY=1`, un MySQL propio con usuario de mínimos privilegios, rotación de
 `JWT_SECRET`, y pruebas contra MySQL real (las de `npm test` usan SQLite en memoria).
+
+## Código de seguimiento
+
+`BVA-<id>-<firma>`: la firma es un HMAC del id con una llave derivada de `JWT_SECRET` (`src/utils/trackingCode.ts`).
+No se guarda en la base, así que no cambia el esquema. Nadie puede fabricar el código de otra solicitud, y además
+se pide el correo. Al rotar `JWT_SECRET`, los códigos anteriores dejan de funcionar.
 
 ## Aislamiento por tenant
 

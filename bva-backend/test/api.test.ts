@@ -350,6 +350,40 @@ test('solicitudes: el formulario público alimenta el CRM y el super administrad
   assert.equal(detail.notes.length, 1)
 })
 
+test('seguimiento: la compra exige términos, entrega un código y solo se consulta con código y correo', async () => {
+  const admin = await adminCookie()
+  const body = { name: 'Luis Mora', email: 'luis@correo.cr', message: 'Plan modular: citas e inventario', offering: 'modular', consent: true, intent: 'purchase', privacyVersion: '2026-11-30', termsVersion: '2026-11-30' }
+  assert.equal((await call('POST', '/requests', { body, ip: '10.9.2.1' })).status, 400) // sin aceptar términos
+  assert.equal((await call('POST', '/requests', { body: { ...body, termsAccepted: true, termsVersion: 'v1 <script>' }, ip: '10.9.2.1' })).status, 400)
+  const created = await call('POST', '/requests', { body: { ...body, termsAccepted: true }, ip: '10.9.2.1' })
+  assert.equal(created.status, 201)
+  const code: string = created.body.trackingCode
+  assert.match(code, /^BVA-\d+-[A-Z2-9]{8}$/)
+
+  const track = (b: unknown) => call('POST', '/requests/track', { body: b, ip: '10.9.2.2' })
+  const ok = await track({ code: code.toLowerCase(), email: ' LUIS@correo.cr ' })
+  assert.equal(ok.status, 200)
+  assert.equal(ok.body.status, 'new')
+  assert.equal(ok.body.type, 'purchase')
+  assert.equal(ok.headers['cache-control'], 'no-store')
+  assert.equal(JSON.stringify(ok.body).includes('Luis'), false) // no devuelve datos personales
+
+  // Correo ajeno, firma alterada o id de otra solicitud: misma respuesta.
+  assert.equal((await track({ code, email: 'otra@correo.cr' })).status, 404)
+  const id = code.split('-')[1]
+  assert.equal((await track({ code: `BVA-${id}-AAAAAAAA`, email: 'luis@correo.cr' })).status, 404)
+  assert.equal((await track({ code: `BVA-${Number(id) - 1}-${code.split('-')[2]}`, email: 'luis@correo.cr' })).status, 404)
+  assert.equal((await track({ code: 42, email: 'luis@correo.cr' })).status, 404)
+
+  // Cuando BVA avanza la solicitud, la persona lo ve.
+  await call('PATCH', `/admin/requests/${id}`, { cookie: admin, body: { status: 'in_progress' } })
+  assert.equal((await track({ code, email: 'luis@correo.cr' })).body.status, 'in_progress')
+
+  const logs = (await call('GET', '/admin/audit-logs?action=request.create', { cookie: admin })).body.items as any[]
+  const entry = logs.find((l) => l.entityId === id)
+  assert.equal(entry?.metadata?.termsVersion, '2026-11-30')
+})
+
 test('agentes de IA: sin claves, webhook solo https, referencia de credencial acotada', async () => {
   const admin = await adminCookie()
   const agent = { name: 'Asistente de reservas', provider: 'n8n', systemPrompt: 'Responde con los horarios reales.', webhookUrl: 'https://n8n.bva.cr/webhook/abc', credentialRef: 'n8n_token_1' }

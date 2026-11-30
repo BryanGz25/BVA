@@ -9,6 +9,9 @@ export const PATHS = Object.freeze({
   login: '/ingresar',
   admin: '/admin',
   privacy: '/privacidad',
+  terms: '/terminos',
+  cookies: '/cookies',
+  tracking: '/seguimiento',
 })
 
 /** Anclas de las secciones de la portada (/#proceso, /#negocios…). */

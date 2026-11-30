@@ -2,6 +2,7 @@
  * Textos visibles del sitio en español.
  * Centralizados aquí para poder traducirlos cuando BVA salga de Costa Rica.
  */
+import { LEGAL } from '../config/legal'
 
 export const hero = {
   title: ['Su negocio,', 'en', 'automático.'],
@@ -170,12 +171,186 @@ export const contact = {
     submit: 'Enviar solicitud',
     sending: 'Enviando…',
     sent: 'Recibimos su solicitud. Le escribimos al correo que dejó.',
-    simulated:
-      'Envío de prueba: configura VITE_CONTACT_WEBHOOK_URL para recibir solicitudes reales.',
     error: 'No se pudo enviar. Revise su conexión e inténtelo de nuevo.',
     purpose:
       'Usamos su nombre y correo para responderle. No los compartimos ni enviamos publicidad.',
+    terms: 'Leí y acepto los términos y condiciones de contratación.',
+    termsHelp: 'Enviar esta solicitud no le cobra nada: el contrato empieza solo cuando acepte la propuesta escrita.',
+    termsLink: 'Ver términos y condiciones',
+    submitPurchase: 'Enviar mi solicitud',
   },
+  /** Aviso arriba del formulario cuando la persona viene de armar una página. */
+  purchase: {
+    eyebrow: 'Está a un paso',
+    title: (offering: string) => `Solicitud de ${offering}`,
+    text: 'Ya escribimos en el mensaje lo que armó. Complete sus datos y envíelo: le contactamos para confirmar y le enviamos una propuesta escrita, sin compromiso.',
+    offerings: { white_page: 'página blanca', modular: 'página modular' },
+    back: { white_page: 'Volver a mi página', modular: 'Volver a mi plan' },
+  },
+  /** Pantalla que reemplaza al formulario cuando la solicitud llegó. */
+  success: {
+    title: '¡Listo! Recibimos su solicitud',
+    text: (email: string) =>
+      email ? `Le escribiremos a ${email} en un día hábil como máximo.` : 'Le escribiremos muy pronto.',
+    codeLabel: 'Su código de seguimiento',
+    codeHelp: 'Guárdelo: con este código y su correo puede ver en qué va su solicitud cuando quiera.',
+    copy: 'Copiar código',
+    copied: 'Código copiado',
+    track: 'Ver el estado de mi solicitud',
+    another: 'Enviar otra solicitud',
+  },
+}
+
+/* ------------------------------------------------------------------ Qué pasa después de pedir una página */
+
+/** Etapas del servicio, de la solicitud al acompañamiento. Se muestran en el asistente, al enviar y en /seguimiento. */
+export const journey = {
+  title: '¿Qué pasa después de pedirla?',
+  lead: 'Así es el camino, sin sorpresas. Usted puede ver en qué etapa va con su código de seguimiento.',
+  steps: [
+    {
+      id: 'recibida',
+      title: 'Recibimos su solicitud',
+      text: 'Le damos un código para que vea en qué va. No se cobra nada.',
+      when: 'Al instante',
+    },
+    {
+      id: 'propuesta',
+      title: 'Le contactamos con una propuesta',
+      text: 'Confirmamos lo que necesita y le enviamos por escrito el detalle, el precio y el plazo.',
+      when: 'En 1 día hábil',
+    },
+    {
+      id: 'armado',
+      title: 'Armamos su página con usted',
+      text: 'Con su marca, sus textos y sus módulos. Usted la revisa y nos pide los cambios que quiera.',
+      when: 'En pocos días',
+    },
+    {
+      id: 'publicada',
+      title: 'La publicamos y le enseñamos a usarla',
+      text: 'Le damos acceso a su panel con una guía corta. Empiezan sus 14 días de prueba gratis.',
+      when: 'Cuando usted la aprueba',
+    },
+    {
+      id: 'acompanamiento',
+      title: 'Le acompañamos cada mes',
+      text: 'Soporte por WhatsApp, respaldos diarios y ajustes cuando su negocio crezca.',
+      when: 'Mientras sea cliente',
+    },
+  ],
+  now: 'Etapa actual',
+  done: 'Completada',
+}
+
+export const tracking = {
+  eyebrow: 'Seguimiento',
+  lead: 'Escriba el código que le dimos al enviar su solicitud y el correo que usó. Le mostramos en qué etapa va.',
+  code: 'Código de seguimiento',
+  codePlaceholder: 'BVA-12-ABCD2345',
+  codeHelp: 'Lo recibió al enviar la solicitud. Empieza con «BVA-».',
+  email: 'Correo con que envió la solicitud',
+  submit: 'Ver estado',
+  searching: 'Buscando…',
+  required: 'Escriba su código y su correo.',
+  notFound: 'No encontramos una solicitud con ese código y ese correo. Revise que estén bien escritos.',
+  error: 'No pudimos consultar ahora. Revise su conexión e inténtelo de nuevo.',
+  resultTitle: (code: string) => `Solicitud ${code}`,
+  sentOn: (date: string) => `Enviada el ${date}`,
+  updatedOn: (date: string) => `Última novedad: ${date}`,
+  offerings: { white_page: 'Página blanca', modular: 'Página modular', none: 'Consulta general' },
+  statuses: {
+    new: { label: 'Recibida', text: 'Su solicitud llegó bien. Pronto le contactamos para confirmar los detalles.' },
+    in_progress: { label: 'En proceso', text: 'Ya estamos trabajando en su solicitud: revise su correo o WhatsApp por si le pedimos algo.' },
+    won: { label: 'Contratada', text: '¡Bienvenido! Estamos preparando su página y le avisaremos para revisarla juntos.' },
+    lost: { label: 'Cerrada', text: 'Esta solicitud se cerró sin contratar. Si cambió de idea, puede enviarnos una nueva cuando quiera.' },
+    closed: { label: 'Cerrada', text: 'Esta solicitud está cerrada. Si necesita algo más, escríbanos.' },
+  },
+  help: '¿Perdió su código? Escríbanos por WhatsApp o al correo y se lo reenviamos.',
+  newRequest: 'Enviar una solicitud nueva',
+}
+
+/* ------------------------------------------------------------------ Recorrido guiado de los asistentes */
+
+/** Un paso del recorrido: `target` es el valor de `data-tour` del elemento que se resalta. */
+export type TourStep = { target: string; title: string; text: string }
+
+export const tour = {
+  offerTitle: '¿Primera vez aquí?',
+  offerText: 'Le mostramos cómo funciona en 30 segundos. Puede saltarlo cuando quiera.',
+  start: 'Ver cómo funciona',
+  later: 'Ahora no',
+  replay: '¿Cómo funciona?',
+  next: 'Siguiente',
+  back: 'Atrás',
+  finish: '¡Empezar!',
+  skip: 'Saltar',
+  counter: (current: number, total: number) => `${current} de ${total}`,
+  label: 'Recorrido guiado',
+  blank: [
+    {
+      target: 'pasos',
+      title: 'Siete pasos cortos',
+      text: 'Aquí ve en qué paso va. Puede volver a cualquier paso que ya visitó con un toque.',
+    },
+    {
+      target: 'paso',
+      title: 'Complete cada paso',
+      text: 'Elija opciones o escriba sus datos. No hay respuestas incorrectas: todo se puede cambiar después.',
+    },
+    {
+      target: 'vista',
+      title: 'Su página, en vivo',
+      text: 'Cada cambio se ve al instante, tal como la verían sus clientes. Toque la marca, la portada o los productos para editarlos directo.',
+    },
+    {
+      target: 'acciones',
+      title: 'Avance a su ritmo',
+      text: 'Con «Siguiente» pasa al próximo paso. Si falta algo, le decimos qué es.',
+    },
+    {
+      target: 'guardado',
+      title: 'No pierde nada',
+      text: 'Su avance se guarda solo en este navegador: puede cerrar y seguir después. Nada se nos envía hasta que usted lo pida.',
+    },
+    {
+      target: 'paso',
+      title: 'Al final: publíquela y pídala',
+      text: 'En el último paso elige su plan y ve su página «publicada» (es una simulación gratis). Si le gusta, nos la pide y le damos un código para seguir su solicitud.',
+    },
+  ] satisfies TourStep[],
+  modular: [
+    {
+      target: 'pasos',
+      title: 'Cinco pasos para su plan',
+      text: 'Aquí ve en qué paso va. Puede volver a cualquier paso que ya visitó.',
+    },
+    {
+      target: 'paso',
+      title: 'Elija lo que su negocio necesita',
+      text: 'Primero su tipo de negocio, luego una plantilla y después los módulos. Le sugerimos los que más usan negocios como el suyo.',
+    },
+    {
+      target: 'vista',
+      title: 'Este es su panel',
+      text: 'Así se verá el panel donde administra su negocio. Toque «Probar» en cualquier módulo para usarlo de verdad, aquí mismo.',
+    },
+    {
+      target: 'total',
+      title: 'Su mensualidad, siempre a la vista',
+      text: 'Cambia al instante cuando activa o apaga un módulo. Desde 3 módulos tiene descuento y nunca pasa del tope mensual.',
+    },
+    {
+      target: 'guardado',
+      title: 'No pierde nada',
+      text: 'Su plan se guarda en este navegador. Puede cerrar y seguir después; nada se nos envía hasta que usted lo pida.',
+    },
+    {
+      target: 'acciones',
+      title: 'Al final: pídalo sin compromiso',
+      text: 'En el último paso ve el detalle de su mensualidad. Si le gusta, nos lo pide y le damos un código para seguir su solicitud.',
+    },
+  ] satisfies TourStep[],
 }
 
 export const login = {
@@ -205,8 +380,8 @@ export const cta = {
 
 export const footer = {
   privacy: 'Política de privacidad',
-  cookies: 'Este sitio no usa cookies de analítica ni de publicidad.',
-  columns: { site: 'Sitio', contact: 'Contacto' },
+  cookies: 'Solo usamos cookies y almacenamiento necesarios. Sin analítica ni publicidad.',
+  columns: { site: 'Sitio', contact: 'Contacto', legal: 'Legal' },
 }
 
 export const pages = {
@@ -238,7 +413,21 @@ export const pages = {
   },
   privacy: {
     title: 'Política de privacidad',
-    description: 'Cómo BVA Business Solutions trata los datos del formulario de contacto.',
+    description:
+      'Cómo BVA Business Solutions trata sus datos personales según la Ley 8968 de Costa Rica, y cómo ejercer sus derechos.',
+  },
+  terms: {
+    title: 'Términos y condiciones',
+    description:
+      'Condiciones para contratar la página blanca, la página modular y la plataforma de BVA Business Solutions.',
+  },
+  cookies: {
+    title: 'Política de cookies',
+    description: 'Qué guarda este sitio en su navegador, para qué y cómo borrarlo.',
+  },
+  tracking: {
+    title: 'Seguimiento de su solicitud',
+    description: 'Consulte en qué va su solicitud con el código que le dimos al enviarla.',
   },
   blankPreview: {
     title: 'Pruebe su página blanca',
@@ -259,40 +448,382 @@ export const pages = {
   },
 }
 
-export const privacy = {
-  draftNotice:
-    'Borrador para revisión. Este texto debe revisarlo un abogado antes de publicar el sitio. Reemplace todos los datos entre corchetes.',
-  updatedAt: 'Última actualización: [FECHA]',
-  sections: [
-    {
-      title: 'Quién es responsable de sus datos',
-      text: 'BVA Business Solutions, [RAZÓN SOCIAL], cédula [NÚMERO], con domicilio en [DIRECCIÓN], Costa Rica. Contacto: [CORREO].',
+/* ------------------------------------------------------------------ Documentos legales */
+
+/** Una sección de un documento legal: párrafos y, si hace falta, una lista. */
+export type LegalSection = {
+  id: string
+  title: string
+  paragraphs: readonly string[]
+  list?: readonly string[]
+}
+
+/** Documento legal: un resumen en palabras simples y el texto completo por secciones. */
+export type LegalDoc = {
+  eyebrow: string
+  summaryTitle: string
+  summary: readonly string[]
+  sections: readonly LegalSection[]
+}
+
+const owner = `${LEGAL.brand} (${LEGAL.company}, cédula ${LEGAL.idNumber}, con domicilio en ${LEGAL.address})`
+
+export const legal = {
+  updatedAt: `Vigente desde el ${LEGAL.updatedAt}`,
+  reviewNotice:
+    'Antes de publicar el sitio, complete los datos entre corchetes en src/config/legal.ts y pida a un abogado que revise estos documentos.',
+  navLabel: 'Documentos legales',
+  contents: 'En esta página',
+  questions: `¿Dudas sobre estos documentos? Escríbanos a ${LEGAL.privacyEmail}.`,
+  backHome: 'Volver al inicio',
+
+  terms: {
+    eyebrow: 'Legal',
+    summaryTitle: 'En pocas palabras',
+    summary: [
+      'Armar una vista previa o un plan en este sitio es gratis y no lo compromete a nada.',
+      'Solo hay contrato cuando usted acepta por escrito la propuesta que le enviamos y paga el primer período.',
+      'El plan mensual no tiene permanencia: puede cancelarlo cuando quiera y deja de pagar desde el mes siguiente.',
+      'Si contrató a distancia, tiene 8 días hábiles para arrepentirse (Ley 7472).',
+      'Su contenido y los datos de sus clientes son suyos. Nosotros solo los tratamos para darle el servicio.',
+    ],
+    sections: [
+      {
+        id: 'quienes',
+        title: '1. Quiénes somos y qué acepta',
+        paragraphs: [
+          `Este sitio y sus servicios los ofrece ${owner}, en adelante «BVA».`,
+          'Estos términos regulan el uso del sitio y la contratación de nuestros servicios. Al marcar la casilla «Acepto los términos» al solicitar un servicio, usted declara que los leyó y los acepta. Si contrata en nombre de una empresa, declara que tiene facultades para hacerlo.',
+        ],
+      },
+      {
+        id: 'servicios',
+        title: '2. Qué servicios ofrecemos',
+        paragraphs: ['BVA ofrece, en modalidad de suscripción:'],
+        list: [
+          'Página blanca: un sitio listo para usar a partir de una plantilla, que se personaliza con su marca, colores, textos, productos o servicios y datos de contacto.',
+          'Página modular: un sitio con panel de administración y los módulos que usted elija (por ejemplo citas, reservas, inventario, facturación, CRM, campañas o agentes de inteligencia artificial).',
+          'Automatización, asistentes con inteligencia artificial y la plataforma de gestión (CRM) para pymes.',
+        ],
+      },
+      {
+        id: 'vistas-previas',
+        title: '3. Vistas previas, simulaciones y precios mostrados',
+        paragraphs: [
+          'Los asistentes «Pruebe su página blanca» y «Arme su página modular» son demostraciones. Lo que arma en ellos se guarda solo en su navegador, la «publicación» es simulada y no se crea ningún sitio real ni se hace ningún cobro.',
+          'Los precios del sitio están en colones costarricenses y no incluyen el IVA. Son una estimación para el plan que armó: el precio final es el que aparece en la propuesta escrita que le enviamos, que respeta el precio mostrado salvo que usted pida cambios.',
+        ],
+      },
+      {
+        id: 'contratacion',
+        title: '4. Cómo se contrata',
+        paragraphs: ['La contratación sigue estos pasos, que puede consultar en todo momento en la página de seguimiento:'],
+        list: [
+          'Usted envía su solicitud desde el sitio y recibe un código de seguimiento.',
+          'Le contactamos para confirmar lo que necesita y le enviamos una propuesta escrita con el detalle, el precio y los plazos.',
+          'El contrato queda formado cuando usted acepta la propuesta por escrito (correo o WhatsApp) y paga el primer período.',
+          'Armamos su página, la revisa con nosotros y, con su visto bueno, la publicamos.',
+        ],
+      },
+      {
+        id: 'pagos',
+        title: '5. Precios, pagos, prueba gratis y facturación',
+        paragraphs: [
+          'Puede pagar mes a mes o por año adelantado. El pago anual tiene el descuento y los beneficios que se indican al armar el plan.',
+          'Todo plan nuevo tiene 14 días de prueba gratis desde la publicación. Si cancela dentro de la prueba, no se le cobra el primer período, o se le devuelve completo si ya lo pagó.',
+          'Emitimos factura electrónica conforme a la normativa del Ministerio de Hacienda. Los precios pueden cambiar para períodos futuros con aviso de al menos 30 días; el período ya pagado se respeta.',
+        ],
+      },
+      {
+        id: 'cancelacion',
+        title: '6. Renovación, cambios de plan y cancelación',
+        paragraphs: [
+          'La suscripción se renueva al final de cada período (mes o año) si usted no la cancela antes. Le avisaremos por correo antes de renovar un plan anual.',
+          'Plan mensual: no tiene permanencia. Puede cancelarlo o apagar módulos en cualquier momento; el cambio rige desde el siguiente período y no se cobra más.',
+          'Plan anual: puede cancelar la renovación en cualquier momento. El año en curso ya pagado se mantiene activo hasta que termina.',
+          `Al terminar el servicio, por ${LEGAL.exportWindowDays} días naturales podrá pedirnos una copia de su contenido y de los datos de su negocio. Después los eliminamos, salvo lo que la ley nos obligue a conservar.`,
+        ],
+      },
+      {
+        id: 'retracto',
+        title: '7. Derecho de retracto',
+        paragraphs: [
+          'Si es consumidor y contrató a distancia (por internet, correo o teléfono), puede retractarse sin dar motivos dentro de los 8 días hábiles siguientes a la contratación, conforme al artículo 61 de la Ley 7472 de Promoción de la Competencia y Defensa Efectiva del Consumidor y su reglamento. Le devolvemos lo pagado sin retenciones.',
+          `Para retractarse, escriba a ${LEGAL.privacyEmail} con su código de seguimiento.`,
+        ],
+      },
+      {
+        id: 'cliente',
+        title: '8. Lo que usted se compromete a hacer',
+        paragraphs: ['Al usar nuestros servicios, usted se compromete a:'],
+        list: [
+          'Dar datos verdaderos y mantener al día sus datos de contacto y facturación.',
+          'Publicar solo contenido lícito y sobre el que tenga derechos: logos, fotos, textos, marcas y precios.',
+          'No usar el sitio, el panel ni los agentes para enviar mensajes masivos no solicitados (spam), engañar a terceros, ni para actividades ilegales.',
+          'Cuidar sus contraseñas, no compartir su cuenta y avisarnos si sospecha un acceso no autorizado.',
+          'Informar a sus propios clientes cómo trata sus datos y obtener su consentimiento cuando la ley lo pida (vea la sección 10).',
+        ],
+      },
+      {
+        id: 'propiedad',
+        title: '9. Propiedad intelectual',
+        paragraphs: [
+          'Su contenido (logo, fotos, textos, productos) y los datos de su negocio son suyos. Nos da permiso para usarlos solo para prestarle el servicio.',
+          'La plataforma, las plantillas, el diseño base y el código son de BVA. Mientras su suscripción esté vigente, tiene una licencia de uso, no exclusiva e intransferible.',
+          'Si registramos un dominio a su nombre, el dominio es suyo y se lo traspasamos si termina el servicio.',
+        ],
+      },
+      {
+        id: 'encargo',
+        title: '10. Datos de sus clientes: BVA como encargado',
+        paragraphs: [
+          'Con la página modular y la plataforma, usted guarda datos de sus propios clientes (reservas, pedidos, contactos, citas). Frente a ellos, usted es el responsable de la base de datos y BVA es el encargado que los trata por su cuenta, según la Ley 8968 de Protección de la Persona frente al Tratamiento de sus Datos Personales.',
+          'Como encargado, BVA se compromete a:',
+        ],
+        list: [
+          'Tratar esos datos solo para prestarle el servicio y según sus instrucciones; nunca para fines propios ni para venderlos.',
+          'Mantenerlos separados de los de otros clientes, con contraseñas cifradas, sesiones que expiran y bitácora de cambios.',
+          'Guardar confidencialidad y exigir lo mismo a su personal y proveedores.',
+          'Avisarle sin demora si ocurre un incidente de seguridad que afecte esos datos.',
+          'Ayudarle a responder las solicitudes de acceso, rectificación o supresión de sus clientes.',
+          `Devolverle o borrar los datos al terminar el servicio, dentro de los ${LEGAL.exportWindowDays} días indicados en la sección 6.`,
+        ],
+      },
+      {
+        id: 'ia',
+        title: '11. Inteligencia artificial, automatización y WhatsApp',
+        paragraphs: [
+          'Los agentes de inteligencia artificial y las automatizaciones responden de forma automática y pueden equivocarse. Usted define qué pueden hacer y debe revisar lo importante (precios, citas, pagos). Los agentes no toman decisiones con efectos legales sobre personas sin que intervenga alguien de su negocio.',
+          'Las conversaciones por WhatsApp dependen también de las condiciones de Meta. Si Meta limita o bloquea un número por el uso que se le da, BVA le ayuda a resolverlo, pero no controla esa decisión.',
+        ],
+      },
+      {
+        id: 'disponibilidad',
+        title: '12. Disponibilidad, soporte y respaldos',
+        paragraphs: [
+          'Hacemos lo razonable para que su sitio esté siempre disponible, con respaldos diarios y certificado de seguridad. Puede haber pausas breves por mantenimiento, que avisaremos con anticipación cuando sea posible.',
+          'El soporte es por WhatsApp y correo en horario laboral de Costa Rica.',
+        ],
+      },
+      {
+        id: 'responsabilidad',
+        title: '13. Responsabilidad',
+        paragraphs: [
+          'BVA responde por prestar el servicio con la diligencia debida. No responde por el contenido que usted publica, por fallas de servicios de terceros que no controla (proveedor de internet, Meta, pasarelas de pago) ni por usos contrarios a estos términos.',
+          'Nada en estos términos limita los derechos que la ley le reconoce como consumidor.',
+        ],
+      },
+      {
+        id: 'suspension',
+        title: '14. Suspensión del servicio',
+        paragraphs: [
+          'Podemos suspender el servicio si un pago queda pendiente más de 15 días después del aviso de cobro, o de inmediato si se usa para actividades ilegales o que pongan en riesgo a otras personas o a la plataforma. Le avisaremos y le daremos la oportunidad de corregirlo cuando sea posible.',
+        ],
+      },
+      {
+        id: 'cambios',
+        title: '15. Cambios a estos términos',
+        paragraphs: [
+          'Si cambiamos estos términos, publicaremos la nueva versión aquí y se la avisaremos por correo al menos 30 días antes si afecta a su contrato. Si no está de acuerdo, puede cancelar sin penalidad antes de que rija el cambio.',
+        ],
+      },
+      {
+        id: 'ley',
+        title: '16. Ley aplicable y reclamos',
+        paragraphs: [
+          'Estos términos se rigen por las leyes de la República de Costa Rica.',
+          `Si tiene un reclamo, escríbanos primero a ${LEGAL.privacyEmail}: le respondemos en un máximo de 5 días hábiles. También puede acudir a la Comisión Nacional del Consumidor (MEIC) o, en temas de datos personales, a la Agencia de Protección de Datos de los Habitantes (PRODHAB).`,
+        ],
+      },
+    ],
+  } satisfies LegalDoc,
+
+  privacy: {
+    eyebrow: 'Legal',
+    summaryTitle: 'En pocas palabras',
+    summary: [
+      'Solo pedimos los datos necesarios para responderle y darle el servicio.',
+      'Lo que arma en las vistas previas (textos, logo, fotos) se queda en su navegador: no nos llega hasta que usted envía una solicitud.',
+      'No vendemos sus datos ni los usamos para publicidad.',
+      'Puede pedir ver, corregir o borrar sus datos cuando quiera.',
+    ],
+    sections: [
+      {
+        id: 'responsable',
+        title: '1. Quién es responsable de sus datos',
+        paragraphs: [
+          `El responsable de la base de datos es ${owner}. Para cualquier tema de datos personales, escriba a ${LEGAL.privacyEmail}.`,
+          'Esta política se basa en la Ley 8968 de Protección de la Persona frente al Tratamiento de sus Datos Personales y su reglamento.',
+        ],
+      },
+      {
+        id: 'datos',
+        title: '2. Qué datos tratamos',
+        paragraphs: ['Según cómo use el sitio:'],
+        list: [
+          'Si envía una solicitud o contrata: nombre, correo, WhatsApp (opcional), tipo de negocio, su mensaje y el resumen del plan o página que armó.',
+          'Si usa las vistas previas: nada. Lo que escribe y las imágenes que sube se quedan en su navegador y no se envían a BVA.',
+          'Si tiene una cuenta en el panel: nombre, correo, rol, contraseña (guardada cifrada, nunca en texto), y registros de ingreso con fecha, dirección IP y navegador.',
+          'Si es cliente de un negocio que usa BVA: los datos que ese negocio registra sobre usted. En ese caso el responsable es el negocio y BVA solo es encargado (vea la sección 9).',
+        ],
+      },
+      {
+        id: 'finalidades',
+        title: '3. Para qué los usamos',
+        paragraphs: [],
+        list: [
+          'Responder su solicitud, enviarle una propuesta y darle seguimiento.',
+          'Prestar, facturar y dar soporte al servicio contratado.',
+          'Proteger las cuentas: detectar ingresos sospechosos, bloquear ataques y llevar una bitácora de cambios.',
+          'Cumplir obligaciones legales, como las tributarias.',
+        ],
+      },
+      {
+        id: 'base',
+        title: '4. Con qué autorización',
+        paragraphs: [
+          'Con su consentimiento expreso, que nos da al marcar la casilla del formulario. Guardamos qué versión de esta política aceptó y cuándo.',
+          'Para ejecutar el contrato, si es cliente, y para cumplir la ley. Puede retirar su consentimiento cuando quiera; eso no afecta lo que hicimos antes.',
+        ],
+      },
+      {
+        id: 'terceros',
+        title: '5. Con quién se comparten',
+        paragraphs: [
+          'No vendemos ni alquilamos sus datos. Solo los comparten con nosotros, bajo contrato y confidencialidad, los proveedores que necesitamos para dar el servicio:',
+        ],
+        list: [
+          `Alojamiento del sitio y la base de datos: ${LEGAL.hosting}.`,
+          'Automatización (n8n), para avisarnos de su solicitud y organizar el seguimiento.',
+          'WhatsApp (Meta), cuando nos escribe o le respondemos por ese medio.',
+          'Proveedores de inteligencia artificial (por ejemplo OpenAI, Anthropic o DeepSeek), solo si su negocio activa un agente de IA y solo con los datos que ese agente necesita.',
+        ],
+      },
+      {
+        id: 'transferencias',
+        title: '6. Datos fuera de Costa Rica',
+        paragraphs: [
+          'Algunos de esos proveedores guardan o procesan datos fuera de Costa Rica. Al aceptar esta política, consiente esa transferencia. Elegimos proveedores con medidas de seguridad equivalentes o superiores a las que exige la ley costarricense.',
+        ],
+      },
+      {
+        id: 'plazos',
+        title: '7. Cuánto tiempo los guardamos',
+        paragraphs: [],
+        list: [
+          `Solicitudes que no terminaron en contrato: ${LEGAL.requestRetention} desde el último contacto.`,
+          `Datos de clientes: mientras dure el servicio y ${LEGAL.exportWindowDays} días más para que pueda pedir una copia.`,
+          'Facturas y datos tributarios: el plazo que exige la normativa de Hacienda.',
+          'Bitácora de seguridad: el tiempo necesario para investigar incidentes y demostrar el cumplimiento.',
+        ],
+      },
+      {
+        id: 'seguridad',
+        title: '8. Cómo los protegemos',
+        paragraphs: [
+          'Contraseñas cifradas con bcrypt, sesión en una cookie protegida que caduca a los 5 minutos sin actividad, bloqueo automático ante intentos repetidos de ingreso, conexión cifrada (HTTPS), separación de datos por empresa y una bitácora que no se puede alterar.',
+        ],
+      },
+      {
+        id: 'encargado',
+        title: '9. Si un negocio que usa BVA tiene sus datos',
+        paragraphs: [
+          'Si usted es cliente de un negocio que usa la plataforma de BVA (por ejemplo, reservó una cita en su página), ese negocio es el responsable de sus datos y BVA los trata por su cuenta. Para ejercer sus derechos, diríjase primero a ese negocio; si nos escribe a nosotros, le ayudaremos a hacerle llegar su solicitud.',
+        ],
+      },
+      {
+        id: 'derechos',
+        title: '10. Sus derechos y cómo ejercerlos',
+        paragraphs: [
+          'Puede pedir en cualquier momento, sin costo:',
+        ],
+        list: [
+          'Acceso: saber qué datos suyos tenemos y para qué los usamos.',
+          'Rectificación: corregir datos inexactos o incompletos.',
+          'Supresión: que borremos sus datos cuando ya no sean necesarios o retire su consentimiento.',
+          'Revocar su consentimiento y oponerse a un uso concreto.',
+          `Para hacerlo, escriba a ${LEGAL.privacyEmail} desde el correo que nos dio (o con su código de seguimiento). Le respondemos en un máximo de 5 días hábiles. Si no queda satisfecho, puede presentar una denuncia ante la PRODHAB.`,
+        ],
+      },
+      {
+        id: 'menores',
+        title: '11. Menores de edad',
+        paragraphs: [
+          'Nuestros servicios son para negocios y personas mayores de 18 años. No recogemos a sabiendas datos de menores.',
+        ],
+      },
+      {
+        id: 'cambios-privacidad',
+        title: '12. Cambios a esta política',
+        paragraphs: [
+          'Si cambiamos esta política, publicaremos la nueva versión aquí con su fecha. Si el cambio es importante, se lo avisaremos por correo y, cuando la ley lo pida, le pediremos de nuevo su consentimiento.',
+        ],
+      },
+    ],
+  } satisfies LegalDoc,
+
+  cookies: {
+    eyebrow: 'Legal',
+    summaryTitle: 'En pocas palabras',
+    summary: [
+      'No usamos cookies de analítica, de publicidad ni de redes sociales.',
+      'Solo guardamos en su navegador lo necesario para que el sitio funcione: su sesión y su avance en los asistentes.',
+      'Puede borrarlo cuando quiera desde su navegador o con «Empezar de nuevo».',
+    ],
+    sections: [
+      {
+        id: 'que-son',
+        title: '1. Qué son las cookies y el almacenamiento local',
+        paragraphs: [
+          'Una cookie es un archivo pequeño que un sitio guarda en su navegador. El almacenamiento local cumple una función parecida: permite que el sitio recuerde información en su dispositivo entre una visita y otra.',
+        ],
+      },
+      {
+        id: 'cuales',
+        title: '2. Qué usamos y para qué',
+        paragraphs: [
+          'Todo lo que usamos es propio y estrictamente necesario para el funcionamiento del sitio o para algo que usted pidió (por ejemplo, que se guarde su avance). Por eso no necesita su autorización previa. La tabla siguiente muestra cada elemento.',
+        ],
+      },
+      {
+        id: 'terceros-cookies',
+        title: '3. Servicios de terceros',
+        paragraphs: [
+          'Las fuentes y las imágenes del sitio se sirven desde nuestros propios servidores, así que ningún tercero se entera de su visita. Si toca un enlace de WhatsApp, se abre el sitio o la aplicación de Meta, que aplica sus propias políticas.',
+        ],
+      },
+      {
+        id: 'borrar',
+        title: '4. Cómo borrarlas',
+        paragraphs: [
+          'Puede borrar las cookies y el almacenamiento local desde la configuración de su navegador (en la sección de privacidad o datos de sitios). En los asistentes, el botón «Empezar de nuevo» borra su avance. Si borra la cookie de sesión, tendrá que volver a ingresar al panel.',
+        ],
+      },
+      {
+        id: 'futuro',
+        title: '5. Si esto cambia',
+        paragraphs: [
+          'Si algún día agregamos cookies de analítica o de publicidad, se lo pediremos antes de activarlas, con la opción de rechazarlas, y actualizaremos esta política.',
+        ],
+      },
+    ],
+    table: {
+      caption: 'Lo que este sitio guarda en su navegador',
+      name: 'Nombre',
+      kind: 'Tipo',
+      purpose: 'Para qué',
+      duration: 'Duración',
+      owner: 'De quién',
     },
-    {
-      title: 'Qué datos recogemos',
-      text: 'Solo los que usted escribe en el formulario de contacto: nombre, correo y, si decide darlos, número de WhatsApp, tipo de negocio y el mensaje.',
-    },
-    {
-      title: 'Para qué los usamos',
-      text: 'Para responder su solicitud y enviarle una propuesta. No los usamos para publicidad ni los vendemos.',
-    },
-    {
-      title: 'Con quién se comparten',
-      text: 'Los datos se procesan con [PROVEEDOR DE AUTOMATIZACIÓN, p. ej. n8n] y se guardan en [SISTEMA Y PAÍS DONDE SE ALOJAN]. [Indicar si hay transferencia fuera de Costa Rica.]',
-    },
-    {
-      title: 'Cuánto tiempo los guardamos',
-      text: '[PLAZO], después del cual se eliminan.',
-    },
-    {
-      title: 'Sus derechos',
-      text: 'Puede pedir acceso, rectificación, cancelación u oposición al uso de sus datos, y retirar su consentimiento, escribiendo a [CORREO]. Conforme a la Ley 8968 de Protección de la Persona frente al Tratamiento de sus Datos Personales y su reglamento.',
-    },
-    {
-      title: 'Cookies',
-      text: 'Este sitio no usa cookies de analítica ni de publicidad. Si en el futuro se agregan, se pedirá su consentimiento antes de activarlas.',
-    },
-  ],
+  },
+
+  /** Aviso del pie de pantalla. Solo informa: no hay nada que aceptar o rechazar. */
+  notice: {
+    text: 'Este sitio solo usa cookies y almacenamiento necesarios para funcionar y para recordar su avance. Sin analítica ni publicidad.',
+    more: 'Ver política de cookies',
+    ok: 'Entendido',
+    label: 'Aviso de cookies',
+  },
 }
 
 /** Un tipo de página que BVA ofrece: la página blanca (general) y la modular (a la medida). */

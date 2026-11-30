@@ -1,7 +1,7 @@
 import { useCallback, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useLocation } from 'react-router-dom'
 import { validateContact, type ContactErrors } from '../utils/validateContact'
-import { sendContactRequest } from '../services/contactService'
+import { sendContactRequest, type Offering } from '../services/contactService'
 
 export type ContactValues = {
   name: string
@@ -10,12 +10,13 @@ export type ContactValues = {
   business: string
   message: string
   consent: boolean
+  /** Solo se pide si viene de armar una página (contratación). */
+  termsAccepted: boolean
   /** Campo trampa para bots; las personas no lo ven. */
   website: string
 }
 
-/** idle | sending | sent | simulated | error */
-export type ContactStatus = 'idle' | 'sending' | 'sent' | 'simulated' | 'error'
+export type ContactStatus = 'idle' | 'sending' | 'sent' | 'error'
 
 const EMPTY: ContactValues = {
   name: '',
@@ -24,29 +25,39 @@ const EMPTY: ContactValues = {
   business: '',
   message: '',
   consent: false,
+  termsAccepted: false,
   website: '',
 }
 
+type Start = { values: ContactValues; offering: Offering | null }
+
 /**
- * Valores iniciales: vacíos, o con el mensaje que deja la vista previa de la página blanca
+ * Valores iniciales: vacíos, o con el mensaje que deja la página blanca o el plan modular
  * (llega en el estado de la navegación, nunca en la URL).
  */
-function initialValues(state: unknown): ContactValues {
-  const prefill = (state as { prefill?: { message?: unknown; business?: unknown } } | null)?.prefill
-  if (!prefill || typeof prefill.message !== 'string') return EMPTY
+function initialState(state: unknown): Start {
+  const prefill = (state as { prefill?: { message?: unknown; business?: unknown; offering?: unknown } } | null)?.prefill
+  if (!prefill || typeof prefill.message !== 'string') return { values: EMPTY, offering: null }
+  const offering = prefill.offering === 'white_page' || prefill.offering === 'modular' ? prefill.offering : null
   return {
-    ...EMPTY,
-    message: prefill.message.slice(0, 2000),
-    business: typeof prefill.business === 'string' ? prefill.business.slice(0, 80) : '',
+    offering,
+    values: {
+      ...EMPTY,
+      message: prefill.message.slice(0, 2000),
+      business: typeof prefill.business === 'string' ? prefill.business.slice(0, 80) : '',
+    },
   }
 }
 
-/** Estado, validación y envío del formulario de contacto. */
+/** Estado, validación y envío del formulario de contacto (o de contratación). */
 export function useContactForm() {
   const location = useLocation()
-  const [values, setValues] = useState<ContactValues>(() => initialValues(location.state))
+  const [start] = useState(() => initialState(location.state))
+  const { offering } = start
+  const [values, setValues] = useState<ContactValues>(start.values)
   const [errors, setErrors] = useState<ContactErrors>({})
   const [status, setStatus] = useState<ContactStatus>('idle')
+  const [result, setResult] = useState<{ trackingCode: string | null; email: string } | null>(null)
 
   const handleChange = useCallback((event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = event.target
@@ -54,34 +65,43 @@ export function useContactForm() {
       ? event.target.checked
       : value
     setValues((current) => ({ ...current, [name]: next }))
-    setErrors((current) => (current[name as keyof ContactErrors] ? { ...current, [name]: undefined } : current))
+    const field = name === 'termsAccepted' ? 'terms' : name
+    setErrors((current) => (current[field as keyof ContactErrors] ? { ...current, [field]: undefined } : current))
   }, [])
 
   const handleSubmit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault()
       if (values.website) {
+        setResult({ trackingCode: null, email: '' })
         setStatus('sent')
         return
       }
-      const found = validateContact(values)
+      const found = validateContact(values, { requireTerms: offering !== null })
       setErrors(found)
       const firstField = Object.keys(found)[0]
       if (firstField) {
-        event.currentTarget.querySelector<HTMLElement>(`[name="${firstField}"]`)?.focus()
+        const name = firstField === 'terms' ? 'termsAccepted' : firstField
+        event.currentTarget.querySelector<HTMLElement>(`[name="${name}"]`)?.focus()
         return
       }
       setStatus('sending')
       try {
-        const result = await sendContactRequest(values)
-        setStatus(result.simulated ? 'simulated' : 'sent')
+        const reply = await sendContactRequest({ ...values, offering })
+        setResult({ trackingCode: reply.trackingCode, email: values.email.trim() })
+        setStatus('sent')
         setValues(EMPTY)
       } catch {
         setStatus('error')
       }
     },
-    [values],
+    [values, offering],
   )
 
-  return { values, errors, status, handleChange, handleSubmit }
+  const restart = useCallback(() => {
+    setResult(null)
+    setStatus('idle')
+  }, [])
+
+  return { values, errors, status, offering, result, handleChange, handleSubmit, restart }
 }

@@ -32,6 +32,7 @@ export default function ModularPlanBuilder() {
         <PlanGuidePanel api={api} logo={logo} />
       </div>
       <div
+        data-tour="vista"
         className={`sticky top-[calc(var(--spacing-header)+1rem)] h-[calc(100svh-var(--spacing-header)-2rem)] min-h-[520px] transition-[height] duration-[520ms] ease-brand max-[1023px]:top-[calc(var(--spacing-header)+0.5rem)] max-[1023px]:z-30 max-[1023px]:order-1 max-[1023px]:min-h-[260px] max-[1023px]:w-full ${mobileHeight}`}
       >
         <PanelPreview

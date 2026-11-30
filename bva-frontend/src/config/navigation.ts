@@ -12,5 +12,12 @@ export const FOOTER_LINKS = Object.freeze([
   { to: PATHS.services, label: 'Servicios' },
   { to: PATHS.platform, label: 'Plataforma' },
   { to: PATHS.contact, label: 'Contacto' },
+  { to: PATHS.tracking, label: 'Seguimiento de solicitud' },
+])
+
+/** Documentos legales: pie de página y pestañas entre documentos. */
+export const LEGAL_LINKS = Object.freeze([
+  { to: PATHS.terms, label: 'Términos y condiciones' },
   { to: PATHS.privacy, label: 'Política de privacidad' },
+  { to: PATHS.cookies, label: 'Política de cookies' },
 ])

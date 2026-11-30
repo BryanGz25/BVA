@@ -1,5 +1,6 @@
 import Button from '../../ui/Button'
 import BlankPlanPicker from '../../pricing/BlankPlanPicker'
+import JourneySteps from '../../ui/JourneySteps'
 import { blankPreview } from '../../../content/es'
 import { siteAddress, type PublishState } from '../../../utils/blankPreview'
 import type { StepProps } from './stepTypes'
@@ -45,6 +46,9 @@ export default function StepPublish({
           <Button variant="secondary" onClick={actions.editAgain} className="w-full">
             {text.keepEditing}
           </Button>
+        </div>
+        <div className="rounded-md bg-white p-4">
+          <JourneySteps compact />
         </div>
       </div>
     )

@@ -5,6 +5,8 @@ type Variant = 'primary' | 'glow' | 'secondary' | 'ghost'
 
 type ButtonProps = ButtonHTMLAttributes<HTMLElement> & {
   to?: string
+  /** Estado de navegación para enlaces internos (nunca va en la URL). */
+  state?: unknown
   href?: string
   variant?: Variant
   /** Variante secundaria sobre fondos oscuros. */
@@ -38,6 +40,7 @@ export default function Button({
   onDark = false,
   className = '',
   children,
+  state,
   ...rest
 }: ButtonProps) {
   const variantClass = onDark && variant === 'secondary' ? VARIANTS.secondaryOnDark : VARIANTS[variant]
@@ -45,7 +48,7 @@ export default function Button({
 
   if (to) {
     return (
-      <Link to={to} className={classes} {...rest}>
+      <Link to={to} state={state} className={classes} {...rest}>
         {children}
       </Link>
     )
