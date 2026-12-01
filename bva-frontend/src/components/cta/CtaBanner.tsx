@@ -1,4 +1,5 @@
 import Button from '../ui/Button'
+import BookingButton from '../contact/BookingButton'
 import VideoBackdrop from '../ui/VideoBackdrop'
 import { VIDEOS } from '../../config/videos'
 import { PATHS } from '../../routing/paths'
@@ -19,7 +20,10 @@ export default function CtaBanner() {
           </h2>
           <p className="mt-2 max-w-[34rem] text-muted-on-dark">{cta.lead}</p>
         </div>
-        <Button to={PATHS.contact}>{cta.button}</Button>
+        <div className="flex flex-wrap gap-3">
+          <Button to={PATHS.contact}>{cta.button}</Button>
+          <BookingButton onDark />
+        </div>
       </div>
     </section>
   )

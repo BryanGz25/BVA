@@ -112,6 +112,8 @@ export const platform = {
     { name: 'Reportes', text: 'Lo que pasó esta semana, sin armar hojas de cálculo.' },
   ],
   cta: 'Quiero conocerla',
+  exampleNote:
+    'Demostración con cifras de ejemplo: los nombres, montos y mensajes que ve no son de clientes reales. La plataforma está en construcción.',
   sceneLabel:
     'Demostración animada de la plataforma BVA: llega una consulta por WhatsApp, avanza hasta la venta y se actualizan los reportes',
   demo: {
@@ -747,6 +749,7 @@ export const stories = {
   eyebrow: 'Casos de éxito',
   title: 'Negocios que ya trabajan en automático',
   result: 'Resultado',
+  review: 'Ver la reseña',
 }
 
 /** Preguntas frecuentes de la portada. También se publican como datos estructurados (FAQPage). */
@@ -785,7 +788,6 @@ export const faq = {
 
 /** Calculadora de tiempo recuperado (en /servicios/agentes). */
 export const savings = {
-  eyebrow: 'Calculadora',
   title: '¿Cuánto tiempo le devolvería la automatización?',
   lead: 'Una estimación rápida con sus números. No guardamos ni enviamos nada.',
   hours: 'Horas por semana en tareas repetitivas',
@@ -1200,6 +1202,7 @@ export const legal = {
       'Usamos almacenamiento necesario para que el sitio funcione. ¿Nos permite medir las visitas de forma anónima para mejorar el sitio? Sin publicidad.',
     accept: 'Aceptar analítica',
     reject: 'Solo lo necesario',
+    change: 'Cambiar mi decisión sobre la analítica',
     more: 'Ver política de cookies',
     ok: 'Entendido',
     label: 'Aviso de cookies',

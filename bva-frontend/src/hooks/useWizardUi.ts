@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 /** Lee una marca de localStorage sin romper si el almacenamiento no está disponible. */
-function readFlag(key: string): boolean {
+export function readFlag(key: string): boolean {
   try {
     return window.localStorage.getItem(key) === '1'
   } catch {

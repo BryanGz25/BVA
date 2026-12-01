@@ -1,23 +1,22 @@
 import { Link } from 'react-router-dom'
+import ConsentBanner from './ConsentBanner'
 import { useCookieNotice } from '../../hooks/useCookieNotice'
+import { ANALYTICS } from '../../config/site'
 import { PATHS } from '../../routing/paths'
+import { NOTICE_BOX, NOTICE_LINK } from './noticeClasses'
 import { legal } from '../../content/es'
 
 const { notice } = legal
 
 /**
- * Aviso informativo de cookies. El sitio solo usa almacenamiento necesario, así que no hay nada
- * que aceptar o rechazar: se informa una vez. Va a la derecha, encima del botón de WhatsApp,
- * para no tapar los botones de los asistentes.
+ * Aviso informativo: sin analítica el sitio solo usa almacenamiento necesario, así que se informa
+ * una vez. Va a la derecha, encima del botón de WhatsApp, para no tapar los asistentes.
  */
-export default function CookieNotice() {
+function InfoNotice() {
   const { visible, dismiss } = useCookieNotice()
   if (!visible) return null
   return (
-    <section
-      aria-label={notice.label}
-      className="fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[calc(max(1rem,env(safe-area-inset-bottom))+5rem)] z-[60] flex max-w-[340px] flex-col gap-2.5 rounded-lg border border-line-dark bg-ink p-4 text-[0.8rem] leading-snug text-white shadow-[0_24px_60px_-20px_rgba(0,0,0,0.6)] animate-[rise_420ms_var(--ease-brand)_both] max-[520px]:left-4 max-[520px]:max-w-none"
-    >
+    <section aria-label={notice.label} className={NOTICE_BOX}>
       <p>{notice.text}</p>
       <div className="flex flex-wrap items-center gap-3">
         <button
@@ -27,14 +26,15 @@ export default function CookieNotice() {
         >
           {notice.ok}
         </button>
-        <Link
-          to={PATHS.cookies}
-          onClick={dismiss}
-          className="inline-flex min-h-9 items-center text-white underline decoration-line-dark underline-offset-4 hover:decoration-blue-soft"
-        >
+        <Link to={PATHS.cookies} onClick={dismiss} className={NOTICE_LINK}>
           {notice.more}
         </Link>
       </div>
     </section>
   )
+}
+
+/** Con analítica configurada se pide consentimiento; sin ella, solo se informa. */
+export default function CookieNotice() {
+  return ANALYTICS ? <ConsentBanner /> : <InfoNotice />
 }
