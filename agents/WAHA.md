@@ -22,7 +22,7 @@ El agente responde con IA según la función configurada para la empresa, por ej
 
 `WahaAutomationStore.authorize` debe consultar en el servidor si la empresa tiene el agente WAHA activo y si le pertenece la sesión. La compra o activación del token desde la página principal debe otorgar esa habilitación a la empresa. Validar el token en BVA y guardar la habilitación con su vigencia y revocación. WhatsApp solo aporta el mensaje y la sesión firmada. El token comercial y las credenciales permanecen en BVA.
 
-El almacén autorizado devuelve el rol, las herramientas permitidas y el contexto filtrado por empresa. Si habilita `buscar_catalogo`, el puerto de datos debe exponer únicamente productos, servicios y precios públicos de esa empresa. El rol configurado orienta la respuesta y los permisos de herramientas se aplican en código.
+El almacén autorizado devuelve el rol, las herramientas permitidas y el contexto filtrado por empresa. Si habilita `buscar_catalogo`, el puerto de datos debe exponer únicamente productos, servicios y precios públicos de esa empresa. El rol configurado orienta la respuesta y los permisos de herramientas se aplican en código: en WhatsApp el agente solo puede usar `buscar_catalogo`, nunca datos de clientes.
 
 El almacén carga las reglas activas en orden de prioridad, reclama el mensaje de forma atómica y registra el resultado como `sent`, `review`, `failed`, `disabled` o `uncertain`. Implementar el reclamo como una transición condicional en Supabase o con una transacción en Cloud Firestore. Derivar `review` a una persona y revisar reclamos interrumpidos o resultados inciertos antes de reenviar.
 

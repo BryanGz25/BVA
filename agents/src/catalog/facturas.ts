@@ -1,5 +1,5 @@
 import { cents } from '../core/checks.js'
-import { asObject, clip, optionalText, s, text } from '../core/schema.js'
+import { asObject, clip, optionalText, rejectImages, s, text } from '../core/schema.js'
 import type { AgentDefinition } from '../core/types.js'
 import { tipoCambio } from './tools.js'
 
@@ -20,12 +20,17 @@ export const facturas: AgentDefinition = {
   },
   parseInput(raw) {
     const body = asObject(raw)
+    rejectImages(body, 'Envíe el texto del correo o el XML de la factura electrónica en "correo".')
     return {
       correo: text(body.correo, 'el texto del correo o de la factura', { max: 20_000, min: 20 }),
       remitente: optionalText(body.remitente, 'el remitente', { max: 254 }),
     }
   },
-  summarize: (input) => clip(`Correo de ${input.remitente ?? 'remitente sin indicar'} (${String(input.correo).length} caracteres)`),
+  // Del remitente se guarda solo el dominio (el buzón puede ser de una persona).
+  summarize: (input) => {
+    const domain = typeof input.remitente === 'string' && input.remitente.includes('@') ? `@${input.remitente.split('@').pop()}` : null
+    return clip(`Correo de ${domain ?? 'remitente sin indicar'} (${String(input.correo).length} caracteres)`)
+  },
   instructions: [
     'Tu tarea: leer el correo o la factura electrónica de Costa Rica y extraer sus datos con exactitud.',
     'La clave de Hacienda tiene 50 dígitos y el consecutivo 20 dígitos. Copia los números tal como aparecen.',
