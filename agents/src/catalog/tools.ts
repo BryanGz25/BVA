@@ -32,7 +32,8 @@ async function verifiedCustomers(ctx: AgentContext, contact: VerifiedContact): P
   const phone = phoneKey(contact.telefono)
   if (phone) {
     queries.add(phone)
-    if (phone.length === 8) queries.add(`${phone.slice(0, 4)}-${phone.slice(4)}`)
+    // El puerto busca texto parecido: se prueban las formas usuales de escribir un número de Costa Rica.
+    if (phone.length === 8) for (const separator of ['-', ' ']) queries.add(`${phone.slice(0, 4)}${separator}${phone.slice(4)}`)
   }
   if (contact.correo) queries.add(contact.correo)
   const found = new Map<string, CustomerInfo>()
