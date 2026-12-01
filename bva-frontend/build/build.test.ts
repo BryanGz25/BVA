@@ -67,7 +67,8 @@ describe('archivos para buscadores', () => {
 
   it('no publica datos legales de relleno en los datos estructurados', () => {
     const data = organizationJsonLd({ url: '', email: 'a@bva.example', phone: '', legalName: '[RAZÓN SOCIAL]', taxId: '', address: '' })
-    expect(JSON.stringify(data)).not.toContain('[')
+    expect(JSON.stringify(data)).not.toContain('RAZÓN SOCIAL')
+    expect(data.legalName).toBeUndefined()
     expect(data).not.toHaveProperty('telephone')
   })
 })
