@@ -2,7 +2,7 @@ import Button from '../ui/Button'
 import AdminCard from '../admin/AdminCard'
 import PanelIndicators from './PanelIndicators'
 import { MODULE_LABELS, type ModuleKey } from '../../config/adminDemo'
-import { whatsappUrl } from '../../config/site'
+import { hasWhatsapp, whatsappUrl } from '../../config/site'
 import { panel } from '../../content/es'
 import { initials } from '../../utils/blankPreview'
 import type { PanelTab } from '../../utils/tenantPanel'
@@ -58,9 +58,11 @@ export default function PanelHome({ session, tabs, onTab }: { session: TenantSes
           {tabs.includes('solicitudes') && <Button onClick={() => onTab('solicitudes')}>{text.seeRequests}</Button>}
           {tabs.includes('modulos') && <Button variant="secondary" onClick={() => onTab('modulos')}>{text.addModules}</Button>}
           <Button variant="secondary" onClick={() => onTab('privacidad')}>{text.myData}</Button>
-          <Button variant="ghost" href={whatsappUrl(`Hola BVA, soy de ${tenant.name} y necesito ayuda con mi panel.`)}>
-            {text.support} ↗
-          </Button>
+          {hasWhatsapp && (
+            <Button variant="ghost" href={whatsappUrl(`Hola BVA, soy de ${tenant.name} y necesito ayuda con mi panel.`)}>
+              {text.support} ↗
+            </Button>
+          )}
         </div>
       </AdminCard>
     </div>

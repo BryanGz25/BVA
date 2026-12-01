@@ -80,6 +80,13 @@ export const isSiteLayout = (id: unknown): id is SiteLayout =>
 
 const EXTRAS = clientSite.extras as Readonly<Record<string, SiteExtras>>
 
+const EXAMPLE_TESTIMONIALS: ReadonlySet<string> = new Set(
+  Object.values(EXTRAS).flatMap((extras) => extras.testimonials.map((t) => t.text)),
+)
+
+/** La opinión es una de las inventadas de las plantillas (no la escribió el negocio). */
+export const isExampleTestimonial = (text: string) => EXAMPLE_TESTIMONIALS.has(text)
+
 /** Contenido extra del rubro; las habitaciones salen del rubro de turismo si el propio no tiene. */
 export function extrasFor(template: string): SiteExtras {
   const own = EXTRAS[template] ?? EXTRAS.cafeteria

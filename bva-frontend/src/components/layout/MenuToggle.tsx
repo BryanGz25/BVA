@@ -1,4 +1,5 @@
 import { memo } from 'react'
+import { layout } from '../../content/es'
 
 type MenuToggleProps = { open: boolean; onToggle: () => void }
 
@@ -19,7 +20,7 @@ function MenuToggleBase({ open, onToggle }: MenuToggleProps) {
       onClick={onToggle}
     >
       <span className={`${BAR} ${open ? BAR_OPEN : ''}`} aria-hidden="true" />
-      <span className="sr-only">{open ? 'Cerrar menú' : 'Abrir menú'}</span>
+      <span className="sr-only">{open ? layout.closeMenu : layout.openMenu}</span>
     </button>
   )
 }

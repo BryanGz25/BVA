@@ -1,4 +1,8 @@
 /** Cliente HTTP base: todas las llamadas de red del sitio pasan por aquí. */
+
+/** El servidor respondió 401: la sesión abierta (si la hay) debe cerrarse. */
+export const UNAUTHORIZED_EVENT = 'bva:sesion-no-autorizada'
+
 export class HttpError extends Error {
   readonly status: number
   /** Mensaje que explica el servidor (`{ error }`), apto para mostrar; null si no envió uno. */
@@ -22,6 +26,23 @@ async function errorDetail(response: Response): Promise<string | null> {
   }
 }
 
+/** Cuerpo de una respuesta correcta: null si viene vacío, texto si no es JSON. */
+async function readBody(response: Response): Promise<unknown> {
+  const text = await response.text()
+  if (!text) return null
+  try {
+    return JSON.parse(text) as unknown
+  } catch {
+    return text
+  }
+}
+
+/** Error de una respuesta fallida. Un 401 avisa aquí, en un solo lugar, a la sesión abierta. */
+async function failure(response: Response): Promise<HttpError> {
+  if (response.status === 401 && typeof window !== 'undefined') window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
+  return new HttpError(`Error HTTP ${response.status}`, response.status, await errorDetail(response))
+}
+
 /**
  * Envía JSON por POST con tiempo límite.
  */
@@ -40,14 +61,8 @@ export async function postJson(
       body: JSON.stringify(body),
       signal: controller.signal,
     })
-    if (!response.ok) throw new HttpError(`Error HTTP ${response.status}`, response.status, await errorDetail(response))
-    const text = await response.text()
-    if (!text) return null
-    try {
-      return JSON.parse(text) as unknown
-    } catch {
-      return text
-    }
+    if (!response.ok) throw await failure(response)
+    return await readBody(response)
   } finally {
     clearTimeout(timer)
   }
@@ -69,9 +84,8 @@ export async function patchJson(
       body: JSON.stringify(body),
       signal: controller.signal,
     })
-    if (!response.ok) throw new HttpError(`Error HTTP ${response.status}`, response.status, await errorDetail(response))
-    const text = await response.text()
-    return text ? (JSON.parse(text) as unknown) : null
+    if (!response.ok) throw await failure(response)
+    return await readBody(response)
   } finally {
     clearTimeout(timer)
   }
@@ -98,7 +112,7 @@ export async function getJson<T>(
       credentials,
       signal: controller.signal,
     })
-    if (!response.ok) throw new HttpError(`Error HTTP ${response.status}`, response.status, await errorDetail(response))
+    if (!response.ok) throw await failure(response)
     return (await response.json()) as T
   } finally {
     clearTimeout(timer)
@@ -120,7 +134,7 @@ async function sendJson(method: 'PUT' | 'DELETE', url: string, body: unknown, { 
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: controller.signal,
     })
-    if (!response.ok) throw new HttpError(`Error HTTP ${response.status}`, response.status, await errorDetail(response))
+    if (!response.ok) throw await failure(response)
     const text = await response.text()
     return text ? (JSON.parse(text) as unknown) : null
   } finally {

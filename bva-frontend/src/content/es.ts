@@ -3,6 +3,7 @@
  * Centralizados aquí para poder traducirlos cuando BVA salga de Costa Rica.
  */
 import { LEGAL } from '../config/legal'
+import { ANALYTICS } from '../config/site'
 
 export const hero = {
   title: ['Su negocio,', 'en', 'automático.'],
@@ -111,6 +112,8 @@ export const platform = {
     { name: 'Reportes', text: 'Lo que pasó esta semana, sin armar hojas de cálculo.' },
   ],
   cta: 'Quiero conocerla',
+  exampleNote:
+    'Demostración con cifras de ejemplo: los nombres, montos y mensajes que ve no son de clientes reales. La plataforma está en construcción.',
   sceneLabel:
     'Demostración animada de la plataforma BVA: llega una consulta por WhatsApp, avanza hasta la venta y se actualizan los reportes',
   demo: {
@@ -172,6 +175,9 @@ export const contact = {
     sending: 'Enviando…',
     sent: 'Recibimos su solicitud. Le escribimos al correo que dejó.',
     error: 'No se pudo enviar. Revise su conexión e inténtelo de nuevo.',
+    errorEmail: (email: string) => `También puede escribirnos a ${email}.`,
+    /** Etiqueta del campo trampa para bots (las personas no lo ven). */
+    honeypot: 'No llenar este campo',
     purpose:
       'Usamos su nombre y correo para responderle. No los compartimos ni enviamos publicidad.',
     terms: 'Leí y acepto los términos y condiciones de contratación.',
@@ -268,6 +274,9 @@ export const tracking = {
     closed: { label: 'Cerrada', text: 'Esta solicitud está cerrada. Si necesita algo más, escríbanos.' },
   },
   help: '¿Perdió su código? Escríbanos por WhatsApp o al correo y se lo reenviamos.',
+  /** Cuando no hay WhatsApp configurado. */
+  helpEmail: '¿Perdió su código? Escríbanos al correo y se lo reenviamos.',
+  whatsappMessage: 'Hola BVA, perdí mi código de seguimiento.',
   newRequest: 'Enviar una solicitud nueva',
 }
 
@@ -560,7 +569,9 @@ export const cta = {
 
 export const footer = {
   privacy: 'Política de privacidad',
-  cookies: 'Solo usamos cookies y almacenamiento necesarios. Sin analítica ni publicidad.',
+  cookies: ANALYTICS
+    ? 'Usamos almacenamiento necesario y, solo si usted la acepta, analítica de visitas. Sin publicidad.'
+    : 'Solo usamos cookies y almacenamiento necesarios. Sin analítica ni publicidad.',
   columns: { site: 'Sitio', contact: 'Contacto', legal: 'Legal' },
 }
 
@@ -641,6 +652,171 @@ export const pages = {
     home: 'Volver al inicio',
     contact: 'Ir a contacto',
   },
+}
+
+/* ------------------------------------------------------------------ Estructura del sitio y SEO */
+
+/** Textos de SEO que no son de una página en particular. */
+export const seo = {
+  defaultDescription:
+    'Páginas web, automatización e inteligencia artificial para pymes y empresarios de Costa Rica.',
+}
+
+/** Encabezado, menú, pie de página y botón de WhatsApp. */
+export const layout = {
+  skipToContent: 'Saltar al contenido',
+  mainNav: 'Principal',
+  login: 'Iniciar sesión',
+  goPanel: 'Ir al panel',
+  contact: 'Contáctenos',
+  openMenu: 'Abrir menú',
+  closeMenu: 'Cerrar menú',
+  siteNav: 'Enlaces del sitio',
+  legalNav: 'Documentos legales',
+  email: 'Correo',
+  whatsapp: 'WhatsApp',
+  whatsappLink: (number: string) => `WhatsApp ${number}`,
+  whatsappButton: 'Escríbanos por WhatsApp (se abre en otra pestaña)',
+}
+
+/** Pantalla que reemplaza a una página cuando falla (ErrorBoundary). */
+export const errorScreen = {
+  chunkTitle: 'Hay una versión nueva del sitio',
+  chunkText: 'Recargue la página para descargarla.',
+  title: 'Esta pantalla tuvo un problema',
+  text: 'Intente de nuevo; si sigue pasando, escríbanos y lo revisamos.',
+  reload: 'Recargar',
+  retry: 'Intentar de nuevo',
+  home: 'Ir al inicio',
+}
+
+/** Llamada agendada (VITE_BOOKING_URL). Si no hay enlace configurado, no se muestra. */
+export const booking = {
+  cta: 'Agendar una llamada',
+  text: '¿Prefiere conversarlo? Elija el día y la hora y hablamos.',
+}
+
+/* ------------------------------------------------------------------ Portada: precios, confianza y preguntas */
+
+/** Precios claros y comparación de los tres caminos. Los montos salen de config/pricing.ts. */
+export const planCompare = {
+  eyebrow: 'Precios claros',
+  title: 'Cuánto cuesta, sin letra pequeña',
+  lead: 'Mensualidad en colones, sin permanencia en el plan mensual y con 14 días de prueba gratis desde que publicamos su página.',
+  from: (price: string) => `Desde ${price} al mes`,
+  quote: 'Propuesta a la medida, sin compromiso',
+  capHint: (cap: string) => `La página modular nunca pasa de ${cap} al mes.`,
+  note: 'Precios en colones, IVA no incluido.',
+  tableCaption: 'Comparación de página blanca, página modular y solución a la medida',
+  feature: 'Qué incluye',
+  price: 'Mensualidad',
+  columns: { blanca: 'Página blanca', modular: 'Página modular', medida: 'A la medida' },
+  rows: [
+    { label: 'Su página con su marca', blanca: 'Sí', modular: 'Sí', medida: 'Sí' },
+    { label: 'Panel de administración', blanca: 'No', modular: 'Sí', medida: 'Según su proyecto' },
+    { label: 'Citas, ventas, inventario o clientes', blanca: 'No', modular: 'Los módulos que active', medida: 'Lo que su proceso necesite' },
+    { label: 'Agentes de IA', blanca: 'Membresía aparte', modular: 'Como módulo o membresía', medida: 'Según su proyecto' },
+    { label: 'Prueba gratis', blanca: '14 días', modular: '14 días', medida: 'Según la propuesta' },
+    { label: 'Ideal para', blanca: 'Mostrar lo que vende y recibir clientes', modular: 'Negocios con citas, reservas o ventas', medida: 'Procesos propios o ideas nuevas' },
+  ],
+  ctas: { blanca: 'Armar mi página blanca', modular: 'Armar mi plan', medida: 'Contar mi idea' },
+}
+
+/** Señales de confianza: quiénes somos, cómo se paga y la prueba gratis. */
+export const trust = {
+  eyebrow: 'Quiénes somos',
+  title: 'Un equipo costarricense, cerca de usted',
+  lead: 'BVA Business Solutions ayuda a pymes y empresarios de Costa Rica con páginas web, automatización e inteligencia artificial. Le acompañamos en español antes y después de publicar.',
+  legalId: (company: string, id: string) => `${company} · cédula ${id}`,
+  trial: {
+    title: '14 días de prueba gratis',
+    text: 'Desde que publicamos su página. Si cancela dentro de la prueba, no paga ese primer período.',
+    cta: 'Empezar mi prueba',
+  },
+  payments: {
+    title: 'Formas de pago',
+    items: ['SINPE Móvil', 'Tarjeta de débito o crédito'],
+    note: 'Emitimos factura electrónica.',
+  },
+  promises: {
+    title: 'Sin sorpresas',
+    items: ['Sin permanencia en el plan mensual', 'Propuesta escrita antes de cobrar', 'Puede pedir una copia de sus datos'],
+  },
+}
+
+/** Casos de éxito reales (config/successStories.ts). Si la lista está vacía, la sección no se muestra. */
+export const stories = {
+  eyebrow: 'Casos de éxito',
+  title: 'Negocios que ya trabajan en automático',
+  result: 'Resultado',
+  review: 'Ver la reseña',
+}
+
+/** Preguntas frecuentes de la portada. También se publican como datos estructurados (FAQPage). */
+export const faq = {
+  eyebrow: 'Preguntas frecuentes',
+  title: 'Lo que más nos preguntan',
+  more: '¿Tiene otra pregunta?',
+  moreCta: 'Escríbanos',
+  items: [
+    {
+      q: '¿En cuánto tiempo está lista mi página?',
+      a: 'Le respondemos en 1 día hábil. Una página blanca queda lista en pocos días desde que tenemos sus textos y fotos. En una página modular o una solución a la medida, el plazo va por escrito en la propuesta, antes de que pague.',
+    },
+    {
+      q: '¿Cómo puedo pagar?',
+      a: 'Con SINPE Móvil o con tarjeta de débito o crédito. Puede pagar mes a mes o por año adelantado, con 2 meses gratis.',
+    },
+    {
+      q: '¿Hay permanencia o plazo mínimo?',
+      a: 'El plan mensual no tiene permanencia. El plan anual se mantiene activo hasta que termina el año pagado y puede cancelar su renovación cuando quiera.',
+    },
+    {
+      q: '¿Cómo cancelo?',
+      a: `Escríbanos y lo cancelamos: el cambio rige desde el siguiente período. Si cancela dentro de los 14 días de prueba, no se le cobra ese primer período. Tiene ${LEGAL.exportWindowDays} días para pedir una copia de sus datos.`,
+    },
+    {
+      q: '¿Puedo usar mi propio dominio y correo?',
+      a: 'Sí. Puede usar un dominio que ya tenga o una dirección sunegocio.bva.cr. Con el pago anual, el dominio .com va gratis el primer año, y si lo registramos a su nombre es suyo. Si necesita correo con su dominio, díganoslo y lo incluimos en la propuesta.',
+    },
+    {
+      q: '¿Emiten factura electrónica?',
+      a: 'Sí, conforme a la normativa del Ministerio de Hacienda. Los precios del sitio no incluyen el IVA.',
+    },
+  ],
+}
+
+/** Calculadora de tiempo recuperado (en /servicios/agentes). */
+export const savings = {
+  title: '¿Cuánto tiempo le devolvería la automatización?',
+  lead: 'Una estimación rápida con sus números. No guardamos ni enviamos nada.',
+  hours: 'Horas por semana en tareas repetitivas',
+  hoursHelp: 'Responder las mismas preguntas, confirmar citas, cobrar, pasar datos a mano…',
+  rate: 'Lo que le cuesta una hora de trabajo (₡)',
+  rateHelp: 'Su costo por hora o el de la persona que hace esas tareas.',
+  share: 'Parte que se podría automatizar',
+  shareOptions: [
+    { value: 0.3, label: 'Poca (30 %)' },
+    { value: 0.5, label: 'La mitad (50 %)' },
+    { value: 0.7, label: 'La mayoría (70 %)' },
+  ],
+  resultLabel: 'Podría recuperar cada mes',
+  resultHours: (hours: string) => `${hours} horas`,
+  resultMoney: (amount: string) => `Equivale a ${amount} en tiempo de trabajo.`,
+  disclaimer: 'Es una estimación: el resultado real depende de sus procesos. Se lo confirmamos en la propuesta.',
+  cta: 'Quiero recuperar ese tiempo',
+}
+
+/** Aviso de qué pasa después de escribir, en /contacto. */
+export const afterContact = {
+  title: '¿Qué pasa después?',
+  response: 'Respondemos en un máximo de 1 día hábil.',
+  steps: [
+    'Leemos su mensaje y, si hace falta, le hacemos un par de preguntas.',
+    'Le enviamos por escrito qué haríamos, en cuánto tiempo y cuánto cuesta.',
+    'Usted decide. Escribirnos no le cobra ni le compromete a nada.',
+  ],
+  whatsappCta: 'Escribir por WhatsApp ahora',
 }
 
 /* ------------------------------------------------------------------ Documentos legales */
@@ -962,7 +1138,9 @@ export const legal = {
     eyebrow: 'Legal',
     summaryTitle: 'En pocas palabras',
     summary: [
-      'No usamos cookies de analítica, de publicidad ni de redes sociales.',
+      ANALYTICS
+        ? 'Solo activamos la analítica de visitas si usted la acepta. No usamos cookies de publicidad ni de redes sociales.'
+        : 'No usamos cookies de analítica, de publicidad ni de redes sociales.',
       'Solo guardamos en su navegador lo necesario para que el sitio funcione: su sesión y su avance en los asistentes.',
       'Puede borrarlo cuando quiera desde su navegador o con «Empezar de nuevo».',
     ],
@@ -979,6 +1157,9 @@ export const legal = {
         title: '2. Qué usamos y para qué',
         paragraphs: [
           'Todo lo que usamos es propio y estrictamente necesario para el funcionamiento del sitio o para algo que usted pidió (por ejemplo, que se guarde su avance). Por eso no necesita su autorización previa. La tabla siguiente muestra cada elemento.',
+          ...(ANALYTICS
+            ? ['La analítica de visitas es la única excepción: no se carga hasta que usted la acepta en el aviso de cookies, y puede retirar su permiso borrando los datos del sitio en su navegador.']
+            : []),
         ],
       },
       {
@@ -1016,6 +1197,12 @@ export const legal = {
   /** Aviso del pie de pantalla. Solo informa: no hay nada que aceptar o rechazar. */
   notice: {
     text: 'Este sitio solo usa cookies y almacenamiento necesarios para funcionar y para recordar su avance. Sin analítica ni publicidad.',
+    /** Con analítica configurada: se pide permiso y no se carga nada hasta que acepte. */
+    consentText:
+      'Usamos almacenamiento necesario para que el sitio funcione. ¿Nos permite medir las visitas de forma anónima para mejorar el sitio? Sin publicidad.',
+    accept: 'Aceptar analítica',
+    reject: 'Solo lo necesario',
+    change: 'Cambiar mi decisión sobre la analítica',
     more: 'Ver política de cookies',
     ok: 'Entendido',
     label: 'Aviso de cookies',
@@ -1456,6 +1643,9 @@ export const clientSite = {
   },
   aboutEyebrow: 'Quiénes somos',
   testimonialsTitle: 'Lo que dicen nuestros clientes',
+  /** Marca de las opiniones inventadas de las plantillas (no son de clientes reales). */
+  exampleBadge: 'Ejemplo',
+  starsLabel: '5 de 5 estrellas',
   galleryTitle: 'Galería',
   faqTitle: 'Preguntas frecuentes',
   newsTitle: 'Novedades',
@@ -2710,7 +2900,7 @@ export const paths = {
       title: 'Página blanca',
       text: 'Un sitio listo para su negocio, con su marca, en pocos días.',
       bestFor: 'mostrar lo que vende y recibir clientes por WhatsApp.',
-      price: 'Desde una mensualidad accesible',
+      price: 'Mensualidad fija según el plan',
       cta: 'Armar mi página blanca',
     },
     {

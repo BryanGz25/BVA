@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import IdleWarning from '../components/admin/IdleWarning'
 import PageLoader from '../components/ui/PageLoader'
 import PanelHome from '../components/panel/PanelHome'
@@ -10,6 +9,7 @@ import PanelPrivacy from '../components/panel/PanelPrivacy'
 import PanelProfile from '../components/panel/PanelProfile'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { useTenantSession } from '../hooks/useTenantSession'
+import { useTabParam } from '../hooks/useTabParam'
 import { tabsFor, type PanelTab } from '../utils/tenantPanel'
 import { account, panel } from '../content/es'
 
@@ -22,7 +22,9 @@ const TAB_LABELS = { ...panel.tabs, perfil: account.profile.tab }
 export default function PanelPage() {
   usePageMeta({ title: panel.title, description: panel.description, noindex: true })
   const session = useTenantSession()
-  const [tab, setTab] = useState<PanelTab>('inicio')
+  // Antes de tener la sesión no se sabe el rol: sin pestañas, la URL se respeta igual.
+  const tabs: PanelTab[] = session.user ? tabsFor(session.user.role) : []
+  const [current, setTab] = useTabParam<PanelTab>(tabs, 'inicio')
 
   if (session.status !== 'ok' || !session.user || !session.tenant) {
     return (
@@ -42,8 +44,6 @@ export default function PanelPage() {
   }
 
   const { user, tenant } = session
-  const tabs = tabsFor(user.role)
-  const current = tabs.includes(tab) ? tab : 'inicio'
   return (
     <section className="bg-mist pt-[calc(var(--spacing-header)+2rem)] pb-20" aria-labelledby="panel-title">
       {session.idle.phase.phase === 'warning' && (

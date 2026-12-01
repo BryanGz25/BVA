@@ -1,7 +1,8 @@
 import Button from '../ui/Button'
 import SectionHeading from '../ui/SectionHeading'
 import { PATHS } from '../../routing/paths'
-import { paths, type PathCard } from '../../content/es'
+import { formatColones, startingPrice } from '../../utils/pricing'
+import { paths, planCompare, type PathCard } from '../../content/es'
 
 const LINKS: Record<PathCard['id'], string> = {
   blanca: PATHS.blankPreview,
@@ -60,7 +61,14 @@ export default function PathChooser({ id }: { id?: string }) {
                 <p className="text-[0.9rem]">
                   <span className="font-semibold">{paths.bestFor}</span> {item.bestFor}
                 </p>
-                <p className="mt-auto text-[0.85rem] font-semibold text-blue-strong">{item.price}</p>
+                <div className="mt-auto flex flex-col gap-1">
+                  {item.id !== 'medida' && (
+                    <p className="font-display text-[1.25rem] font-bold">
+                      {planCompare.from(formatColones(startingPrice(item.id)))}
+                    </p>
+                  )}
+                  <p className="text-[0.85rem] font-semibold text-blue-strong">{item.price}</p>
+                </div>
                 <Button to={LINKS[item.id]} variant={featured ? 'primary' : 'secondary'} className="w-full">
                   {item.cta} →
                 </Button>
