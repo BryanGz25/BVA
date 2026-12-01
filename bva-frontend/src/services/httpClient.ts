@@ -105,3 +105,29 @@ export async function getJson<T>(
     signal?.removeEventListener('abort', onAbort)
   }
 }
+
+type SendOptions = { timeoutMs?: number; credentials?: RequestCredentials }
+
+/** PUT y DELETE: mismo manejo de errores y tiempo límite. Una respuesta vacía (204) devuelve null. */
+async function sendJson(method: 'PUT' | 'DELETE', url: string, body: unknown, { timeoutMs = 10000, credentials }: SendOptions = {}): Promise<unknown> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    const response = await fetch(url, {
+      method,
+      credentials,
+      headers: { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: controller.signal,
+    })
+    if (!response.ok) throw new HttpError(`Error HTTP ${response.status}`, response.status, await errorDetail(response))
+    const text = await response.text()
+    return text ? (JSON.parse(text) as unknown) : null
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+export const putJson = (url: string, body: unknown, options?: SendOptions) => sendJson('PUT', url, body, options)
+
+export const deleteJson = (url: string, options?: SendOptions) => sendJson('DELETE', url, undefined, options)

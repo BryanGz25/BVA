@@ -1,19 +1,20 @@
-import AdminSections from '../components/admin/AdminSections'
+import AdminForbidden from '../components/admin/AdminForbidden'
+import DemoAdmin from '../components/admin/DemoAdmin'
 import IdleWarning from '../components/admin/IdleWarning'
+import LiveAdmin from '../components/admin/LiveAdmin'
 import PageLoader from '../components/ui/PageLoader'
-import { admin } from '../content/es'
-import { useAdminPanel } from '../hooks/useAdminPanel'
+import { admin, adminLive } from '../content/es'
 import { useAdminSession } from '../hooks/useAdminSession'
 import { usePageMeta } from '../hooks/usePageMeta'
 
 /**
- * /admin: panel del super administrador. Pide sesión al servidor; sin sesión lleva a /ingresar.
- * Si el servidor no responde, muestra la demostración con datos de ejemplo y lo avisa.
+ * /admin: panel del super administrador. Pide sesión al servidor; sin sesión lleva a /ingresar y con
+ * sesión de empresa explica que no tiene permiso. Con sesión trabaja sobre la API real; solo si el
+ * servidor no responde muestra la demostración con datos de ejemplo y lo avisa.
  */
 export default function AdminPage() {
   usePageMeta({ title: admin.title, description: admin.description, noindex: true })
   const session = useAdminSession()
-  const api = useAdminPanel()
 
   if (session.status === 'checking') {
     return (
@@ -28,7 +29,9 @@ export default function AdminPage() {
       </section>
     )
   }
+  if (session.status === 'forbidden') return <AdminForbidden />
 
+  const live = session.status === 'ok'
   return (
     <section
       className="bg-ink pt-[calc(var(--spacing-header)+2.5rem)] pb-20 text-white"
@@ -46,7 +49,7 @@ export default function AdminPage() {
             <span>
               {session.profile ? admin.signedIn(session.profile.fullName) : admin.session}
             </span>
-            {session.status === 'ok' && (
+            {live && (
               <button
                 type="button"
                 onClick={session.logout}
@@ -58,46 +61,9 @@ export default function AdminPage() {
           </div>
         </div>
         <p className="mt-3 rounded-md border border-line-dark bg-ink-soft px-4 py-2 text-sm text-muted-on-dark">
-          {session.status === 'offline' ? admin.offlineNotice : admin.demoNotice}
+          {live ? adminLive.liveNotice : admin.offlineNotice}
         </p>
-        {api.notice && (
-          <p
-            role="status"
-            className="mt-3 flex items-center justify-between gap-3 rounded-md bg-success px-4 py-2 text-sm font-semibold text-white"
-          >
-            {api.notice}
-            <button
-              type="button"
-              onClick={api.clearNotice}
-              aria-label="Cerrar aviso"
-              className="cursor-pointer px-2"
-            >
-              ×
-            </button>
-          </p>
-        )}
-        <div className="mt-6 grid gap-6 lg:grid-cols-[14rem_1fr]">
-          <nav aria-label="Secciones del panel" className="flex gap-2 overflow-x-auto lg:flex-col">
-            {admin.tabs.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                aria-current={api.tab === t.id ? 'page' : undefined}
-                onClick={() => api.setTab(t.id)}
-                className={`min-h-11 shrink-0 cursor-pointer rounded-md px-4 text-left text-sm font-semibold transition-colors ${
-                  api.tab === t.id
-                    ? 'bg-blue text-white'
-                    : 'text-muted-on-dark hover:bg-ink-soft hover:text-white'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </nav>
-          <div className="min-w-0">
-            <AdminSections api={api} />
-          </div>
-        </div>
+        {live ? <LiveAdmin /> : <DemoAdmin />}
       </div>
     </section>
   )

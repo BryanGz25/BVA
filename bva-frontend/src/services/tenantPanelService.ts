@@ -88,11 +88,14 @@ export type AgentRunView = {
   trigger: 'user' | 'token'
   inputSummary: string
   result: 'ok' | 'revisar' | 'error'
-  output: unknown
+  /** El servidor no lo envía al rol de solo lectura. */
+  output?: unknown
   reviewReason: string | null
   error: string | null
   durationMs: number
   executedAt: string
+  approvedBy?: string | null
+  approvedAt?: string | null
 }
 
 export const fetchAgents = (signal?: AbortSignal) =>
