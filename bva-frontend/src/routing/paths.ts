@@ -8,8 +8,16 @@ export const PATHS = Object.freeze({
   contact: '/contacto',
   login: '/ingresar',
   admin: '/admin',
+  client: '/mi-negocio',
   privacy: '/privacidad',
 })
+
+/** Rutas que exigen sesión: no muestran el pie de página público. */
+export const PRIVATE_PATHS: readonly string[] = [PATHS.admin, PATHS.client]
+
+/** true si la ruta es una zona con sesión (la propia o una subruta). */
+export const isPrivatePath = (pathname: string) =>
+  PRIVATE_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))
 
 /** Anclas de las secciones de la portada (/#proceso, /#negocios…). */
 export const HOME_ANCHORS = Object.freeze({

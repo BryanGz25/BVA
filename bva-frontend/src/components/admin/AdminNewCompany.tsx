@@ -10,7 +10,7 @@ const { newCompany: text } = admin
 const CHIP =
   'min-h-10 cursor-pointer rounded-md border px-3 text-sm font-semibold transition-colors'
 const chip = (on: boolean) =>
-  `${CHIP} ${on ? 'border-blue bg-blue text-white' : 'border-line hover:border-ink'}`
+  `${CHIP} ${on ? 'border-blue bg-blue text-white' : 'border-edge hover:border-fg'}`
 
 /** Alta de una empresa: datos, tipo de página, plan o módulos y forma de pago, con su mensualidad. */
 export default function AdminNewCompany({
@@ -56,7 +56,7 @@ export default function AdminNewCompany({
           <select
             value={values.business}
             onChange={(e) => set('business', e.target.value)}
-            className="min-h-12 rounded-sm border border-[#a1a1aa] bg-white px-3 font-normal"
+            className="min-h-12 rounded-sm border border-edge bg-surface px-3 font-normal"
           >
             {modularPlan.businesses.map((b) => (
               <option key={b.id} value={b.id}>
@@ -142,10 +142,10 @@ export default function AdminNewCompany({
             ))}
           </div>
         </fieldset>
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-md bg-mist p-4">
-          <p className="text-sm text-muted">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-md bg-subtle p-4">
+          <p className="text-sm text-dim">
             {text.price}:{' '}
-            <span className="font-display text-xl font-semibold text-ink">
+            <span className="font-display text-xl font-semibold text-fg">
               {formatColones(quote.perMonth)}
             </span>{' '}
             {pricing.perMonth}
@@ -154,7 +154,7 @@ export default function AdminNewCompany({
             <button
               type="button"
               onClick={onClose}
-              className={`${CHIP} border-line hover:border-ink`}
+              className={`${CHIP} border-edge hover:border-fg`}
             >
               {text.cancel}
             </button>

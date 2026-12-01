@@ -7,6 +7,7 @@ import {
   logoutAdmin,
   type AdminProfile,
 } from '../services/authService'
+import { savePanel } from '../services/sessionHint'
 
 /** checking: preguntando · ok: con sesión · offline: sin servidor (modo demostración). */
 export type AdminSessionStatus = 'checking' | 'ok' | 'offline'
@@ -28,10 +29,12 @@ export function useAdminSession() {
       .then((admin) => {
         setProfile(admin)
         setStatus('ok')
+        savePanel('admin')
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return
         if (error instanceof HttpError && (error.status === 401 || error.status === 403)) {
+          savePanel(null)
           navigate(PATHS.login, { replace: true })
           return
         }
@@ -44,6 +47,7 @@ export function useAdminSession() {
     try {
       await logoutAdmin()
     } finally {
+      savePanel(null)
       navigate(PATHS.login, { replace: true })
     }
   }, [navigate])

@@ -27,7 +27,7 @@ export function validateContact(values: {
   if (whatsapp && !/^[+\d\s-]{8,16}$/.test(whatsapp)) {
     errors.whatsapp = 'Escriba solo números, por ejemplo 8888 8888.'
   }
-  if (message.length < 10) errors.message = 'Cuéntanos un poco más (al menos 10 caracteres).'
+  if (message.length < 10) errors.message = 'Cuéntenos un poco más (al menos 10 caracteres).'
   if (message.length > 2000) errors.message = 'El mensaje es muy largo (máximo 2000 caracteres).'
   if (!values.consent) errors.consent = 'Necesitamos su autorización para responderle.'
 

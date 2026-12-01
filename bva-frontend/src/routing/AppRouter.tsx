@@ -12,6 +12,7 @@ const PlatformPage = lazyWithRetry(() => import('../pages/PlatformPage'))
 const ContactPage = lazyWithRetry(() => import('../pages/ContactPage'))
 const LoginPage = lazyWithRetry(() => import('../pages/LoginPage'))
 const AdminPage = lazyWithRetry(() => import('../pages/AdminPage'))
+const ClientPage = lazyWithRetry(() => import('../pages/ClientPage'))
 const PrivacyPage = lazyWithRetry(() => import('../pages/PrivacyPage'))
 const NotFoundPage = lazyWithRetry(() => import('../pages/NotFoundPage'))
 
@@ -27,6 +28,7 @@ export default function AppRouter() {
         <Route path={PATHS.contact} element={<ContactPage />} />
         <Route path={PATHS.login} element={<LoginPage />} />
         <Route path={PATHS.admin} element={<AdminPage />} />
+        <Route path={PATHS.client} element={<ClientPage />} />
         <Route path={PATHS.privacy} element={<PrivacyPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

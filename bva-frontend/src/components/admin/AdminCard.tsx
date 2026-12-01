@@ -1,81 +1,127 @@
 import type { ReactNode } from 'react'
+import AdminPagination from './AdminPagination'
+import { usePagination } from '../../hooks/usePagination'
 
 type Props = { title: string; lead?: string; children: ReactNode }
 
-/** Tarjeta blanca con título, base de todas las secciones del panel. */
+/** Tarjeta con título, base de todas las secciones del panel (sigue el modo claro u oscuro). */
 export default function AdminCard({ title, lead, children }: Props) {
   return (
-    <section className="rounded-lg border border-line bg-white p-6 text-ink">
+    <section className="rounded-lg border border-edge bg-surface p-6 text-fg shadow-sm transition-colors duration-300">
       <h2 className="font-display text-xl font-semibold">{title}</h2>
-      {lead && <p className="mt-1 text-sm text-muted">{lead}</p>}
-      <div className="mt-5 overflow-x-auto">{children}</div>
+      {lead && <p className="mt-1 text-sm text-dim">{lead}</p>}
+      <div className="mt-5">{children}</div>
     </section>
   )
 }
 
+const GOOD = 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+const INFO = 'bg-blue/12 text-blue-strong dark:text-blue-soft'
+const WARN = 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+const BAD = 'bg-red-500/12 text-error dark:text-red-300'
+
 const BADGE: Record<string, string> = {
-  Activa: 'bg-teal-50 text-success',
-  Activo: 'bg-teal-50 text-success',
-  Vigente: 'bg-teal-50 text-success',
-  Ganada: 'bg-teal-50 text-success',
-  Nueva: 'bg-blue/10 text-blue-strong',
-  Programada: 'bg-blue/10 text-blue-strong',
-  Suspendida: 'bg-red-50 text-error',
-  'Al día': 'bg-teal-50 text-success',
-  Pagado: 'bg-teal-50 text-success',
-  'En prueba': 'bg-blue/10 text-blue-strong',
-  'Por vencer': 'bg-amber-50 text-amber-700',
-  Pendiente: 'bg-amber-50 text-amber-700',
-  Vencida: 'bg-red-50 text-error',
-  Rechazado: 'bg-red-50 text-error',
+  Activa: GOOD,
+  Activo: GOOD,
+  Vigente: GOOD,
+  Ganada: GOOD,
+  'Al día': GOOD,
+  Pagado: GOOD,
+  Ganado: GOOD,
+  Confirmada: GOOD,
+  Completada: GOOD,
+  Entregado: GOOD,
+  Nueva: INFO,
+  Nuevo: INFO,
+  Programada: INFO,
+  'En prueba': INFO,
+  Contactado: INFO,
+  Hospedado: INFO,
+  Enviado: INFO,
+  'Por vencer': WARN,
+  Pendiente: WARN,
+  Calificado: WARN,
+  'Por reponer': WARN,
+  'Pago pendiente': WARN,
+  Pausada: WARN,
+  Pausado: WARN,
+  Reembolsado: WARN,
+  Suspendida: BAD,
+  Vencida: BAD,
+  Rechazado: BAD,
+  Perdido: BAD,
+  Cancelada: BAD,
+  Cancelado: BAD,
+  'No asistió': BAD,
 }
 
 /** Etiqueta de estado con color según su significado. */
 export function Badge({ children }: { children: string }) {
   return (
     <span
-      className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${BADGE[children] ?? 'bg-mist text-muted'}`}
+      className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${BADGE[children] ?? 'bg-subtle text-dim'}`}
     >
       {children}
     </span>
   )
 }
 
-/** Tabla simple con encabezados y filas ya armadas. */
+/** Tabla con encabezados; si hay muchas filas, las divide en páginas. */
 export function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
+  const { page, pages, setPage, visible, from, to, total } = usePagination(rows)
   return (
-    <table className="w-full min-w-[34rem] text-left text-sm">
-      <thead>
-        <tr className="border-b border-line text-xs tracking-wide text-muted uppercase">
-          {head.map((h) => (
-            <th key={h} className="py-2 pr-4 font-semibold">
-              {h}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((cells, i) => (
-          <tr key={i} className="border-b border-line last:border-0">
-            {cells.map((c, j) => (
-              <td key={j} className="py-3 pr-4 align-middle">
-                {c}
-              </td>
+    <>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[34rem] text-left text-sm">
+          <thead>
+            <tr className="border-b border-edge text-xs tracking-wide text-dim uppercase">
+              {head.map((h, i) => (
+                <th key={`${h}-${i}`} className="py-2 pr-4 font-semibold">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody key={page} className="animate-fade-in">
+            {visible.map((cells, i) => (
+              <tr
+                key={i}
+                className="border-b border-edge transition-colors last:border-0 hover:bg-subtle/60"
+              >
+                {cells.map((c, j) => (
+                  <td key={j} className="py-3 pr-4 align-middle">
+                    {c}
+                  </td>
+                ))}
+              </tr>
             ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
+          </tbody>
+        </table>
+      </div>
+      {pages > 1 && (
+        <AdminPagination
+          page={page}
+          pages={pages}
+          from={from}
+          to={to}
+          total={total}
+          onChange={setPage}
+        />
+      )}
+    </>
   )
 }
 
 /** Fila de cifras clave (tarjetas) para la parte superior de cada sección. */
 export function StatTiles({ items }: { items: readonly { label: string; value: string }[] }) {
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {items.map((s) => (
-        <li key={s.label} className="rounded-lg border border-line bg-white p-5 text-ink">
-          <p className="text-sm text-muted">{s.label}</p>
+        <li
+          key={s.label}
+          className="rounded-lg border border-edge bg-surface p-5 text-fg shadow-sm transition-colors duration-300"
+        >
+          <p className="text-sm text-dim">{s.label}</p>
           <p className="mt-2 font-display text-2xl font-semibold break-words">{s.value}</p>
         </li>
       ))}
@@ -105,8 +151,8 @@ export function FilterChips<T extends string>({
           onClick={() => onChange(o.id)}
           className={`min-h-9 cursor-pointer rounded-full border px-3 text-xs font-semibold transition-colors ${
             value === o.id
-              ? 'border-ink bg-ink text-white'
-              : 'border-line bg-white text-muted hover:text-ink'
+              ? 'border-fg bg-fg text-surface'
+              : 'border-edge bg-surface text-dim hover:text-fg'
           }`}
         >
           {o.label}

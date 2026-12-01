@@ -197,6 +197,9 @@ export const login = {
   },
 }
 
+/** Botones del encabezado del sitio. Con sesión abierta, "Mi panel" reemplaza a "Iniciar sesión". */
+export const header = { signIn: 'Iniciar sesión', myPanel: 'Mi panel', contact: 'Contáctenos' }
+
 export const cta = {
   title: '¿Listo para dejar de hacerlo a mano?',
   lead: 'Cuéntenos qué tarea le quita más tiempo y le decimos cómo automatizarla.',
@@ -1622,6 +1625,15 @@ export const admin = {
   demoNotice:
     'Vista previa con datos de ejemplo. Se conectará a la API cuando el servidor esté en línea.',
   session: 'Sesión: 5 min de inactividad',
+  theme: { label: 'Modo oscuro', light: 'Claro', dark: 'Oscuro' },
+  sectionsLabel: 'Secciones del panel',
+  pagination: {
+    label: 'Paginación',
+    previous: 'Anterior',
+    next: 'Siguiente',
+    range: (from: number, to: number, total: number) => `${from}–${to} de ${total}`,
+    page: (n: number) => `Página ${n}`,
+  },
   tabs: [
     { id: 'overview', label: 'Resumen' },
     { id: 'tenants', label: 'Empresas' },
@@ -1774,5 +1786,181 @@ export const admin = {
     mrr: 'Ingreso mensual',
     trial: 'En prueba',
     pending: 'Pagos pendientes',
+  },
+} as const
+
+/** Panel del cliente (/mi-negocio): lo que ve una empresa al iniciar sesión. */
+export const client = {
+  title: 'Mi negocio',
+  description: 'Panel de su empresa: clientes, agenda, reservas, ventas y su plan con BVA.',
+  checking: 'Verificando su sesión…',
+  offline: 'No se pudo conectar con el servidor. Revise su conexión e inténtelo de nuevo.',
+  retry: 'Reintentar',
+  loading: 'Cargando…',
+  loadError: 'No se pudo cargar esta sección. Inténtelo de nuevo.',
+  signedIn: (name: string) => `Sesión de ${name} · se cierra tras 5 min sin actividad`,
+  logout: 'Cerrar sesión',
+  sectionsLabel: 'Secciones de su panel',
+  tabs: { overview: 'Resumen', plan: 'Mi plan' },
+  /** Nombre corto de cada módulo en el panel, en el orden en que se muestran. */
+  moduleNames: {
+    crm: 'Clientes',
+    appointments: 'Agenda',
+    tourism: 'Reservas',
+    commerce: 'Tienda',
+    campaigns: 'Promociones',
+    ai_agents: 'Agentes de IA',
+  } as Record<string, string>,
+  roles: {
+    owner: 'Dueño',
+    admin: 'Administrador',
+    agent: 'Agente',
+    viewer: 'Solo lectura',
+  } as Record<string, string>,
+  overview: {
+    greeting: (name: string) => `Hola, ${name.split(' ')[0]}`,
+    lead: 'Así va su negocio hoy. Toque un módulo para ver el detalle.',
+    open: 'Ver detalle',
+    none: 'BVA aún no le ha habilitado módulos. Escríbanos y armamos su plan.',
+  },
+  kpis: {
+    crm: {
+      customers: 'Clientes activos',
+      openLeads: 'Oportunidades abiertas',
+      pipeline: 'Valor en juego',
+      wonThisMonth: 'Ganadas este mes',
+    },
+    appointments: {
+      today: 'Citas hoy',
+      upcoming: 'Próximas citas',
+      revenueThisMonth: 'Cobrado este mes',
+    },
+    tourism: {
+      properties: 'Propiedades',
+      arrivals: 'Próximas llegadas',
+      revenueThisMonth: 'Reservado este mes',
+    },
+    commerce: {
+      products: 'Productos',
+      lowStock: 'Por reponer',
+      toDispatch: 'Pedidos por despachar',
+      salesThisMonth: 'Ventas del mes',
+    },
+    campaigns: { live: 'Promociones vigentes' },
+    ai_agents: { active: 'Agentes activos' },
+  } as Record<string, Record<string, string>>,
+  /** Cifras que se muestran en colones. */
+  moneyKpis: ['pipeline', 'revenueThisMonth', 'salesThisMonth'],
+  tables: {
+    leads: {
+      title: 'Oportunidades',
+      head: ['Oportunidad', 'Origen', 'Valor estimado', 'Etapa', 'Creada'],
+    },
+    customers: { title: 'Clientes', head: ['Cliente', 'Correo', 'Teléfono', 'Origen', 'Desde'] },
+    appointments: {
+      title: 'Agenda',
+      head: ['Fecha y hora', 'Cliente', 'Servicio', 'Atiende', 'Precio', 'Estado'],
+    },
+    bookings: {
+      title: 'Reservas',
+      head: ['Propiedad', 'Huésped', 'Llegada', 'Salida', 'Personas', 'Canal', 'Total', 'Estado'],
+    },
+    properties: { title: 'Propiedades', head: ['Nombre', 'Tipo', 'Capacidad', 'Precio por noche'] },
+    orders: { title: 'Pedidos', head: ['Pedido', 'Cliente', 'Pago', 'Total', 'Fecha', 'Estado'] },
+    products: { title: 'Productos', head: ['Código', 'Producto', 'Precio', 'Existencias'] },
+    campaigns: {
+      title: 'Promociones en su página',
+      head: ['Promoción', 'Tipo', 'Descuento', 'Desde', 'Hasta', 'Estado'],
+    },
+    agents: {
+      title: 'Agentes de inteligencia artificial',
+      head: ['Agente', 'Qué hace', 'Proveedor', 'Modelo', 'Estado'],
+    },
+  },
+  empty: 'Todavía no hay registros.',
+  lowStock: 'Por reponer',
+  status: {
+    new: 'Nuevo',
+    contacted: 'Contactado',
+    qualified: 'Calificado',
+    won: 'Ganado',
+    lost: 'Perdido',
+    scheduled: 'Programada',
+    confirmed: 'Confirmada',
+    completed: 'Completada',
+    no_show: 'No asistió',
+    pending: 'Pendiente',
+    checked_in: 'Hospedado',
+    checked_out: 'Finalizada',
+    paid: 'Pagado',
+    shipped: 'Enviado',
+    delivered: 'Entregado',
+    refunded: 'Reembolsado',
+    live: 'Vigente',
+    ended: 'Terminada',
+    paused: 'Pausada',
+    active: 'Activo',
+  } as Record<string, string>,
+  /** Estados que cambian de nombre según lo que describen (cita, reserva o pedido cancelado). */
+  cancelled: { appointments: 'Cancelada', bookings: 'Cancelada', orders: 'Cancelado' } as Record<
+    string,
+    string
+  >,
+  labels: {
+    web: 'Web',
+    whatsapp: 'WhatsApp',
+    referral: 'Referido',
+    walk_in: 'En persona',
+    facebook: 'Facebook',
+    instagram: 'Instagram',
+    other: 'Otro',
+    direct: 'Directo',
+    booking: 'Booking',
+    airbnb: 'Airbnb',
+    sinpe: 'SINPE Móvil',
+    card: 'Tarjeta',
+    cash: 'Efectivo',
+    transfer: 'Transferencia',
+    room: 'Habitación',
+    cabin: 'Cabaña',
+    villa: 'Villa',
+    apartment: 'Apartamento',
+    tour: 'Tour',
+    promotion: 'Promoción',
+    campaign: 'Campaña',
+    openai: 'OpenAI',
+    anthropic: 'Anthropic',
+    deepseek: 'DeepSeek',
+    n8n: 'n8n',
+  } as Record<string, string>,
+  plan: {
+    title: 'Mi plan',
+    lead: 'Lo que paga hoy, calculado con los mismos precios de nuestra página.',
+    base: 'Página y panel de administración',
+    modulesTitle: 'Módulos activos',
+    bundle: (pct: number) => `Descuento por paquete (${pct} %)`,
+    cap: 'Tope mensual: nunca paga más que esto',
+    monthly: 'Su mensualidad',
+    billing: { mensual: 'Pago mensual', anual: 'Pago anual (2 meses gratis)' } as Record<
+      string,
+      string
+    >,
+    nextCharge: 'Próximo cobro',
+    status: {
+      trialing: 'En prueba',
+      active: 'Al día',
+      past_due: 'Pago pendiente',
+      cancelled: 'Cancelada',
+    } as Record<string, string>,
+    proposalTitle: 'Nuestra propuesta para usted',
+    annualTitle: 'Pase a pago anual',
+    annualBody: (perYear: string, savings: string) =>
+      `Con un solo pago de ${perYear} al año ahorra ${savings}: dos meses sin costo, con los mismos módulos.`,
+    annualDone: 'Ya paga de forma anual: tiene sus dos meses gratis.',
+    addTitle: 'Módulos que puede sumar',
+    addBody: 'Lo que subiría su mensualidad con cada uno, ya con el descuento por paquete.',
+    allIn: 'Ya tiene todos los módulos: su plan está completo y pagando el tope.',
+    perMonth: 'al mes',
+    contact: 'Quiero este cambio',
   },
 } as const

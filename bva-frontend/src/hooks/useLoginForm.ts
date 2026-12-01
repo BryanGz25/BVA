@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { HttpError, login } from '../services/authService'
 import { login as text } from '../content/es'
 import { PATHS } from '../routing/paths'
+import { savePanel } from '../services/sessionHint'
 
 export type LoginStatus = 'idle' | 'sending' | 'ok' | 'error'
 
@@ -35,7 +36,8 @@ export function useLoginForm() {
         setValues(EMPTY)
         setStatus('ok')
         setMessage(text.form.ok)
-        if (isAdmin) navigate(PATHS.admin)
+        savePanel(isAdmin ? 'admin' : 'client')
+        navigate(isAdmin ? PATHS.admin : PATHS.client)
       } catch (error) {
         setStatus('error')
         if (error instanceof HttpError) {
