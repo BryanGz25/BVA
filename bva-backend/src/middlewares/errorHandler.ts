@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express'
 import { HttpError } from '../utils/httpError.js'
+import { logger } from '../utils/logger.js'
 
 /** 404 para rutas que no existen. */
 export const notFound: RequestHandler = (_req, _res, next) => next(new HttpError(404, 'Recurso no encontrado'))
@@ -25,6 +26,6 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, _ne
     return
   }
   // Errores inesperados: se registran en el servidor (sin datos del cliente) y se responde algo genérico.
-  console.error('[error]', error instanceof Error ? (error.stack ?? error.message) : error)
+  logger.error('error inesperado', { error: error instanceof Error ? error : String(error) })
   res.status(500).json({ error: 'Error interno del servidor' })
 }

@@ -42,7 +42,18 @@ if (n8nUrl && isProduction && !n8nUrl.startsWith('https://')) {
   throw new Error('En producción N8N_WEBHOOK_URL debe usar https')
 }
 const n8nSecret = process.env.N8N_WEBHOOK_SECRET?.trim() || null
+// En producción n8n solo acepta avisos firmados: sin secreto cualquiera podría fabricar uno.
+if (n8nUrl && isProduction && !n8nSecret) {
+  throw new Error('En producción N8N_WEBHOOK_URL exige N8N_WEBHOOK_SECRET (24 caracteres o más)')
+}
 if (n8nUrl && n8nSecret && n8nSecret.length < 24) throw new Error('N8N_WEBHOOK_SECRET debe tener al menos 24 caracteres')
+
+// Llave de la firma de los códigos de seguimiento. En producción es obligatoria y propia; en
+// desarrollo, si falta, se deriva de JWT_SECRET (así funcionan los códigos ya entregados en local).
+const trackingSecretRaw = process.env.TRACKING_SECRET?.trim() || null
+if (isProduction && !trackingSecretRaw) throw new Error('Falta la variable de entorno TRACKING_SECRET (revisa .env.example)')
+if (trackingSecretRaw && trackingSecretRaw.length < 32) throw new Error('TRACKING_SECRET debe tener al menos 32 caracteres')
+const trackingSecret = trackingSecretRaw ?? `tracking:${jwtSecret}`
 
 function parseThinking(value: string | undefined): 'disabled' | 'enabled' | 'omit' | undefined {
   if (value === undefined || value === '') return undefined
@@ -53,6 +64,8 @@ function parseThinking(value: string | undefined): 'disabled' | 'enabled' | 'omi
 /** Configuración validada una sola vez al arrancar. */
 export const config = Object.freeze({
   automation: Object.freeze({ webhookUrl: n8nUrl, secret: n8nSecret, timeoutMs: 5000 }),
+  /** Llave HMAC de los códigos de seguimiento (`utils/trackingCode.ts`). */
+  trackingSecret,
   port: Number(process.env.PORT ?? 4000),
   isProduction,
   corsOrigins: Object.freeze(corsOrigins),
@@ -101,7 +114,10 @@ export const config = Object.freeze({
     model: process.env.AGENTS_LLM_MODEL ?? 'deepseek-flash',
     /** disabled (recomendado para agentes), enabled u omit (proveedores que no conocen el parámetro). */
     thinking: parseThinking(process.env.AGENTS_LLM_THINKING),
-    /** Slug de la empresa de BVA: solo ella usa los agentes internos (seguimiento de clientes). */
+    /**
+     * Slug de la empresa de BVA. Solo sirve para MARCARLA al arrancar (`isPlatform`) si todavía
+     * ninguna lo está; el acceso a los agentes internos se decide por `tenants.is_platform`.
+     */
     platformTenantSlug: process.env.BVA_PLATFORM_TENANT_SLUG ?? 'bva',
   }),
 })

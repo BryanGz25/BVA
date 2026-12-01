@@ -8,6 +8,7 @@ import { AGENTS } from 'bva-agents'
 import { sequelize, syncDatabase } from '../config/db.js'
 import { Agent, AgentLicense, Tenant } from '../models/index.js'
 import { syncAgentCatalog } from '../services/agentService.js'
+import { ensurePlatformTenant } from '../services/platformTenant.js'
 
 async function main(): Promise<void> {
   const [slug, which, monthsArg] = process.argv.slice(2)
@@ -17,6 +18,7 @@ async function main(): Promise<void> {
 
   await syncDatabase()
   await syncAgentCatalog()
+  await ensurePlatformTenant()
   const tenant = await Tenant.findOne({ where: { slug } })
   if (!tenant) throw new Error(`No existe la empresa ${slug}`)
   const codes = which === 'todos' ? AGENTS.map((a) => a.code) : [which]

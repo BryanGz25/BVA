@@ -66,7 +66,8 @@ export const blockedIpGuard: RequestHandler = async (req, _res, next) => {
   const path = req.path.toLowerCase().replace(/\/+$/, '')
   const adminArea = path.startsWith('/admin/') && path !== '/admin/auth/login'
   if (adminArea) return next()
-  if (await SecurityBlock.isIpBlocked(clientIp(req))) {
+  // Con caché de 30 s en memoria: no se consulta la base en cada petición.
+  if (await SecurityBlock.isIpBlockedCached(clientIp(req))) {
     return next(new HttpError(403, 'Acceso bloqueado. Contacte al administrador.'))
   }
   return next()

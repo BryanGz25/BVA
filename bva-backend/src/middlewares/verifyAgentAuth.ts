@@ -1,6 +1,6 @@
 import type { RequestHandler } from 'express'
 import { Op } from 'sequelize'
-import { AgentToken, Tenant } from '../models/index.js'
+import { AgentToken, Tenant, User } from '../models/index.js'
 import { HttpError } from '../utils/httpError.js'
 import { agentTokenMatches, parseAgentToken } from '../utils/agentToken.js'
 import { verifyToken } from './verifyToken.js'
@@ -43,8 +43,12 @@ export const verifyAgentAuth: RequestHandler = async (req, res, next) => {
   if (!stored || !agentTokenMatches(agentToken, stored.tokenHash)) {
     return next(unauthorized('Token de agente inválido o vencido'))
   }
-  const tenant = await Tenant.findOne({ where: { id: stored.tenantId, status: { [Op.in]: ['trial', 'active'] } } })
-  if (!tenant) return next(unauthorized('Token de agente inválido o vencido'))
+  // La empresa debe seguir activa y quien creó el token también: un token no sobrevive a su dueño.
+  const [tenant, creator] = await Promise.all([
+    Tenant.findOne({ where: { id: stored.tenantId, status: { [Op.in]: ['trial', 'active'] } } }),
+    User.findOne({ where: { id: stored.createdBy, tenantId: stored.tenantId, status: 'active' }, attributes: ['id'] }),
+  ])
+  if (!tenant || !creator) return next(unauthorized('Token de agente inválido o vencido'))
 
   await stored.update({ lastUsedAt: now })
   req.agentCaller = { kind: 'token', tenantId: String(stored.tenantId), tokenId: String(stored.id), scopes: stored.scopes }

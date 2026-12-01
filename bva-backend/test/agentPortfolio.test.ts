@@ -92,7 +92,7 @@ before(async () => {
   await syncAgentCatalog()
   shop = await m.Tenant.create({ slug: 'tienda-sol', name: 'Tienda Sol', status: 'active', industry: 'ecommerce' })
   other = await m.Tenant.create({ slug: 'otra', name: 'Otra Empresa', status: 'active' })
-  bva = await m.Tenant.create({ slug: 'bva', name: 'BVA Business Solutions', status: 'active' })
+  bva = await m.Tenant.create({ slug: 'bva', name: 'BVA Business Solutions', status: 'active', isPlatform: true })
   const owner = await m.User.createUser({ tenantId: shop.id, email: 'a@sol.cr', password: 'ClaveSegura2026', fullName: 'Ana', role: 'owner' }, { rounds: 4 })
   const bvaOwner = await m.User.createUser({ tenantId: bva.id, email: 'equipo@bva.cr', password: 'ClaveSegura2026', fullName: 'BVA', role: 'owner' }, { rounds: 4 })
   shopSession = await sessionCookie(owner.id, shop.id, 'owner')

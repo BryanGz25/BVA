@@ -24,6 +24,8 @@ declare global {
     interface Request {
       user?: AuthUser
       agentCaller?: AgentCaller
+      /** Id de la petición (middleware `requestId`), también en la cabecera X-Request-Id. */
+      requestId?: string
     }
   }
 }
