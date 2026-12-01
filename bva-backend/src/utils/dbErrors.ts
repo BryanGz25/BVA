@@ -4,15 +4,22 @@ import { ValidationError } from './validationError.js'
 /** Nombre visible de cada campo, para no mostrar nombres internos de columnas. */
 export type FieldLabels = Readonly<Record<string, string>>
 
-type SequelizeItem = { path?: string | null; validatorKey?: string | null; type?: string | null; origin?: string | null; message?: string }
+type SequelizeItem = {
+  path?: string | null
+  validatorKey?: string | null
+  validatorName?: string | null
+  type?: string | null
+  origin?: string | null
+  message?: string
+}
 
 /**
  * Mensaje en español según la regla que falló. Nunca se devuelve el texto de Sequelize; la única
- * excepción son los validadores propios de los modelos (`origin: 'FUNCTION'`), cuyo mensaje
+ * excepción son los validadores propios de los modelos (sin `validatorName`), cuyo mensaje
  * escribimos nosotros en español (p. ej. «La fecha de fin debe ser posterior a la de inicio»).
  */
 function itemMessage(item: SequelizeItem, labels: FieldLabels): string {
-  if (item.origin === 'FUNCTION' && item.message) return item.message.slice(0, 200)
+  if (item.origin === 'FUNCTION' && !item.validatorName && item.message) return item.message.slice(0, 200)
   const label = (item.path && labels[item.path]) || 'Uno de los datos'
   const key = item.validatorKey ?? ''
   if (key === 'is_null' || key === 'notNull' || item.type === 'notNull Violation') return `${label} es obligatorio`

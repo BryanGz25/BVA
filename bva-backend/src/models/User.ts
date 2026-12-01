@@ -9,7 +9,7 @@ import {
 } from 'sequelize'
 import { config } from '../config/env.js'
 import { ValidationError } from '../utils/validationError.js'
-import { assertPasswordPolicy, dummyHash, PASSWORD_MAX_BYTES } from '../utils/password.js'
+import { assertPasswordPolicy } from '../utils/password.js'
 import { foreignKey, primaryKey, type Id } from './shared.js'
 
 export { PASSWORD_MIN_LENGTH, PASSWORD_MAX_BYTES } from '../utils/password.js'
@@ -98,34 +98,6 @@ export class User extends Model<InferAttributes<User>, InferCreationAttributes<U
       role: role as (typeof ROLES)[number],
       status: 'active',
     })
-    return user.toPublic()
-  }
-
-  /**
-   * Valida correo y contraseña dentro de un tenant. Devuelve el usuario público o null.
-   * Nunca dice si falló el correo o la contraseña.
-   */
-  static async verifyCredentials(
-    tenantId: Id,
-    email: unknown,
-    password: unknown,
-    { rounds = config.bcryptRounds }: BcryptOptions = {},
-  ): Promise<PublicUser | null> {
-    if (typeof password !== 'string' || Buffer.byteLength(password, 'utf8') > PASSWORD_MAX_BYTES) {
-      return null
-    }
-    const user = await User.scope('withPassword').findOne({
-      where: { tenantId, email: normalizeEmail(email) },
-    })
-    const matches = await bcrypt.compare(password, user?.passwordHash ?? dummyHash(rounds))
-    if (!user || !matches || user.status !== 'active') return null
-
-    user.lastLoginAt = new Date()
-    // Si se sube BCRYPT_ROUNDS, el hash viejo se renueva en el siguiente inicio de sesión.
-    if (bcrypt.getRounds(user.passwordHash) < rounds) {
-      user.passwordHash = await bcrypt.hash(password, rounds)
-    }
-    await user.save()
     return user.toPublic()
   }
 }
