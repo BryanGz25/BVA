@@ -1,5 +1,6 @@
 # Cabeceras de seguridad del sitio (Cloudflare Pages y Netlify las aplican solas desde este archivo).
-# connect-src: agregue el dominio de la API si no se sirve en el mismo sitio (p. ej. https://api.bva.cr).
+# connect-src y script-src: el build (build/sitePlugin.ts) les agrega solo el origen de VITE_API_URL,
+# VITE_TENANT_API_URL y, si hay analítica configurada, el de su proveedor. No hace falta editarlo a mano.
 # style-src 'unsafe-inline': el sitio usa atributos style para colores de marca (no ejecuta código).
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; media-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests

@@ -3,6 +3,7 @@
  * Centralizados aquí para poder traducirlos cuando BVA salga de Costa Rica.
  */
 import { LEGAL } from '../config/legal'
+import { ANALYTICS } from '../config/site'
 
 export const hero = {
   title: ['Su negocio,', 'en', 'automático.'],
@@ -560,7 +561,9 @@ export const cta = {
 
 export const footer = {
   privacy: 'Política de privacidad',
-  cookies: 'Solo usamos cookies y almacenamiento necesarios. Sin analítica ni publicidad.',
+  cookies: ANALYTICS
+    ? 'Usamos almacenamiento necesario y, solo si usted la acepta, analítica de visitas. Sin publicidad.'
+    : 'Solo usamos cookies y almacenamiento necesarios. Sin analítica ni publicidad.',
   columns: { site: 'Sitio', contact: 'Contacto', legal: 'Legal' },
 }
 
@@ -962,7 +965,9 @@ export const legal = {
     eyebrow: 'Legal',
     summaryTitle: 'En pocas palabras',
     summary: [
-      'No usamos cookies de analítica, de publicidad ni de redes sociales.',
+      ANALYTICS
+        ? 'Solo activamos la analítica de visitas si usted la acepta. No usamos cookies de publicidad ni de redes sociales.'
+        : 'No usamos cookies de analítica, de publicidad ni de redes sociales.',
       'Solo guardamos en su navegador lo necesario para que el sitio funcione: su sesión y su avance en los asistentes.',
       'Puede borrarlo cuando quiera desde su navegador o con «Empezar de nuevo».',
     ],
@@ -979,6 +984,9 @@ export const legal = {
         title: '2. Qué usamos y para qué',
         paragraphs: [
           'Todo lo que usamos es propio y estrictamente necesario para el funcionamiento del sitio o para algo que usted pidió (por ejemplo, que se guarde su avance). Por eso no necesita su autorización previa. La tabla siguiente muestra cada elemento.',
+          ...(ANALYTICS
+            ? ['La analítica de visitas es la única excepción: no se carga hasta que usted la acepta en el aviso de cookies, y puede retirar su permiso borrando los datos del sitio en su navegador.']
+            : []),
         ],
       },
       {
@@ -1016,6 +1024,11 @@ export const legal = {
   /** Aviso del pie de pantalla. Solo informa: no hay nada que aceptar o rechazar. */
   notice: {
     text: 'Este sitio solo usa cookies y almacenamiento necesarios para funcionar y para recordar su avance. Sin analítica ni publicidad.',
+    /** Con analítica configurada: se pide permiso y no se carga nada hasta que acepte. */
+    consentText:
+      'Usamos almacenamiento necesario para que el sitio funcione. ¿Nos permite medir las visitas de forma anónima para mejorar el sitio? Sin publicidad.',
+    accept: 'Aceptar analítica',
+    reject: 'Solo lo necesario',
     more: 'Ver política de cookies',
     ok: 'Entendido',
     label: 'Aviso de cookies',
