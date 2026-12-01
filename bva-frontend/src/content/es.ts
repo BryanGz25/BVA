@@ -1100,6 +1100,10 @@ export type BusinessTemplate = {
 }
 
 export const blankPreview = {
+  priceLine: {
+    plan: (name: string) => `Plan ${name}:`,
+    change: 'Cambiar',
+  },
   hero: {
     eyebrow: 'Página blanca · vista previa',
     title: 'Arme su página en dos minutos',
