@@ -1,9 +1,13 @@
 # BVA Business Solutions
 
-Dos proyectos, ambos en TypeScript:
+Tres proyectos, todos en TypeScript:
 
 - [`bva-frontend/`](bva-frontend): sitio web (React, Vite, Tailwind CSS). Lo descrito abajo.
 - [`bva-backend/`](bva-backend): API Node + Express + MySQL con MVC. Ver su README.
+- [`agents/`](agents): motor y catálogo de agentes de IA que usa el backend. Ver su README.
+
+Arranque local: MySQL, después `bva-backend` (`npm run dev`, que también compila `agents/`) y por último `bva-frontend`.
+Datos de prueba: `npm run seed` en `bva-backend`. Licencias de agentes: `npm run agents:license -- <empresa> <agente|todos>`.
 
 ## Frontend
 

@@ -5,6 +5,7 @@ import PanelHome from '../components/panel/PanelHome'
 import PanelRequests from '../components/panel/PanelRequests'
 import PanelModules from '../components/panel/PanelModules'
 import PanelTeam from '../components/panel/PanelTeam'
+import PanelAgents from '../components/panel/PanelAgents'
 import PanelPrivacy from '../components/panel/PanelPrivacy'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { useTenantSession } from '../hooks/useTenantSession'
@@ -78,6 +79,7 @@ export default function PanelPage() {
             {current === 'inicio' && <PanelHome session={session} tabs={tabs} onTab={setTab} />}
             {current === 'solicitudes' && <PanelRequests />}
             {current === 'modulos' && <PanelModules active={session.modules} company={tenant.name} />}
+            {current === 'agentes' && <PanelAgents />}
             {current === 'equipo' && <PanelTeam role={user.role} />}
             {current === 'privacidad' && <PanelPrivacy session={session} />}
           </div>

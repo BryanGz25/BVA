@@ -4,7 +4,7 @@
  */
 import type { TenantRole } from '../services/tenantPanelService'
 
-export const PANEL_TABS = ['inicio', 'solicitudes', 'modulos', 'equipo', 'privacidad'] as const
+export const PANEL_TABS = ['inicio', 'solicitudes', 'modulos', 'agentes', 'equipo', 'privacidad'] as const
 export type PanelTab = (typeof PANEL_TABS)[number]
 
 const ACCESS: Record<PanelTab, readonly TenantRole[]> = {
@@ -12,6 +12,7 @@ const ACCESS: Record<PanelTab, readonly TenantRole[]> = {
   // Datos personales de los clientes de la empresa: el visor no los ve (GET /tenant/requests).
   solicitudes: ['owner', 'admin', 'agent'],
   modulos: ['owner', 'admin', 'agent', 'viewer'],
+  agentes: ['owner', 'admin', 'agent', 'viewer'],
   equipo: ['owner', 'admin'],
   privacidad: ['owner', 'admin', 'agent', 'viewer'],
 }

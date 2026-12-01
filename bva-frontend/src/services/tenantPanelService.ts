@@ -69,6 +69,44 @@ export async function requestDeletion(password: string, reason: string) {
   return postJson(`${API_URL}/account/deletion-requests`, { password, reason: reason.trim() || undefined }, withCookie)
 }
 
+/** Agente del catálogo visto por la empresa: si tiene licencia y si este usuario puede ejecutarlo. */
+export type PanelAgent = {
+  code: string
+  slug: string
+  name: string
+  area: string
+  description: string
+  inputExample: unknown
+  licensed: boolean
+  canRun: boolean
+}
+
+/** Una ejecución de la bitácora de agentes (`agent_runs`). */
+export type AgentRunView = {
+  id: string
+  agent: string | null
+  trigger: 'user' | 'token'
+  inputSummary: string
+  result: 'ok' | 'revisar' | 'error'
+  output: unknown
+  reviewReason: string | null
+  error: string | null
+  durationMs: number
+  executedAt: string
+}
+
+export const fetchAgents = (signal?: AbortSignal) =>
+  getJson<{ agents: PanelAgent[]; configured: boolean }>(`${API_URL}/agents`, { ...withCookie, signal })
+
+export const fetchAgentRuns = async (signal?: AbortSignal) =>
+  (await getJson<{ runs: AgentRunView[] }>(`${API_URL}/agent-runs?limit=20`, { ...withCookie, signal })).runs
+
+/** Ejecuta un agente con su entrada (JSON). La API revisa permiso, licencia y entrada, y lo registra. */
+export async function runAgent(slug: string, input: unknown): Promise<AgentRunView | null> {
+  const reply = (await postJson(`${API_URL}/agents/${encodeURIComponent(slug)}/run`, input, { ...withCookie, timeoutMs: 60000 })) as { run?: AgentRunView } | null
+  return reply?.run ?? null
+}
+
 /** Cierra la sesión de la empresa (el servidor borra la cookie). */
 export async function logoutTenant(): Promise<void> {
   await postJson(`${API_URL}/auth/logout`, {}, withCookie)

@@ -84,6 +84,22 @@
   - vista «Mi página» en el armado modular.
 - **Arreglo general**: los mensajes de error de los formularios salían grises, porque la clase `text-muted` le ganaba a `text-error`.
 
+## 3 quater. Integración de la rama de Víctor y auditoría (30/11)
+
+- **Rama `victor` integrada**: agentes de IA (paquete `agents/`, 16 agentes), registro de licencias y ejecuciones (`agent_licenses`, `agent_runs`), tokens de agente, WAHA (WhatsApp) y la API externa del tipo de cambio (Hacienda/BCCR). Cubre requisitos del curso. Conflictos resueltos conservando ambos lados. Pruebas: agents 39 y backend 62.
+- **Panel de empresas, pestaña «Agentes de IA»** con datos reales:
+  - agentes con y sin licencia;
+  - bitácora de ejecuciones;
+  - probar un agente con su entrada de ejemplo, si el servidor tiene `AGENTS_LLM_API_KEY`.
+  Las licencias se activan con `npm run agents:license -- <empresa> <agente>`.
+- **Auditoría automática** de las 17 pantallas públicas, las 6 pestañas de `/panel` y las 11 de `/admin`, en 360, 768 y 1440 px: sin desbordes horizontales, sin imágenes rotas, con un solo h1 por pantalla, sin controles sin nombre accesible y sin errores de consola.
+- **Pendiente**:
+  - el encabezado dice «Iniciar sesión» aunque haya sesión;
+  - el resto de pestañas de `/admin` siguen con datos de ejemplo;
+  - falta el despliegue en el mismo dominio;
+  - faltan los 3 workflows de n8n exportados (Víctor);
+  - falta un panel de super administrador para activar licencias (hoy por consola).
+
 ## 4. Propuesta: página blanca por bloques (implementada en 3 bis; pendiente el backend)
 
 La idea es que **una página sea una lista de bloques tipados**: el mismo esquema sirve para la vista previa, la galería, el panel de admin y la página real del cliente (`GET /tenants/:slug/site`).

@@ -3,9 +3,9 @@ import { creatableRoles, myDataFile, tabsFor } from './tenantPanel'
 
 describe('panel de empresas por rol', () => {
   it('cada rol ve solo lo que puede usar', () => {
-    expect(tabsFor('owner')).toEqual(['inicio', 'solicitudes', 'modulos', 'equipo', 'privacidad'])
+    expect(tabsFor('owner')).toEqual(['inicio', 'solicitudes', 'modulos', 'agentes', 'equipo', 'privacidad'])
     expect(tabsFor('agent')).not.toContain('equipo')
-    expect(tabsFor('viewer')).toEqual(['inicio', 'modulos', 'privacidad'])
+    expect(tabsFor('viewer')).toEqual(['inicio', 'modulos', 'agentes', 'privacidad'])
   })
 
   it('solo el dueño crea otro dueño, y el agente no crea cuentas', () => {
