@@ -3,7 +3,7 @@ import { Op } from 'sequelize'
 import { Tenant, User, ValidationError } from '../models/index.js'
 import { Consent, PasswordResetToken } from '../models/account.js'
 import { DeletionRequest } from '../models/governance.js'
-import { issuePasswordReset, hashResetToken, isResetTokenShape } from '../services/passwordReset.js'
+import { issuePasswordReset, hashResetToken } from '../services/passwordReset.js'
 import { revokeUserSessions } from '../services/userAccess.js'
 import { RETAINED_AFTER_DELETION } from '../services/dataRetention.js'
 import { audited } from '../utils/audit.js'
@@ -11,10 +11,11 @@ import { clientIp } from '../utils/clientIp.js'
 import { companyUser } from '../utils/companyUser.js'
 import { HttpError } from '../utils/httpError.js'
 import { matchesPassword } from '../utils/password.js'
-import { bodyOf, pageParams, text } from '../utils/validate.js'
+import { bodyOf, pageParams } from '../utils/validate.js'
+import { validated } from '../middlewares/validateBody.js'
+import { INVALID_LINK, type forgotSchema, type profileSchema, type resetSchema } from '../validators/auth.js'
 
 const FORGOT_REPLY = { ok: true, message: 'Si los datos corresponden a una cuenta activa, enviamos un enlace a su correo. Vence en 30 minutos.' }
-const INVALID_LINK = 'El enlace no es válido o ya venció. Pida uno nuevo.'
 
 /** Convierte un error de política de contraseña en 400. */
 async function hashOr400(password: unknown): Promise<string> {
@@ -32,10 +33,7 @@ async function hashOr400(password: unknown): Promise<string> {
  * Si la cuenta existe y está activa, envía un enlace de un solo uso que vence en 30 minutos.
  */
 export async function forgotPassword(req: Request, res: Response): Promise<void> {
-  const body = bodyOf(req)
-  const slug = typeof body.tenantSlug === 'string' ? body.tenantSlug.trim().toLowerCase().slice(0, 63) : ''
-  const address = typeof body.email === 'string' ? body.email.trim().toLowerCase().slice(0, 254) : ''
-  if (!slug || !address) throw new HttpError(400, 'Indique el negocio y el correo')
+  const { tenantSlug: slug, email: address } = validated<typeof forgotSchema>(res)
 
   const tenant = await Tenant.findActiveBySlug(slug)
   const user = tenant ? await User.findOne({ where: { tenantId: tenant.id, email: address, status: 'active' } }) : null
@@ -58,11 +56,10 @@ export async function forgotPassword(req: Request, res: Response): Promise<void>
  * hace el super administrador.
  */
 export async function resetPassword(req: Request, res: Response): Promise<void> {
-  const body = bodyOf(req)
-  if (!isResetTokenShape(body.token)) throw new HttpError(400, INVALID_LINK)
-  const passwordHash = await hashOr400(body.password)
+  const { token, password } = validated<typeof resetSchema>(res)
+  const passwordHash = await hashOr400(password)
   const now = new Date()
-  const stored = await PasswordResetToken.findOne({ where: { tokenHash: hashResetToken(body.token), usedAt: null, expiresAt: { [Op.gt]: now } } })
+  const stored = await PasswordResetToken.findOne({ where: { tokenHash: hashResetToken(token), usedAt: null, expiresAt: { [Op.gt]: now } } })
   if (!stored) throw new HttpError(400, INVALID_LINK)
 
   await audited(req, async (transaction) => {
@@ -80,7 +77,7 @@ export async function resetPassword(req: Request, res: Response): Promise<void> 
 /** PATCH /api/auth/me  { fullName } — el usuario edita sus propios datos. */
 export async function updateMe(req: Request, res: Response): Promise<void> {
   const me = companyUser(req)
-  const fullName = text(bodyOf(req).fullName, 'Nombre', 120, 2)
+  const { fullName } = validated<typeof profileSchema>(res)
   const user = await User.findOne({ where: { tenantId: me.tenantId, id: me.id } })
   if (!user) throw new HttpError(404, 'Usuario no encontrado')
   const updated = await audited(req, async (transaction) => {

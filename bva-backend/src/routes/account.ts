@@ -14,6 +14,9 @@ import { noStore } from '../middlewares/httpSecurity.js'
 import type { createRateLimiters } from '../middlewares/rateLimiters.js'
 import { requireRole } from '../middlewares/requireRole.js'
 import { verifyToken } from '../middlewares/verifyToken.js'
+import { validateBody } from '../middlewares/validateBody.js'
+import { forgotSchema, profileSchema, resetSchema } from '../validators/auth.js'
+import { requireChanges, userChangesSchema } from '../validators/users.js'
 import { HttpError } from '../utils/httpError.js'
 import { bodyOf } from '../utils/validate.js'
 
@@ -39,18 +42,19 @@ export function createAccountRouter(limiters: Limiters) {
 
   // ── Públicas ──
   router.post('/tenants/register', noStore, limiters.publicForm, registerTenant)
-  router.post('/auth/forgot', noStore, limiters.publicForm, forgotPassword)
-  router.post('/auth/reset', noStore, limiters.login, resetPassword)
+  router.post('/auth/forgot', noStore, limiters.publicForm, validateBody(forgotSchema), forgotPassword)
+  router.post('/auth/reset', noStore, limiters.login, validateBody(resetSchema), resetPassword)
 
   // ── Perfil propio ──
-  router.patch('/auth/me', ...session, updateMe)
+  router.patch('/auth/me', ...session, validateBody(profileSchema), updateMe)
   router.post('/auth/password', ...session, limiters.login, changePassword)
   router.get('/account/consents', ...session, myConsents)
 
   // ── Equipo ──
-  router.patch('/users/:id', ...session, managers, updateUser)
+  const changes = validateBody(userChangesSchema, { check: requireChanges })
+  router.patch('/users/:id', ...session, managers, changes, updateUser)
   router.post('/users/:id/reset-password', ...session, managers, sendUserReset)
-  router.patch('/users/:id/role', ...session, managers, onlyRole, updateUser)
+  router.patch('/users/:id/role', ...session, managers, onlyRole, changes, updateUser)
 
   // ── Gobernanza de la empresa (owner, admin y auditor) ──
   router.get('/tenant/consents', ...session, governance, tenantConsents)

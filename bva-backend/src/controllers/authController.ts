@@ -9,10 +9,8 @@ import { clearSessionCookie } from '../utils/cookies.js'
 import { HttpError } from '../utils/httpError.js'
 import { loginWithPassword } from '../utils/loginFlow.js'
 import { rehashIfWeak } from '../utils/password.js'
-import { bodyOf } from '../utils/validate.js'
-
-const isText = (value: unknown, max: number): value is string =>
-  typeof value === 'string' && value.length > 0 && value.length <= max
+import { validated } from '../middlewares/validateBody.js'
+import type { loginSchema } from '../validators/auth.js'
 
 /**
  * POST /api/auth/login  { tenantSlug, email, password }
@@ -20,10 +18,7 @@ const isText = (value: unknown, max: number): value is string =>
  * Cualquier fallo devuelve el mismo mensaje; los intentos fallidos suman al bloqueo.
  */
 export async function login(req: Request, res: Response): Promise<void> {
-  const { tenantSlug, email, password } = bodyOf(req)
-  if (!isText(tenantSlug, 63) || !isText(email, 254) || !isText(password, 200)) {
-    throw new HttpError(400, 'Indique el negocio, el correo y la contraseña')
-  }
+  const { tenantSlug, email, password } = validated<typeof loginSchema>(res)
 
   const tenant = await Tenant.findActiveBySlug(tenantSlug)
   const user = tenant ? await User.scope('withPassword').findOne({ where: { tenantId: tenant.id, email: email.trim().toLowerCase() } }) : null
