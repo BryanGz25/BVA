@@ -7,6 +7,7 @@ import { HttpError } from '../utils/httpError.js'
 import { bodyOf, email, oneOf, optionalText, text } from '../utils/validate.js'
 import { idFromTrackingCode, trackingCodeFor } from '../utils/trackingCode.js'
 import { notifyAutomation } from '../utils/automation.js'
+import { recordRequestConsents } from '../services/consents.js'
 
 /**
  * GET /api/tenants/:slug/site — lo que la página de un cliente necesita para dibujarse:
@@ -82,7 +83,7 @@ export async function createRequest(req: Request, res: Response): Promise<void> 
     throw new HttpError(400, 'Para contratar debe aceptar los términos y condiciones')
   }
   const privacyVersion = legalVersion(body.privacyVersion, 'Versión de la política')
-  const termsVersion = type === 'purchase' ? legalVersion(body.termsVersion, 'Versión de los términos') : null
+  const termsVersion = type === 'purchase' || body.termsAccepted === true ? legalVersion(body.termsVersion, 'Versión de los términos') : null
 
   const request = await ClientRequest.create({ tenantId, type, name, email: address, phone, businessType, message, offering, source: 'web' })
   // La prueba del consentimiento (qué versión aceptó y cuándo) queda en la bitácora, que no se puede alterar.
@@ -93,6 +94,7 @@ export async function createRequest(req: Request, res: Response): Promise<void> 
     entityId: request.id,
     metadata: { type, consent: true, privacyVersion, termsAccepted: type === 'purchase', termsVersion },
   })
+  await recordRequestConsents(req, request, { privacyVersion, termsAccepted: body.termsAccepted === true, termsVersion })
   const trackingCode = trackingCodeFor(request.id)
   // Sin await: n8n se entera después; la respuesta no espera a la automatización.
   void notifyAutomation('request.created', { trackingCode, type, offering, tenantId, name, email: address, phone, businessType, message })

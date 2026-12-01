@@ -1,8 +1,12 @@
 import type { Request, Response } from 'express'
 import { randomBytes } from 'node:crypto'
-import { Session, User } from '../models/index.js'
+import { Tenant, User } from '../models/index.js'
 import { DELETION_STATUSES, DeletionRequest } from '../models/governance.js'
+import { DELETION_NOTICE_SUBJECT, RETAINED_AFTER_DELETION, deletionNoticeText } from '../services/dataRetention.js'
+import { sendMail } from '../services/mailer.js'
+import { revokeUserAccess } from '../services/userAccess.js'
 import { audited } from '../utils/audit.js'
+import { notifyAutomation } from '../utils/automation.js'
 import { HttpError } from '../utils/httpError.js'
 import { hashPassword } from '../utils/password.js'
 import { bodyOf, idParam, oneOf, pageParams, queryText } from '../utils/validate.js'
@@ -29,22 +33,43 @@ export async function resolveDeletionRequest(req: Request, res: Response): Promi
   if (!request) throw new HttpError(404, 'Solicitud no encontrada')
   if (request.status !== 'pending') throw new HttpError(409, 'La solicitud ya fue resuelta')
   const status = oneOf(bodyOf(req).status, ['completed', 'rejected'] as const, 'Estado')
+  // Datos de contacto tomados ANTES de anonimizar: con ellos se avisa al usuario cómo terminó.
+  const [user, tenant] = await Promise.all([
+    User.findOne({ where: { id: request.userId, tenantId: request.tenantId } }),
+    Tenant.findByPk(request.tenantId),
+  ])
+  const contact = user ? { email: user.email, fullName: user.fullName } : null
   // Contraseña aleatoria que nadie conoce: el hash ya no corresponde a nada utilizable.
   const unusable = status === 'completed' ? await hashPassword(randomBytes(24).toString('base64url')) : null
 
+  const resolvedAt = new Date()
   const updated = await audited(req, async (transaction) => {
+    // Actualización condicional: dos resoluciones a la vez no pasan las dos.
+    const [claimed] = await DeletionRequest.update(
+      { status, resolvedBy: adminId, resolvedAt },
+      { where: { id: request.id, status: 'pending' }, transaction },
+    )
+    if (claimed !== 1) throw new HttpError(409, 'La solicitud ya fue resuelta')
     if (status === 'completed' && unusable) {
       await User.update(
         { email: `eliminado-${request.userId}@anonimo.invalid`, fullName: 'Usuario eliminado', status: 'disabled', passwordHash: unusable },
         { where: { id: request.userId, tenantId: request.tenantId }, transaction },
       )
+      await revokeUserAccess(request.tenantId, request.userId, { reason: 'account_deleted', transaction })
     }
-    await request.update({ status, resolvedBy: adminId, resolvedAt: new Date() }, { transaction })
+    await request.reload({ transaction })
     return {
       result: request,
       entry: { action: `account.deletion_${status}`, tenantId: request.tenantId, entityType: 'deletion_request', entityId: request.id },
     }
   })
-  if (status === 'completed') await Session.revokeAllFor('user', request.userId, 'account_deleted')
-  res.json({ request: updated.toJSON() })
+
+  const retained = status === 'completed' ? RETAINED_AFTER_DELETION : []
+  if (contact) {
+    void sendMail({ to: contact.email, subject: DELETION_NOTICE_SUBJECT[status], text: deletionNoticeText(status, contact.fullName, tenant?.name ?? 'BVA') })
+  }
+  void notifyAutomation('deletion.resolved', {
+    requestId: request.id, tenantId: request.tenantId, status, email: contact?.email ?? null, resolvedAt: resolvedAt.toISOString(),
+  })
+  res.json({ request: updated.toJSON(), notified: Boolean(contact), retained })
 }

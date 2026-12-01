@@ -2,7 +2,9 @@ import type { Request, Response } from 'express'
 import { Op, type WhereOptions } from 'sequelize'
 import { AGENTS, AgentInputError, findAgent, runAgent, type AgentDefinition, type Role } from 'bva-agents'
 import { config } from '../config/env.js'
-import { Agent, AgentLicense, AgentRun, Tenant } from '../models/index.js'
+import { Agent, AgentLicense, AgentRun, Tenant, User } from '../models/index.js'
+import type { UserArea } from '../models/User.js'
+import { areaAllowsAgent } from '../services/agentAreas.js'
 import { AGENT_RUN_RESULTS } from '../models/agents.js'
 import { createAgentDataPort } from '../services/agentDataPort.js'
 import { getLlmClient } from '../services/agentService.js'
@@ -13,6 +15,17 @@ import type { AgentCaller } from '../types/express.js'
 /** ¿Puede esta credencial ejecutar el agente? Usuario: por rol (matriz de permisos). Token: por alcance. */
 export const callerCanRun = (caller: AgentCaller, agent: AgentDefinition) =>
   caller.kind === 'user' ? agent.roles.includes(caller.role as Role) : caller.scopes.includes(agent.code)
+
+/** Área del colaborador (rol `agent`); para los demás roles y los tokens no se filtra por área. */
+async function callerArea(caller: AgentCaller): Promise<UserArea | null> {
+  if (caller.kind !== 'user' || caller.role !== 'agent') return null
+  const user = await User.findOne({ where: { id: caller.userId, tenantId: caller.tenantId }, attributes: ['area'] })
+  return user?.area ?? null
+}
+
+/** ¿El agente es del área del colaborador? (los demás roles ven todo lo que su rol permite). */
+const inCallerArea = (caller: AgentCaller, area: UserArea | null, agent: AgentDefinition) =>
+  caller.kind !== 'user' || areaAllowsAgent(caller.role, area, agent.area)
 
 /** ¿Es la empresa de BVA? Solo ella ve y ejecuta los agentes internos (platformOnly). */
 export const isPlatformTenant = (tenant: { slug: string } | null) => tenant?.slug === config.agents.platformTenantSlug
@@ -35,8 +48,8 @@ async function licensedCodes(tenantId: string, now = new Date()): Promise<Set<st
  */
 export async function listAgents(req: Request, res: Response): Promise<void> {
   const caller = req.agentCaller!
-  const [licensed, tenant] = await Promise.all([licensedCodes(caller.tenantId), Tenant.findByPk(caller.tenantId)])
-  const visible = agentsForTenant(isPlatformTenant(tenant))
+  const [licensed, tenant, area] = await Promise.all([licensedCodes(caller.tenantId), Tenant.findByPk(caller.tenantId), callerArea(caller)])
+  const visible = agentsForTenant(isPlatformTenant(tenant)).filter((agent) => inCallerArea(caller, area, agent))
   const agents = visible.filter((agent) => caller.kind === 'user' || caller.scopes.includes(agent.code)).map((agent) => ({
     code: agent.code,
     slug: agent.slug,
@@ -60,6 +73,7 @@ export async function runAgentHandler(req: Request, res: Response): Promise<void
   const agent = findAgent(String(req.params.slug ?? ''))
   if (!agent) throw new HttpError(404, 'Ese agente no existe')
   if (!callerCanRun(caller, agent)) throw new HttpError(403, 'No tienes permiso para ejecutar este agente')
+  if (!inCallerArea(caller, await callerArea(caller), agent)) throw new HttpError(403, 'Este agente no corresponde a su área')
 
   const [tenant, catalogEntry, licensed] = await Promise.all([
     Tenant.findOne({ where: { id: caller.tenantId, status: { [Op.in]: ['trial', 'active'] } } }),
