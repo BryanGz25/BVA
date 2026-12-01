@@ -1,7 +1,8 @@
 import { LoginAttempt, Session } from '../models/security.js'
 import { logger } from '../utils/logger.js'
+import { pruneWahaMessages } from './wahaService.js'
 
-/** El historial de intentos de ingreso se conserva 90 días; las sesiones terminadas, 7. */
+/** El historial de intentos de ingreso se conserva 90 días; las sesiones terminadas, 7; WhatsApp, 90. */
 export const LOGIN_ATTEMPT_DAYS = 90
 export const SESSION_DAYS = 7
 
@@ -13,6 +14,7 @@ export async function runMaintenance(): Promise<void> {
   const tasks = [
     { name: 'intentos de ingreso', run: () => LoginAttempt.pruneOlderThan(LOGIN_ATTEMPT_DAYS) },
     { name: 'sesiones terminadas', run: () => Session.pruneEndedBefore(SESSION_DAYS) },
+    { name: 'mensajes de WhatsApp', run: () => pruneWahaMessages() },
   ]
   for (const task of tasks) {
     try {

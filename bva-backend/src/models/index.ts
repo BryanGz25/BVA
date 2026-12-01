@@ -16,6 +16,7 @@ import { Vehicle, Driver, Dispatch, initLogistics } from './logistics.js'
 import { Receivable, initReceivables } from './receivables.js'
 import { Consent, PasswordResetToken, initAccount } from './account.js'
 import { RequestAssignment, TenantRequestNote, initTenantRequests } from './tenantRequests.js'
+import { WahaMessage, initWaha } from './waha.js'
 
 export { Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment }
 export { Property, Booking, Product, Order, OrderItem, InventoryLog }
@@ -26,6 +27,7 @@ export { Agent, AgentLicense, AgentToken, AgentRun }
 export { Vehicle, Driver, Dispatch, Receivable }
 export { Consent, PasswordResetToken }
 export { RequestAssignment, TenantRequestNote }
+export { WahaMessage }
 export { ValidationError } from './User.js'
 
 /**
@@ -50,6 +52,7 @@ export function initModels(connection: Sequelize) {
   initReceivables(connection)
   initAccount(connection)
   initTenantRequests(connection)
+  initWaha(connection)
 
   const restrict = { onDelete: 'RESTRICT', onUpdate: 'CASCADE' } as const
 
@@ -155,11 +158,15 @@ export function initModels(connection: Sequelize) {
   TenantRequestNote.belongsTo(ClientRequest, { foreignKey: 'requestId', ...restrict })
   TenantRequestNote.belongsTo(User, { as: 'author', foreignKey: 'authorId', ...restrict })
 
+  // Bandeja de WhatsApp.
+  ownedByTenant(WahaMessage)
+
   return {
     Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment, Property, Booking, Product, Order, OrderItem, InventoryLog,
     SuperAdmin, Session, LoginAttempt, SecurityBlock, AuditLog, TenantModule, Campaign, ClientRequest, RequestNote, AiAgent,
     DeletionRequest, Agent, AgentLicense, AgentToken, AgentRun, Vehicle, Driver, Dispatch, Receivable,
     Consent, PasswordResetToken, RequestAssignment, TenantRequestNote,
+    WahaMessage,
   }
 }
 

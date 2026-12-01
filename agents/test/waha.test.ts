@@ -216,3 +216,12 @@ test('WAHA: el cliente envía con la clave y lanza si el servidor responde error
   const down = (async () => new Response('', { status: 500 })) as unknown as typeof fetch
   await assert.rejects(createWahaClient({ baseUrl: 'https://waha.local', apiKey: 'k' }, down).sendText(target), /HTTP 500/)
 })
+
+test('WAHA: el número de un chat @c.us llega como contacto verificado; un @lid no', async () => {
+  const phone = scriptedLlm([final(answer)])
+  await runWahaAutomation(message, memoryStore().store, memorySender(), phone.llm)
+  assert.match(JSON.stringify(phone.requests[0].messages), /contactoVerificado[^}]*\+50688881234/)
+  const hidden = scriptedLlm([final(answer)])
+  await runWahaAutomation({ ...message, chatId: '123456789012345@lid' }, memoryStore().store, memorySender(), hidden.llm)
+  assert.doesNotMatch(JSON.stringify(hidden.requests[0].messages), /123456789012345/)
+})
