@@ -147,8 +147,11 @@ export async function listRuns(req: Request, res: Response): Promise<void> {
     order: [['id', 'DESC']],
     limit: pageSize,
   })
-  res.json({ runs: runs.map((run) => run.toPublic()) })
+  // El auditor (viewer) ve qué se hizo, pero no la salida: puede traer datos personales.
+  res.json({ runs: runs.map((run) => (user.role === 'viewer' ? withoutOutput(run.toPublic()) : run.toPublic())) })
 }
+
+const withoutOutput = ({ output: _output, ...rest }: ReturnType<AgentRun['toPublic']>) => rest
 
 /** POST /api/agent-runs/:id/approve — owner o admin aprueban una salida que quedó en "revisar". */
 export async function approveRun(req: Request, res: Response): Promise<void> {

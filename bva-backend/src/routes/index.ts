@@ -18,6 +18,7 @@ import { requireRole, requireSuperAdmin } from '../middlewares/requireRole.js'
 import { blockedIpGuard, noStore } from '../middlewares/httpSecurity.js'
 import { createRateLimiters, type RateLimits } from '../middlewares/rateLimiters.js'
 import { agentRouter, agentRunRouter, agentTokenRouter } from './agents.js'
+import { adminAgentLicenseRouter, tenantExtrasRouter } from './panelExtras.js'
 
 /** Todas las rutas de la API. Cada grupo declara qué middleware lo protege. */
 export function createRouter(limits: Partial<RateLimits> = {}) {
@@ -81,6 +82,7 @@ export function createRouter(limits: Partial<RateLimits> = {}) {
   admin.delete('/ai-agents/:id', pauseAgent)
   admin.get('/deletion-requests', listDeletionRequests)
   admin.patch('/deletion-requests/:id', resolveDeletionRequest)
+  admin.use(adminAgentLicenseRouter)
   router.use('/admin', admin)
 
   // ── Empresas (usuarios con sesión) ──
@@ -96,6 +98,7 @@ export function createRouter(limits: Partial<RateLimits> = {}) {
   router.post('/account/deletion-requests', limiters.publicForm, createDeletionRequest)
   router.use('/agent-runs', agentRunRouter)
   router.use('/agent-tokens', agentTokenRouter)
+  router.use(tenantExtrasRouter)
 
   return router
 }

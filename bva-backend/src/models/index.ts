@@ -14,6 +14,7 @@ import { DeletionRequest, initGovernance } from './governance.js'
 import { Agent, AgentLicense, AgentToken, AgentRun, initAgents } from './agents.js'
 import { Vehicle, Driver, Dispatch, initLogistics } from './logistics.js'
 import { Receivable, initReceivables } from './receivables.js'
+import { RequestAssignment, TenantRequestNote, initTenantRequests } from './tenantRequests.js'
 
 export { Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment }
 export { Property, Booking, Product, Order, OrderItem, InventoryLog }
@@ -22,6 +23,7 @@ export { TenantModule, Campaign, ClientRequest, RequestNote, AiAgent }
 export { DeletionRequest }
 export { Agent, AgentLicense, AgentToken, AgentRun }
 export { Vehicle, Driver, Dispatch, Receivable }
+export { RequestAssignment, TenantRequestNote }
 export { ValidationError } from './User.js'
 
 /**
@@ -44,6 +46,7 @@ export function initModels(connection: Sequelize) {
   initAgents(connection)
   initLogistics(connection)
   initReceivables(connection)
+  initTenantRequests(connection)
 
   const restrict = { onDelete: 'RESTRICT', onUpdate: 'CASCADE' } as const
 
@@ -136,10 +139,19 @@ export function initModels(connection: Sequelize) {
   ownedByTenant(DeletionRequest)
   DeletionRequest.belongsTo(User, { foreignKey: 'userId', ...restrict })
 
+  // Seguimiento de solicitudes desde el panel de la empresa (responsable y notas internas).
+  ownedByTenant(RequestAssignment)
+  ownedByTenant(TenantRequestNote)
+  RequestAssignment.belongsTo(ClientRequest, { foreignKey: 'requestId', ...restrict })
+  RequestAssignment.belongsTo(User, { as: 'assignee', foreignKey: 'userId', ...restrict })
+  RequestAssignment.belongsTo(User, { as: 'assigner', foreignKey: 'assignedBy', ...restrict })
+  TenantRequestNote.belongsTo(ClientRequest, { foreignKey: 'requestId', ...restrict })
+  TenantRequestNote.belongsTo(User, { as: 'author', foreignKey: 'authorId', ...restrict })
+
   return {
     Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment, Property, Booking, Product, Order, OrderItem, InventoryLog,
     SuperAdmin, Session, LoginAttempt, SecurityBlock, AuditLog, TenantModule, Campaign, ClientRequest, RequestNote, AiAgent,
-    DeletionRequest, Agent, AgentLicense, AgentToken, AgentRun, Vehicle, Driver, Dispatch, Receivable,
+    DeletionRequest, Agent, AgentLicense, AgentToken, AgentRun, Vehicle, Driver, Dispatch, Receivable, RequestAssignment, TenantRequestNote,
   }
 }
 
