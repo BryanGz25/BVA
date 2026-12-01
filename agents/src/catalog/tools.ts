@@ -1,5 +1,5 @@
-import { dateRange, integer, oneOf, optionalText, s, text } from '../core/schema.js'
-import type { ToolDefinition } from '../core/types.js'
+import { AgentInputError, dateRange, integer, oneOf, optionalText, s, text } from '../core/schema.js'
+import type { AgentContext, CustomerInfo, ToolDefinition } from '../core/types.js'
 
 /**
  * Herramientas que comparten los agentes. Todas pasan por el puerto de datos del backend,
@@ -8,19 +8,91 @@ import type { ToolDefinition } from '../core/types.js'
 
 const range = s.object({ desde: s.string('Fecha inicial AAAA-MM-DD'), hasta: s.string('Fecha final AAAA-MM-DD (inclusive)') })
 
-export const buscarClientes: ToolDefinition = {
-  name: 'buscar_clientes',
-  description: 'Busca clientes de la empresa por nombre, correo o teléfono. Devuelve como máximo 5.',
-  parameters: s.object({ consulta: s.string('Nombre, correo o teléfono') }),
-  execute: (args, ctx) => ctx.data.findCustomers(text(args.consulta, 'la consulta', { max: 120, min: 2 }), 5),
+/* ---------- Datos de clientes: solo del contacto verificado ---------- */
+
+/** Teléfono o correo que entrega el backend o el canal (nunca el texto del mensaje). */
+export type VerifiedContact = { telefono: string | null; correo: string | null }
+
+/** Solo dígitos y sin el código de Costa Rica, para comparar teléfonos escritos de distinta forma. */
+export const phoneKey = (value: string | null | undefined): string => {
+  const digits = String(value ?? '').replace(/\D/g, '')
+  return digits.length === 11 && digits.startsWith('506') ? digits.slice(3) : digits
 }
 
+const sameContact = (customer: CustomerInfo, contact: VerifiedContact): boolean =>
+  (contact.telefono !== null && phoneKey(customer.phone) !== '' && phoneKey(customer.phone) === phoneKey(contact.telefono)) ||
+  (contact.correo !== null && (customer.email ?? '').trim().toLowerCase() === contact.correo.toLowerCase())
+
+/**
+ * Clientes cuyo teléfono o correo coincide EXACTAMENTE con el contacto verificado. La búsqueda del
+ * puerto es aproximada (LIKE), así que se filtra en código: nunca sale la ficha de otra persona.
+ */
+async function verifiedCustomers(ctx: AgentContext, contact: VerifiedContact): Promise<CustomerInfo[]> {
+  const queries = new Set<string>()
+  const phone = phoneKey(contact.telefono)
+  if (phone) {
+    queries.add(phone)
+    if (phone.length === 8) queries.add(`${phone.slice(0, 4)}-${phone.slice(4)}`)
+  }
+  if (contact.correo) queries.add(contact.correo)
+  const found = new Map<string, CustomerInfo>()
+  for (const query of queries) {
+    for (const customer of await ctx.data.findCustomers(query, 10)) {
+      if (sameContact(customer, contact)) found.set(String(customer.id), customer)
+    }
+  }
+  return [...found.values()].slice(0, 3)
+}
+
+/**
+ * `buscar_clientes` y `citas_de_cliente` atados a un contacto verificado. La IA no elige a quién
+ * consultar: buscar_clientes no recibe parámetros y citas_de_cliente rechaza cualquier id ajeno.
+ */
+export function verifiedCustomerTools(contact: VerifiedContact): ToolDefinition[] {
+  return [
+    {
+      name: 'buscar_clientes',
+      description: 'Devuelve la ficha de la persona que escribe, según el contacto verificado por el canal. No busca a otras personas.',
+      parameters: s.object({}),
+      execute: (_args, ctx) => verifiedCustomers(ctx, contact),
+    },
+    {
+      name: 'citas_de_cliente',
+      description: 'Lista las próximas citas de la persona que escribe (contacto verificado). No consulta citas de otras personas.',
+      parameters: s.object({ clienteId: s.nullableString('Id devuelto por buscar_clientes, o null'), dias: s.integer('Días hacia adelante (1 a 90)') }, ['clienteId', 'dias']),
+      async execute(args, ctx) {
+        const days = integer(args.dias, 'dias', 1, 90, 30)
+        const requested = optionalText(args.clienteId, 'el id del cliente', { max: 20 })
+        const own = await verifiedCustomers(ctx, contact)
+        if (requested !== null && !own.some((c) => String(c.id) === requested)) {
+          throw new AgentInputError('Solo puedes consultar las citas de la persona que escribe (contacto verificado)')
+        }
+        const ids = requested !== null ? [requested] : own.map((c) => String(c.id))
+        const lists = await Promise.all(ids.map((id) => ctx.data.customerAppointments(id, ctx.now, days)))
+        return lists.flat()
+      },
+    },
+  ]
+}
+
+const needsVerifiedContact = async (): Promise<never> => {
+  throw new AgentInputError('Esta consulta requiere el contacto verificado por el canal; no hay ninguno en esta conversación')
+}
+
+/** Versión bloqueada (se usa si no hay contacto verificado): nunca toca datos de clientes. */
+export const buscarClientes: ToolDefinition = {
+  name: 'buscar_clientes',
+  description: 'Ficha de la persona que escribe. Solo disponible con contacto verificado.',
+  parameters: s.object({}),
+  execute: needsVerifiedContact,
+}
+
+/** Versión bloqueada (se usa si no hay contacto verificado): nunca toca datos de clientes. */
 export const citasDeCliente: ToolDefinition = {
   name: 'citas_de_cliente',
-  description: 'Lista las próximas citas de un cliente (id obtenido con buscar_clientes).',
-  parameters: s.object({ clienteId: s.string('Id del cliente'), dias: s.integer('Días hacia adelante (1 a 90)') }, ['dias']),
-  execute: (args, ctx) =>
-    ctx.data.customerAppointments(text(args.clienteId, 'el id del cliente', { max: 20 }), ctx.now, integer(args.dias, 'dias', 1, 90, 30)),
+  description: 'Citas de la persona que escribe. Solo disponible con contacto verificado.',
+  parameters: s.object({ dias: s.integer('Días hacia adelante (1 a 90)') }, ['dias']),
+  execute: needsVerifiedContact,
 }
 
 export const buscarCatalogo: ToolDefinition = {
