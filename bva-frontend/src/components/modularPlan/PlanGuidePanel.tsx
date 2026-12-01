@@ -3,6 +3,7 @@ import StepTrack from '../ui/StepTrack'
 import WizardActions from '../ui/WizardActions'
 import WizardFooter from '../ui/WizardFooter'
 import TourOffer from '../tour/TourOffer'
+import TourReplay from '../tour/TourReplay'
 import GuidedTour from '../tour/GuidedTour'
 import MonthlyTotal from './MonthlyTotal'
 import PlanStepBusiness from './steps/PlanStepBusiness'
@@ -33,7 +34,7 @@ export default function PlanGuidePanel({ api, logo }: { api: ModularPlanApi; log
 
   return (
     <div className="flex flex-col gap-6 rounded-lg border border-line bg-white p-6 shadow-[0_24px_60px_-30px_rgba(10,10,11,0.25)] max-[520px]:p-5">
-      <TourOffer api={guided} />
+      <TourOffer api={guided} inlineReplay />
       <GuidedTour api={guided} />
       <div data-tour="pasos">
         <StepTrack
@@ -44,6 +45,7 @@ export default function PlanGuidePanel({ api, logo }: { api: ModularPlanApi; log
           canOpen={(i) => canReachPlan(i, state)}
           progressLabel={guide.progress(state.step + 1, steps.length)}
           navLabel={guide.stepsNav}
+          aside={guided.offerVisible ? null : <TourReplay api={guided} compact />}
         />
       </div>
 

@@ -7,10 +7,13 @@ import PanelModules from '../components/panel/PanelModules'
 import PanelTeam from '../components/panel/PanelTeam'
 import PanelAgents from '../components/panel/PanelAgents'
 import PanelPrivacy from '../components/panel/PanelPrivacy'
+import PanelProfile from '../components/panel/PanelProfile'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { useTenantSession } from '../hooks/useTenantSession'
 import { tabsFor, type PanelTab } from '../utils/tenantPanel'
-import { panel } from '../content/es'
+import { account, panel } from '../content/es'
+
+const TAB_LABELS = { ...panel.tabs, perfil: account.profile.tab }
 
 /**
  * /panel: panel de una empresa cliente. Cada rol ve solo sus pestañas (el servidor aplica los
@@ -71,7 +74,7 @@ export default function PanelPage() {
                 onClick={() => setTab(t)}
                 className={`min-h-11 shrink-0 cursor-pointer rounded-md px-4 text-left text-sm font-semibold transition-colors ${current === t ? 'bg-ink text-white' : 'bg-white text-ink hover:bg-line'}`}
               >
-                {panel.tabs[t]}
+                {TAB_LABELS[t]}
               </button>
             ))}
           </nav>
@@ -80,7 +83,8 @@ export default function PanelPage() {
             {current === 'solicitudes' && <PanelRequests />}
             {current === 'modulos' && <PanelModules active={session.modules} company={tenant.name} />}
             {current === 'agentes' && <PanelAgents />}
-            {current === 'equipo' && <PanelTeam role={user.role} />}
+            {current === 'equipo' && <PanelTeam role={user.role} selfId={user.id} />}
+            {current === 'perfil' && <PanelProfile user={user} onUserChange={session.updateUser} />}
             {current === 'privacidad' && <PanelPrivacy session={session} />}
           </div>
         </div>

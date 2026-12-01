@@ -17,6 +17,9 @@ export { ValidationError } from '../utils/validationError.js'
 
 export const ROLES = ['owner', 'admin', 'agent', 'viewer'] as const
 export const USER_STATUSES = ['active', 'invited', 'disabled'] as const
+/** Área del colaborador: decide qué agentes de IA ve un usuario con rol `agent`. */
+export const USER_AREAS = ['contabilidad', 'marketing', 'rrhh', 'ventas', 'operaciones', 'atencion', 'general'] as const
+export type UserArea = (typeof USER_AREAS)[number]
 
 /** Usuario tal como sale de la API (nunca incluye el hash). */
 export type PublicUser = {
@@ -26,6 +29,7 @@ export type PublicUser = {
   fullName: string
   role: string
   status: string
+  area: UserArea | null
   lastLoginAt: Date | null
   createdAt: Date
 }
@@ -36,6 +40,7 @@ export type CreateUserInput = {
   password: string
   fullName: string
   role?: string
+  area?: UserArea | null
 }
 
 type BcryptOptions = { rounds?: number }
@@ -56,6 +61,8 @@ export class User extends Model<InferAttributes<User>, InferCreationAttributes<U
   declare fullName: string
   declare role: CreationOptional<(typeof ROLES)[number]>
   declare status: CreationOptional<(typeof USER_STATUSES)[number]>
+  /** null = sin área asignada (equivale a «general»). */
+  declare area: CreationOptional<UserArea | null>
   declare lastLoginAt: CreationOptional<Date | null>
   declare createdAt: CreationOptional<Date>
   declare updatedAt: CreationOptional<Date>
@@ -68,6 +75,7 @@ export class User extends Model<InferAttributes<User>, InferCreationAttributes<U
       fullName: this.fullName,
       role: this.role,
       status: this.status,
+      area: this.area ?? null,
       lastLoginAt: this.lastLoginAt ?? null,
       createdAt: this.createdAt,
     }
@@ -85,10 +93,11 @@ export class User extends Model<InferAttributes<User>, InferCreationAttributes<U
   }
 
   static async createUser(
-    { tenantId, email, password, fullName, role = 'agent' }: CreateUserInput,
+    { tenantId, email, password, fullName, role = 'agent', area = null }: CreateUserInput,
     options: BcryptOptions = {},
   ): Promise<PublicUser> {
     if (!(ROLES as readonly string[]).includes(role)) throw new ValidationError('Rol no válido')
+    if (area !== null && !(USER_AREAS as readonly string[]).includes(area)) throw new ValidationError('Área no válida')
     const passwordHash = await User.hashPassword(password, options)
     const user = await User.create({
       tenantId,
@@ -97,6 +106,7 @@ export class User extends Model<InferAttributes<User>, InferCreationAttributes<U
       fullName: String(fullName ?? '').trim(),
       role: role as (typeof ROLES)[number],
       status: 'active',
+      area,
     })
     return user.toPublic()
   }
@@ -116,6 +126,7 @@ export function initUser(sequelize: Sequelize): void {
       fullName: { type: DataTypes.STRING(120), allowNull: false },
       role: { type: DataTypes.ENUM(...ROLES), allowNull: false, defaultValue: 'agent' },
       status: { type: DataTypes.ENUM(...USER_STATUSES), allowNull: false, defaultValue: 'active' },
+      area: { type: DataTypes.ENUM(...USER_AREAS), allowNull: true, defaultValue: null },
       lastLoginAt: { type: DataTypes.DATE(3), allowNull: true },
       createdAt: DataTypes.DATE(3),
       updatedAt: DataTypes.DATE(3),

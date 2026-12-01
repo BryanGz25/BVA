@@ -10,13 +10,14 @@ import {
   type TenantRequest,
   type TenantRole,
   type TenantUser,
+  type UserArea,
 } from '../services/tenantPanelService'
 import { panel } from '../content/es'
 
 type Load<T> = { data: T | null; loading: boolean; error: boolean; reload: () => void }
 
 /** Carga un recurso del panel con estados de carga y error, y permite recargarlo. */
-function useResource<T>(fetcher: (signal: AbortSignal) => Promise<T>, enabled = true): Load<T> {
+export function useResource<T>(fetcher: (signal: AbortSignal) => Promise<T>, enabled = true): Load<T> {
   const [data, setData] = useState<T | null>(null)
   const [loading, setLoading] = useState(enabled)
   const [error, setError] = useState(false)
@@ -45,7 +46,7 @@ export function usePanelRequests() {
   return { ...res, page, pages, setPage }
 }
 
-const EMPTY_MEMBER = { fullName: '', email: '', password: '', role: 'agent' as TenantRole }
+const EMPTY_MEMBER = { fullName: '', email: '', password: '', role: 'agent' as TenantRole, area: 'general' as UserArea }
 
 /** Equipo: lista de usuarios y alta de una persona nueva (solo owner o admin). */
 export function usePanelTeam(enabled: boolean) {

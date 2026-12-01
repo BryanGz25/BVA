@@ -73,9 +73,19 @@ y el navegador debe enviarlas con `credentials: 'include'` (la sesión viaja en 
 | POST | `/auth/login` · `/auth/logout` | Ingreso y salida de una empresa |
 | GET | `/auth/me` · `/tenant` · `/tenant/modules` | Usuario de empresa con sesión |
 | GET | `/tenant/requests` | owner, admin o agent: solicitudes que dejaron sus clientes (el visor no ve datos personales) |
-| GET · POST | `/users` | owner o admin: equipo de la empresa y alta (solo un owner crea otro owner); el alta queda en la bitácora |
+| POST | `/tenants/register` | Pública (10 cada 15 min por IP): alta de empresa en prueba de 14 días con su dueño; exige aceptar términos y privacidad (con versión) y guarda la constancia en `consents`. Slugs reservados (`bva`, `admin`…) |
+| POST | `/auth/forgot` · `/auth/reset` | Pública: `{ tenantSlug, email }` responde siempre 202 y, si la cuenta existe, envía un enlace de un solo uso (30 min, solo se guarda su SHA-256). `{ token, password }` cambia la contraseña, cierra todas las sesiones (no libera bloqueos de seguridad) |
+| PATCH · POST | `/auth/me` · `/auth/password` | Usuario de empresa: editar su nombre; cambiar su contraseña con la actual (cierra sus otras sesiones) |
+| GET | `/account/consents` | Usuario de empresa: sus consentimientos |
+| GET · POST | `/users` | GET: owner, admin o viewer (auditor, sin último ingreso). POST: owner o admin (solo un owner crea otro owner); el alta queda en la bitácora |
+| PATCH · POST | `/users/:id` · `/users/:id/reset-password` | owner o admin: rol, estado, nombre y área; enviar enlace de restablecimiento. Nadie cambia su propio rol o estado, un admin no toca dueños y siempre queda un dueño activo. Desactivar revoca sesiones y tokens de agente. Auditado y en transacción |
+| GET | `/tenant/consents` · `/tenant/deletion-requests` | owner, admin o viewer: consentimientos y bajas de la empresa |
 | GET · POST | `/account/deletion-requests` | Usuario de empresa: pedir la baja de su cuenta confirmando la contraseña (el único dueño no puede) |
-| GET · PATCH | `/admin/deletion-requests` | Super administrador: resolver bajas. Completar anonimiza la cuenta, cierra sus sesiones y revoca sus tokens de agente |
+| GET · PATCH | `/admin/deletion-requests` | Super administrador: resolver bajas. Completar anonimiza la cuenta, cierra sus sesiones y revoca sus tokens de agente; el usuario recibe un correo con lo que se conserva por ley |
+
+El área del colaborador (`users.area`: contabilidad, marketing, rrhh, ventas, operaciones, atencion, general) limita qué
+agentes de IA ve y ejecuta un usuario con rol `agent` (`services/agentAreas.ts`). Sin área o con «general» no se filtra.
+El correo sale por SMTP (`SMTP_*`, `MAIL_FROM`); sin SMTP, en desarrollo se escribe en la consola.
 | POST | `/admin/auth/login` | Ingreso del super administrador |
 | GET/POST/PATCH | `/admin/tenants`, `/admin/tenants/:id` | Super administrador: empresas (estado, marca, dueño inicial) |
 | GET · PUT | `/admin/modules` · `/admin/tenants/:id/modules` | Catálogo y checks de módulos por empresa |

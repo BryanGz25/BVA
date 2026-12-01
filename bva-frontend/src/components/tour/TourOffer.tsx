@@ -1,25 +1,14 @@
 import { tour as text } from '../../content/es'
 import type { GuidedTourApi } from '../../hooks/useGuidedTour'
+import TourReplay from './TourReplay'
 
 /**
  * Invitación a ver el recorrido la primera vez. Cuando la persona la cierra o la usa,
  * queda un botón pequeño «¿Cómo funciona?» para volver a verlo cuando quiera.
  */
-export default function TourOffer({ api }: { api: GuidedTourApi }) {
-  if (!api.offerVisible) {
-    return (
-      <button
-        type="button"
-        onClick={api.start}
-        className="inline-flex min-h-9 cursor-pointer items-center gap-2 self-start rounded-full border border-[rgba(47,91,255,0.3)] px-3 text-[0.8rem] font-semibold text-blue-strong hover:bg-[rgba(47,91,255,0.08)]"
-      >
-        <span aria-hidden="true" className="grid size-5 place-items-center rounded-full bg-blue text-[0.7rem] text-white">
-          ?
-        </span>
-        {text.replay}
-      </button>
-    )
-  }
+export default function TourOffer({ api, inlineReplay = false }: { api: GuidedTourApi; inlineReplay?: boolean }) {
+  // Con `inlineReplay`, el botón para repetirlo va en otro lugar (junto al progreso del asistente).
+  if (!api.offerVisible) return inlineReplay ? null : <TourReplay api={api} />
   return (
     <div
       role="note"

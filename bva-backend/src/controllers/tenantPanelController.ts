@@ -33,11 +33,14 @@ export async function getMyTenant(req: Request, res: Response): Promise<void> {
   })
 }
 
-/** GET /api/users — usuarios de la empresa (solo owner y admin). Nunca incluye hashes. */
+/**
+ * GET /api/users — usuarios de la empresa (owner, admin y auditor). Nunca incluye hashes;
+ * el auditor (viewer) tampoco ve la fecha del último ingreso.
+ */
 export async function listUsers(req: Request, res: Response): Promise<void> {
-  const { tenantId } = tenantUser(req)
+  const { tenantId, role } = tenantUser(req)
   const users = await User.findAll({ where: { tenantId }, order: [['createdAt', 'ASC']], limit: 200 })
-  res.json({ items: users.map((u) => u.toPublic()) })
+  res.json({ items: users.map((u) => (role === 'viewer' ? { ...u.toPublic(), lastLoginAt: null } : u.toPublic())) })
 }
 
 /**

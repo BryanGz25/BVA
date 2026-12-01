@@ -19,6 +19,7 @@ import { blockedIpGuard, noStore } from '../middlewares/httpSecurity.js'
 import { createRateLimiters, type RateLimits, type RateLimitStoreFactory } from '../middlewares/rateLimiters.js'
 import { createAgentRouter, agentRunRouter, agentTokenRouter } from './agents.js'
 import { ready } from '../controllers/healthController.js'
+import { createAccountRouter } from './account.js'
 
 /** Todas las rutas de la API. Cada grupo declara qué middleware lo protege. */
 export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimitStoreFactory) {
@@ -39,6 +40,9 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   router.get('/tenants/:slug/site', getSite)
   router.post('/requests', limiters.publicForm, createRequest)
   router.post('/requests/track', noStore, limiters.tracking, trackRequest)
+
+  // ── Cuenta, equipo, registro y consentimientos (públicas y con sesión) ──
+  router.use(createAccountRouter(limiters))
 
   // ── Agentes de IA: aceptan la sesión de un usuario o un token de agente (bva_agt_...) ──
   router.use('/agents', noStore, createAgentRouter(store))
@@ -93,7 +97,7 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   router.get('/tenant/modules', myModules)
   // Datos personales de los clientes de la empresa: el visor no los ve.
   router.get('/tenant/requests', requireRole('owner', 'admin', 'agent'), listMyRequests)
-  router.get('/users', requireRole('owner', 'admin'), listUsers)
+  router.get('/users', requireRole('owner', 'admin', 'viewer'), listUsers)
   router.post('/users', requireRole('owner', 'admin'), createUser)
   router.get('/account/deletion-requests', myDeletionRequests)
   router.post('/account/deletion-requests', limiters.publicForm, createDeletionRequest)

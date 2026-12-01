@@ -60,7 +60,7 @@ export function useTenantSession() {
 
   const idle = useIdleSession({ enabled: status === 'ok', ping, onExpire: expire })
 
-  return { status, user, tenant, modules, logout, idle }
+  return { status, user, tenant, modules, logout, idle, updateUser: setUser }
 }
 
 export type TenantSession = ReturnType<typeof useTenantSession>

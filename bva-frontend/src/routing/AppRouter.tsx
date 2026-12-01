@@ -14,6 +14,9 @@ const AgentsPage = lazyWithRetry(() => import('../pages/AgentsPage'))
 const PlatformPage =lazyWithRetry(() => import('../pages/PlatformPage'))
 const ContactPage = lazyWithRetry(() => import('../pages/ContactPage'))
 const LoginPage = lazyWithRetry(() => import('../pages/LoginPage'))
+const RegisterPage = lazyWithRetry(() => import('../pages/RegisterPage'))
+const ForgotPasswordPage = lazyWithRetry(() => import('../pages/ForgotPasswordPage'))
+const ResetPasswordPage = lazyWithRetry(() => import('../pages/ResetPasswordPage'))
 const AdminPage = lazyWithRetry(() => import('../pages/AdminPage'))
 const PanelPage = lazyWithRetry(() => import('../pages/PanelPage'))
 const PrivacyPage = lazyWithRetry(() => import('../pages/PrivacyPage'))
@@ -36,6 +39,9 @@ export default function AppRouter() {
         <Route path={PATHS.platform} element={<PlatformPage />} />
         <Route path={PATHS.contact} element={<ContactPage />} />
         <Route path={PATHS.login} element={<LoginPage />} />
+        <Route path={PATHS.register} element={<RegisterPage />} />
+        <Route path={PATHS.forgotPassword} element={<ForgotPasswordPage />} />
+        <Route path={PATHS.resetPassword} element={<ResetPasswordPage />} />
         <Route path={PATHS.admin} element={<AdminPage />} />
         <Route path={PATHS.panel} element={<PanelPage />} />
         <Route path={PATHS.privacy} element={<PrivacyPage />} />
