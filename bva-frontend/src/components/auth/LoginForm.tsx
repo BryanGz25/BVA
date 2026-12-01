@@ -1,8 +1,10 @@
 import Button from '../ui/Button'
 import TextInput from '../ui/TextInput'
 import StatusMessage from '../ui/StatusMessage'
+import AuthLinks from './AuthLinks'
 import { useLoginForm } from '../../hooks/useLoginForm'
-import { login } from '../../content/es'
+import { PATHS } from '../../routing/paths'
+import { account, login } from '../../content/es'
 
 const { form: text } = login
 
@@ -55,6 +57,12 @@ export default function LoginForm() {
         </Button>
         <StatusMessage tone={status === 'ok' ? 'ok' : status === 'error' ? 'error' : 'neutral'}>{message}</StatusMessage>
       </div>
+      <AuthLinks
+        links={[
+          { to: PATHS.forgotPassword, label: account.links.forgot },
+          { to: PATHS.register, label: account.links.register },
+        ]}
+      />
     </form>
   )
 }

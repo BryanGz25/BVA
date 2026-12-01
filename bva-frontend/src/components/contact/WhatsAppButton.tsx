@@ -11,6 +11,9 @@ const HIDDEN_ON: readonly string[] = [
   PATHS.blankPreview,
   PATHS.modularPlan,
   PATHS.login,
+  PATHS.register,
+  PATHS.forgotPassword,
+  PATHS.resetPassword,
   PATHS.admin,
 ]
 
