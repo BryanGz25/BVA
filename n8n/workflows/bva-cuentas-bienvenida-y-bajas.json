@@ -1,0 +1,291 @@
+{
+  "name": "[BVA] cuentas - bienvenida y bajas",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Cuentas: bienvenida y bajas\nSubflujo: lo llama «[BVA] eventos - recibir avisos de la API» ya verificado. Eventos:\n- `tenant.registered`: correo de bienvenida al dueño, aviso al equipo y recordatorio a los 3 días.\n- `deletion.resolved`: confirma al titular que su solicitud de baja se resolvió (Ley 8968).\n\nSolo usa nombre y correo del titular. No envía nada al modelo de IA.",
+        "width": 560,
+        "height": 300
+      },
+      "id": "1dce1fdf-94cd-4ec3-b773-b39a77091ae1",
+      "name": "Nota 544ca2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "e612d2c4-aef0-4589-bb09-1bb84fb2a9fc",
+      "name": "Recibir evento del flujo de entrada",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "2630c342-1b63-4e44-8c79-5c4b72070727",
+                    "leftValue": "={{ $json.event }}",
+                    "rightValue": "tenant.registered",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Empresa nueva"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "cf7493c1-31ef-44e5-8100-0c078b812264",
+                    "leftValue": "={{ $json.event }}",
+                    "rightValue": "deletion.resolved",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Baja resuelta"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "70b43b33-257a-472d-b300-302ef45205de",
+      "name": "Separar por evento",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.BVA_MAIL_FROM }}",
+        "toEmail": "={{ $(\"Recibir evento del flujo de entrada\").first().json.data.ownerEmail }}",
+        "subject": "=Bienvenido a BVA, {{ $(\"Recibir evento del flujo de entrada\").first().json.data.tenantName }}",
+        "emailFormat": "text",
+        "text": "=Hola {{ $(\"Recibir evento del flujo de entrada\").first().json.data.ownerName }}:\n\nSu empresa «{{ $(\"Recibir evento del flujo de entrada\").first().json.data.tenantName }}» ya está en la plataforma BVA. Su periodo de prueba termina el {{ String($(\"Recibir evento del flujo de entrada\").first().json.data.trialEndsAt || \"\").slice(0, 10) }}.\n\nPrimeros pasos:\n1. Ingrese con el identificador «{{ $(\"Recibir evento del flujo de entrada\").first().json.data.slug }}», su correo y su contraseña.\n2. Invite a su equipo desde «Equipo».\n3. Revise sus módulos y agentes de IA.\n\n¿Dudas? Responda este correo y le ayudamos.\n\nEquipo BVA Business Solutions",
+        "options": {}
+      },
+      "id": "2d0c4980-5e91-425b-b324-31ecb3cc91c4",
+      "name": "Bienvenida al dueño",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1220,
+        -260
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "CAMBIAR",
+          "name": "SMTP BVA"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.BVA_MAIL_FROM }}",
+        "toEmail": "={{ $env.BVA_TEAM_EMAIL }}",
+        "subject": "=Empresa nueva en prueba: {{ $(\"Recibir evento del flujo de entrada\").first().json.data.tenantName }}",
+        "emailFormat": "text",
+        "text": "=Se registró «{{ $(\"Recibir evento del flujo de entrada\").first().json.data.tenantName }}» ({{ $(\"Recibir evento del flujo de entrada\").first().json.data.slug }}), sector {{ $(\"Recibir evento del flujo de entrada\").first().json.data.sector }}. Prueba hasta {{ String($(\"Recibir evento del flujo de entrada\").first().json.data.trialEndsAt || \"\").slice(0, 10) }}. Contactar en las próximas 24 h.",
+        "options": {}
+      },
+      "id": "622af606-ed3f-4bba-84e6-41406992062b",
+      "name": "Avisar al equipo: empresa nueva",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1460,
+        -260
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "CAMBIAR",
+          "name": "SMTP BVA"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 3,
+        "unit": "days"
+      },
+      "id": "6c7a657b-eff5-43d5-bc1a-f1f8de3a3cb3",
+      "name": "Esperar 3 días",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1700,
+        -260
+      ],
+      "webhookId": "9772e559-5af8-4c9d-8f93-f4c3ca7a1582"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.BVA_MAIL_FROM }}",
+        "toEmail": "={{ $(\"Recibir evento del flujo de entrada\").first().json.data.ownerEmail }}",
+        "subject": "=¿Cómo va con BVA?",
+        "emailFormat": "text",
+        "text": "=Hola {{ $(\"Recibir evento del flujo de entrada\").first().json.data.ownerName }}:\n\nHan pasado 3 días desde que creó su cuenta. Si quiere, le mostramos en una llamada corta cómo sacarle provecho a la agenda, los clientes y los agentes de IA. Responda este correo y coordinamos.\n\nEquipo BVA Business Solutions",
+        "options": {}
+      },
+      "id": "593ec8ff-3a0d-4e51-b413-09daa0ba4da4",
+      "name": "Recordatorio de primeros pasos",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1940,
+        -260
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "CAMBIAR",
+          "name": "SMTP BVA"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.BVA_MAIL_FROM }}",
+        "toEmail": "={{ $(\"Recibir evento del flujo de entrada\").first().json.data.email }}",
+        "subject": "=Su solicitud de baja fue resuelta",
+        "emailFormat": "text",
+        "text": "=Le confirmamos que su solicitud de baja (n.º {{ $(\"Recibir evento del flujo de entrada\").first().json.data.requestId }}) quedó en estado «{{ $(\"Recibir evento del flujo de entrada\").first().json.data.status }}» el {{ String($(\"Recibir evento del flujo de entrada\").first().json.data.resolvedAt || \"\").slice(0, 10) }}.\n\nSegún la Ley 8968 y la normativa tributaria, conservamos únicamente los registros que la ley obliga a guardar (facturación y bitácora de seguridad) durante el plazo legal; el resto de sus datos personales fue eliminado o anonimizado.\n\nSi tiene dudas, responda este correo.\n\nEquipo BVA Business Solutions",
+        "options": {}
+      },
+      "id": "6a42b1c4-2056-4699-9934-db0cc7ddffa0",
+      "name": "Confirmar baja al titular",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1220,
+        40
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "CAMBIAR",
+          "name": "SMTP BVA"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Recibir evento del flujo de entrada": {
+      "main": [
+        [
+          {
+            "node": "Separar por evento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bienvenida al dueño": {
+      "main": [
+        [
+          {
+            "node": "Avisar al equipo: empresa nueva",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar al equipo: empresa nueva": {
+      "main": [
+        [
+          {
+            "node": "Esperar 3 días",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar 3 días": {
+      "main": [
+        [
+          {
+            "node": "Recordatorio de primeros pasos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Separar por evento": {
+      "main": [
+        [
+          {
+            "node": "Bienvenida al dueño",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Confirmar baja al titular",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "errorWorkflow": "CAMBIAR_ID_DEL_FLUJO_DE_ERRORES"
+  },
+  "pinData": {},
+  "tags": [
+    {
+      "name": "BVA"
+    },
+    {
+      "name": "prod"
+    },
+    {
+      "name": "cuentas"
+    }
+  ],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

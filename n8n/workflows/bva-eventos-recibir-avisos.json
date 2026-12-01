@@ -1,0 +1,410 @@
+{
+  "name": "[BVA] eventos - recibir avisos de la API",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Entrada única de avisos de la API\nEs la URL de `N8N_WEBHOOK_URL` del backend.\n\n1. Verifica firma HMAC, vigencia (5 min) y que el aviso no esté repetido.\n2. Responde 200 de inmediato a la API.\n3. `request.created`: avisa al equipo con un resumen **sin el mensaje completo** del cliente.\n4. `tenant.registered` y `deletion.resolved`: los pasa al flujo de cuentas.\n\nEl registro oficial ya quedó en MySQL; n8n solo avisa.",
+        "width": 560,
+        "height": 300
+      },
+      "id": "8e627b75-4b8c-4e42-90d0-245783479d6e",
+      "name": "Nota bfcd48",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "bva-eventos",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "21ab2ef4-8aef-4362-a7c9-d9632d6b9df8",
+      "name": "Recibir aviso de la API",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "72846e07-27ca-4c49-ba14-bba2cccf2512"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Verifica que el aviso venga de la API de BVA (HMAC-SHA256 con marca de tiempo) y valida el cuerpo.\n// Requiere en el servidor de n8n: NODE_FUNCTION_ALLOW_BUILTIN=crypto y la variable BVA_WEBHOOK_SECRET\n// (el mismo valor que N8N_WEBHOOK_SECRET del backend). El secreto nunca se escribe en este nodo.\nconst crypto = require('crypto');\nconst secret = $env.BVA_WEBHOOK_SECRET;\nconst fail = (status, reason) => [{ json: { ok: false, status, reason } }];\nif (!secret) return fail(500, 'Falta BVA_WEBHOOK_SECRET en el servidor de n8n');\n\nconst item = $input.first();\nconst headers = item.json.headers || {};\nconst timestamp = String(headers['x-bva-timestamp'] || '');\nconst signature = String(headers['x-bva-signature'] || '');\nif (!/^\\d{9,12}$/.test(timestamp) || !signature.startsWith('sha256=')) return fail(401, 'Firma ausente');\nif (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return fail(401, 'Firma vencida');\n\nconst raw = (await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8');\nconst expected = 'sha256=' + crypto.createHmac('sha256', secret).update(`${timestamp}.${raw}`).digest('hex');\nconst a = Buffer.from(signature), b = Buffer.from(expected);\nif (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return fail(401, 'Firma inválida');\n\nlet payload;\ntry { payload = JSON.parse(raw); } catch { return fail(400, 'JSON inválido'); }\nif (typeof payload.id !== 'string' || typeof payload.event !== 'string' || typeof payload.data !== 'object' || !payload.data)\n  return fail(400, 'Faltan id, event o data');\n\n// Idempotencia: el mismo aviso (id) no se procesa dos veces. Se guardan los últimos 500 ids.\nconst store = $getWorkflowStaticData('global');\nstore.seen = store.seen || [];\nif (store.seen.includes(payload.id)) return [{ json: { ok: true, duplicate: true, status: 200 } }];\nstore.seen.push(payload.id);\nif (store.seen.length > 500) store.seen = store.seen.slice(-500);\n\nreturn [{ json: { ok: true, duplicate: false, status: 200, id: payload.id, event: payload.event, data: payload.data } }];\n"
+      },
+      "id": "d3c1ca0d-05ec-4697-a4fd-84d25b20423d",
+      "name": "Verificar firma y datos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "78990f80-8814-46e1-8814-3fa936de1a1a",
+              "leftValue": "={{ $json.ok }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6b63f2ed-e675-47be-8c3d-22c6d78ebc61",
+      "name": "¿Aviso válido?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"error\": $json.reason } }}",
+        "options": {
+          "responseCode": "={{ $json.status }}"
+        }
+      },
+      "id": "126bac29-3aff-46cb-876b-35b7de6d8ecb",
+      "name": "Rechazar aviso",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"ok\": true } }}",
+        "options": {
+          "responseCode": "={{ 200 }}"
+        }
+      },
+      "id": "32254dc9-eb44-4683-939a-f32222390d6a",
+      "name": "Confirmar recepción",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "880a8c7e-92ae-4ed9-bf4b-36b83135b00a",
+                    "leftValue": "={{ $(\"Verificar firma y datos\").first().json.duplicate ? \"\" : $(\"Verificar firma y datos\").first().json.event }}",
+                    "rightValue": "request.created",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Solicitud nueva"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "f7541a30-7f6f-44e8-8e23-937f2705de60",
+                    "leftValue": "={{ $(\"Verificar firma y datos\").first().json.duplicate ? \"\" : $(\"Verificar firma y datos\").first().json.event }}",
+                    "rightValue": "^(tenant\\.registered|deletion\\.resolved)$",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Cuentas"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7e223d6d-6d4f-4874-984e-8e1397e67e46",
+      "name": "Repartir por evento",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        960,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9795d7ee-2001-4eca-8d5e-d4540a93580d",
+              "name": "event",
+              "type": "string",
+              "value": "={{ $(\"Verificar firma y datos\").first().json.event }}"
+            },
+            {
+              "id": "6031bf95-ac02-44c4-95ac-abcef39dcbf5",
+              "name": "data",
+              "type": "object",
+              "value": "={{ $(\"Verificar firma y datos\").first().json.data }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e765a0bc-6858-41c3-9480-d994953a9e41",
+      "name": "Pasar datos al flujo de cuentas",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1200,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": "CAMBIAR_ID_DEL_FLUJO_DE_CUENTAS",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "1aa4896b-9cde-466d-9fc5-ae649e7c0b95",
+      "name": "Ejecutar flujo de cuentas",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.1,
+      "position": [
+        1440,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0cad1ee4-159d-45bd-aa7d-c68622843002",
+              "name": "codigo",
+              "type": "string",
+              "value": "={{ $(\"Verificar firma y datos\").first().json.data.trackingCode }}"
+            },
+            {
+              "id": "fccf64c9-fbcd-405a-b151-4a0858d29107",
+              "name": "tipo",
+              "type": "string",
+              "value": "={{ $(\"Verificar firma y datos\").first().json.data.type || \"contacto\" }}"
+            },
+            {
+              "id": "5f64f1d2-4246-49b4-9a10-8ec2502b644a",
+              "name": "servicio",
+              "type": "string",
+              "value": "={{ $(\"Verificar firma y datos\").first().json.data.offering || \"sin especificar\" }}"
+            },
+            {
+              "id": "0f9d3323-c3da-42be-bd9a-6f7af823e8b6",
+              "name": "nombre",
+              "type": "string",
+              "value": "={{ String($(\"Verificar firma y datos\").first().json.data.name || \"\").slice(0, 80) }}"
+            },
+            {
+              "id": "5b16decb-531b-4d97-8e9f-5ea86f1c7c3b",
+              "name": "negocio",
+              "type": "string",
+              "value": "={{ String($(\"Verificar firma y datos\").first().json.data.businessType || \"\").slice(0, 80) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1a226542-4ad9-412f-ad53-7fd5b606a811",
+      "name": "Preparar resumen",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1200,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.BVA_MAIL_FROM }}",
+        "toEmail": "={{ $env.BVA_TEAM_EMAIL }}",
+        "subject": "=Nueva solicitud {{ $json.codigo }} · {{ $json.tipo }}",
+        "emailFormat": "text",
+        "text": "=Entró una solicitud nueva desde el sitio.\n\nCódigo: {{ $json.codigo }}\nTipo: {{ $json.tipo }}\nServicio: {{ $json.servicio }}\nNombre: {{ $json.nombre }}\nNegocio: {{ $json.negocio }}\n\nLos datos de contacto y el mensaje están en el panel /admin → Solicitudes. Recuerde responder en 1 día hábil.",
+        "options": {}
+      },
+      "id": "6519a2d2-215c-4ca9-aaf3-da1318a26ebc",
+      "name": "Avisar al equipo por correo",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1440,
+        -160
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "CAMBIAR",
+          "name": "SMTP BVA"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Recibir aviso de la API": {
+      "main": [
+        [
+          {
+            "node": "Verificar firma y datos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verificar firma y datos": {
+      "main": [
+        [
+          {
+            "node": "¿Aviso válido?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirmar recepción": {
+      "main": [
+        [
+          {
+            "node": "Repartir por evento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar resumen": {
+      "main": [
+        [
+          {
+            "node": "Avisar al equipo por correo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pasar datos al flujo de cuentas": {
+      "main": [
+        [
+          {
+            "node": "Ejecutar flujo de cuentas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Aviso válido?": {
+      "main": [
+        [
+          {
+            "node": "Confirmar recepción",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rechazar aviso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Repartir por evento": {
+      "main": [
+        [
+          {
+            "node": "Preparar resumen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pasar datos al flujo de cuentas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "errorWorkflow": "CAMBIAR_ID_DEL_FLUJO_DE_ERRORES"
+  },
+  "pinData": {},
+  "tags": [
+    {
+      "name": "BVA"
+    },
+    {
+      "name": "prod"
+    },
+    {
+      "name": "solicitudes"
+    }
+  ],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
