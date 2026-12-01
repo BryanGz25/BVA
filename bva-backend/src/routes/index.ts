@@ -18,6 +18,7 @@ import { requireRole, requireSuperAdmin } from '../middlewares/requireRole.js'
 import { blockedIpGuard, noStore } from '../middlewares/httpSecurity.js'
 import { createRateLimiters, type RateLimits } from '../middlewares/rateLimiters.js'
 import { agentRouter, agentRunRouter, agentTokenRouter } from './agents.js'
+import { crmRouter } from './crm.js'
 
 /** Todas las rutas de la API. Cada grupo declara qué middleware lo protege. */
 export function createRouter(limits: Partial<RateLimits> = {}) {
@@ -96,6 +97,7 @@ export function createRouter(limits: Partial<RateLimits> = {}) {
   router.post('/account/deletion-requests', limiters.publicForm, createDeletionRequest)
   router.use('/agent-runs', agentRunRouter)
   router.use('/agent-tokens', agentTokenRouter)
+  router.use(crmRouter)
 
   return router
 }

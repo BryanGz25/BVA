@@ -97,6 +97,24 @@ Los agentes de IA viven en [`../agents`](../agents/README.md). `npm run dev`, `b
 
 Los listados paginan con `?page=` y `?limit=` (máximo 100).
 
+### Módulos del CRM de la empresa (`src/routes/crm.ts`)
+
+Cada ruta exige su módulo activo (`requireModule`). Leen owner, admin, agent y viewer (el visor no recibe contactos,
+notas ni direcciones, y los nombres salen abreviados). Crean y editan owner, admin y agent. Catálogos, anulaciones y
+borrados: solo owner o admin. El tenant sale siempre de la sesión; un id de otra empresa responde 404.
+
+| Módulo | Rutas |
+| --- | --- |
+| `crm` | `/crm/customers` (+ `/:id`), `/crm/leads` (+ `/funnel`, `/:id`, `/:id/convert`), `POST /crm/requests/:id/convert` |
+| `appointments` | `/agenda/appointments` (+ `/:id`, `/:id/cancel`), `/agenda/services`, `/agenda/staff` |
+| `tourism` | `/tourism/properties`, `/tourism/bookings`, `/tourism/availability`, `/tourism/occupancy` |
+| `commerce` | `/commerce/products` (+ `/:id/stock`, `/:id/movements`), `/commerce/low-stock`, `/commerce/orders`, `/receivables` (+ `/:id/payments`, `/:id/cancel`), `/logistics/vehicles`, `/logistics/drivers`, `/logistics/dispatches` |
+| cualquiera de los anteriores | `GET /customers/lookup?q=` (no viewer) |
+| ninguno | `GET /billing/subscription` (solo owner) · `GET /tenant/stats` (cifras por módulo activo) |
+
+Las listas principales aceptan `q`, `status`, `from`, `to` y `format=csv` (máximo 5000 filas, queda en la bitácora y las
+celdas que empiezan con `= + - @` llevan un apóstrofo para que no se ejecuten como fórmula).
+
 ## Sesión y cookie
 
 - El JWT (HS256, con emisor y audiencia) viaja solo en una **cookie HttpOnly, `SameSite=Strict` y `Secure` en producción**
