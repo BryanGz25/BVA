@@ -16,14 +16,17 @@ type Subscription = {
   currentPeriodEnd: string
 }
 
+type Payment = { id: string | number; amount: string; status: string; paidOn: string; method: string }
+
 const { plan: text } = crm
 const period = (s: Subscription) => `${day(s.currentPeriodStart)} – ${day(s.currentPeriodEnd)}`
 
 /** Plan y facturación de la empresa (solo lectura, solo el dueño). */
 export default function CrmPlan({ company }: { company: string }) {
-  const { data, loading, error, reload } = useCrmLoad<{ current: Subscription | null; history: Subscription[] }>('/billing/subscription')
+  const { data, loading, error, reload } = useCrmLoad<{ current: Subscription | null; history: Subscription[]; payments?: Payment[] }>('/subscriptions')
   const current = data?.current
   const previous = data?.history.filter((s) => s.id !== current?.id) ?? []
+  const payments = data?.payments ?? []
   return (
     <AdminCard title={text.title} lead={text.lead}>
       <div className="grid gap-4">
@@ -51,6 +54,20 @@ export default function CrmPlan({ company }: { company: string }) {
                 <li key={s.id}>{period(s)} · {valueLabel(s.plan)} · {money(s.price)}</li>
               ))}
             </ul>
+          </div>
+        )}
+        {!loading && !error && current && (
+          <div>
+            <h3 className="text-sm font-semibold">{text.payments}</h3>
+            {payments.length === 0 ? (
+              <p className="mt-2 text-sm text-muted">{text.noPayments}</p>
+            ) : (
+              <ul className="m-0 mt-2 grid list-none gap-1 p-0 text-sm text-muted">
+                {payments.map((p) => (
+                  <li key={p.id}>{day(p.paidOn)} · {money(p.amount)} · {valueLabel(p.method)} · {text.paymentStatuses[p.status]}</li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
         <Button variant="secondary" href={whatsappUrl(text.changeMessage(company))} className="justify-self-start">{text.change} ↗</Button>

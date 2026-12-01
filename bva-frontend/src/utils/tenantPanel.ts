@@ -5,7 +5,7 @@
 import type { TenantRole } from '../services/tenantPanelService'
 import { CRM_TABS, crmTabsFor } from './crmTabs'
 
-export const PANEL_TABS = ['inicio', 'solicitudes', ...CRM_TABS, 'modulos', 'agentes', 'equipo', 'perfil', 'privacidad'] as const
+export const PANEL_TABS = ['inicio', 'solicitudes', ...CRM_TABS, 'modulos', 'agentes', 'equipo', 'marca', 'perfil', 'privacidad'] as const
 export type PanelTab = (typeof PANEL_TABS)[number]
 
 type BaseTab = Exclude<PanelTab, (typeof CRM_TABS)[number]>
@@ -19,6 +19,7 @@ const ACCESS: Record<BaseTab, readonly TenantRole[]> = {
   agentes: ['owner', 'admin', 'agent', 'viewer'],
   // El auditor (viewer) ve el equipo en solo lectura.
   equipo: ['owner', 'admin', 'viewer'],
+  marca: ['owner', 'admin'],
   perfil: ['owner', 'admin', 'agent', 'viewer'],
   privacidad: ['owner', 'admin', 'agent', 'viewer'],
 }

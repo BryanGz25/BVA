@@ -6,12 +6,18 @@ import LiveRequests from './LiveRequests'
 import LiveCampaigns from './LiveCampaigns'
 import LiveAudit from './LiveAudit'
 import LiveSecurity from './LiveSecurity'
+import LiveSubscriptions from './LiveSubscriptions'
+import LivePayments from './LivePayments'
+import LiveRevenue from './LiveRevenue'
 import AdminDeletions from './AdminDeletions'
 import { adminLive } from '../../content/es'
 
 const SECTIONS: Record<string, () => React.JSX.Element> = {
   overview: LiveOverview,
   tenants: LiveCompanies,
+  subscriptions: LiveSubscriptions,
+  payments: LivePayments,
+  income: LiveRevenue,
   requests: LiveRequests,
   campaigns: LiveCampaigns,
   audit: LiveAudit,

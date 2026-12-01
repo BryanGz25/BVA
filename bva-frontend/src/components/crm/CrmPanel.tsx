@@ -3,6 +3,7 @@ import { appointments, bookings, properties, services, staff } from '../../confi
 import { customers, leads } from '../../config/crm/clients'
 import { orders, products, receivables } from '../../config/crm/commerce'
 import { dispatches, drivers, vehicles } from '../../config/crm/logistics'
+import { socialPosts } from '../../config/crm/social'
 import { crm } from '../../content/es'
 import type { TenantRole } from '../../services/tenantPanelService'
 import type { CrmResource } from '../../utils/crm'
@@ -24,6 +25,7 @@ const VIEWS: Record<Exclude<CrmTab, 'plan'>, View[]> = {
   ventas: [view(orders), view(products, <CrmLowStock />)],
   cobros: [view(receivables)],
   logistica: [view(dispatches), view(vehicles), view(drivers)],
+  redes: [view(socialPosts)],
 }
 
 function CrmSection({ views, role }: { views: View[]; role: TenantRole }) {

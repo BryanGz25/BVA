@@ -8,6 +8,7 @@ import PanelAgents from '../components/panel/PanelAgents'
 import PanelPrivacy from '../components/panel/PanelPrivacy'
 import CrmPanel from '../components/crm/CrmPanel'
 import PanelProfile from '../components/panel/PanelProfile'
+import PanelBranding from '../components/panel/PanelBranding'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { useTenantSession } from '../hooks/useTenantSession'
 import { useTabParam } from '../hooks/useTabParam'
@@ -87,6 +88,7 @@ export default function PanelPage() {
             {current === 'modulos' && <PanelModules active={session.modules} company={tenant.name} />}
             {current === 'agentes' && <PanelAgents role={user.role} modules={session.modules} company={tenant.name} />}
             {current === 'equipo' && <PanelTeam role={user.role} selfId={user.id} />}
+            {current === 'marca' && <PanelBranding tenant={tenant} onSaved={session.updateTenant} />}
             {current === 'perfil' && <PanelProfile user={user} onUserChange={session.updateUser} />}
             {current === 'privacidad' && <PanelPrivacy session={session} />}
           </div>
