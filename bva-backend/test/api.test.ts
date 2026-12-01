@@ -405,7 +405,9 @@ test('panel de empresa: ve solo lo suyo, el visor no ve datos de clientes y crea
   assert.equal((await call('POST', '/users', { cookie: ownerA, body: viewer })).status, 201)
   const viewerCookie = (await call('POST', '/auth/login', { body: { tenantSlug: a.slug, email: viewer.email, password: viewer.password }, ip: '10.7.1.3' })).cookie
   assert.equal((await call('GET', '/tenant/requests', { cookie: viewerCookie })).status, 403)
-  assert.equal((await call('GET', '/users', { cookie: viewerCookie })).status, 403)
+  const viewerUsers = await call('GET', '/users', { cookie: viewerCookie }) // el auditor ve el equipo, sin último ingreso
+  assert.equal(viewerUsers.status, 200)
+  assert.ok(viewerUsers.body.items.every((u: any) => u.lastLoginAt === null))
   const users = (await call('GET', '/users', { cookie: ownerA })).body.items as any[]
   assert.equal(users.length, 2)
   assert.equal(JSON.stringify(users).includes('passwordHash'), false)

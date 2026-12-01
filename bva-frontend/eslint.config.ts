@@ -42,7 +42,7 @@ export default tseslint.config(
     rules: { 'react-refresh/only-export-components': 'off' },
   },
   {
-    files: ['**/*.test.{ts,tsx}', 'vite.config.ts', 'eslint.config.ts'],
+    files: ['**/*.test.{ts,tsx}', 'vite.config.ts', 'eslint.config.ts', 'build/**'],
     languageOptions: { globals: { ...globals.node, ...globals.vitest } },
   },
 )

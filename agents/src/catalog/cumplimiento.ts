@@ -1,4 +1,4 @@
-import { asObject, clip, s, text } from '../core/schema.js'
+import { asObject, clip, describeText, s, text, topicOf } from '../core/schema.js'
 import type { AgentDefinition } from '../core/types.js'
 import { resumenBitacora } from './tools.js'
 
@@ -18,7 +18,8 @@ export const cumplimiento: AgentDefinition = {
     const body = asObject(raw)
     return { consulta: text(body.consulta, 'la consulta', { max: 4_000, min: 5 }) }
   },
-  summarize: (input) => clip(`Consulta: ${input.consulta}`),
+  summarize: (input) =>
+    clip(describeText('Consulta de cumplimiento', input.consulta, topicOf(input.consulta, [['datos sensibles', SENSITIVE], ['uso de agentes', /agente|bit[aá]cora|\bia\b/i]], 'protección de datos'))),
   instructions: [
     'Tu tarea: orientar sobre cumplimiento con la Ley 8968 de Protección de la Persona frente al Tratamiento de sus Datos Personales y los lineamientos de la PRODHAB.',
     'Si la consulta trata del uso de los agentes, revisa la bitácora con resumen_bitacora (por ejemplo, los últimos 30 días).',

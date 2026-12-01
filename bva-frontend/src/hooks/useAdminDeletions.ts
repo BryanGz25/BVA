@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { HttpError } from '../services/httpClient'
 import { fetchDeletionRequests, resolveDeletionRequest, type AdminDeletionRequest } from '../services/adminService'
+import { reportUnauthorized } from '../utils/sessionStore'
 import { admin } from '../content/es'
 
 /**
@@ -21,7 +22,11 @@ export function useAdminDeletions() {
     setError(null)
     fetchDeletionRequests(status, controller.signal)
       .then((data) => setItems(data.items))
-      .catch((e: unknown) => !controller.signal.aborted && setError(e instanceof HttpError && e.status === 401 ? admin.deletions.noSession : admin.deletions.error))
+      .catch((e: unknown) => {
+        if (controller.signal.aborted) return
+        reportUnauthorized(e)
+        setError(e instanceof HttpError && e.status === 401 ? admin.deletions.noSession : admin.deletions.error)
+      })
       .finally(() => !controller.signal.aborted && setLoading(false))
     return () => controller.abort()
   }, [status, tick])
@@ -34,6 +39,7 @@ export function useAdminDeletions() {
       await resolveDeletionRequest(asking.id, asking.action)
       setTick((n) => n + 1)
     } catch (e) {
+      reportUnauthorized(e)
       setError((e instanceof HttpError && e.detail) || admin.deletions.error)
     } finally {
       setAsking(null)

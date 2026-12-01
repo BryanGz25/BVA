@@ -1,0 +1,3 @@
+# SPA: cualquier ruta sin archivo propio sirve index.html (recargar /panel no da 404).
+# Las rutas públicas tienen su propio index.html generado en el build, que se sirve primero.
+/*    /index.html   200

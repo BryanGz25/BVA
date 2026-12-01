@@ -42,7 +42,10 @@ export default function PlatformSection({ headingAs = 'h2' }: PlatformSectionPro
       {/* Hueco por donde se ve la plataforma funcionando. */}
       <div className="relative z-[1] h-[clamp(320px,40vw,540px)]" />
 
-      <div className="page-container relative z-[1]">
+      <div className="page-container relative z-[1] flex flex-col gap-8">
+        <p className="self-start rounded-md border border-line-dark bg-[rgba(10,10,11,0.8)] px-4 py-3 text-[0.9rem] text-muted-on-dark">
+          {platform.exampleNote}
+        </p>
         <FeatureList features={platform.features} />
       </div>
     </section>

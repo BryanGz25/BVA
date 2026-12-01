@@ -26,6 +26,9 @@ const CASES: [string, RegExp][] = [
   [PATHS.platform, /Su negocio en una sola pantalla/],
   [PATHS.contact, /Qué tarea quiere dejar de hacer/],
   [PATHS.privacy, /Política de privacidad/],
+  [PATHS.register, /Crear la cuenta de su empresa/],
+  [PATHS.forgotPassword, /Recuperar su contraseña/],
+  [PATHS.resetPassword, /Elegir una contraseña nueva/],
   ['/ruta-que-no-existe', /Esta página no existe/],
 ]
 

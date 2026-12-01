@@ -28,6 +28,12 @@ export class Tenant extends Model<InferAttributes<Tenant>, InferCreationAttribut
   declare timezone: CreationOptional<string>
   declare currency: CreationOptional<string>
   declare status: CreationOptional<(typeof TENANT_STATUSES)[number]>
+  /**
+   * Empresa de la plataforma (BVA). Solo ella ve y ejecuta los agentes internos y la cartera de
+   * todas las empresas. Nunca se fija desde la API: lo marcan el seed o el arranque
+   * (`BVA_PLATFORM_TENANT_SLUG`), ver `services/platformTenant.ts`.
+   */
+  declare isPlatform: CreationOptional<boolean>
   declare createdAt: CreationOptional<Date>
   declare updatedAt: CreationOptional<Date>
 
@@ -62,6 +68,7 @@ export function initTenant(sequelize: Sequelize): void {
       timezone: { type: DataTypes.STRING(40), allowNull: false, defaultValue: 'America/Costa_Rica' },
       currency: CURRENCY,
       status: { type: DataTypes.ENUM(...TENANT_STATUSES), allowNull: false, defaultValue: 'trial' },
+      isPlatform: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
       createdAt: DataTypes.DATE(3),
       updatedAt: DataTypes.DATE(3),
     },

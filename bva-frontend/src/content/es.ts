@@ -3,6 +3,7 @@
  * Centralizados aquí para poder traducirlos cuando BVA salga de Costa Rica.
  */
 import { LEGAL } from '../config/legal'
+import { ANALYTICS } from '../config/site'
 
 export const hero = {
   title: ['Su negocio,', 'en', 'automático.'],
@@ -111,6 +112,8 @@ export const platform = {
     { name: 'Reportes', text: 'Lo que pasó esta semana, sin armar hojas de cálculo.' },
   ],
   cta: 'Quiero conocerla',
+  exampleNote:
+    'Demostración con cifras de ejemplo: los nombres, montos y mensajes que ve no son de clientes reales. La plataforma está en construcción.',
   sceneLabel:
     'Demostración animada de la plataforma BVA: llega una consulta por WhatsApp, avanza hasta la venta y se actualizan los reportes',
   demo: {
@@ -172,6 +175,9 @@ export const contact = {
     sending: 'Enviando…',
     sent: 'Recibimos su solicitud. Le escribimos al correo que dejó.',
     error: 'No se pudo enviar. Revise su conexión e inténtelo de nuevo.',
+    errorEmail: (email: string) => `También puede escribirnos a ${email}.`,
+    /** Etiqueta del campo trampa para bots (las personas no lo ven). */
+    honeypot: 'No llenar este campo',
     purpose:
       'Usamos su nombre y correo para responderle. No los compartimos ni enviamos publicidad.',
     terms: 'Leí y acepto los términos y condiciones de contratación.',
@@ -268,6 +274,9 @@ export const tracking = {
     closed: { label: 'Cerrada', text: 'Esta solicitud está cerrada. Si necesita algo más, escríbanos.' },
   },
   help: '¿Perdió su código? Escríbanos por WhatsApp o al correo y se lo reenviamos.',
+  /** Cuando no hay WhatsApp configurado. */
+  helpEmail: '¿Perdió su código? Escríbanos al correo y se lo reenviamos.',
+  whatsappMessage: 'Hola BVA, perdí mi código de seguimiento.',
   newRequest: 'Enviar una solicitud nueva',
 }
 
@@ -524,7 +533,7 @@ export const panel = {
     mine: 'Mis datos',
     download: 'Descargar mis datos',
     downloadHelp: 'Un archivo con lo que BVA guarda de su cuenta.',
-    correct: 'Para corregir su nombre o correo, escríbanos y lo cambiamos.',
+    correct: 'Su nombre se cambia en «Mi perfil». Para corregir su correo, escríbanos.',
     docs: 'Documentos legales',
     deleteTitle: 'Dar de baja mi cuenta',
     deleteLead: 'Su cuenta se desactiva y su nombre y correo se borran. Lo que hizo en el panel queda en la bitácora, sin sus datos. Lo revisa BVA y le avisamos.',
@@ -560,7 +569,9 @@ export const cta = {
 
 export const footer = {
   privacy: 'Política de privacidad',
-  cookies: 'Solo usamos cookies y almacenamiento necesarios. Sin analítica ni publicidad.',
+  cookies: ANALYTICS
+    ? 'Usamos almacenamiento necesario y, solo si usted la acepta, analítica de visitas. Sin publicidad.'
+    : 'Solo usamos cookies y almacenamiento necesarios. Sin analítica ni publicidad.',
   columns: { site: 'Sitio', contact: 'Contacto', legal: 'Legal' },
 }
 
@@ -641,6 +652,171 @@ export const pages = {
     home: 'Volver al inicio',
     contact: 'Ir a contacto',
   },
+}
+
+/* ------------------------------------------------------------------ Estructura del sitio y SEO */
+
+/** Textos de SEO que no son de una página en particular. */
+export const seo = {
+  defaultDescription:
+    'Páginas web, automatización e inteligencia artificial para pymes y empresarios de Costa Rica.',
+}
+
+/** Encabezado, menú, pie de página y botón de WhatsApp. */
+export const layout = {
+  skipToContent: 'Saltar al contenido',
+  mainNav: 'Principal',
+  login: 'Iniciar sesión',
+  goPanel: 'Ir al panel',
+  contact: 'Contáctenos',
+  openMenu: 'Abrir menú',
+  closeMenu: 'Cerrar menú',
+  siteNav: 'Enlaces del sitio',
+  legalNav: 'Documentos legales',
+  email: 'Correo',
+  whatsapp: 'WhatsApp',
+  whatsappLink: (number: string) => `WhatsApp ${number}`,
+  whatsappButton: 'Escríbanos por WhatsApp (se abre en otra pestaña)',
+}
+
+/** Pantalla que reemplaza a una página cuando falla (ErrorBoundary). */
+export const errorScreen = {
+  chunkTitle: 'Hay una versión nueva del sitio',
+  chunkText: 'Recargue la página para descargarla.',
+  title: 'Esta pantalla tuvo un problema',
+  text: 'Intente de nuevo; si sigue pasando, escríbanos y lo revisamos.',
+  reload: 'Recargar',
+  retry: 'Intentar de nuevo',
+  home: 'Ir al inicio',
+}
+
+/** Llamada agendada (VITE_BOOKING_URL). Si no hay enlace configurado, no se muestra. */
+export const booking = {
+  cta: 'Agendar una llamada',
+  text: '¿Prefiere conversarlo? Elija el día y la hora y hablamos.',
+}
+
+/* ------------------------------------------------------------------ Portada: precios, confianza y preguntas */
+
+/** Precios claros y comparación de los tres caminos. Los montos salen de config/pricing.ts. */
+export const planCompare = {
+  eyebrow: 'Precios claros',
+  title: 'Cuánto cuesta, sin letra pequeña',
+  lead: 'Mensualidad en colones, sin permanencia en el plan mensual y con 14 días de prueba gratis desde que publicamos su página.',
+  from: (price: string) => `Desde ${price} al mes`,
+  quote: 'Propuesta a la medida, sin compromiso',
+  capHint: (cap: string) => `La página modular nunca pasa de ${cap} al mes.`,
+  note: 'Precios en colones, IVA no incluido.',
+  tableCaption: 'Comparación de página blanca, página modular y solución a la medida',
+  feature: 'Qué incluye',
+  price: 'Mensualidad',
+  columns: { blanca: 'Página blanca', modular: 'Página modular', medida: 'A la medida' },
+  rows: [
+    { label: 'Su página con su marca', blanca: 'Sí', modular: 'Sí', medida: 'Sí' },
+    { label: 'Panel de administración', blanca: 'No', modular: 'Sí', medida: 'Según su proyecto' },
+    { label: 'Citas, ventas, inventario o clientes', blanca: 'No', modular: 'Los módulos que active', medida: 'Lo que su proceso necesite' },
+    { label: 'Agentes de IA', blanca: 'Membresía aparte', modular: 'Como módulo o membresía', medida: 'Según su proyecto' },
+    { label: 'Prueba gratis', blanca: '14 días', modular: '14 días', medida: 'Según la propuesta' },
+    { label: 'Ideal para', blanca: 'Mostrar lo que vende y recibir clientes', modular: 'Negocios con citas, reservas o ventas', medida: 'Procesos propios o ideas nuevas' },
+  ],
+  ctas: { blanca: 'Armar mi página blanca', modular: 'Armar mi plan', medida: 'Contar mi idea' },
+}
+
+/** Señales de confianza: quiénes somos, cómo se paga y la prueba gratis. */
+export const trust = {
+  eyebrow: 'Quiénes somos',
+  title: 'Un equipo costarricense, cerca de usted',
+  lead: 'BVA Business Solutions ayuda a pymes y empresarios de Costa Rica con páginas web, automatización e inteligencia artificial. Le acompañamos en español antes y después de publicar.',
+  legalId: (company: string, id: string) => `${company} · cédula ${id}`,
+  trial: {
+    title: '14 días de prueba gratis',
+    text: 'Desde que publicamos su página. Si cancela dentro de la prueba, no paga ese primer período.',
+    cta: 'Empezar mi prueba',
+  },
+  payments: {
+    title: 'Formas de pago',
+    items: ['SINPE Móvil', 'Tarjeta de débito o crédito'],
+    note: 'Emitimos factura electrónica.',
+  },
+  promises: {
+    title: 'Sin sorpresas',
+    items: ['Sin permanencia en el plan mensual', 'Propuesta escrita antes de cobrar', 'Puede pedir una copia de sus datos'],
+  },
+}
+
+/** Casos de éxito reales (config/successStories.ts). Si la lista está vacía, la sección no se muestra. */
+export const stories = {
+  eyebrow: 'Casos de éxito',
+  title: 'Negocios que ya trabajan en automático',
+  result: 'Resultado',
+  review: 'Ver la reseña',
+}
+
+/** Preguntas frecuentes de la portada. También se publican como datos estructurados (FAQPage). */
+export const faq = {
+  eyebrow: 'Preguntas frecuentes',
+  title: 'Lo que más nos preguntan',
+  more: '¿Tiene otra pregunta?',
+  moreCta: 'Escríbanos',
+  items: [
+    {
+      q: '¿En cuánto tiempo está lista mi página?',
+      a: 'Le respondemos en 1 día hábil. Una página blanca queda lista en pocos días desde que tenemos sus textos y fotos. En una página modular o una solución a la medida, el plazo va por escrito en la propuesta, antes de que pague.',
+    },
+    {
+      q: '¿Cómo puedo pagar?',
+      a: 'Con SINPE Móvil o con tarjeta de débito o crédito. Puede pagar mes a mes o por año adelantado, con 2 meses gratis.',
+    },
+    {
+      q: '¿Hay permanencia o plazo mínimo?',
+      a: 'El plan mensual no tiene permanencia. El plan anual se mantiene activo hasta que termina el año pagado y puede cancelar su renovación cuando quiera.',
+    },
+    {
+      q: '¿Cómo cancelo?',
+      a: `Escríbanos y lo cancelamos: el cambio rige desde el siguiente período. Si cancela dentro de los 14 días de prueba, no se le cobra ese primer período. Tiene ${LEGAL.exportWindowDays} días para pedir una copia de sus datos.`,
+    },
+    {
+      q: '¿Puedo usar mi propio dominio y correo?',
+      a: 'Sí. Puede usar un dominio que ya tenga o una dirección sunegocio.bva.cr. Con el pago anual, el dominio .com va gratis el primer año, y si lo registramos a su nombre es suyo. Si necesita correo con su dominio, díganoslo y lo incluimos en la propuesta.',
+    },
+    {
+      q: '¿Emiten factura electrónica?',
+      a: 'Sí, conforme a la normativa del Ministerio de Hacienda. Los precios del sitio no incluyen el IVA.',
+    },
+  ],
+}
+
+/** Calculadora de tiempo recuperado (en /servicios/agentes). */
+export const savings = {
+  title: '¿Cuánto tiempo le devolvería la automatización?',
+  lead: 'Una estimación rápida con sus números. No guardamos ni enviamos nada.',
+  hours: 'Horas por semana en tareas repetitivas',
+  hoursHelp: 'Responder las mismas preguntas, confirmar citas, cobrar, pasar datos a mano…',
+  rate: 'Lo que le cuesta una hora de trabajo (₡)',
+  rateHelp: 'Su costo por hora o el de la persona que hace esas tareas.',
+  share: 'Parte que se podría automatizar',
+  shareOptions: [
+    { value: 0.3, label: 'Poca (30 %)' },
+    { value: 0.5, label: 'La mitad (50 %)' },
+    { value: 0.7, label: 'La mayoría (70 %)' },
+  ],
+  resultLabel: 'Podría recuperar cada mes',
+  resultHours: (hours: string) => `${hours} horas`,
+  resultMoney: (amount: string) => `Equivale a ${amount} en tiempo de trabajo.`,
+  disclaimer: 'Es una estimación: el resultado real depende de sus procesos. Se lo confirmamos en la propuesta.',
+  cta: 'Quiero recuperar ese tiempo',
+}
+
+/** Aviso de qué pasa después de escribir, en /contacto. */
+export const afterContact = {
+  title: '¿Qué pasa después?',
+  response: 'Respondemos en un máximo de 1 día hábil.',
+  steps: [
+    'Leemos su mensaje y, si hace falta, le hacemos un par de preguntas.',
+    'Le enviamos por escrito qué haríamos, en cuánto tiempo y cuánto cuesta.',
+    'Usted decide. Escribirnos no le cobra ni le compromete a nada.',
+  ],
+  whatsappCta: 'Escribir por WhatsApp ahora',
 }
 
 /* ------------------------------------------------------------------ Documentos legales */
@@ -962,7 +1138,9 @@ export const legal = {
     eyebrow: 'Legal',
     summaryTitle: 'En pocas palabras',
     summary: [
-      'No usamos cookies de analítica, de publicidad ni de redes sociales.',
+      ANALYTICS
+        ? 'Solo activamos la analítica de visitas si usted la acepta. No usamos cookies de publicidad ni de redes sociales.'
+        : 'No usamos cookies de analítica, de publicidad ni de redes sociales.',
       'Solo guardamos en su navegador lo necesario para que el sitio funcione: su sesión y su avance en los asistentes.',
       'Puede borrarlo cuando quiera desde su navegador o con «Empezar de nuevo».',
     ],
@@ -979,6 +1157,9 @@ export const legal = {
         title: '2. Qué usamos y para qué',
         paragraphs: [
           'Todo lo que usamos es propio y estrictamente necesario para el funcionamiento del sitio o para algo que usted pidió (por ejemplo, que se guarde su avance). Por eso no necesita su autorización previa. La tabla siguiente muestra cada elemento.',
+          ...(ANALYTICS
+            ? ['La analítica de visitas es la única excepción: no se carga hasta que usted la acepta en el aviso de cookies, y puede retirar su permiso borrando los datos del sitio en su navegador.']
+            : []),
         ],
       },
       {
@@ -1016,6 +1197,12 @@ export const legal = {
   /** Aviso del pie de pantalla. Solo informa: no hay nada que aceptar o rechazar. */
   notice: {
     text: 'Este sitio solo usa cookies y almacenamiento necesarios para funcionar y para recordar su avance. Sin analítica ni publicidad.',
+    /** Con analítica configurada: se pide permiso y no se carga nada hasta que acepte. */
+    consentText:
+      'Usamos almacenamiento necesario para que el sitio funcione. ¿Nos permite medir las visitas de forma anónima para mejorar el sitio? Sin publicidad.',
+    accept: 'Aceptar analítica',
+    reject: 'Solo lo necesario',
+    change: 'Cambiar mi decisión sobre la analítica',
     more: 'Ver política de cookies',
     ok: 'Entendido',
     label: 'Aviso de cookies',
@@ -1100,6 +1287,10 @@ export type BusinessTemplate = {
 }
 
 export const blankPreview = {
+  priceLine: {
+    plan: (name: string) => `Plan ${name}:`,
+    change: 'Cambiar',
+  },
   hero: {
     eyebrow: 'Página blanca · vista previa',
     title: 'Arme su página en dos minutos',
@@ -1452,6 +1643,9 @@ export const clientSite = {
   },
   aboutEyebrow: 'Quiénes somos',
   testimonialsTitle: 'Lo que dicen nuestros clientes',
+  /** Marca de las opiniones inventadas de las plantillas (no son de clientes reales). */
+  exampleBadge: 'Ejemplo',
+  starsLabel: '5 de 5 estrellas',
   galleryTitle: 'Galería',
   faqTitle: 'Preguntas frecuentes',
   newsTitle: 'Novedades',
@@ -2401,8 +2595,6 @@ export const modularPlan = {
 export const admin = {
   title: 'Panel de super administrador',
   description: 'Gestión de empresas, módulos, campañas, solicitudes y agentes de IA.',
-  demoNotice:
-    'Vista previa con datos de ejemplo. Se conectará a la API cuando el servidor esté en línea.',
   session: 'Sesión: 5 min de inactividad',
   tabs: [
     { id: 'overview', label: 'Resumen' },
@@ -2708,7 +2900,7 @@ export const paths = {
       title: 'Página blanca',
       text: 'Un sitio listo para su negocio, con su marca, en pocos días.',
       bestFor: 'mostrar lo que vende y recibir clientes por WhatsApp.',
-      price: 'Desde una mensualidad accesible',
+      price: 'Mensualidad fija según el plan',
       cta: 'Armar mi página blanca',
     },
     {
@@ -3212,4 +3404,397 @@ export const crm = {
     dispatches: 'Despachos de hoy',
   },
   requests: { toCustomer: 'Pasar a cliente', toLead: 'Pasar a prospecto', doneCustomer: 'Ya está en sus clientes.', doneLead: 'Ya está en sus prospectos.' },
+}
+
+/* ------------------------------------------------------------------ Cuenta: registro, contraseña, perfil y equipo */
+
+export const account = {
+  links: {
+    forgot: '¿Olvidó su contraseña?',
+    register: 'Crear cuenta',
+    backToLogin: 'Volver a iniciar sesión',
+    askAgain: 'Pedir un enlace nuevo',
+  },
+  errors: {
+    network: 'No se pudo conectar con el servidor. Revise su conexión e inténtelo de nuevo.',
+    tooMany: 'Demasiados intentos. Intente de nuevo en unos minutos.',
+    generic: 'No se pudo completar la acción. Inténtelo de nuevo.',
+    required: 'Complete todos los campos.',
+    email: 'Escriba un correo válido.',
+    slug: 'El identificador debe tener de 3 a 63 caracteres: minúsculas, números y guiones.',
+    password: 'La contraseña debe tener al menos 8 caracteres.',
+    passwordLong: 'La contraseña es demasiado larga (máximo 72 caracteres sin tildes).',
+    match: 'Las dos contraseñas no coinciden.',
+    legal: 'Para crear la cuenta debe aceptar los términos y la política de privacidad.',
+    name: 'Escriba su nombre completo.',
+  },
+  register: {
+    meta: { title: 'Crear cuenta', description: 'Registre su empresa en BVA y pruebe la plataforma gratis durante 14 días.' },
+    eyebrow: 'Prueba de 14 días',
+    title: 'Crear la cuenta de su empresa',
+    lead: 'Registre su negocio y quede como dueño de la cuenta. Después puede sumar a su equipo desde el panel.',
+    companyName: 'Nombre de la empresa',
+    slug: 'Identificador del negocio',
+    slugHelp: 'Lo usará para ingresar. Solo minúsculas, números y guiones.',
+    sector: 'Sector',
+    sectors: { services: 'Servicios', health: 'Salud', tourism: 'Turismo', ecommerce: 'Comercio', other: 'Otro' },
+    fullName: 'Su nombre completo',
+    email: 'Correo',
+    password: 'Contraseña (8 caracteres o más)',
+    acceptTerms: 'Acepto los términos y condiciones.',
+    readTerms: 'Leer los términos',
+    acceptPrivacy: 'Acepto la política de privacidad y el tratamiento de mis datos.',
+    readPrivacy: 'Leer la política',
+    marketing: 'Quiero recibir novedades y ofertas de BVA (opcional).',
+    submit: 'Crear cuenta',
+    sending: 'Creando su cuenta…',
+    doneTitle: 'Su cuenta está lista',
+    done: (company: string, date: string) => `Registramos ${company}. Su prueba gratuita vence el ${date}.`,
+    doneHint: (slug: string) => `Para ingresar use el identificador «${slug}», su correo y la contraseña que eligió.`,
+    goLogin: 'Iniciar sesión',
+  },
+  forgot: {
+    meta: { title: 'Recuperar contraseña', description: 'Pida un enlace para elegir una contraseña nueva.' },
+    eyebrow: 'Acceso',
+    title: 'Recuperar su contraseña',
+    lead: 'Indique el identificador de su negocio y su correo. Le enviamos un enlace que vence en 30 minutos.',
+    tenant: 'Identificador del negocio',
+    email: 'Correo',
+    submit: 'Enviar enlace',
+    sending: 'Enviando…',
+    sent: 'Si los datos corresponden a una cuenta activa, le enviamos un enlace a su correo. Revise también la carpeta de correo no deseado.',
+  },
+  reset: {
+    meta: { title: 'Nueva contraseña', description: 'Elija una contraseña nueva para su cuenta.' },
+    eyebrow: 'Acceso',
+    title: 'Elegir una contraseña nueva',
+    lead: 'Al guardarla se cierran las sesiones abiertas de su cuenta.',
+    password: 'Contraseña nueva (8 caracteres o más)',
+    confirm: 'Repita la contraseña nueva',
+    submit: 'Guardar contraseña',
+    sending: 'Guardando…',
+    done: 'Su contraseña quedó guardada. Ya puede iniciar sesión.',
+    noToken: 'Este enlace está incompleto. Ábralo desde el correo que recibió o pida uno nuevo.',
+  },
+  profile: {
+    tab: 'Mi perfil',
+    title: 'Mi perfil',
+    lead: 'Sus datos de acceso al panel.',
+    email: 'Correo',
+    role: 'Rol',
+    fullName: 'Nombre completo',
+    save: 'Guardar nombre',
+    saving: 'Guardando…',
+    saved: 'Guardamos su nombre.',
+    passwordTitle: 'Cambiar contraseña',
+    passwordLead: 'Al cambiarla se cierran sus sesiones en otros dispositivos.',
+    current: 'Contraseña actual',
+    next: 'Contraseña nueva (8 caracteres o más)',
+    confirm: 'Repita la contraseña nueva',
+    change: 'Cambiar contraseña',
+    changed: 'Su contraseña quedó cambiada.',
+    consentsTitle: 'Mis consentimientos',
+    consentsLead: 'Lo que usted aceptó, con la versión del documento y la fecha.',
+    noConsents: 'No hay consentimientos registrados para su cuenta.',
+    documents: { terms: 'Términos y condiciones', privacy: 'Política de privacidad', marketing: 'Novedades y ofertas', cookies: 'Cookies' },
+    accepted: 'Aceptado',
+    rejected: 'No aceptado',
+    version: (v: string) => `Versión ${v}`,
+  },
+  team: {
+    readOnly: 'Usted tiene acceso de solo lectura: puede ver el equipo, pero no cambiarlo.',
+    you: 'Usted',
+    area: 'Área',
+    areaHelp: 'Para el rol Agente, define qué agentes de IA puede usar.',
+    noArea: 'Sin área',
+    areas: {
+      general: 'General',
+      contabilidad: 'Contabilidad',
+      marketing: 'Marketing',
+      rrhh: 'Recursos humanos',
+      ventas: 'Ventas',
+      operaciones: 'Operaciones',
+      atencion: 'Atención al cliente',
+    },
+    edit: 'Editar',
+    close: 'Cerrar',
+    editLabel: (name: string) => `Editar a ${name}`,
+    name: 'Nombre completo',
+    role: 'Rol',
+    save: 'Guardar cambios',
+    saved: 'Cambios guardados.',
+    selfNote: 'No puede cambiar su propio rol ni desactivar su cuenta.',
+    sendReset: 'Enviar enlace de contraseña',
+    resetSent: (email: string) => `Enviamos a ${email} un enlace para elegir una contraseña nueva.`,
+    disable: 'Desactivar',
+    enable: 'Reactivar',
+    confirmDisable: (name: string) => `¿Desactivar a ${name}? Se cierran sus sesiones y se revocan sus tokens de agente.`,
+    confirmYes: 'Sí, desactivar',
+    cancel: 'Cancelar',
+    disabled: (name: string) => `${name} ya no puede ingresar.`,
+    enabled: (name: string) => `${name} puede ingresar de nuevo.`,
+  },
+}
+
+/* ------------------------------------------------------------------ Panel de super administrador con la API real */
+
+/** Textos de /admin cuando hay servidor y sesión (datos reales). La demostración usa `admin`. */
+export const adminLive = {
+  nav: 'Secciones del panel',
+  closeNotice: 'Cerrar aviso',
+  liveNotice: 'Datos reales del servidor. Cada cambio queda en la bitácora.',
+  tabs: [
+    { id: 'overview', label: 'Resumen' },
+    { id: 'tenants', label: 'Empresas' },
+    { id: 'requests', label: 'Solicitudes' },
+    { id: 'campaigns', label: 'Promociones' },
+    { id: 'audit', label: 'Bitácora' },
+    { id: 'deletions', label: 'Bajas de cuenta' },
+    { id: 'security', label: 'Seguridad' },
+  ],
+  loadError: 'No se pudo cargar. Revise la conexión e inténtelo de nuevo.',
+  saveError: 'No se pudo guardar. Inténtelo de nuevo.',
+  saved: 'Cambios guardados.',
+  retry: 'Reintentar',
+  prev: 'Anterior',
+  next: 'Siguiente',
+  page: (p: number, total: number) => `Página ${p} de ${total}`,
+  tenantStatus: { trial: 'En prueba', active: 'Activa', suspended: 'Suspendida', cancelled: 'Cancelada' },
+  industries: { services: 'Servicios', health: 'Salud', tourism: 'Turismo', ecommerce: 'Comercio', other: 'Otro' },
+  overview: {
+    title: 'Resumen general',
+    tenants: 'Empresas',
+    active: 'Activas',
+    trial: 'En prueba',
+    newRequests: 'Solicitudes nuevas',
+    openRequests: 'Solicitudes abiertas',
+    campaigns: 'Promociones vigentes',
+    blocks: 'Bloqueos activos',
+    sessions: 'Sesiones abiertas',
+    failed: 'Ingresos fallidos (24 h)',
+    recent: 'Movimientos recientes',
+  },
+  companies: {
+    title: 'Empresas',
+    lead: 'Clientes de la plataforma. Abra una empresa para cambiar su estado, sus módulos y sus agentes.',
+    search: 'Buscar por nombre o identificador',
+    filter: 'Estado',
+    all: 'Todas',
+    add: 'Agregar empresa',
+    view: 'Ver',
+    empty: 'No hay empresas con ese filtro.',
+    head: ['Empresa', 'Rubro', 'Estado', 'Alta', ''],
+    count: (n: number) => (n === 1 ? '1 empresa' : `${n} empresas`),
+  },
+  form: {
+    title: 'Agregar empresa',
+    lead: 'La empresa nace sin módulos (todo apagado). Si indica al dueño, podrá entrar con su correo y la contraseña temporal.',
+    name: 'Nombre de la empresa',
+    slug: 'Identificador (minúsculas, números y guiones)',
+    industry: 'Rubro',
+    color: 'Color de marca (#RRGGBB)',
+    ownerTitle: 'Dueño de la cuenta (opcional)',
+    ownerName: 'Nombre del dueño',
+    ownerEmail: 'Correo del dueño',
+    ownerPassword: 'Contraseña temporal (12 caracteres o más)',
+    create: 'Crear empresa',
+    creating: 'Creando…',
+    cancel: 'Cancelar',
+    created: (name: string) => `${name} quedó creada. Active sus módulos desde su detalle.`,
+    errors: {
+      name: 'Escriba el nombre de la empresa.',
+      slug: 'Use minúsculas, números y guiones (por ejemplo, cafe-la-esquina).',
+      color: 'Use el formato #RRGGBB.',
+      owner: 'Para crear al dueño complete nombre, un correo válido y una contraseña de 12 caracteres o más.',
+    },
+  },
+  detail: {
+    back: 'Volver a empresas',
+    since: (date: string) => `Cliente desde el ${date}`,
+    status: 'Estado de la cuenta',
+    statusHelp: 'Suspender o cancelar cierra al instante las sesiones de sus usuarios.',
+    edit: 'Datos de la empresa',
+    save: 'Guardar datos',
+    saving: 'Guardando…',
+    modules: 'Módulos',
+    modulesLead: 'Lo que la empresa ve en su panel y en su página. Todo nace apagado.',
+    statusChanged: (status: string) => `Estado cambiado a «${status}».`,
+  },
+  licenses: {
+    title: 'Agentes de IA con licencia',
+    lead: 'Active o termine la licencia de cada agente. Terminar no borra: queda el historial.',
+    moduleOff: 'La empresa no tiene el módulo «Agentes de IA» activo. Puede dar licencias, pero conviene encender también el módulo.',
+    moduleNoLicenses: 'El módulo de agentes está activo, pero la empresa no tiene ningún agente con licencia: active al menos uno para que pueda usarlos.',
+    months: 'Plazo al activar o renovar',
+    noEnd: 'Sin vencimiento',
+    monthsOption: (n: number) => (n === 1 ? '1 mes' : `${n} meses`),
+    until: (date: string) => `Vigente hasta el ${date}`,
+    forever: 'Vigente sin vencimiento',
+    off: 'Sin licencia',
+    activate: 'Activar',
+    renew: 'Renovar',
+    end: 'Terminar',
+    count: (n: number, total: number) => `${n} de ${total} agentes con licencia`,
+  },
+  requests: {
+    title: 'Solicitudes (CRM de BVA)',
+    lead: 'Personas que escribieron o compraron desde la web de BVA o la página de un cliente.',
+    filter: 'Estado',
+    all: 'Todas',
+    empty: 'No hay solicitudes con ese filtro.',
+    statuses: { new: 'Nueva', in_progress: 'En proceso', won: 'Ganada', lost: 'Perdida', closed: 'Cerrada' },
+    types: { contact: 'Contacto', purchase: 'Compra' },
+    open: 'Gestionar',
+    close: 'Cerrar',
+    status: 'Estado de la solicitud',
+    notes: 'Notas internas de BVA',
+    noNotes: 'Sin notas todavía.',
+    note: 'Nueva nota',
+    addNote: 'Agregar nota',
+    tenant: (id: string) => `Empresa ${id}`,
+    bva: 'Web de BVA',
+  },
+  campaigns: {
+    title: 'Promociones y campañas',
+    lead: 'Se muestran en la página de cada cliente con el módulo Campañas activo y dentro de sus fechas.',
+    empty: 'Todavía no hay promociones.',
+    head: ['Promoción', 'Empresa', 'Descuento', 'Vigencia', 'Estado', ''],
+    statuses: { draft: 'Borrador', active: 'Activa', paused: 'Pausada' },
+    everyone: 'Todas las empresas',
+    pause: 'Pausar',
+    publish: 'Publicar',
+    addTitle: 'Nueva promoción',
+    kind: 'Tipo',
+    kinds: { promotion: 'Promoción', campaign: 'Campaña' },
+    fields: { title: 'Título', discount: 'Descuento (%)', starts: 'Desde', ends: 'Hasta', tenant: 'Número de empresa (vacío: todas)' },
+    create: 'Crear como borrador',
+    required: 'Complete el título y las dos fechas.',
+    created: 'Promoción creada como borrador.',
+    paused: 'Promoción pausada.',
+    published: 'Promoción publicada.',
+  },
+  audit: {
+    title: 'Bitácora de movimientos',
+    lead: 'Registro permanente: no se puede editar ni borrar.',
+    filter: 'Filtrar por acción (por ejemplo, tenant.)',
+    head: ['Cuándo', 'Quién', 'Acción', 'Empresa', 'IP'],
+    empty: 'No hay movimientos con ese filtro.',
+    loginsTitle: 'Historial de ingresos',
+    loginsHead: ['Cuándo', 'Cuenta', 'Resultado', 'IP'],
+    noLogins: 'No hay ingresos con ese filtro.',
+    ok: 'Correcto',
+    failed: 'Fallido',
+    allLogins: 'Todos',
+    onlyFailed: 'Solo fallidos',
+  },
+  security: {
+    blocksTitle: 'Bloqueos activos',
+    blocksLead: 'Por intentos fallidos o manuales. Solo el super administrador puede liberarlos.',
+    noBlocks: 'No hay bloqueos activos.',
+    release: 'Liberar',
+    released: 'Bloqueo liberado.',
+    manualTitle: 'Bloquear una IP',
+    ip: 'Dirección IP',
+    reason: 'Motivo',
+    block: 'Bloquear',
+    required: 'Indique la IP y el motivo.',
+    blocked: 'IP bloqueada.',
+    sessionsTitle: 'Sesiones abiertas',
+    sessionsLead: 'Personas con sesión activa en los últimos minutos.',
+    noSessions: 'No hay sesiones abiertas.',
+    revoke: 'Cerrar sesión',
+    revoked: 'Sesión cerrada.',
+    sessionKinds: { user: 'Usuario de empresa', super_admin: 'Super administrador' },
+    sessionRow: (kind: string, id: string) => `${kind} n.º ${id}`,
+  },
+  forbidden: {
+    title: 'Sin permiso para esta sección',
+    text: 'Su sesión es de una empresa. El panel de super administrador es solo para el equipo de BVA.',
+    toPanel: 'Ir al panel de mi empresa',
+    other: 'Ingresar con otra cuenta',
+  },
+}
+
+/* ------------------------------------------------------------------ Panel de empresa: agentes, solicitudes e indicadores */
+
+export const panelExtras = {
+  agents: {
+    moduleNoLicenses:
+      'Su módulo de agentes de IA está activo, pero todavía no tiene agentes con licencia. Contacte a BVA para activarlos; le ayudamos a elegir los que le sirven.',
+    noModule: 'Su empresa todavía no tiene el módulo de agentes de IA. Puede ver el catálogo y pedirlo cuando quiera.',
+    contact: 'Contactar a BVA',
+    contactMessage: (company: string) => `Hola BVA, soy de ${company}. Queremos activar agentes de IA para nuestra empresa.`,
+    approve: 'Aprobar',
+    approving: 'Aprobando…',
+    approved: 'Aprobada',
+    approveFailed: 'No se pudo aprobar.',
+    showOutput: 'Ver resultado',
+    hideOutput: 'Ocultar resultado',
+    pending: (n: number) => (n === 1 ? '1 ejecución espera su aprobación' : `${n} ejecuciones esperan su aprobación`),
+  },
+  tokens: {
+    title: 'Tokens para automatizaciones',
+    lead: 'Permiten que n8n u otras tareas programadas usen sus agentes sin una sesión. Trátelos como contraseñas.',
+    empty: 'Todavía no hay tokens.',
+    name: 'Nombre del token (por ejemplo, «n8n facturas»)',
+    agents: 'Agentes que podrá ejecutar',
+    noAgents: 'Necesita al menos un agente con licencia para crear un token.',
+    days: 'Vence en (días)',
+    create: 'Crear token',
+    creating: 'Creando…',
+    once: 'Copie este token ahora: no se volverá a mostrar.',
+    value: 'Token nuevo',
+    copy: 'Copiar',
+    copied: 'Copiado',
+    dismiss: 'Ya lo guardé',
+    revoke: 'Revocar',
+    revoked: 'Revocado',
+    expired: 'Vencido',
+    active: 'Activo',
+    expires: (date: string) => `Vence el ${date}`,
+    lastUsed: (date: string) => `Último uso: ${date}`,
+    neverUsed: 'Sin uso todavía',
+    required: 'Escriba un nombre, elija al menos un agente e indique de 1 a 365 días.',
+    failed: 'No se pudo completar. Inténtelo de nuevo.',
+  },
+  requests: {
+    manage: 'Gestionar',
+    close: 'Cerrar',
+    status: 'Estado de la solicitud',
+    assignee: 'Responsable',
+    nobody: 'Sin asignar',
+    notes: 'Notas internas',
+    notesHelp: 'Solo las ve su equipo. No las ve el cliente.',
+    noNotes: 'Sin notas todavía.',
+    note: 'Nueva nota',
+    addNote: 'Agregar nota',
+    saving: 'Guardando…',
+    saved: 'Guardado.',
+    failed: 'No se pudo guardar. Inténtelo de nuevo.',
+    loading: 'Cargando el seguimiento…',
+    loadFailed: 'No se pudo cargar el seguimiento.',
+  },
+  indicators: {
+    fxTitle: 'Tipo de cambio del día',
+    fxLead: 'Referencia del Banco Central de Costa Rica para el dólar.',
+    buy: 'Compra',
+    sell: 'Venta',
+    date: (date: string) => `Publicado el ${date}`,
+    loading: 'Consultando…',
+    fxError: 'El tipo de cambio no está disponible en este momento.',
+    weatherTitle: 'Clima para sus huéspedes',
+    weatherLead: 'Pronóstico de los próximos días.',
+    spot: 'Zona',
+    rain: (p: number) => `${p} % de lluvia`,
+    weatherError: 'El pronóstico no está disponible en este momento.',
+    spots: [
+      { id: 'san-jose', label: 'San José', lat: 9.93, lon: -84.08 },
+      { id: 'la-fortuna', label: 'La Fortuna', lat: 10.47, lon: -84.64 },
+      { id: 'liberia', label: 'Liberia', lat: 10.63, lon: -85.44 },
+      { id: 'tamarindo', label: 'Tamarindo', lat: 10.3, lon: -85.84 },
+      { id: 'monteverde', label: 'Monteverde', lat: 10.31, lon: -84.82 },
+      { id: 'manuel-antonio', label: 'Manuel Antonio', lat: 9.39, lon: -84.14 },
+      { id: 'puerto-viejo', label: 'Puerto Viejo', lat: 9.66, lon: -82.75 },
+    ],
+  },
 }

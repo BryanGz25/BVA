@@ -2,23 +2,23 @@ import AdminCard from '../admin/AdminCard'
 import Button from '../ui/Button'
 import StatusMessage from '../ui/StatusMessage'
 import PanelState from './PanelState'
+import PanelAgentNotice from './PanelAgentNotice'
+import PanelAgentRuns from './PanelAgentRuns'
+import PanelAgentTokens from './PanelAgentTokens'
 import { usePanelAgents } from '../../hooks/usePanelAgents'
 import { PATHS } from '../../routing/paths'
+import type { TenantRole } from '../../services/tenantPanelService'
+import { panelRights } from '../../utils/tenantPanel'
 import { panel } from '../../content/es'
 
 const { agents: text } = panel
-const DATE = new Intl.DateTimeFormat('es-CR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-const RESULT_TONE: Record<string, string> = {
-  ok: 'bg-[rgba(15,118,110,0.12)] text-success',
-  revisar: 'bg-[rgba(245,158,11,0.15)] text-[#92400e]',
-  error: 'bg-[rgba(196,35,31,0.1)] text-error',
-}
 
 /**
- * Agentes de IA de la empresa con datos reales: cuáles tiene con licencia, la bitácora de lo que
- * hicieron (cada ejecución queda registrada) y, si BVA configuró la IA, probar un agente.
+ * Agentes de IA de la empresa con datos reales: cuáles tiene con licencia, la bitácora (con la
+ * aprobación de lo que quedó en revisión), los tokens para automatizaciones (owner o admin) y,
+ * si BVA configuró la IA, probar un agente.
  */
-export default function PanelAgents() {
+export default function PanelAgents({ role, modules, company }: { role: TenantRole; modules: readonly string[]; company: string }) {
   const a = usePanelAgents()
   const licensed = a.agents.filter((x) => x.licensed)
   return (
@@ -27,6 +27,7 @@ export default function PanelAgents() {
         <PanelState loading={a.loading} error={a.error} empty={!a.loading && !a.error && a.agents.length === 0} emptyText={text.empty} onRetry={a.reload} />
         {!a.loading && !a.error && (
           <>
+            {licensed.length === 0 && a.agents.length > 0 && <PanelAgentNotice moduleOn={modules.includes('ai_agents')} company={company} />}
             <p className="mb-3 text-sm text-muted">{text.count(licensed.length, a.agents.length)}</p>
             <ul className="m-0 grid list-none gap-3 p-0 md:grid-cols-2">
               {a.agents.map((agent) => (
@@ -68,21 +69,8 @@ export default function PanelAgents() {
         )}
       </AdminCard>
 
-      <AdminCard title={text.runsTitle} lead={text.runsLead}>
-        {!a.loading && a.runs.length === 0 && <p className="text-sm text-muted">{text.noRuns}</p>}
-        <ul className="m-0 grid list-none gap-2 p-0">
-          {a.runs.map((r) => (
-            <li key={r.id} className="grid gap-1 rounded-md border border-line p-3 text-sm sm:grid-cols-[9rem_1fr_auto] sm:items-center sm:gap-3">
-              <span className="text-xs text-muted">{DATE.format(new Date(r.executedAt))}</span>
-              <span className="min-w-0 break-words">
-                <span className="font-semibold">{a.agents.find((x) => x.code === r.agent)?.name ?? r.agent}</span> · {r.inputSummary}
-                {r.reviewReason && <span className="block text-xs text-[#92400e]">{r.reviewReason}</span>}
-              </span>
-              <span className={`justify-self-start rounded-full px-2.5 py-0.5 text-xs font-semibold sm:justify-self-end ${RESULT_TONE[r.result]}`}>{text.results[r.result]}</span>
-            </li>
-          ))}
-        </ul>
-      </AdminCard>
+      <PanelAgentRuns agents={a} role={role} />
+      {panelRights(role).tokens && a.agents.length > 0 && <PanelAgentTokens agents={a.agents} />}
     </div>
   )
 }

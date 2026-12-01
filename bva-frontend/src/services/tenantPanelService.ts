@@ -6,12 +6,16 @@ const withCookie = { credentials: 'include' as const }
 
 export type TenantRole = 'owner' | 'admin' | 'agent' | 'viewer'
 
+export const USER_AREAS = ['general', 'contabilidad', 'marketing', 'rrhh', 'ventas', 'operaciones', 'atencion'] as const
+export type UserArea = (typeof USER_AREAS)[number]
+
 export type TenantUser = {
   id: number | string
   email: string
   fullName: string
   role: TenantRole
   status: 'active' | 'invited' | 'disabled'
+  area?: UserArea | null
   lastLoginAt: string | null
   createdAt: string
 }
@@ -58,7 +62,7 @@ export const fetchRequests = (page = 1, signal?: AbortSignal) =>
 export const fetchUsers = async (signal?: AbortSignal) =>
   (await getJson<{ items: TenantUser[] }>(`${API_URL}/users`, { ...withCookie, signal })).items
 
-export async function createTeamUser(input: { fullName: string; email: string; password: string; role: TenantRole }) {
+export async function createTeamUser(input: { fullName: string; email: string; password: string; role: TenantRole; area?: UserArea }) {
   return postJson(`${API_URL}/users`, input, withCookie)
 }
 
@@ -88,11 +92,14 @@ export type AgentRunView = {
   trigger: 'user' | 'token'
   inputSummary: string
   result: 'ok' | 'revisar' | 'error'
-  output: unknown
+  /** El servidor no lo envía al rol de solo lectura. */
+  output?: unknown
   reviewReason: string | null
   error: string | null
   durationMs: number
   executedAt: string
+  approvedBy?: string | null
+  approvedAt?: string | null
 }
 
 export const fetchAgents = (signal?: AbortSignal) =>

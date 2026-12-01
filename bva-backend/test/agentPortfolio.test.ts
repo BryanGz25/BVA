@@ -64,7 +64,9 @@ const license = async (tenantId: unknown, code: string) => {
 const fakeLlm: LlmClient = {
   async chat(request) {
     const isFollowUp = String(request.messages[0].content).includes('Seguimiento de clientes')
-    const input = JSON.parse(String(request.messages[1].content).split('\n').slice(1).join('\n')) as Record<string, string>
+    // La entrada y los resultados de herramientas llegan delimitados con <datos>…</datos>.
+    const unwrap = (content: string) => content.replace(/<\/?datos>/g, '')
+    const input = JSON.parse(unwrap(String(request.messages[1].content).split('\n').slice(1).join('\n'))) as Record<string, string>
     const toolReply = request.messages.findLast((msg) => msg.role === 'tool')
     const toolCall = (name: string, args: unknown) => ({
       message: { content: null, tool_calls: [{ id: `c${request.messages.length}`, type: 'function' as const, function: { name, arguments: JSON.stringify(args) } }] },
@@ -75,7 +77,7 @@ const fakeLlm: LlmClient = {
         ? toolCall('estado_clientes', { desde: input.desde, hasta: input.hasta })
         : toolCall('citas_del_dia', { fecha: input.fecha })
     }
-    const data = JSON.parse(String(toolReply.content)) as Array<Record<string, unknown>>
+    const data = JSON.parse(unwrap(String(toolReply.content))) as Array<Record<string, unknown>>
     return toolCall(
       'entregar_resultado',
       isFollowUp
@@ -90,7 +92,7 @@ before(async () => {
   await syncAgentCatalog()
   shop = await m.Tenant.create({ slug: 'tienda-sol', name: 'Tienda Sol', status: 'active', industry: 'ecommerce' })
   other = await m.Tenant.create({ slug: 'otra', name: 'Otra Empresa', status: 'active' })
-  bva = await m.Tenant.create({ slug: 'bva', name: 'BVA Business Solutions', status: 'active' })
+  bva = await m.Tenant.create({ slug: 'bva', name: 'BVA Business Solutions', status: 'active', isPlatform: true })
   const owner = await m.User.createUser({ tenantId: shop.id, email: 'a@sol.cr', password: 'ClaveSegura2026', fullName: 'Ana', role: 'owner' }, { rounds: 4 })
   const bvaOwner = await m.User.createUser({ tenantId: bva.id, email: 'equipo@bva.cr', password: 'ClaveSegura2026', fullName: 'BVA', role: 'owner' }, { rounds: 4 })
   shopSession = await sessionCookie(owner.id, shop.id, 'owner')

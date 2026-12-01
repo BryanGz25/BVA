@@ -1,12 +1,12 @@
 import type { Request, Response } from 'express'
 import { Tenant } from '../models/index.js'
 import { Campaign, ClientRequest, OFFERINGS, TenantModule } from '../models/platform.js'
-import { AuditLog } from '../models/security.js'
-import { auditContext } from '../utils/audit.js'
+import { audited } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
 import { bodyOf, email, oneOf, optionalText, text } from '../utils/validate.js'
 import { idFromTrackingCode, trackingCodeFor } from '../utils/trackingCode.js'
 import { notifyAutomation } from '../utils/automation.js'
+import { recordRequestConsents } from '../services/consents.js'
 
 /**
  * GET /api/tenants/:slug/site — lo que la página de un cliente necesita para dibujarse:
@@ -82,17 +82,27 @@ export async function createRequest(req: Request, res: Response): Promise<void> 
     throw new HttpError(400, 'Para contratar debe aceptar los términos y condiciones')
   }
   const privacyVersion = legalVersion(body.privacyVersion, 'Versión de la política')
-  const termsVersion = type === 'purchase' ? legalVersion(body.termsVersion, 'Versión de los términos') : null
+  const termsVersion = type === 'purchase' || body.termsAccepted === true ? legalVersion(body.termsVersion, 'Versión de los términos') : null
 
-  const request = await ClientRequest.create({ tenantId, type, name, email: address, phone, businessType, message, offering, source: 'web' })
-  // La prueba del consentimiento (qué versión aceptó y cuándo) queda en la bitácora, que no se puede alterar.
-  await AuditLog.record(auditContext(req), {
-    action: 'request.create',
-    tenantId,
-    entityType: 'client_request',
-    entityId: request.id,
-    metadata: { type, consent: true, privacyVersion, termsAccepted: type === 'purchase', termsVersion },
+  // La solicitud y la prueba del consentimiento (qué versión aceptó y cuándo, en la bitácora que no
+  // se puede alterar) se guardan en una sola transacción: o quedan las dos o ninguna.
+  const request = await audited(req, async (transaction) => {
+    const created = await ClientRequest.create(
+      { tenantId, type, name, email: address, phone, businessType, message, offering, source: 'web' },
+      { transaction },
+    )
+    return {
+      result: created,
+      entry: {
+        action: 'request.create',
+        tenantId,
+        entityType: 'client_request',
+        entityId: created.id,
+        metadata: { type, consent: true, privacyVersion, termsAccepted: type === 'purchase', termsVersion },
+      },
+    }
   })
+  await recordRequestConsents(req, request, { privacyVersion, termsAccepted: body.termsAccepted === true, termsVersion })
   const trackingCode = trackingCodeFor(request.id)
   // Sin await: n8n se entera después; la respuesta no espera a la automatización.
   void notifyAutomation('request.created', { trackingCode, type, offering, tenantId, name, email: address, phone, businessType, message })

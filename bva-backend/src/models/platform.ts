@@ -112,6 +112,10 @@ export const AGENT_STATUSES = ['draft', 'active', 'paused'] as const
 /**
  * Configuración de un agente de IA. Con tenantId vacío es una plantilla global.
  * Nunca guarda claves de API: `credentialRef` es solo el nombre del secreto en el servidor.
+ *
+ * @deprecated No ejecuta nada: los agentes que corren son los del paquete `../agents`
+ * (modelos `Agent`, `AgentLicense`, `AgentRun`). `webhookUrl` y `credentialRef` no los lee
+ * ningún proceso. Se conserva la tabla (y `/admin/ai-agents`) sin ampliarla; ver README.
  */
 export class AiAgent extends Model<InferAttributes<AiAgent>, InferCreationAttributes<AiAgent>> {
   declare id: CreationOptional<Id>

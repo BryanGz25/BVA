@@ -16,15 +16,20 @@ import { listDeletionRequests, resolveDeletionRequest } from '../controllers/adm
 import { verifyToken } from '../middlewares/verifyToken.js'
 import { requireRole, requireSuperAdmin } from '../middlewares/requireRole.js'
 import { blockedIpGuard, noStore } from '../middlewares/httpSecurity.js'
-import { createRateLimiters, type RateLimits } from '../middlewares/rateLimiters.js'
-import { agentRouter, agentRunRouter, agentTokenRouter } from './agents.js'
+import { createRateLimiters, type RateLimits, type RateLimitStoreFactory } from '../middlewares/rateLimiters.js'
+import { createAgentRouter, agentRunRouter, agentTokenRouter } from './agents.js'
+import { ready } from '../controllers/healthController.js'
+import { createAccountRouter } from './account.js'
+import { adminAgentLicenseRouter, tenantExtrasRouter } from './panelExtras.js'
 import { crmRouter } from './crm.js'
 
 /** Todas las rutas de la API. Cada grupo declara qué middleware lo protege. */
-export function createRouter(limits: Partial<RateLimits> = {}) {
-  const limiters = createRateLimiters(limits)
+export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimitStoreFactory) {
+  const limiters = createRateLimiters(limits, store)
   const router = Router()
 
+  // Antes de límites y bloqueos: el orquestador consulta la disponibilidad aunque la base falle.
+  router.get('/health/ready', noStore, ready)
   router.use(limiters.global)
   router.use(blockedIpGuard)
 
@@ -38,8 +43,11 @@ export function createRouter(limits: Partial<RateLimits> = {}) {
   router.post('/requests', limiters.publicForm, createRequest)
   router.post('/requests/track', noStore, limiters.tracking, trackRequest)
 
+  // ── Cuenta, equipo, registro y consentimientos (públicas y con sesión) ──
+  router.use(createAccountRouter(limiters))
+
   // ── Agentes de IA: aceptan la sesión de un usuario o un token de agente (bva_agt_...) ──
-  router.use('/agents', noStore, agentRouter)
+  router.use('/agents', noStore, createAgentRouter(store))
 
   // ── Ingreso de empresas ──
   router.post('/auth/login', noStore, limiters.login, login)
@@ -82,6 +90,7 @@ export function createRouter(limits: Partial<RateLimits> = {}) {
   admin.delete('/ai-agents/:id', pauseAgent)
   admin.get('/deletion-requests', listDeletionRequests)
   admin.patch('/deletion-requests/:id', resolveDeletionRequest)
+  admin.use(adminAgentLicenseRouter)
   router.use('/admin', admin)
 
   // ── Empresas (usuarios con sesión) ──
@@ -91,12 +100,13 @@ export function createRouter(limits: Partial<RateLimits> = {}) {
   router.get('/tenant/modules', myModules)
   // Datos personales de los clientes de la empresa: el visor no los ve.
   router.get('/tenant/requests', requireRole('owner', 'admin', 'agent'), listMyRequests)
-  router.get('/users', requireRole('owner', 'admin'), listUsers)
+  router.get('/users', requireRole('owner', 'admin', 'viewer'), listUsers)
   router.post('/users', requireRole('owner', 'admin'), createUser)
   router.get('/account/deletion-requests', myDeletionRequests)
   router.post('/account/deletion-requests', limiters.publicForm, createDeletionRequest)
   router.use('/agent-runs', agentRunRouter)
   router.use('/agent-tokens', agentTokenRouter)
+  router.use(tenantExtrasRouter)
   router.use(crmRouter)
 
   return router

@@ -8,7 +8,8 @@ import { Session } from '../models/security.js'
 import { audited } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
 import { escapeLike } from '../utils/sanitize.js'
-import { ValidationError } from '../utils/validationError.js'
+import { toHttpError } from '../utils/dbErrors.js'
+import { isReservedSlug } from '../services/platformTenant.js'
 import { bodyOf, boolean, email, idParam, oneOf, optionalUrl, pageParams, queryText, text } from '../utils/validate.js'
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
@@ -25,6 +26,19 @@ const tenantView = (tenant: Tenant) => ({
   status: tenant.status,
   createdAt: tenant.createdAt,
 })
+
+/**
+ * Identificador de una empresa: formato de URL y nunca uno reservado (el de BVA, admin, api, www…).
+ * `current` permite que una empresa conserve el suyo aunque hoy esté reservado.
+ */
+function slugValue(value: unknown, current?: string): string {
+  const slug = text(value, 'Identificador', 63)
+  if (!SLUG.test(slug)) throw new HttpError(400, 'Identificador: use minúsculas, números y guiones')
+  if (slug !== current && isReservedSlug(slug)) throw new HttpError(400, 'Ese identificador está reservado; elija otro')
+  return slug
+}
+
+const TENANT_LABELS = { slug: 'El identificador', name: 'El nombre', primaryColor: 'El color', logoUrl: 'El logo', email: 'El correo del dueño' } as const
 
 async function findTenant(idValue: unknown): Promise<Tenant> {
   const tenant = await Tenant.findByPk(idParam(idValue, 'Empresa'))
@@ -57,8 +71,7 @@ export async function getTenant(req: Request, res: Response): Promise<void> {
  */
 export async function createTenant(req: Request, res: Response): Promise<void> {
   const body = bodyOf(req)
-  const slug = text(body.slug, 'Identificador', 63)
-  if (!SLUG.test(slug)) throw new HttpError(400, 'Identificador: use minúsculas, números y guiones')
+  const slug = slugValue(body.slug)
   const name = text(body.name, 'Nombre', 150)
   const industry = body.industry === undefined ? 'other' : oneOf(body.industry, TENANT_INDUSTRIES, 'Rubro')
   const primaryColor = body.primaryColor === undefined ? '#2F5BFF' : text(body.primaryColor, 'Color', 7)
@@ -83,19 +96,22 @@ export async function createTenant(req: Request, res: Response): Promise<void> {
     })
     res.status(201).json({ tenant: tenantView(tenant) })
   } catch (error) {
-    if (error instanceof ValidationError) throw new HttpError(400, error.message)
     if ((error as { name?: string }).name === 'SequelizeUniqueConstraintError') {
       throw new HttpError(409, 'Ya existe una empresa con ese identificador')
     }
-    throw error
+    toHttpError(error, TENANT_LABELS)
   }
 }
 
-/** PATCH /api/admin/tenants/:id  { name?, industry?, primaryColor?, logoUrl?, status? } */
+/** PATCH /api/admin/tenants/:id  { slug?, name?, industry?, primaryColor?, logoUrl?, status? } */
 export async function updateTenant(req: Request, res: Response): Promise<void> {
   const tenant = await findTenant(req.params.id)
   const body = bodyOf(req)
-  const changes: Partial<Pick<Tenant, 'name' | 'industry' | 'primaryColor' | 'logoUrl' | 'status'>> = {}
+  const changes: Partial<Pick<Tenant, 'slug' | 'name' | 'industry' | 'primaryColor' | 'logoUrl' | 'status'>> = {}
+  if (body.slug !== undefined) {
+    const slug = slugValue(body.slug, tenant.slug)
+    if (slug !== tenant.slug) changes.slug = slug
+  }
   if (body.name !== undefined) changes.name = text(body.name, 'Nombre', 150)
   if (body.industry !== undefined) changes.industry = oneOf(body.industry, TENANT_INDUSTRIES, 'Rubro')
   if (body.primaryColor !== undefined) {
@@ -108,19 +124,26 @@ export async function updateTenant(req: Request, res: Response): Promise<void> {
   if (Object.keys(changes).length === 0) throw new HttpError(400, 'No hay cambios que guardar')
 
   const before = tenantView(tenant)
-  const updated = await audited(req, async (transaction) => {
-    await tenant.update(changes, { transaction })
-    // Una empresa suspendida o cancelada pierde sus sesiones de inmediato.
-    if (changes.status === 'suspended' || changes.status === 'cancelled') {
-      const users = await User.findAll({ where: { tenantId: tenant.id }, transaction })
-      for (const user of users) await Session.revokeAllFor('user', user.id, 'tenant_status')
+  try {
+    const updated = await audited(req, async (transaction) => {
+      await tenant.update(changes, { transaction })
+      // Una empresa suspendida o cancelada pierde sus sesiones de inmediato: un solo UPDATE, en la
+      // misma transacción (si algo falla, ni cambia el estado ni se cierran sesiones).
+      if (changes.status === 'suspended' || changes.status === 'cancelled') {
+        await Session.revokeAllForTenant(tenant.id, 'tenant_status', { transaction })
+      }
+      return {
+        result: tenant,
+        entry: { action: 'tenant.update', tenantId: tenant.id, entityType: 'tenant', entityId: tenant.id, metadata: { before, changes } },
+      }
+    })
+    res.json({ tenant: tenantView(updated) })
+  } catch (error) {
+    if ((error as { name?: string }).name === 'SequelizeUniqueConstraintError') {
+      throw new HttpError(409, 'Ya existe una empresa con ese identificador')
     }
-    return {
-      result: tenant,
-      entry: { action: 'tenant.update', tenantId: tenant.id, entityType: 'tenant', entityId: tenant.id, metadata: { before, changes } },
-    }
-  })
-  res.json({ tenant: tenantView(updated) })
+    toHttpError(error, TENANT_LABELS)
+  }
 }
 
 /** GET /api/admin/modules — catálogo de módulos que se pueden habilitar. */

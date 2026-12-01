@@ -74,8 +74,44 @@ export class Session extends Model<InferAttributes<Session>, InferCreationAttrib
     await Session.update({ revokedAt: new Date(), revokedReason: reason }, { where: { id, revokedAt: null } })
   }
 
-  static async revokeAllFor(kind: SubjectKind, subjectId: Id, reason: string): Promise<void> {
-    await Session.update({ revokedAt: new Date(), revokedReason: reason }, { where: { kind, subjectId, revokedAt: null } })
+  /** Revoca todas las sesiones abiertas de una cuenta (en lote). Devuelve cuántas cerró. */
+  static async revokeAllFor(kind: SubjectKind, subjectId: Id, reason: string, { transaction }: { transaction?: Transaction } = {}): Promise<number> {
+    const [affected] = await Session.update(
+      { revokedAt: new Date(), revokedReason: reason },
+      { where: { kind, subjectId, revokedAt: null }, transaction },
+    )
+    return affected
+  }
+
+  /** Revoca en un solo UPDATE las sesiones de todos los usuarios de una empresa. */
+  static async revokeAllForTenant(tenantId: Id, reason: string, { transaction }: { transaction?: Transaction } = {}): Promise<number> {
+    const [affected] = await Session.update(
+      { revokedAt: new Date(), revokedReason: reason },
+      { where: { kind: 'user', tenantId, revokedAt: null }, transaction },
+    )
+    return affected
+  }
+
+  /** Condición de una sesión vigente: sin revocar, con actividad reciente y dentro de su vida máxima. */
+  static activeWhere(now = new Date()): WhereOptions<InferAttributes<Session>> {
+    return {
+      revokedAt: null,
+      lastActivityAt: { [Op.gte]: new Date(now.getTime() - config.session.idleMs) },
+      expiresAt: { [Op.gt]: now },
+    }
+  }
+
+  /**
+   * Borra las sesiones que terminaron (revocadas, vencidas o inactivas) hace más de `days` días.
+   * Se llama cada hora desde el arranque, igual que la limpieza de intentos de ingreso.
+   */
+  static pruneEndedBefore(days: number, now = new Date()): Promise<number> {
+    const cutoff = new Date(now.getTime() - days * 86_400_000)
+    return Session.destroy({
+      where: {
+        [Op.or]: [{ revokedAt: { [Op.lt]: cutoff } }, { expiresAt: { [Op.lt]: cutoff } }, { lastActivityAt: { [Op.lt]: cutoff } }],
+      },
+    })
   }
 }
 
@@ -108,13 +144,16 @@ export class LoginAttempt extends Model<InferAttributes<LoginAttempt>, InferCrea
   }
 
   /** Reinicia la cuenta de fallos (tras un ingreso correcto o un desbloqueo). */
-  static async resetFailures(filter: { kind: SubjectKind; subjectId: Id } | { ip: string }): Promise<void> {
+  static async resetFailures(
+    filter: { kind: SubjectKind; subjectId: Id } | { ip: string },
+    { transaction }: { transaction?: Transaction } = {},
+  ): Promise<void> {
     const where: WhereOptions<InferAttributes<LoginAttempt>> = {
       success: false,
       counted: true,
       ...('ip' in filter ? { ip: filter.ip } : { kind: filter.kind, subjectId: filter.subjectId }),
     }
-    await LoginAttempt.update({ counted: false }, { where })
+    await LoginAttempt.update({ counted: false }, { where, transaction })
   }
 
   /** Borra el historial viejo (se llama cada hora desde el arranque). */
@@ -126,7 +165,26 @@ export class LoginAttempt extends Model<InferAttributes<LoginAttempt>, InferCrea
 /* ───────────── Bloqueos ───────────── */
 
 /**
+ * Caché corta (en memoria, por proceso) de «¿esta IP está bloqueada?». `blockedIpGuard` lo consulta
+ * en cada petición; así no va a la base cada vez. Bloquear o liberar en este proceso la invalida;
+ * en otras instancias el cambio tarda como máximo IP_CACHE_MS en notarse.
+ */
+const IP_CACHE_MS = 30_000
+const IP_CACHE_MAX = 10_000
+const ipCache = new Map<string, { blocked: boolean; until: number }>()
+
+/** Solo para pruebas y para invalidar tras cambios: vacía la caché de IP bloqueadas. */
+export function clearIpBlockCache(ip?: string): void {
+  if (ip === undefined) ipCache.clear()
+  else ipCache.delete(ip)
+}
+
+const isUniqueError = (error: unknown) => (error as { name?: string } | null)?.name === 'SequelizeUniqueConstraintError'
+
+/**
  * Bloqueo por IP o por cuenta. Solo un super administrador puede liberarlo (releasedAt).
+ * `activeKey` (`ip:<ip>` o `user:<tipo>:<id>`) es única mientras el bloqueo está activo y pasa a
+ * null al liberarlo: dos peticiones simultáneas no pueden crear dos bloqueos iguales.
  */
 export class SecurityBlock extends Model<InferAttributes<SecurityBlock>, InferCreationAttributes<SecurityBlock>> {
   declare id: CreationOptional<Id>
@@ -140,20 +198,41 @@ export class SecurityBlock extends Model<InferAttributes<SecurityBlock>, InferCr
   declare createdBy: CreationOptional<Id | null>
   declare releasedAt: CreationOptional<Date | null>
   declare releasedBy: CreationOptional<Id | null>
+  declare activeKey: CreationOptional<string | null>
   declare createdAt: CreationOptional<Date>
 
-  static async isIpBlocked(ip: string): Promise<boolean> {
-    return (await SecurityBlock.count({ where: { kind: 'ip', ip, releasedAt: null } })) > 0
+  static async isIpBlocked(ip: string, { transaction }: { transaction?: Transaction } = {}): Promise<boolean> {
+    return (await SecurityBlock.count({ where: { kind: 'ip', ip, releasedAt: null }, transaction })) > 0
+  }
+
+  /** Como `isIpBlocked`, pero con la caché corta en memoria. Lo usa `blockedIpGuard`. */
+  static async isIpBlockedCached(ip: string, now = Date.now()): Promise<boolean> {
+    const hit = ipCache.get(ip)
+    if (hit && hit.until > now) return hit.blocked
+    const blocked = await SecurityBlock.isIpBlocked(ip)
+    if (ipCache.size >= IP_CACHE_MAX) ipCache.clear()
+    ipCache.set(ip, { blocked, until: now + IP_CACHE_MS })
+    return blocked
   }
 
   static async isUserBlocked(kind: SubjectKind, subjectId: Id): Promise<boolean> {
     return (await SecurityBlock.count({ where: { kind: 'user', subjectKind: kind, subjectId, releasedAt: null } })) > 0
   }
 
-  /** Bloquea una IP si no lo estaba. Devuelve true si creó el bloqueo. */
-  static async blockIp(ip: string, reason: string, createdBy: Id | null = null): Promise<boolean> {
-    if (await SecurityBlock.isIpBlocked(ip)) return false
-    await SecurityBlock.create({ kind: 'ip', ip, label: ip, reason, createdBy })
+  /**
+   * Bloquea una IP si no lo estaba. Devuelve true si creó el bloqueo. Es idempotente aun con
+   * peticiones simultáneas: la clave única `activeKey` deja pasar solo una.
+   */
+  static async blockIp(ip: string, reason: string, createdBy: Id | null = null, { transaction }: { transaction?: Transaction } = {}): Promise<boolean> {
+    if (await SecurityBlock.isIpBlocked(ip, { transaction })) return false
+    try {
+      await SecurityBlock.create({ kind: 'ip', ip, label: ip, reason, createdBy, activeKey: `ip:${ip}` }, { transaction })
+    } catch (error) {
+      if (isUniqueError(error)) return false
+      throw error
+    } finally {
+      clearIpBlockCache(ip)
+    }
     return true
   }
 
@@ -167,20 +246,33 @@ export class SecurityBlock extends Model<InferAttributes<SecurityBlock>, InferCr
   ): Promise<boolean> {
     await Session.revokeAllFor(kind, subjectId, 'blocked')
     if (await SecurityBlock.isUserBlocked(kind, subjectId)) return false
-    await SecurityBlock.create({ kind: 'user', subjectKind: kind, subjectId, label, reason, createdBy })
+    try {
+      await SecurityBlock.create({ kind: 'user', subjectKind: kind, subjectId, label, reason, createdBy, activeKey: `user:${kind}:${subjectId}` })
+    } catch (error) {
+      if (isUniqueError(error)) return false
+      throw error
+    }
     return true
   }
 
-  /** Libera un bloqueo y reinicia los fallos que lo causaron. Solo lo llama el super administrador. */
-  static async release(id: Id, adminId: Id): Promise<SecurityBlock | null> {
-    const block = await SecurityBlock.findOne({ where: { id, releasedAt: null } })
+  /**
+   * Libera un bloqueo y reinicia los fallos que lo causaron. Solo lo llama el super administrador.
+   * UPDATE condicional (solo si sigue activo): dos liberaciones simultáneas no se registran dos veces.
+   */
+  static async release(id: Id, adminId: Id, { transaction }: { transaction?: Transaction } = {}): Promise<SecurityBlock | null> {
+    const [affected] = await SecurityBlock.update(
+      { releasedAt: new Date(), releasedBy: adminId, activeKey: null },
+      { where: { id, releasedAt: null }, transaction },
+    )
+    if (!affected) return null
+    const block = await SecurityBlock.findByPk(id, { transaction })
     if (!block) return null
-    block.releasedAt = new Date()
-    block.releasedBy = adminId
-    await block.save()
-    if (block.kind === 'ip' && block.ip) await LoginAttempt.resetFailures({ ip: block.ip })
+    if (block.kind === 'ip' && block.ip) {
+      await LoginAttempt.resetFailures({ ip: block.ip }, { transaction })
+      clearIpBlockCache(block.ip)
+    }
     if (block.kind === 'user' && block.subjectKind && block.subjectId != null) {
-      await LoginAttempt.resetFailures({ kind: block.subjectKind, subjectId: block.subjectId })
+      await LoginAttempt.resetFailures({ kind: block.subjectKind, subjectId: block.subjectId }, { transaction })
     }
     return block
   }
@@ -313,6 +405,8 @@ export function initSecurity(sequelize: Sequelize): void {
       createdBy: foreignKey(true),
       releasedAt: { type: DataTypes.DATE(3), allowNull: true },
       releasedBy: foreignKey(true),
+      // Única mientras el bloqueo está activo; null al liberarlo (MySQL admite varios null en un índice único).
+      activeKey: { type: DataTypes.STRING(80), allowNull: true },
       createdAt: DataTypes.DATE(3),
     },
     {
@@ -323,6 +417,7 @@ export function initSecurity(sequelize: Sequelize): void {
       indexes: [
         { fields: ['kind', 'ip', 'released_at'] },
         { fields: ['kind', 'subject_kind', 'subject_id', 'released_at'] },
+        { unique: true, fields: ['active_key'], name: 'uq_security_blocks_active_key' },
       ],
     },
   )

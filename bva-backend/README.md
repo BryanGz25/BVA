@@ -5,7 +5,7 @@ API multi-tenant de BVA Business Solutions: Node.js 20+, TypeScript, Express 5, 
 ## Arranque
 
 ```bash
-cp .env.example .env          # llenar DB_* y JWT_SECRET (mínimo 32 caracteres)
+cp .env.example .env          # llenar DB_*, JWT_SECRET y (en producción) TRACKING_SECRET
 npm install                   # la base de datos (vacía) debe existir; las tablas las crea Sequelize
 npm run dev      # tsx watch
 npm run build    # compila a dist/
@@ -13,7 +13,7 @@ npm start        # node dist/server.js
 ```
 
 Al arrancar, Sequelize crea las tablas que falten a partir de los modelos (`sequelize.sync()`; no modifica las existentes).
-`npm test` corre las pruebas con SQLite en memoria, sin necesitar MySQL.
+`npm test` corre las pruebas con SQLite (en memoria; las de concurrencia, en un archivo temporal), sin necesitar MySQL.
 
 ## Estructura
 
@@ -24,8 +24,8 @@ Al arrancar, Sequelize crea las tablas que falten a partir de los modelos (`sequ
 | `src/controllers/` | Validan la entrada y responden |
 | `src/routes/` | Rutas y qué middleware protege cada una |
 | `src/middlewares/` | `verifyToken` (sesión), `verifyAgentAuth` (sesión o token de agente), `requireRole`/`requireSuperAdmin`/`requireModule`, cabeceras, CORS, CSRF, bloqueo por IP, límites, errores |
-| `src/services/` | Cliente de IA, puerto de datos de los agentes (paquete `../agents`) y fuentes externas (tipo de cambio BCCR, clima) |
-| `src/utils/` | JWT, cookies, sesión, flujo de ingreso, bitácora, validación, contraseñas, tokens de agente |
+| `src/services/` | Cliente de IA, puerto de datos de los agentes (paquete `../agents`), fuentes externas (tipo de cambio BCCR, clima), corte de accesos (`userAccess`), empresa de plataforma y limpieza periódica |
+| `src/utils/` | JWT, cookies, sesión, flujo de ingreso, bitácora, validación, contraseñas, tokens de agente, errores del ORM, logger y apagado |
 | `src/scripts/` | `admin.ts`: primer super administrador y desbloqueos de emergencia · `grantAgentLicense`: activa licencias de agentes (`npm run agents:license`) |
 
 ## Datos de prueba
@@ -35,7 +35,7 @@ Al arrancar, Sequelize crea las tablas que falten a partir de los modelos (`sequ
 SEED_PASSWORD='una-clave-de-12-o-mas' npm run seed
 ```
 
-Crea 3 empresas (`selva-verde`, `sonria`, `cafe-la-esquina`) con un usuario por rol
+Crea la empresa de plataforma (BVA, marcada con `isPlatform`) y 3 empresas (`selva-verde`, `sonria`, `cafe-la-esquina`) con un usuario por rol
 (`owner@<negocio>.demo.bva.cr`, `admin@…`, `agent@…`, `viewer@…`), sus módulos y solicitudes. Es idempotente y no corre
 en producción. La contraseña sale de `SEED_PASSWORD` y nunca se escribe en el repositorio.
 
@@ -64,7 +64,8 @@ y el navegador debe enviarlas con `credentials: 'include'` (la sesión viaja en 
 
 | Método | Ruta | Acceso |
 | --- | --- | --- |
-| GET | `/health` | Pública |
+| GET | `/health` | Pública: el proceso está vivo |
+| GET | `/health/ready` | Pública, sin límite de peticiones: 200 si la base responde, 503 si no (para el orquestador) |
 | GET | `/tenants/:slug/theme` | Pública: color y logo de la marca blanca |
 | GET | `/tenants/:slug/site` | Pública: marca, módulos habilitados y promociones vigentes de la empresa |
 | POST | `/requests` | Pública (10 cada 15 min por IP): contacto; exige consentimiento y trae campo trampa para bots. Con `intent: "purchase"` es una contratación y exige `termsAccepted`. Las versiones legales aceptadas quedan en la bitácora. Responde `trackingCode` |
@@ -72,9 +73,19 @@ y el navegador debe enviarlas con `credentials: 'include'` (la sesión viaja en 
 | POST | `/auth/login` · `/auth/logout` | Ingreso y salida de una empresa |
 | GET | `/auth/me` · `/tenant` · `/tenant/modules` | Usuario de empresa con sesión |
 | GET | `/tenant/requests` | owner, admin o agent: solicitudes que dejaron sus clientes (el visor no ve datos personales) |
-| GET · POST | `/users` | owner o admin: equipo de la empresa y alta (solo un owner crea otro owner); el alta queda en la bitácora |
+| POST | `/tenants/register` | Pública (10 cada 15 min por IP): alta de empresa en prueba de 14 días con su dueño; exige aceptar términos y privacidad (con versión) y guarda la constancia en `consents`. Slugs reservados (`bva`, `admin`…) |
+| POST | `/auth/forgot` · `/auth/reset` | Pública: `{ tenantSlug, email }` responde siempre 202 y, si la cuenta existe, envía un enlace de un solo uso (30 min, solo se guarda su SHA-256). `{ token, password }` cambia la contraseña, cierra todas las sesiones (no libera bloqueos de seguridad) |
+| PATCH · POST | `/auth/me` · `/auth/password` | Usuario de empresa: editar su nombre; cambiar su contraseña con la actual (cierra sus otras sesiones) |
+| GET | `/account/consents` | Usuario de empresa: sus consentimientos |
+| GET · POST | `/users` | GET: owner, admin o viewer (auditor, sin último ingreso). POST: owner o admin (solo un owner crea otro owner); el alta queda en la bitácora |
+| PATCH · POST | `/users/:id` · `/users/:id/reset-password` | owner o admin: rol, estado, nombre y área; enviar enlace de restablecimiento. Nadie cambia su propio rol o estado, un admin no toca dueños y siempre queda un dueño activo. Desactivar revoca sesiones y tokens de agente. Auditado y en transacción |
+| GET | `/tenant/consents` · `/tenant/deletion-requests` | owner, admin o viewer: consentimientos y bajas de la empresa |
 | GET · POST | `/account/deletion-requests` | Usuario de empresa: pedir la baja de su cuenta confirmando la contraseña (el único dueño no puede) |
-| GET · PATCH | `/admin/deletion-requests` | Super administrador: resolver bajas. Completar anonimiza la cuenta y cierra sus sesiones |
+| GET · PATCH | `/admin/deletion-requests` | Super administrador: resolver bajas. Completar anonimiza la cuenta, cierra sus sesiones y revoca sus tokens de agente; el usuario recibe un correo con lo que se conserva por ley |
+
+El área del colaborador (`users.area`: contabilidad, marketing, rrhh, ventas, operaciones, atencion, general) limita qué
+agentes de IA ve y ejecuta un usuario con rol `agent` (`services/agentAreas.ts`). Sin área o con «general» no se filtra.
+El correo sale por SMTP (`SMTP_*`, `MAIL_FROM`); sin SMTP, en desarrollo se escribe en la consola.
 | POST | `/admin/auth/login` | Ingreso del super administrador |
 | GET/POST/PATCH | `/admin/tenants`, `/admin/tenants/:id` | Super administrador: empresas (estado, marca, dueño inicial) |
 | GET · PUT | `/admin/modules` · `/admin/tenants/:id/modules` | Catálogo y checks de módulos por empresa |
@@ -84,7 +95,7 @@ y el navegador debe enviarlas con `credentials: 'include'` (la sesión viaja en 
 | GET/DELETE | `/admin/security/sessions` | Sesiones abiertas y cierre forzado |
 | GET/POST/PATCH/DELETE | `/admin/campaigns` | Promociones y campañas que se ven en las páginas de los clientes |
 | GET/PATCH · POST | `/admin/requests` · `/admin/requests/:id/notes` | Solicitudes (CRM): contactos y compras, estado, responsable y notas |
-| GET/POST/PATCH/DELETE | `/admin/ai-agents` | Agentes de inteligencia artificial |
+| GET/POST/PATCH/DELETE | `/admin/ai-agents` | **Obsoleto**: fichas de configuración que no ejecutan nada (ver «AiAgent y Agent») |
 | GET | `/agents` | Sesión de empresa o token de agente: catálogo, licencias y qué puede ejecutar |
 | POST | `/agents/:slug/run` · `/agents/rag/ask` | Sesión (según rol) o token de agente (según alcance); licencia vigente; 20 por minuto por empresa |
 | GET | `/agent-runs` | Sesión: owner, admin y viewer ven la empresa; agent solo las suyas |
@@ -115,6 +126,52 @@ borrados: solo owner o admin. El tenant sale siempre de la sesión; un id de otr
 Las listas principales aceptan `q`, `status`, `from`, `to` y `format=csv` (máximo 5000 filas, queda en la bitácora y las
 celdas que empiezan con `= + - @` llevan un apóstrofo para que no se ejecuten como fórmula).
 
+## Accesos, tokens de agente y empresa de plataforma
+
+- Un token de agente solo sirve si su empresa **y la persona que lo creó** siguen activas.
+- Al desactivar, anonimizar o quitar permisos a un usuario hay que llamar a
+  `revokeUserAccess(userId, { transaction, reason })` (`src/services/userAccess.ts`) dentro de la misma transacción:
+  cierra sus sesiones, revoca sus tokens y devuelve `{ sessions, agentTokens }`.
+- La empresa de BVA se reconoce por `tenants.is_platform`, **no por su identificador**. La API nunca fija esa marca: al
+  arrancar (y en `seed` y `agents:license`), si ninguna empresa la tiene, se marca la de `BVA_PLATFORM_TENANT_SLUG`.
+  Si esa empresa aún no existe (instalación nueva), créela con `npm run admin -- platform "BVA Business Solutions"`.
+- Identificadores reservados (`bva`, `admin`, `api`, `www`, `app`, `panel`, etc.; lista en
+  `src/services/platformTenant.ts`): no se pueden usar al crear ni al editar una empresa.
+- Crear y revocar tokens y aprobar ejecuciones queda en la bitácora (`agent_token.create`, `agent_token.revoke`,
+  `agent_run.approve`).
+- Carreras resueltas en la base: aprobación con UPDATE condicional; una sola baja pendiente por usuario
+  (`pending_user_id` único); un solo bloqueo activo por IP o cuenta (`active_key` único); tope de 20 tokens activos
+  con la fila de la empresa bloqueada (`SELECT … FOR UPDATE`).
+
+### AiAgent y Agent
+
+Decisión: **`Agent` es el modelo vigente** (catálogo del paquete `../agents`, con `AgentLicense`, `AgentToken` y
+`AgentRun`). `AiAgent` (`ai_agents`, `/admin/ai-agents`) es redundante: guarda instrucciones, `webhookUrl` y
+`credentialRef` que ningún proceso lee, y el panel web no lo usa. Queda **marcado como obsoleto**, sin ampliarlo. No se
+borra la tabla ni las rutas; retirarlas (junto con la cifra `aiAgents` del dashboard) queda para una migración posterior.
+
+## Automatización (n8n)
+
+`POST` a `N8N_WEBHOOK_URL` con el cuerpo `{ id, event, at, data }` (`id` único por evento, para descartar duplicados) y:
+
+| Cabecera | Valor |
+| --- | --- |
+| `X-BVA-Timestamp` | Segundos unix |
+| `X-BVA-Signature` | `sha256=` + hex de HMAC-SHA256(`N8N_WEBHOOK_SECRET`, `<timestamp>.<cuerpo>`) |
+
+El flujo debe calcular la firma sobre el cuerpo **crudo**, compararla y rechazar diferencias de más de 300 s. En
+producción, si hay URL, el secreto es obligatorio.
+
+## Operación
+
+- **Registros:** una línea JSON por evento (`src/utils/logger.ts`), nivel con `LOG_LEVEL`. Cada petición recibe un
+  `X-Request-Id` (se reutiliza el que llegue si es válido) que acompaña todo lo registrado durante ella.
+- **Limpieza:** al arrancar y cada hora se borran los intentos de ingreso de más de 90 días y las sesiones terminadas
+  hace más de 7.
+- **Apagado:** con SIGTERM/SIGINT termina las peticiones en curso y cierra la base; a los 10 s fuerza la salida.
+- **Bloqueo por IP:** se consulta con una caché de 30 s en memoria. En el proceso que bloquea o libera el cambio es
+  inmediato; en otras instancias tarda hasta 30 s.
+
 ## Sesión y cookie
 
 - El JWT (HS256, con emisor y audiencia) viaja solo en una **cookie HttpOnly, `SameSite=Strict` y `Secure` en producción**
@@ -132,7 +189,13 @@ celdas que empiezan con `= + - @` llevan un apóstrofo para que no se ejecuten c
   Una IP bloqueada no puede ni abrir la API, salvo el área de administración con sesión de super administrador abierta,
   para que nunca nadie quede sin poder desbloquear.
 - Un ingreso fallido responde siempre lo mismo y tarda lo mismo (exista o no la cuenta, o esté bloqueada).
-- Límites de peticiones (`express-rate-limit`): global por IP, ingreso por IP, administración por cuenta y formularios públicos por IP; al pasarlos responde 429.
+- Límites de peticiones (`express-rate-limit`): global por IP, ingreso por IP, administración por cuenta, formularios
+  públicos por IP y ejecuciones de agentes por empresa; al pasarlos responde 429.
+- **Al escalar hace falta Redis.** Los contadores viven en la memoria de cada proceso: con varias instancias cada una
+  cuenta por separado (el límite real se multiplica) y un reinicio los pone en cero. Antes de la segunda instancia,
+  instale un almacén (p. ej. `rate-limit-redis` con `REDIS_URL`) y páselo en `server.ts`:
+  `createApp({ rateLimitStore: (name) => new RedisStore({ prefix: 'rl:' + name + ':', sendCommand }) })`.
+  Hoy `REDIS_URL` no se lee ni se requiere.
 - Nota de diseño: bloquear por intentos permite que alguien bloquee a propósito una cuenta ajena a base de fallos.
   Es el costo de la política elegida; por eso solo se bloquean cuentas reales y el super administrador las libera.
 
@@ -151,14 +214,15 @@ celdas que empiezan con `= + - @` llevan un apóstrofo para que no se ejecuten c
 | A09 | Registro y monitoreo | Bitácora de todo cambio dentro de la misma transacción que el cambio (si no se registra, no se hace), historial de ingresos, eventos de bloqueo, panel con fallos de las últimas 24 h |
 | A10 | Condiciones excepcionales | Todo error de sesión deniega el acceso, los errores de Express 5 pasan al manejador central, procesos con `unhandledRejection`/`uncaughtException` que reinician limpio |
 
-Pendiente para producción: HTTPS con `TRUST_PROXY=1`, un MySQL propio con usuario de mínimos privilegios, rotación de
+Pendiente para producción: migraciones versionadas (`sync()` no agrega columnas a tablas existentes), HTTPS con `TRUST_PROXY=1`, un MySQL propio con usuario de mínimos privilegios, rotación de
 `JWT_SECRET`, y pruebas contra MySQL real (las de `npm test` usan SQLite en memoria).
 
 ## Código de seguimiento
 
-`BVA-<id>-<firma>`: la firma es un HMAC del id con una llave derivada de `JWT_SECRET` (`src/utils/trackingCode.ts`).
+`BVA-<id>-<firma>`: la firma es un HMAC del id con `TRACKING_SECRET` (`src/utils/trackingCode.ts`).
 No se guarda en la base, así que no cambia el esquema. Nadie puede fabricar el código de otra solicitud, y además
-se pide el correo. Al rotar `JWT_SECRET`, los códigos anteriores dejan de funcionar.
+se pide el correo. `TRACKING_SECRET` es obligatoria en producción; solo en desarrollo, si falta, la llave es
+`tracking:<JWT_SECRET>` (la anterior). Al cambiar la llave, los códigos ya entregados dejan de funcionar.
 
 ## Aislamiento por tenant
 

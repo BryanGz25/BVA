@@ -193,7 +193,8 @@ export function initAgents(sequelize: Sequelize): void {
       // El hash nunca sale en una consulta normal.
       defaultScope: { attributes: { exclude: ['tokenHash'] } },
       scopes: { withHash: { attributes: { include: ['tokenHash'] } } },
-      indexes: [{ fields: ['tenant_id', 'created_at'] }],
+      // created_by: al desactivar a un usuario se revocan sus tokens (services/userAccess.ts).
+      indexes: [{ fields: ['tenant_id', 'created_at'] }, { fields: ['created_by', 'revoked_at'], name: 'ix_agent_tokens_creator' }],
     },
   )
 

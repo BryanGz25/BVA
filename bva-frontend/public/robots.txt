@@ -1,0 +1,7 @@
+# Versión de desarrollo. El build la reemplaza con la lista de áreas privadas y la URL del sitemap.
+User-agent: *
+Allow: /
+Disallow: /panel
+Disallow: /admin
+Disallow: /ingresar
+Disallow: /seguimiento

@@ -14,6 +14,7 @@ import { config } from '../config/env.js'
 import { AuditLog } from '../models/security.js'
 import { ClientRequest, TenantModule } from '../models/platform.js'
 import { Tenant, User } from '../models/index.js'
+import { ensurePlatformTenant } from '../services/platformTenant.js'
 import type { ModuleKey } from '../config/modules.js'
 
 const system = { actorKind: 'system', actorId: null, actorLabel: 'seed', ip: null, userAgent: null } as const
@@ -92,6 +93,15 @@ async function main(): Promise<void> {
       for (const r of t.requests) await ClientRequest.create({ tenantId: tenant.id, type: 'contact', source: 'web', ...r })
     }
   }
+
+  // La empresa de plataforma (BVA) se marca con `isPlatform`; el seed la crea si todavía no existe.
+  const platformSlug = config.agents.platformTenantSlug
+  const [, createdBva] = await Tenant.findOrCreate({
+    where: { slug: platformSlug },
+    defaults: { slug: platformSlug, name: 'BVA Business Solutions', industry: 'services', status: 'active' },
+  })
+  await ensurePlatformTenant()
+  if (createdBva) summary.push(`  ${platformSlug.padEnd(16)} empresa de plataforma (sin usuarios)`)
 
   console.log(summary.length ? `Usuarios de prueba creados (negocio · rol · correo):\n${summary.join('\n')}` : 'Los datos de prueba ya existían.')
   console.log('Ingrese en /ingresar con el identificador del negocio, el correo y SEED_PASSWORD.')

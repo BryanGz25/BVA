@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { HttpError } from '../services/httpClient'
 import { fetchAgentRuns, fetchAgents, runAgent, type AgentRunView, type PanelAgent } from '../services/tenantPanelService'
-import { panel } from '../content/es'
+import { approveRun } from '../services/panelExtrasService'
+import { reportUnauthorized } from '../utils/sessionStore'
+import { panel, panelExtras } from '../content/es'
 
 /**
  * Agentes de IA de la empresa (datos reales): catálogo con licencias, bitácora de ejecuciones y
@@ -29,7 +31,9 @@ export function usePanelAgents() {
         setConfigured(catalog.configured)
         setRuns(list)
       })
-      .catch(() => !controller.signal.aborted && setError(true))
+      .catch((e: unknown) => {
+        if (!controller.signal.aborted && !reportUnauthorized(e)) setError(true)
+      })
       .finally(() => !controller.signal.aborted && setLoading(false))
     return () => controller.abort()
   }, [tick])
@@ -56,10 +60,28 @@ export function usePanelAgents() {
       setState({ status: 'ok', message: result ? panel.agents.results[result.result] : panel.agents.done })
       reload()
     } catch (e) {
+      reportUnauthorized(e)
       setState({ status: 'error', message: (e instanceof HttpError && e.detail) || panel.agents.failed })
       reload()
     }
   }, [open, input, reload])
 
-  return { agents, configured, runs, loading, error, reload, open, openTry, input, setInput, run, state }
+  const [approving, setApproving] = useState<string | null>(null)
+  const [approveError, setApproveError] = useState('')
+  /** Aprueba una ejecución que quedó en «revisar» (owner o admin) y la actualiza en la bitácora. */
+  const approve = useCallback(async (id: string) => {
+    setApproving(id)
+    setApproveError('')
+    try {
+      const approved = await approveRun(id)
+      setRuns((list) => list.map((r) => (r.id === id ? { ...r, approvedBy: approved.approvedBy, approvedAt: approved.approvedAt } : r)))
+    } catch (e) {
+      reportUnauthorized(e)
+      setApproveError((e instanceof HttpError && e.detail) || panelExtras.agents.approveFailed)
+    } finally {
+      setApproving(null)
+    }
+  }, [])
+
+  return { agents, configured, runs, loading, error, reload, open, openTry, input, setInput, run, state, approve, approving, approveError }
 }

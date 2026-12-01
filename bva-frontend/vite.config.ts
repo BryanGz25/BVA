@@ -1,12 +1,13 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { bvaSitePlugin } from './build/sitePlugin'
 
 const THREE_PACKAGES = /node_modules[\\/](three|@react-three)[\\/]/
 const REACT_PACKAGES = /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), bvaSitePlugin()],
   server: { port: 5173, open: true },
   build: {
     target: 'es2020',
@@ -29,6 +30,6 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: './src/test/setup.ts',
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'build/**/*.test.ts'],
   },
 })

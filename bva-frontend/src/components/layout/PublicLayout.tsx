@@ -8,6 +8,8 @@ import WhatsAppButton from '../contact/WhatsAppButton'
 import CookieNotice from './CookieNotice'
 import SiteBackground from '../three/SiteBackground'
 import { useHashScroll } from '../../hooks/useHashScroll'
+import { showsScene } from '../../config/routes'
+import { layout } from '../../content/es'
 
 /** Encabezado, contenido de la ruta y pie de página. Si una página falla, el resto sigue visible. */
 export default function PublicLayout() {
@@ -20,9 +22,9 @@ export default function PublicLayout() {
         className="absolute top-[-100px] left-4 z-[100] rounded-md bg-blue px-4 py-3 font-semibold text-white no-underline focus:top-4"
         href="#contenido"
       >
-        Saltar al contenido
+        {layout.skipToContent}
       </a>
-      <SiteBackground />
+      <SiteBackground scene={showsScene(pathname)} />
       <SiteHeader />
       <main id="contenido" tabIndex={-1} className="flex-1 outline-none">
         <ErrorBoundary resetKey={pathname}>
