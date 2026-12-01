@@ -7,10 +7,14 @@ import PanelModules from '../components/panel/PanelModules'
 import PanelTeam from '../components/panel/PanelTeam'
 import PanelAgents from '../components/panel/PanelAgents'
 import PanelPrivacy from '../components/panel/PanelPrivacy'
+import CrmPanel from '../components/crm/CrmPanel'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { useTenantSession } from '../hooks/useTenantSession'
 import { tabsFor, type PanelTab } from '../utils/tenantPanel'
-import { panel } from '../content/es'
+import { isCrmTab } from '../utils/crmTabs'
+import { crm, panel } from '../content/es'
+
+const TAB_LABELS = { ...panel.tabs, ...crm.tabs }
 
 /**
  * /panel: panel de una empresa cliente. Cada rol ve solo sus pestañas (el servidor aplica los
@@ -39,7 +43,7 @@ export default function PanelPage() {
   }
 
   const { user, tenant } = session
-  const tabs = tabsFor(user.role)
+  const tabs = tabsFor(user.role, session.modules)
   const current = tabs.includes(tab) ? tab : 'inicio'
   return (
     <section className="bg-mist pt-[calc(var(--spacing-header)+2rem)] pb-20" aria-labelledby="panel-title">
@@ -71,13 +75,14 @@ export default function PanelPage() {
                 onClick={() => setTab(t)}
                 className={`min-h-11 shrink-0 cursor-pointer rounded-md px-4 text-left text-sm font-semibold transition-colors ${current === t ? 'bg-ink text-white' : 'bg-white text-ink hover:bg-line'}`}
               >
-                {panel.tabs[t]}
+                {TAB_LABELS[t]}
               </button>
             ))}
           </nav>
           <div className="min-w-0">
             {current === 'inicio' && <PanelHome session={session} tabs={tabs} onTab={setTab} />}
-            {current === 'solicitudes' && <PanelRequests />}
+            {current === 'solicitudes' && <PanelRequests canConvert={session.modules.includes('crm')} />}
+            {isCrmTab(current) && <CrmPanel tab={current} role={user.role} company={tenant.name} />}
             {current === 'modulos' && <PanelModules active={session.modules} company={tenant.name} />}
             {current === 'agentes' && <PanelAgents />}
             {current === 'equipo' && <PanelTeam role={user.role} />}

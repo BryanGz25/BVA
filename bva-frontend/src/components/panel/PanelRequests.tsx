@@ -1,5 +1,6 @@
 import AdminCard from '../admin/AdminCard'
 import PanelState from './PanelState'
+import CrmRequestActions from '../crm/CrmRequestActions'
 import { usePanelRequests } from '../../hooks/usePanelData'
 import { panel } from '../../content/es'
 
@@ -15,7 +16,7 @@ const TONE: Record<string, string> = {
  * Solicitudes que dejaron los clientes en la página de la empresa. En computadora es una tabla;
  * en celular, una tarjeta por solicitud (sin desplazarse de lado).
  */
-export default function PanelRequests() {
+export default function PanelRequests({ canConvert = false }: { canConvert?: boolean }) {
   const { data, loading, error, reload, page, pages, setPage } = usePanelRequests()
   const items = data?.items ?? []
   return (
@@ -37,6 +38,11 @@ export default function PanelRequests() {
                   <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${TONE[r.status] ?? 'bg-mist text-muted'}`}>{text.statuses[r.status]}</span>
                   <span className="font-mono text-[0.7rem] text-muted">{r.code}</span>
                 </span>
+                {canConvert && (
+                  <div className="md:col-span-4">
+                    <CrmRequestActions id={r.id} />
+                  </div>
+                )}
               </li>
             ))}
           </ul>

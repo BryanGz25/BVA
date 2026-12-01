@@ -1,5 +1,6 @@
 import Button from '../ui/Button'
 import AdminCard from '../admin/AdminCard'
+import CrmHomeStats from '../crm/CrmHomeStats'
 import { MODULE_LABELS, type ModuleKey } from '../../config/adminDemo'
 import { whatsappUrl } from '../../config/site'
 import { panel } from '../../content/es'
@@ -35,6 +36,8 @@ export default function PanelHome({ session, tabs, onTab }: { session: TenantSes
           </div>
         </div>
       </AdminCard>
+
+      <CrmHomeStats />
 
       <AdminCard title={text.modules}>
         {modules.length ? (
