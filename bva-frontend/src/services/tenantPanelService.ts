@@ -1,4 +1,4 @@
-import { getJson, postJson } from './httpClient'
+import { getJson, patchJson, postJson } from './httpClient'
 import { API_URL } from './apiBase'
 
 /** Toda llamada del panel de empresas: la sesión viaja en la cookie HttpOnly. */
@@ -55,6 +55,12 @@ export const fetchMe = async (signal?: AbortSignal) =>
 
 export const fetchTenant = (signal?: AbortSignal) =>
   getJson<{ tenant: TenantInfo; modules: string[] }>(`${API_URL}/tenant`, { ...withCookie, signal })
+
+/** Marca de la propia empresa (dueño o administrador). */
+export async function updateBranding(input: { primaryColor: string; logoUrl: string | null }) {
+  const reply = (await patchJson(`${API_URL}/tenant/branding`, input, withCookie)) as { branding: Pick<TenantInfo, 'primaryColor' | 'logoUrl'> }
+  return reply.branding
+}
 
 export const fetchRequests = (page = 1, signal?: AbortSignal) =>
   getJson<{ items: TenantRequest[]; total: number; page: number }>(`${API_URL}/tenant/requests?page=${page}`, { ...withCookie, signal })

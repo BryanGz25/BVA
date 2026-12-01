@@ -1,0 +1,160 @@
+import { test, before, after } from 'node:test'
+import assert from 'node:assert/strict'
+import { createHmac } from 'node:crypto'
+import type { AddressInfo } from 'node:net'
+import type { Server } from 'node:http'
+import { Sequelize } from 'sequelize'
+import type { LlmClient, LlmResponse } from 'bva-agents'
+
+process.env.JWT_SECRET ??= 'secreto-de-prueba-con-mas-de-32-caracteres'
+process.env.BCRYPT_ROUNDS ??= '4'
+process.env.CORS_ORIGIN = 'http://localhost:5173'
+process.env.AGENTS_LLM_API_KEY = ''
+process.env.WAHA_WEBHOOK_SECRET = ''
+
+const { initModels } = await import('../src/models/index.js')
+const { createApp } = await import('../src/app.js')
+const { parseWaha } = await import('../src/config/waha.js')
+const { setLlmClientForTests, syncAgentCatalog } = await import('../src/services/agentService.js')
+const { pruneWahaMessages, WAHA_MESSAGE_DAYS } = await import('../src/services/wahaService.js')
+
+const sequelize = new Sequelize({ dialect: 'sqlite', storage: ':memory:', logging: false })
+const m = initModels(sequelize)
+
+const SECRET = 'clave-hmac-de-waha-para-las-pruebas'
+const waha = parseWaha({ secret: SECRET, sessions: 'clinica:clinica-waha,hotel:hotel-waha', baseUrl: 'http://waha:3000', apiKey: 'k' }, false)!
+const sent: Array<{ session: string; chatId: string; text: string }> = []
+const requests: string[] = []
+const llm: LlmClient = {
+  async chat(request): Promise<LlmResponse> {
+    requests.push(JSON.stringify(request.messages))
+    const output = { respuesta: 'Con gusto', intencion: 'consulta', escalar: false, motivoEscalamiento: null, prospectoId: null }
+    return {
+      message: { content: null, tool_calls: [{ id: 'x', type: 'function', function: { name: 'entregar_resultado', arguments: JSON.stringify(output) } }] },
+      usage: { promptTokens: 1, completionTokens: 1, cacheHitTokens: 0 },
+    }
+  },
+}
+
+let server: Server
+let baseUrl = ''
+const listen = async (app: ReturnType<typeof createApp>) => {
+  const s = app.listen(0)
+  await new Promise((resolve) => s.once('listening', resolve))
+  return { s, url: `http://127.0.0.1:${(s.address() as AddressInfo).port}/api` }
+}
+
+const event = (id: string, session = 'clinica', body = '¿Cuál es el horario?', from = '50688881234@c.us') =>
+  JSON.stringify({ event: 'message', session, payload: { id, from, fromMe: false, body } })
+const sign = (body: string) => createHmac('sha512', SECRET).update(body).digest('hex')
+
+/** Como llega de WAHA: sin Origin ni cookie, con la firma del cuerpo. */
+async function hook(body: string, signature: string | null = sign(body), path = '/webhooks/waha', url = baseUrl) {
+  const response = await fetch(`${url}${path}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...(signature ? { 'x-webhook-hmac': signature } : {}) },
+    body,
+  })
+  return response.status
+}
+
+async function statusOf(messageId: string): Promise<string | undefined> {
+  for (let i = 0; i < 100; i++) {
+    const row = await m.WahaMessage.findOne({ where: { messageId } })
+    if (row && row.status !== 'pending' && row.status !== 'processing') return row.status
+    await new Promise((resolve) => setTimeout(resolve, 20))
+  }
+  return (await m.WahaMessage.findOne({ where: { messageId } }))?.status
+}
+
+before(async () => {
+  await sequelize.sync({ force: true })
+  await syncAgentCatalog()
+  setLlmClientForTests(llm)
+  const clinic = await m.Tenant.create({ slug: 'clinica-waha', name: 'Clínica', status: 'active' })
+  await m.Tenant.create({ slug: 'hotel-waha', name: 'Hotel', status: 'active' })
+  await m.TenantModule.create({ tenantId: clinic.id, moduleKey: 'ai_agents', enabled: true })
+  const agent = await m.Agent.findOne({ where: { code: 'atencion' } })
+  await m.AgentLicense.create({ tenantId: clinic.id, agentId: agent!.id, activeFrom: new Date(Date.now() - 1000) })
+  const app = createApp({ waha, wahaSender: { sendText: async (message) => void sent.push(message) }, rateLimits: { waha: 1000, global: 10_000 } })
+  ;({ s: server, url: baseUrl } = await listen(app))
+})
+
+after(async () => {
+  setLlmClientForTests(null)
+  server.close()
+  await sequelize.close()
+})
+
+test('WAHA: la configuración se apaga sin secreto y no admite valores a medias', () => {
+  assert.equal(parseWaha({}, false), null)
+  assert.equal(parseWaha({ sessions: 'a:b' }, false), null)
+  assert.throws(() => parseWaha({ secret: 'corto', sessions: 'a:b' }, false), /24/)
+  assert.throws(() => parseWaha({ secret: SECRET }, false), /WAHA_SESSIONS/)
+  assert.throws(() => parseWaha({ secret: SECRET, sessions: 'a:Mala Empresa' }, false), /formato/)
+  assert.throws(() => parseWaha({ secret: SECRET, sessions: 'a:b,a:c' }, false), /repetida/)
+  assert.throws(() => parseWaha({ secret: SECRET, sessions: 'a:b', apiKey: 'k' }, false), /juntas/)
+  assert.throws(() => parseWaha({ secret: SECRET, sessions: 'a:b', baseUrl: 'http://waha.example.com', apiKey: 'k' }, true), /https/)
+  assert.equal(parseWaha({ secret: SECRET, sessions: 'a:b' }, true)!.api, null)
+})
+
+test('WAHA: firma ausente o falsa responde 401 y un evento firmado inválido 400', async () => {
+  assert.equal(await hook(event('f1'), null), 401)
+  assert.equal(await hook(event('f1'), 'a'.repeat(128)), 401)
+  assert.equal(await hook(event('f1'), sign(event('otro'))), 401)
+  assert.equal(await hook('{no es json', sign('{no es json')), 400)
+  assert.equal(await m.WahaMessage.count(), 0)
+})
+
+test('WAHA: guarda una sola vez, responde por la empresa de la sesión y usa el número verificado', async () => {
+  const body = event('m1')
+  assert.deepEqual(await Promise.all([hook(body), hook(body)]), [204, 204])
+  assert.equal(await statusOf('m1'), 'sent')
+  assert.equal(await hook(body), 204)
+  assert.equal(await m.WahaMessage.count({ where: { messageId: 'm1' } }), 1)
+  assert.equal(sent.length, 1)
+  assert.deepEqual(sent[0], { session: 'clinica', chatId: '50688881234@c.us', text: 'Con gusto' })
+  assert.match(requests.at(-1)!, /\+50688881234/)
+  // El mismo id con otras mayúsculas es otro mensaje.
+  assert.equal(await hook(event('M1')), 204)
+  assert.equal(await m.WahaMessage.count(), 2)
+  assert.equal(await statusOf('M1'), 'sent')
+})
+
+test('WAHA: sin licencia no responde y una sesión desconocida no guarda nada', async () => {
+  const before = sent.length
+  assert.equal(await hook(event('h1', 'hotel')), 204)
+  assert.equal(await statusOf('h1'), 'disabled')
+  assert.equal(await hook(event('x1', 'desconocida')), 204)
+  assert.equal(await m.WahaMessage.count({ where: { messageId: 'x1' } }), 0)
+  assert.equal(sent.length, before)
+})
+
+test('WAHA: el cuerpo tiene tope y solo esa ruta queda fuera de la defensa CSRF', async () => {
+  const big = event('big', 'clinica', 'a'.repeat(70_000))
+  assert.equal(await hook(big), 413)
+  assert.equal(await hook(event('c1'), sign(event('c1')), '/webhooks/waha-otro'), 403)
+  assert.equal(await hook(event('c1'), sign(event('c1')), '/webhooks/n8n'), 403)
+  assert.equal(await hook(event('c1'), sign(event('c1')), '/requests'), 403)
+})
+
+test('WAHA: apagado no existe la ruta y encendido tiene límite de peticiones', async () => {
+  const off = await listen(createApp({ waha: null }))
+  assert.equal(await hook(event('o1'), sign(event('o1')), '/webhooks/waha', off.url), 403)
+  off.s.close()
+  const limited = await listen(createApp({ waha, rateLimits: { waha: 1 } }))
+  assert.equal(await hook(event('l1'), null, '/webhooks/waha', limited.url), 401)
+  assert.equal(await hook(event('l1'), null, '/webhooks/waha', limited.url), 429)
+  limited.s.close()
+})
+
+test('WAHA: los mensajes viejos se borran', async () => {
+  const old = new Date(Date.now() - (WAHA_MESSAGE_DAYS + 1) * 86_400_000)
+  const total = await m.WahaMessage.count()
+  const row = await m.WahaMessage.findOne({ where: { messageId: 'h1' } })
+  row!.set('createdAt', old, { raw: true })
+  row!.changed('createdAt', true)
+  await row!.save({ silent: true })
+  assert.equal(await pruneWahaMessages(), 1)
+  assert.equal(await m.WahaMessage.count(), total - 1)
+})

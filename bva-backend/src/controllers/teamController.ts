@@ -1,14 +1,16 @@
 import type { Request, Response } from 'express'
 import type { Transaction } from 'sequelize'
 import { Tenant, User } from '../models/index.js'
-import { ROLES, USER_AREAS, type UserArea } from '../models/User.js'
+import type { ROLES, UserArea } from '../models/User.js'
 import { issuePasswordReset } from '../services/passwordReset.js'
 import { revokeUserAccess } from '../services/userAccess.js'
 import { audited } from '../utils/audit.js'
 import { clientIp } from '../utils/clientIp.js'
 import { companyUser, type CompanyUser } from '../utils/companyUser.js'
 import { HttpError } from '../utils/httpError.js'
-import { bodyOf, idParam, oneOf, text } from '../utils/validate.js'
+import { idParam } from '../utils/validate.js'
+import { validated } from '../middlewares/validateBody.js'
+import type { userChangesSchema } from '../validators/users.js'
 
 type Role = (typeof ROLES)[number]
 type Changes = { fullName?: string; role?: Role; status?: 'active' | 'disabled'; area?: UserArea | null }
@@ -29,16 +31,9 @@ function assertCanManage(me: CompanyUser, target: User): void {
   if (target.role === 'owner' && me.role !== 'owner') throw new HttpError(403, 'Solo un dueño puede modificar a otro dueño')
 }
 
-function readChanges(req: Request): Changes {
-  const body = bodyOf(req)
-  const changes: Changes = {}
-  if (body.fullName !== undefined) changes.fullName = text(body.fullName, 'Nombre', 120, 2)
-  if (body.role !== undefined) changes.role = oneOf(body.role, ROLES, 'Rol')
-  if (body.status !== undefined) changes.status = oneOf(body.status, ['active', 'disabled'] as const, 'Estado')
-  if (body.area !== undefined) changes.area = body.area === null || body.area === '' ? null : oneOf(body.area, USER_AREAS, 'Área')
-  if (Object.keys(changes).length === 0) throw new HttpError(400, 'No hay cambios que guardar')
-  return changes
-}
+/** Solo los campos que vinieron en la petición (ya validados). */
+const sentChanges = (res: Response): Changes =>
+  Object.fromEntries(Object.entries(validated<typeof userChangesSchema>(res)).filter(([, value]) => value !== undefined))
 
 /**
  * PATCH /api/users/:id  { fullName?, role?, status?, area? } — owner o admin.
@@ -48,7 +43,7 @@ function readChanges(req: Request): Changes {
  */
 export async function updateUser(req: Request, res: Response): Promise<void> {
   const me = companyUser(req)
-  const changes = readChanges(req)
+  const changes = sentChanges(res)
   const updated = await audited(req, async (transaction) => {
     const target = await findMember(me, req.params.id, transaction)
     const isSelf = String(target.id) === me.id

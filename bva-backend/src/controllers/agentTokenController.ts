@@ -33,7 +33,7 @@ export async function createAgentToken(req: Request, res: Response): Promise<voi
       throw new HttpError(400, `Agente no válido: ${code.slice(0, 40)}`)
     }
     // Nadie entrega a un token más permisos de los que tiene.
-    if (!agent.roles.includes(user.role as Role)) throw new HttpError(403, `Tu rol no puede ejecutar el agente ${code}`)
+    if (!agent.roles.includes(user.role as Role)) throw new HttpError(403, `Su rol no puede ejecutar el agente ${code}`)
   }
   const days = Number(expiresInDays)
   if (!Number.isInteger(days) || days < 1 || days > 365) throw new HttpError(400, 'expiresInDays debe ser un entero entre 1 y 365')

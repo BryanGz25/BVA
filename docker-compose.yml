@@ -28,6 +28,10 @@ services:
       DB_HOST: mysql
       TRUST_PROXY: ${TRUST_PROXY:-2}
       N8N_WEBHOOK_URL: http://n8n:5678/webhook/bva-eventos
+      FILES_DIR: /data/files
+    volumes:
+      # Archivos subidos por las empresas: persistentes (inclúyalos en el respaldo del servidor).
+      - files-data:/data/files
     depends_on:
       mysql: { condition: service_healthy }
 
@@ -86,3 +90,4 @@ volumes:
   mysql-data:
   mysql-backups:
   n8n-data:
+  files-data:

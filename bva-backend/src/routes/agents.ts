@@ -14,7 +14,7 @@ export function createAgentRouter(store?: RateLimitStoreFactory) {
       windowMs: 60_000,
       limit: 20,
       keyGenerator: (req) => `tenant:${req.agentCaller?.tenantId ?? 'none'}`,
-      message: { error: 'Demasiadas ejecuciones de agentes. Espera un minuto.' },
+      message: { error: 'Demasiadas ejecuciones de agentes. Espere un minuto.' },
     },
     store,
   )

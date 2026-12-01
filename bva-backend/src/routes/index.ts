@@ -22,6 +22,12 @@ import { ready } from '../controllers/healthController.js'
 import { createAccountRouter } from './account.js'
 import { adminAgentLicenseRouter, tenantExtrasRouter } from './panelExtras.js'
 import { crmRouter } from './crm.js'
+import { adminMatrixRouter, createCompanyMatrixRouter, createPlatformRouter } from './matrix.js'
+import { getPublicLegal } from '../controllers/legalController.js'
+import { validateBody } from '../middlewares/validateBody.js'
+import { loginSchema } from '../validators/auth.js'
+import { isBot, publicRequestSchema } from '../validators/requests.js'
+import { newUserSchema } from '../validators/users.js'
 
 /** Todas las rutas de la API. Cada grupo declara qué middleware lo protege. */
 export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimitStoreFactory) {
@@ -40,8 +46,9 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   // ── Públicas ──
   router.get('/tenants/:slug/theme', getTheme)
   router.get('/tenants/:slug/site', getSite)
-  router.post('/requests', limiters.publicForm, createRequest)
+  router.post('/requests', limiters.publicForm, validateBody(publicRequestSchema, { skip: isBot }), createRequest)
   router.post('/requests/track', noStore, limiters.tracking, trackRequest)
+  router.get('/public/legal/:documento', getPublicLegal)
 
   // ── Cuenta, equipo, registro y consentimientos (públicas y con sesión) ──
   router.use(createAccountRouter(limiters))
@@ -50,7 +57,7 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   router.use('/agents', noStore, createAgentRouter(store))
 
   // ── Ingreso de empresas ──
-  router.post('/auth/login', noStore, limiters.login, login)
+  router.post('/auth/login', noStore, limiters.login, validateBody(loginSchema), login)
   router.post('/auth/logout', noStore, verifyToken, logout)
 
   // ── Super administrador ──
@@ -91,7 +98,11 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   admin.get('/deletion-requests', listDeletionRequests)
   admin.patch('/deletion-requests/:id', resolveDeletionRequest)
   admin.use(adminAgentLicenseRouter)
+  admin.use(adminMatrixRouter)
   router.use('/admin', admin)
+
+  // ── Herramientas internas de BVA (super administrador) ──
+  router.use('/platform', createPlatformRouter(limiters, store))
 
   // ── Empresas (usuarios con sesión) ──
   router.use(noStore, verifyToken)
@@ -101,13 +112,14 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   // Datos personales de los clientes de la empresa: el visor no los ve.
   router.get('/tenant/requests', requireRole('owner', 'admin', 'agent'), listMyRequests)
   router.get('/users', requireRole('owner', 'admin', 'viewer'), listUsers)
-  router.post('/users', requireRole('owner', 'admin'), createUser)
+  router.post('/users', requireRole('owner', 'admin'), validateBody(newUserSchema), createUser)
   router.get('/account/deletion-requests', myDeletionRequests)
   router.post('/account/deletion-requests', limiters.publicForm, createDeletionRequest)
   router.use('/agent-runs', agentRunRouter)
   router.use('/agent-tokens', agentTokenRouter)
   router.use(tenantExtrasRouter)
   router.use(crmRouter)
+  router.use(createCompanyMatrixRouter(store))
 
   return router
 }

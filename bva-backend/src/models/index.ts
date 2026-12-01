@@ -16,6 +16,11 @@ import { Vehicle, Driver, Dispatch, initLogistics } from './logistics.js'
 import { Receivable, initReceivables } from './receivables.js'
 import { Consent, PasswordResetToken, initAccount } from './account.js'
 import { RequestAssignment, TenantRequestNote, initTenantRequests } from './tenantRequests.js'
+import { WahaMessage, initWaha } from './waha.js'
+import { SubscriptionPayment, initBilling } from './billing.js'
+import { LegalDocument, PlatformNote, initPlatformContent } from './platformContent.js'
+import { SocialPost, initSocial } from './social.js'
+import { StoredFile, initFiles } from './files.js'
 
 export { Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment }
 export { Property, Booking, Product, Order, OrderItem, InventoryLog }
@@ -26,6 +31,8 @@ export { Agent, AgentLicense, AgentToken, AgentRun }
 export { Vehicle, Driver, Dispatch, Receivable }
 export { Consent, PasswordResetToken }
 export { RequestAssignment, TenantRequestNote }
+export { WahaMessage }
+export { SubscriptionPayment, PlatformNote, LegalDocument, SocialPost, StoredFile }
 export { ValidationError } from './User.js'
 
 /**
@@ -50,6 +57,11 @@ export function initModels(connection: Sequelize) {
   initReceivables(connection)
   initAccount(connection)
   initTenantRequests(connection)
+  initWaha(connection)
+  initBilling(connection)
+  initPlatformContent(connection)
+  initSocial(connection)
+  initFiles(connection)
 
   const restrict = { onDelete: 'RESTRICT', onUpdate: 'CASCADE' } as const
 
@@ -155,11 +167,28 @@ export function initModels(connection: Sequelize) {
   TenantRequestNote.belongsTo(ClientRequest, { foreignKey: 'requestId', ...restrict })
   TenantRequestNote.belongsTo(User, { as: 'author', foreignKey: 'authorId', ...restrict })
 
+  // Bandeja de WhatsApp.
+  ownedByTenant(WahaMessage)
+  // Pagos de las suscripciones.
+  ownedByTenant(SubscriptionPayment)
+  SubscriptionPayment.belongsTo(Subscription, { foreignKey: 'subscriptionId', ...restrict })
+  // Notas internas de BVA y documentos legales publicados.
+  ownedByTenant(PlatformNote)
+  PlatformNote.belongsTo(SuperAdmin, { as: 'author', foreignKey: 'authorId', ...restrict })
+  LegalDocument.belongsTo(SuperAdmin, { as: 'publisher', foreignKey: 'publishedBy', ...restrict })
+  // Redes sociales y archivos de las empresas.
+  ownedByTenant(SocialPost)
+  SocialPost.belongsTo(User, { as: 'author', foreignKey: 'createdBy', ...restrict })
+  SocialPost.belongsTo(User, { as: 'approver', foreignKey: 'approvedBy', ...restrict })
+  ownedByTenant(StoredFile)
+  StoredFile.belongsTo(User, { as: 'uploader', foreignKey: 'uploadedBy', ...restrict })
+
   return {
     Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment, Property, Booking, Product, Order, OrderItem, InventoryLog,
     SuperAdmin, Session, LoginAttempt, SecurityBlock, AuditLog, TenantModule, Campaign, ClientRequest, RequestNote, AiAgent,
     DeletionRequest, Agent, AgentLicense, AgentToken, AgentRun, Vehicle, Driver, Dispatch, Receivable,
     Consent, PasswordResetToken, RequestAssignment, TenantRequestNote,
+    WahaMessage, SubscriptionPayment, PlatformNote, LegalDocument, SocialPost, StoredFile,
   }
 }
 

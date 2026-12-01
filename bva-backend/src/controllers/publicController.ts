@@ -1,9 +1,11 @@
 import type { Request, Response } from 'express'
 import { Tenant } from '../models/index.js'
-import { Campaign, ClientRequest, OFFERINGS, TenantModule } from '../models/platform.js'
+import { Campaign, ClientRequest, TenantModule } from '../models/platform.js'
 import { audited } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
-import { bodyOf, email, oneOf, optionalText, text } from '../utils/validate.js'
+import { bodyOf, optionalText, text } from '../utils/validate.js'
+import { validated } from '../middlewares/validateBody.js'
+import { isBot, type publicRequestSchema } from '../validators/requests.js'
 import { idFromTrackingCode, trackingCodeFor } from '../utils/trackingCode.js'
 import { notifyAutomation } from '../utils/automation.js'
 import { recordRequestConsents } from '../services/consents.js'
@@ -56,19 +58,11 @@ function legalVersion(value: unknown, label: string): string | null {
 export async function createRequest(req: Request, res: Response): Promise<void> {
   const body = bodyOf(req)
   // Un bot rellena todos los campos: se responde "recibido" sin guardar nada.
-  if (typeof body.website === 'string' && body.website.trim() !== '') {
+  if (isBot(body)) {
     res.status(202).json({ ok: true })
     return
   }
-  if (body.consent !== true) throw new HttpError(400, 'Necesitamos su autorización para responderle')
-
-  const name = text(body.name, 'Nombre', 120, 2)
-  const address = email(body.email)
-  const phone = optionalText(body.phone, 'Teléfono', 30) ?? null
-  if (phone && !/^[\d\s+()-]{6,30}$/.test(phone)) throw new HttpError(400, 'Teléfono: solo números')
-  const message = text(body.message, 'Mensaje', 2000)
-  const businessType = optionalText(body.businessType, 'Tipo de negocio', 80) ?? null
-  const offering = body.offering === undefined || body.offering === null ? null : oneOf(body.offering, OFFERINGS, 'Tipo de página')
+  const { name, email: address, phone, message, businessType, offering } = validated<typeof publicRequestSchema>(res)
 
   let tenantId: string | number | null = null
   if (body.tenantSlug !== undefined && body.tenantSlug !== null) {

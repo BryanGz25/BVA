@@ -70,7 +70,11 @@ export async function runWahaAutomation(
         // Solo el catálogo público. El motor cruza toolsFor con esta lista, así nunca se agregan las de clientes.
         tools: atencion.tools.filter(({ name }) => name === 'buscar_catalogo' && access.allowedTools.includes(name)),
       }
-      const input = agent.parseInput({ mensaje: message.text, canal: 'whatsapp' })
+      const input = agent.parseInput({
+        mensaje: message.text,
+        canal: 'whatsapp',
+        contactoVerificado: verifiedSender(message.chatId),
+      })
       const result = await runAgent(agent, input, access.context, llm)
       const answer = result.output?.respuesta
       if (result.result === 'error') outcome = { status: 'failed' }
@@ -98,6 +102,15 @@ export async function runWahaAutomation(
   }
   await store.finish(message, outcome)
   return outcome
+}
+
+/**
+ * Número del remitente, probado por la firma de WAHA. Solo los chats `@c.us` traen el teléfono;
+ * un `@lid` es un identificador opaco y no sirve como contacto.
+ */
+function verifiedSender(chatId: string): { telefono: string } | null {
+  const phone = /^(\d{8,15})@c\.us$/.exec(chatId)?.[1]
+  return phone ? { telefono: `+${phone}` } : null
 }
 
 function normalize(text: string): string {

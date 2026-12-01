@@ -6,8 +6,49 @@ Tres proyectos, todos en TypeScript:
 - [`bva-backend/`](bva-backend): API Node + Express + MySQL con MVC. Ver su README.
 - [`agents/`](agents): motor y catálogo de agentes de IA que usa el backend. Ver su README.
 
-Arranque local: MySQL, después `bva-backend` (`npm run dev`, que también compila `agents/`) y por último `bva-frontend`.
-Datos de prueba: `npm run seed` en `bva-backend`. Licencias de agentes: `npm run agents:license -- <empresa> <agente|todos>`.
+Los agentes viven en `agents/` (paquete aparte, no en `bva-backend/src/services/`) porque no dependen de Express ni de la base de datos: reciben un puerto de datos filtrado por empresa y se prueban solos.
+
+Documentos: [roles y permisos](docs/roles_y_permisos.md) · [despliegue](docs/despliegue.md) · [automatizaciones](docs/automatizaciones.md) · [WhatsApp con WAHA](agents/WAHA.md) · [pendientes](docs/auditoria/Pendientes_revision_2026-11-30.md).
+
+## Arranque local
+
+1. MySQL 8 con una base vacía y un usuario propio.
+2. `bva-backend`: copie `.env.example` como `.env`, `npm install` y `npm run dev` (compila `agents/`).
+   - En desarrollo la API aplica las **migraciones** al arrancar y crea las tablas que falten.
+   - En producción no altera la base: haga un respaldo y ejecute `node dist/scripts/migrate.js` antes de arrancar; si faltan migraciones, no levanta.
+3. `bva-frontend`: `npm install` y `npm run dev`.
+
+Datos de prueba (empresa de plataforma BVA, tres empresas, licencias y ejemplos de cada módulo; se puede repetir sin duplicar): `SEED_PASSWORD` y `npm run seed` en `bva-backend`. Licencias de agentes: `npm run agents:license -- <empresa> <agente|todos>`.
+
+### Variables del backend
+
+| Variable | Para qué |
+| --- | --- |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | MySQL |
+| `JWT_SECRET` | **Obligatoria.** Firma de las sesiones (32+ caracteres) |
+| `TRACKING_SECRET` | **Obligatoria en producción.** Códigos de seguimiento |
+| `CORS_ORIGIN`, `TRUST_PROXY` | Orígenes permitidos y saltos de proxy |
+| `AGENTS_LLM_API_KEY` (y `AGENTS_LLM_*`) | Proveedor de IA; sin llave los agentes responden 503 |
+| `BVA_PLATFORM_TENANT_SLUG` | Empresa que se marca como plataforma (`bva`) |
+| `SMTP_*`, `MAIL_FROM`, `APP_URL` | Correo |
+| `N8N_WEBHOOK_URL`, `N8N_WEBHOOK_SECRET` | Avisos firmados a n8n |
+| `WAHA_WEBHOOK_SECRET`, `WAHA_SESSIONS`, `WAHA_BASE_URL`, `WAHA_API_KEY` | WhatsApp; sin secreto queda apagado |
+| `FILES_DIR` | Carpeta de archivos subidos (persistente y fuera del sitio web) |
+
+El detalle de todas está en [`bva-backend/.env.example`](bva-backend/.env.example).
+
+### API: rutas principales
+
+| Rutas (bajo `/api`) | Acceso |
+| --- | --- |
+| `/tenants/register`, `/auth/*`, `/requests`, `/public/legal/:documento` | Públicas o ingreso |
+| `/tenant/*`, `/users`, `/roles`, `/consents`, `/subscriptions`, `/social-posts`, `/files` | Usuario de empresa, según rol y módulo |
+| `/crm/*`, `/agenda/*`, `/tourism/*`, `/commerce/*`, `/receivables`, `/logistics/*` | Usuario de empresa con el módulo activo |
+| `/agents`, `/agent-runs`, `/agent-tokens` | Sesión o token de agente |
+| `/admin/*`, `/platform/*` | Super administrador |
+| `/webhooks/waha` | WAHA (firma HMAC) |
+
+La tabla completa está en [`bva-backend/README.md`](bva-backend/README.md).
 
 ## Frontend
 
@@ -91,14 +132,16 @@ rutas sin archivo propio, así recargar `/panel` no da 404.
 | `/servicios`  | Recorrido «Cómo funciona» con efecto scroll, detalle de cada servicio y los tres caminos (blanca, modular, a la medida) |
 | `/plataforma` | Plataforma BVA (CRM), con cifras de ejemplo               |
 | `/ingresar`   | Inicio de sesión                                          |
-| `/admin`      | Panel de super administrador                              |
+| `/registro`   | Alta de una empresa en prueba, con aceptación de términos y privacidad |
+| `/recuperar` · `/restablecer` | Recuperación de contraseña                 |
+| `/admin`      | Panel de super administrador: empresas, suscripciones, pagos, ingresos, solicitudes, promociones, bitácora, bajas y seguridad |
 | `/servicios/ejemplos` | Galería de páginas en vivo, con visor y «Usar este ejemplo» (`config/gallery.ts`) |
 | `/servicios/agentes` | Agentes de IA: membresía por agente o paquete por sector, uso responsable (`config/agents.ts`) |
 | `/servicios/a-la-medida` | «Construyamos su idea»: 5 preguntas, resumen en vivo y sugerencia del camino más simple |
 | `/servicios/pagina-blanca`  | Vista previa guiada de la página blanca, con recorrido «¿Cómo funciona?» |
 | `/servicios/pagina-modular` | Armado del plan modular, con recorrido y mensualidad en vivo |
 | `/contacto`   | Formulario. Si viene de un asistente es una contratación: pide aceptar los términos y entrega un código de seguimiento |
-| `/panel` | Panel de la empresa cliente: inicio, solicitudes de sus clientes, módulos y agentes, equipo y «Mis datos y privacidad» (baja de cuenta). Cada rol ve lo suyo. La pestaña va en la URL (`?tab=`) |
+| `/panel` | Panel de la empresa cliente: inicio, solicitudes, módulos operativos (incluidas redes sociales), agentes, equipo, marca, perfil y «Mis datos y privacidad». Cada rol ve lo suyo. La pestaña va en la URL (`?tab=`) |
 | `/seguimiento` | Estado de una solicitud con su código y correo            |
 | `/terminos`   | Términos y condiciones (Ley 7472, encargo de datos, IA)   |
 | `/privacidad` | Política de privacidad (Ley 8968)                         |

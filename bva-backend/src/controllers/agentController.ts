@@ -1,17 +1,16 @@
 import type { Request, Response } from 'express'
 import { Op, type WhereOptions } from 'sequelize'
-import { AgentInputError, findAgent, runAgent, type AgentDefinition } from 'bva-agents'
+import { findAgent, type AgentDefinition } from 'bva-agents'
 import { Agent, AgentLicense, AgentRun, Tenant, User } from '../models/index.js'
 import type { UserArea } from '../models/User.js'
 import { areaAllowsAgent } from '../services/agentAreas.js'
 import { AGENT_RUN_RESULTS } from '../models/agents.js'
 import { agentsForTenant, callerCanRun, isPlatformTenant } from '../services/agentAccess.js'
-import { createAgentDataPort } from '../services/agentDataPort.js'
+import { executeAgent } from '../services/agentExecution.js'
 import { getLlmClient } from '../services/agentService.js'
 import { audited } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
 import { companyUser } from '../utils/companyUser.js'
-import { logger } from '../utils/logger.js'
 import type { AgentCaller } from '../types/express.js'
 
 /** Área del colaborador (rol `agent`); para los demás roles y los tokens no se filtra por área. */
@@ -70,7 +69,7 @@ export async function runAgentHandler(req: Request, res: Response): Promise<void
   const caller = req.agentCaller!
   const agent = findAgent(String(req.params.slug ?? ''))
   if (!agent) throw new HttpError(404, 'Ese agente no existe')
-  if (!callerCanRun(caller, agent)) throw new HttpError(403, 'No tienes permiso para ejecutar este agente')
+  if (!callerCanRun(caller, agent)) throw new HttpError(403, 'No tiene permiso para ejecutar este agente')
   if (!inCallerArea(caller, await callerArea(caller), agent)) throw new HttpError(403, 'Este agente no corresponde a su área')
 
   const [tenant, catalogEntry, licensed] = await Promise.all([
@@ -84,55 +83,17 @@ export async function runAgentHandler(req: Request, res: Response): Promise<void
   if (agent.platformOnly && !platform) throw new HttpError(404, 'Ese agente no existe')
   if (!licensed.has(agent.code)) throw new HttpError(402, 'La empresa no tiene licencia vigente para este agente')
 
-  const now = new Date()
-  let input
-  try {
-    input = agent.parseInput(req.body ?? {}, { now, timezone: tenant.timezone })
-  } catch (error) {
-    if (error instanceof AgentInputError) throw new HttpError(400, error.message)
-    throw error
-  }
-
-  const llm = getLlmClient()
-  if (!llm) throw new HttpError(503, 'Los agentes de IA no están configurados en el servidor')
-
-  const startedAt = Date.now()
-  const outcome = await runAgent(
+  const run = await executeAgent({
+    tenant,
     agent,
-    input,
-    {
-      tenantId: String(tenant.id),
-      tenantName: tenant.name,
-      currency: tenant.currency,
-      timezone: tenant.timezone,
-      now,
-      data: createAgentDataPort(tenant.id, { platform, timezone: tenant.timezone }),
-    },
-    llm,
-  )
-  if (outcome.internalError) {
-    logger.error('fallo interno de un agente', { agent: agent.code, tenantId: String(tenant.id), error: outcome.internalError })
-  }
-
-  const run = await AgentRun.create({
-    tenantId: tenant.id,
-    agentId: catalogEntry.id,
+    catalogEntry,
+    body: req.body,
+    platform,
     userId: caller.kind === 'user' ? caller.userId : null,
     tokenId: caller.kind === 'token' ? caller.tokenId : null,
     trigger: caller.kind,
-    inputSummary: agent.summarize(input).slice(0, 500),
-    result: outcome.result,
-    output: outcome.output,
-    reviewReason: outcome.reviewReason?.slice(0, 300) ?? null,
-    error: outcome.error?.slice(0, 300) ?? null,
-    steps: outcome.steps,
-    promptTokens: outcome.usage.promptTokens,
-    completionTokens: outcome.usage.completionTokens,
-    cacheHitTokens: outcome.usage.cacheHitTokens,
-    durationMs: Date.now() - startedAt,
   })
-  run.agent = catalogEntry
-  res.status(outcome.result === 'error' ? 502 : 200).json({ run: run.toPublic() })
+  res.status(run.result === 'error' ? 502 : 200).json({ run: run.toPublic() })
 }
 
 const MAX_PAGE = 100

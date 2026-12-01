@@ -1,4 +1,7 @@
 import 'dotenv/config'
+import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { parseWaha } from './waha.js'
 
 /** Lee una variable obligatoria o detiene el arranque con un mensaje claro. */
 function required(name: string): string {
@@ -55,6 +58,21 @@ if (isProduction && !trackingSecretRaw) throw new Error('Falta la variable de en
 if (trackingSecretRaw && trackingSecretRaw.length < 32) throw new Error('TRACKING_SECRET debe tener al menos 32 caracteres')
 const trackingSecret = trackingSecretRaw ?? `tracking:${jwtSecret}`
 
+// WhatsApp con WAHA. Apagado (sin ruta) si falta WAHA_WEBHOOK_SECRET.
+const waha = parseWaha(
+  {
+    secret: process.env.WAHA_WEBHOOK_SECRET,
+    sessions: process.env.WAHA_SESSIONS,
+    baseUrl: process.env.WAHA_BASE_URL,
+    apiKey: process.env.WAHA_API_KEY,
+  },
+  isProduction,
+)
+
+// Archivos de las empresas: carpeta fuera del código y del sitio web. En el servidor debe ser un
+// volumen persistente y con respaldo.
+const filesDir = resolve(process.env.FILES_DIR?.trim() || fileURLToPath(new URL('../../storage/files', import.meta.url)))
+
 function parseThinking(value: string | undefined): 'disabled' | 'enabled' | 'omit' | undefined {
   if (value === undefined || value === '') return undefined
   if (value === 'disabled' || value === 'enabled' || value === 'omit') return value
@@ -63,6 +81,9 @@ function parseThinking(value: string | undefined): 'disabled' | 'enabled' | 'omi
 
 /** Configuración validada una sola vez al arrancar. */
 export const config = Object.freeze({
+  /** null = WhatsApp (WAHA) apagado. */
+  waha,
+  files: Object.freeze({ dir: filesDir }),
   automation: Object.freeze({ webhookUrl: n8nUrl, secret: n8nSecret, timeoutMs: 5000 }),
   /** Llave HMAC de los códigos de seguimiento (`utils/trackingCode.ts`). */
   trackingSecret,
@@ -106,6 +127,8 @@ export const config = Object.freeze({
     admin: integer('RATE_LIMIT_ADMIN', 600, 10, 100_000),
     publicForm: integer('RATE_LIMIT_PUBLIC_FORM', 10, 1, 10_000),
     tracking: integer('RATE_LIMIT_TRACKING', 30, 1, 10_000),
+    /** Webhook de WAHA: por IP y por minuto. */
+    waha: integer('RATE_LIMIT_WAHA', 300, 1, 100_000),
   }),
   // Agentes de IA. Sin llave la API arranca igual y los agentes responden 503.
   agents: Object.freeze({

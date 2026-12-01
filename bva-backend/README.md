@@ -12,7 +12,7 @@ npm run build    # compila a dist/
 npm start        # node dist/server.js
 ```
 
-Al arrancar, Sequelize crea las tablas que falten a partir de los modelos (`sequelize.sync()`; no modifica las existentes).
+En desarrollo, al arrancar se aplican las migraciones y Sequelize crea las tablas que falten (ver «Migraciones»).
 `npm test` corre las pruebas con SQLite (en memoria; las de concurrencia, en un archivo temporal), sin necesitar MySQL.
 
 ## Estructura
@@ -20,8 +20,9 @@ Al arrancar, Sequelize crea las tablas que falten a partir de los modelos (`sequ
 | Carpeta | Contenido |
 | --- | --- |
 | `src/config/` | Variables de entorno validadas y conexión de Sequelize |
-| `src/models/` | Modelos Sequelize (32 tablas: plataforma, seguridad, agentes, logística y cuentas por cobrar), relaciones y reglas; las consultas siempre filtran por `tenantId` |
-| `src/controllers/` | Validan la entrada y responden |
+| `src/models/` | Modelos Sequelize (43 tablas: plataforma, seguridad, agentes, logística y cuentas por cobrar), relaciones y reglas; las consultas siempre filtran por `tenantId` |
+| `src/controllers/` | Responden (y validan lo que no pasa por un middleware) |
+| `src/validators/` | Esquemas que aplica `middlewares/validateBody.ts` en ingreso, usuarios y formulario público |
 | `src/routes/` | Rutas y qué middleware protege cada una |
 | `src/middlewares/` | `verifyToken` (sesión), `verifyAgentAuth` (sesión o token de agente), `requireRole`/`requireSuperAdmin`/`requireModule`, cabeceras, CORS, CSRF, bloqueo por IP, límites, errores |
 | `src/services/` | Cliente de IA, puerto de datos de los agentes (paquete `../agents`), fuentes externas (tipo de cambio BCCR, clima), corte de accesos (`userAccess`), empresa de plataforma y limpieza periódica |
@@ -35,7 +36,7 @@ Al arrancar, Sequelize crea las tablas que falten a partir de los modelos (`sequ
 SEED_PASSWORD='una-clave-de-12-o-mas' npm run seed
 ```
 
-Crea la empresa de plataforma (BVA, marcada con `isPlatform`) y 3 empresas (`selva-verde`, `sonria`, `cafe-la-esquina`) con un usuario por rol
+Crea la empresa de plataforma (BVA, marcada con `isPlatform`, con licencia del agente de seguimiento), licencias de ejemplo, datos de cada módulo y 3 empresas (`selva-verde`, `sonria`, `cafe-la-esquina`) con un usuario por rol
 (`owner@<negocio>.demo.bva.cr`, `admin@…`, `agent@…`, `viewer@…`), sus módulos y solicitudes. Es idempotente y no corre
 en producción. La contraseña sale de `SEED_PASSWORD` y nunca se escribe en el repositorio.
 
@@ -150,6 +151,37 @@ Decisión: **`Agent` es el modelo vigente** (catálogo del paquete `../agents`, 
 `credentialRef` que ningún proceso lee, y el panel web no lo usa. Queda **marcado como obsoleto**, sin ampliarlo. No se
 borra la tabla ni las rutas; retirarlas (junto con la cifra `aiAgents` del dashboard) queda para una migración posterior.
 
+## Rutas de la matriz de permisos
+
+Ver la equivalencia de roles en [`../docs/roles_y_permisos.md`](../docs/roles_y_permisos.md). Todo cambio queda en la bitácora y el tenant sale de la sesión.
+
+| Método | Ruta | Acceso |
+| --- | --- | --- |
+| GET | `/public/legal/:documento` | Pública: versión vigente de `terminos`, `privacidad` o `cookies` |
+| GET · PUT | `/admin/legal` · `/admin/legal/:documento` | Superadmin: historial y publicar una versión `{ version, title, body }` |
+| GET | `/roles` · `/admin/roles` | owner, admin, viewer · superadmin |
+| PATCH | `/users/:id/role` | owner o admin: `{ role }` |
+| GET | `/subscriptions` | owner o admin: su plan, historial y pagos |
+| GET · POST · PATCH | `/admin/subscriptions` (+ `/:id`) | Superadmin. Una sin cancelar por empresa |
+| POST | `/admin/subscriptions/:id/payments` | Superadmin: `{ amount, method, status?, paidOn?, reference?, renew? }`; el comprobante no se repite |
+| GET · PATCH | `/admin/payments` (+ `/:id`) | Superadmin: confirmar o rechazar pendientes |
+| GET | `/admin/revenue` | Superadmin: recurrente, cobrado por mes y pendiente, por moneda |
+| GET · POST · PATCH | `/platform/notes` (+ `/:id`) | Superadmin: notas internas sobre cada empresa |
+| POST | `/platform/agents/clients/run` | Superadmin: agente 16 (10 por minuto) |
+| PATCH | `/tenant/branding` | owner o admin: `{ primaryColor?, logoUrl? }` (https) |
+| GET | `/consents` · `/admin/consents/summary` | owner, admin, viewer · superadmin (cifras) |
+| GET · POST · PATCH · DELETE | `/social-posts` (+ `/:id`, `/:id/submit`, `/:id/approve`) | Módulo `campaigns`. owner, admin y agent (solo los suyos); aprobar y eliminar: owner o admin |
+| GET · POST · DELETE | `/files` (+ `/:id/download`) | Módulo `ai_agents`. Subir y descargar: owner, admin, agent; eliminar: owner o admin; viewer solo lista |
+| POST | `/webhooks/waha` | WAHA con HMAC; solo existe si está configurado |
+
+### Archivos
+
+`POST /files { name, contentBase64 }`: PDF, PNG, JPG o XML detectados por su contenido, hasta 2 MB, con cupo de 500 archivos y 100 MB por empresa. Se guardan en `FILES_DIR/<empresa>/` con un nombre generado (fuera del código y del sitio) y solo salen como descarga autenticada. No hay antivirus: trate lo descargado como contenido de terceros.
+
+### WhatsApp (WAHA)
+
+`/webhooks/waha` se monta antes de CORS, CSRF y del lector de JSON, y es la única ruta sin comprobación de `Origin`. Cuerpo en crudo (64 kB), HMAC-SHA512, tabla `waha_messages` con índice único y borrado a los 90 días. Detalle en [`../agents/WAHA.md`](../agents/WAHA.md).
+
 ## Automatización (n8n)
 
 `POST` a `N8N_WEBHOOK_URL` con el cuerpo `{ id, event, at, data }` (`id` único por evento, para descartar duplicados) y:
@@ -214,7 +246,7 @@ producción, si hay URL, el secreto es obligatorio.
 | A09 | Registro y monitoreo | Bitácora de todo cambio dentro de la misma transacción que el cambio (si no se registra, no se hace), historial de ingresos, eventos de bloqueo, panel con fallos de las últimas 24 h |
 | A10 | Condiciones excepcionales | Todo error de sesión deniega el acceso, los errores de Express 5 pasan al manejador central, procesos con `unhandledRejection`/`uncaughtException` que reinician limpio |
 
-Pendiente para producción: migraciones versionadas (`sync()` no agrega columnas a tablas existentes), HTTPS con `TRUST_PROXY=1`, un MySQL propio con usuario de mínimos privilegios, rotación de
+Pendiente para producción: HTTPS con `TRUST_PROXY` correcto, un MySQL propio con usuario de mínimos privilegios, rotación de
 `JWT_SECRET`, y pruebas contra MySQL real (las de `npm test` usan SQLite en memoria).
 
 ## Código de seguimiento

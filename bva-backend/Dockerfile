@@ -24,6 +24,8 @@ COPY --from=build /app/bva-backend/package.json bva-backend/package.json
 COPY --from=build /app/bva-backend/dist bva-backend/dist
 COPY --from=build /app/bva-backend/node_modules bva-backend/node_modules
 WORKDIR /app/bva-backend
+# Carpeta de archivos subidos (volumen en docker-compose.yml).
+RUN mkdir -p /data/files && chown node:node /data/files
 USER node
 EXPOSE 4000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||4000)+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
