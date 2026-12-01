@@ -1,0 +1,88 @@
+# Pila completa de BVA en un servidor (VPS): MySQL, API, sitio (Nginx) y n8n.
+#   cp deploy/.env.example deploy/.env   (y llene los valores)
+#   docker compose --env-file deploy/.env up -d --build
+# HTTPS: ponga delante un proxy con certificado (Caddy, Cloudflare Tunnel o certbot). Ver docs/despliegue.md.
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-bva_saas}
+      MYSQL_USER: ${DB_USER:-bva_app}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Falta MYSQL_ROOT_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 10s
+      retries: 10
+
+  api:
+    build: { context: ., dockerfile: bva-backend/Dockerfile }
+    restart: unless-stopped
+    env_file: deploy/.env
+    environment:
+      NODE_ENV: production
+      DB_HOST: mysql
+      TRUST_PROXY: ${TRUST_PROXY:-2}
+      N8N_WEBHOOK_URL: http://n8n:5678/webhook/bva-eventos
+    depends_on:
+      mysql: { condition: service_healthy }
+
+  web:
+    build:
+      context: .
+      dockerfile: bva-frontend/Dockerfile
+      args:
+        VITE_SITE_URL: ${VITE_SITE_URL:-}
+        VITE_API_URL: /api
+        VITE_CONTACT_EMAIL: ${VITE_CONTACT_EMAIL:-}
+        VITE_CONTACT_WHATSAPP: ${VITE_CONTACT_WHATSAPP:-}
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on: [api]
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    restart: unless-stopped
+    environment:
+      GENERIC_TIMEZONE: America/Costa_Rica
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Falta N8N_ENCRYPTION_KEY}
+      NODE_FUNCTION_ALLOW_BUILTIN: crypto
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      BVA_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:?Falta N8N_WEBHOOK_SECRET}
+      BVA_TEAM_EMAIL: ${BVA_TEAM_EMAIL:?Falta BVA_TEAM_EMAIL}
+      BVA_MAIL_FROM: ${MAIL_FROM:?Falta MAIL_FROM}
+      WEBHOOK_URL: ${N8N_PUBLIC_URL:-}
+    ports:
+      - "127.0.0.1:5678:5678"
+    volumes:
+      - n8n-data:/home/node/.n8n
+
+  # Respaldo diario de MySQL (RNF-11): guarda 14 días en el volumen mysql-backups.
+  backup:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_PWD: ${DB_PASSWORD}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          f=/backups/bva-$$(date +%F).sql.gz
+          mysqldump -h mysql -u ${DB_USER:-bva_app} --single-transaction --no-tablespaces ${DB_NAME:-bva_saas} | gzip > $$f && echo "respaldo $$f"
+          find /backups -name 'bva-*.sql.gz' -mtime +14 -delete
+          sleep 86400
+        done
+    volumes:
+      - mysql-backups:/backups
+    depends_on:
+      mysql: { condition: service_healthy }
+
+volumes:
+  mysql-data:
+  mysql-backups:
+  n8n-data:
