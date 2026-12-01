@@ -6,8 +6,8 @@ import JourneySteps from '../components/ui/JourneySteps'
 import TrackingResult from '../components/tracking/TrackingResult'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { useTracking } from '../hooks/useTracking'
-import { SITE, whatsappUrl } from '../config/site'
-import { pages, tracking as text } from '../content/es'
+import { SITE, hasWhatsapp, whatsappUrl } from '../config/site'
+import { layout, pages, tracking as text } from '../content/es'
 
 /** /seguimiento: la persona consulta en qué va su solicitud con su código y su correo. */
 export default function TrackingPage() {
@@ -49,11 +49,16 @@ export default function TrackingPage() {
             </Button>
             <StatusMessage tone={status === 'error' || status === 'notFound' ? 'error' : 'neutral'}>{message}</StatusMessage>
             <p className="text-[0.85rem] text-muted">
-              {text.help}{' '}
-              <a href={whatsappUrl('Hola BVA, perdí mi código de seguimiento.')} target="_blank" rel="noopener noreferrer" className="font-semibold text-blue-strong">
-                WhatsApp
-              </a>{' '}
-              · <a href={`mailto:${SITE.email}`} className="font-semibold text-blue-strong">{SITE.email}</a>
+              {hasWhatsapp ? text.help : text.helpEmail}{' '}
+              {hasWhatsapp && (
+                <>
+                  <a href={whatsappUrl(text.whatsappMessage)} target="_blank" rel="noopener noreferrer" className="font-semibold text-blue-strong">
+                    {layout.whatsapp}
+                  </a>{' '}
+                  ·{' '}
+                </>
+              )}
+              <a href={`mailto:${SITE.email}`} className="font-semibold text-blue-strong">{SITE.email}</a>
             </p>
           </form>
 

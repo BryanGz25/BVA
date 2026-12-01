@@ -1,5 +1,5 @@
 import { clientSite, type SiteExtras } from '../../content/es'
-import { galleryImages } from '../../utils/siteModel'
+import { galleryImages, isExampleTestimonial } from '../../utils/siteModel'
 import type { SiteStyle } from './siteStyles'
 
 type SectionProps = { extras: SiteExtras; style: SiteStyle }
@@ -42,12 +42,16 @@ export function SiteTestimonials({ extras, style }: SectionProps) {
       <ul className="m-0 grid list-none gap-3 p-0 @2xl:grid-cols-3">
         {extras.testimonials.map((t) => (
           <li key={t.name} className={`flex flex-col gap-3 bg-white p-5 ${style.card}`}>
-            <span
-              aria-label="5 de 5 estrellas"
-              className="text-[0.85rem] tracking-[0.15em] text-[#f59e0b]"
-            >
-              ★★★★★
-            </span>
+            <div className="flex items-center justify-between gap-2">
+              <span aria-label={clientSite.starsLabel} className="text-[0.85rem] tracking-[0.15em] text-[#f59e0b]">
+                ★★★★★
+              </span>
+              {isExampleTestimonial(t.text) && (
+                <span className="rounded-full border border-line bg-mist px-2 py-0.5 text-[0.7rem] font-bold tracking-wide text-muted uppercase">
+                  {clientSite.exampleBadge}
+                </span>
+              )}
+            </div>
             <p className="text-[0.9rem] leading-relaxed text-ink">«{t.text}»</p>
             <p className="mt-auto text-[0.8rem] font-semibold text-muted">{t.name}</p>
           </li>

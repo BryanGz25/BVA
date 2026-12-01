@@ -173,6 +173,9 @@ export const contact = {
     sending: 'Enviando…',
     sent: 'Recibimos su solicitud. Le escribimos al correo que dejó.',
     error: 'No se pudo enviar. Revise su conexión e inténtelo de nuevo.',
+    errorEmail: (email: string) => `También puede escribirnos a ${email}.`,
+    /** Etiqueta del campo trampa para bots (las personas no lo ven). */
+    honeypot: 'No llenar este campo',
     purpose:
       'Usamos su nombre y correo para responderle. No los compartimos ni enviamos publicidad.',
     terms: 'Leí y acepto los términos y condiciones de contratación.',
@@ -269,6 +272,9 @@ export const tracking = {
     closed: { label: 'Cerrada', text: 'Esta solicitud está cerrada. Si necesita algo más, escríbanos.' },
   },
   help: '¿Perdió su código? Escríbanos por WhatsApp o al correo y se lo reenviamos.',
+  /** Cuando no hay WhatsApp configurado. */
+  helpEmail: '¿Perdió su código? Escríbanos al correo y se lo reenviamos.',
+  whatsappMessage: 'Hola BVA, perdí mi código de seguimiento.',
   newRequest: 'Enviar una solicitud nueva',
 }
 
@@ -1630,6 +1636,9 @@ export const clientSite = {
   },
   aboutEyebrow: 'Quiénes somos',
   testimonialsTitle: 'Lo que dicen nuestros clientes',
+  /** Marca de las opiniones inventadas de las plantillas (no son de clientes reales). */
+  exampleBadge: 'Ejemplo',
+  starsLabel: '5 de 5 estrellas',
   galleryTitle: 'Galería',
   faqTitle: 'Preguntas frecuentes',
   newsTitle: 'Novedades',
