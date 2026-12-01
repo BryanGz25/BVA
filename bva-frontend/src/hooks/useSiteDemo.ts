@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 
 export type ChatMessage = { from: 'cliente' | 'agente'; text: string }
+export type SiteLegalDoc = 'privacidad' | 'cookies' | 'ia'
 
 /**
  * Lo que un visitante puede hacer en la página de ejemplo de un cliente: agregar al carrito,
@@ -13,6 +14,17 @@ export function useSiteDemo(greeting: string) {
   const [leadSent, setLeadSent] = useState(false)
   const [chatOpen, setChatOpen] = useState(false)
   const [messages, setMessages] = useState<ChatMessage[]>([{ from: 'agente', text: greeting }])
+  const [leadConsent, setLeadConsent] = useState(false)
+  const [leadError, setLeadError] = useState(false)
+  /** Documento legal abierto en el pie de la página del cliente. */
+  const [legal, setLegal] = useState<SiteLegalDoc | null>(null)
+
+  const toggleLeadConsent = useCallback(() => {
+    setLeadConsent((v) => !v)
+    setLeadError(false)
+  }, [])
+  const openLegal = useCallback((doc: SiteLegalDoc) => setLegal((current) => (current === doc ? null : doc)), [])
+  const closeLegal = useCallback(() => setLegal(null), [])
 
   const addToCart = useCallback((name: string) => {
     setCart((list) => (list.includes(name) ? list : [...list, name]))
@@ -27,7 +39,14 @@ export function useSiteDemo(greeting: string) {
     (name: string) => setRooms((list) => (list.includes(name) ? list : [...list, name])),
     [],
   )
-  const sendLead = useCallback(() => setLeadSent(true), [])
+  // Sin consentimiento no se envía (Ley 8968): la página del cliente pide la misma autorización que BVA.
+  const sendLead = useCallback(() => {
+    if (!leadConsent) {
+      setLeadError(true)
+      return
+    }
+    setLeadSent(true)
+  }, [leadConsent])
   const toggleChat = useCallback(() => setChatOpen((v) => !v), [])
   const ask = useCallback((question: string, answer: string) => {
     setMessages((list) => {
@@ -50,6 +69,12 @@ export function useSiteDemo(greeting: string) {
     bookRoom,
     leadSent,
     sendLead,
+    leadConsent,
+    leadError,
+    toggleLeadConsent,
+    legal,
+    openLegal,
+    closeLegal,
     chatOpen,
     toggleChat,
     messages,

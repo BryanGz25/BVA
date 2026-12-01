@@ -1,4 +1,5 @@
 /** Datos de ejemplo del panel de super administrador (se reemplazan por la API cuando esté conectada). */
+import type { BlockContent, BlockState } from '../utils/blocks'
 export type ModuleKey = 'crm' | 'appointments' | 'tourism' | 'commerce' | 'campaigns' | 'ai_agents'
 
 export const MODULE_LABELS: Record<ModuleKey, string> = {
@@ -54,6 +55,9 @@ export type DemoTenant = {
     ctaLabel?: string
     itemsTitle?: string
     items?: { name: string; price: string }[]
+    /** Página blanca: orden y visibilidad de sus secciones, y sus textos propios (ver config/blocks.ts). */
+    blocks?: BlockState[]
+    blockContent?: BlockContent
   }
 }
 
@@ -320,20 +324,19 @@ export const DEMO_REQUESTS = [
   { name: 'Dr. Salas', from: 'Compra directa', topic: 'Página blanca clínica', stage: 'Ganada' },
 ]
 
-export const DEMO_AGENTS = [
-  { name: 'Asistente de reservas', tenant: 'Hotel Selva Verde', model: 'Claude', status: 'Activo' },
-  {
-    name: 'Ventas por WhatsApp',
-    tenant: 'Tienda Café Monteverde',
-    model: 'DeepSeek',
-    status: 'Activo',
-  },
-  {
-    name: 'Recordatorio de citas',
-    tenant: 'Clínica Dental Sonría',
-    model: 'OpenAI',
-    status: 'Pausado',
-  },
+/**
+ * Licencias de agentes por empresa (membresía aparte). `agent` es un id del catálogo
+ * (config/agents.ts); `used` son las ejecuciones del mes en curso. En la API real salen de
+ * `agent_licenses` y `agent_runs` (rama de Víctor).
+ */
+export type DemoAgentLicense = { tenant: string; agent: string; used: number; status: 'Activo' | 'Pausado' }
+
+export const DEMO_AGENT_LICENSES: DemoAgentLicense[] = [
+  { tenant: 'Hotel Selva Verde', agent: 'reservas', used: 41, status: 'Activo' },
+  { tenant: 'Hotel Selva Verde', agent: 'atencion', used: 2_480, status: 'Activo' },
+  { tenant: 'Tienda Café Monteverde', agent: 'inventario', used: 33, status: 'Activo' },
+  { tenant: 'Tienda Café Monteverde', agent: 'cobros', used: 58, status: 'Activo' },
+  { tenant: 'Clínica Dental Sonría', agent: 'citas', used: 12, status: 'Pausado' },
 ]
 
 export const DEMO_BLOCKS = [

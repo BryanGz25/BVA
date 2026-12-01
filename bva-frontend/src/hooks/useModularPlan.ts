@@ -73,6 +73,7 @@ export function useModularPlan() {
       prefill: {
         message: modularPlan.summary.contactMessage(planSummary(state)),
         business: displayName(state),
+        offering: 'modular',
       },
     }
     navigate(PATHS.contact, { state: prefill })

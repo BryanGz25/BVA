@@ -4,6 +4,7 @@ import StepColors from './steps/StepColors'
 import StepCover from './steps/StepCover'
 import StepItems from './steps/StepItems'
 import StepContact from './steps/StepContact'
+import StepSections from './steps/StepSections'
 import StepPublish from './steps/StepPublish'
 import type { BlankPreviewApi } from '../../hooks/useBlankPreview'
 import type { LocalImage } from '../../hooks/useLocalImage'
@@ -32,6 +33,8 @@ export default function StepBody({ api, images, error }: StepBodyProps) {
       return <StepCover {...common} error={error} cover={images.cover} />
     case 'servicios':
       return <StepItems {...common} error={error} />
+    case 'secciones':
+      return <StepSections {...common} />
     case 'contacto':
       return <StepContact {...common} error={error} />
     default:

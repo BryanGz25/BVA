@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { login, logout, me, myModules } from '../controllers/authController.js'
 import { createUser } from '../controllers/userController.js'
 import { getTheme } from '../controllers/tenantController.js'
-import { createRequest, getSite } from '../controllers/publicController.js'
+import { createRequest, getSite, trackRequest } from '../controllers/publicController.js'
 import { adminLogin, adminLogout, adminMe } from '../controllers/adminAuthController.js'
 import { dashboard } from '../controllers/adminDashboardController.js'
 import { createTenant, getTenant, listTenants, moduleCatalog, setTenantModules, updateTenant } from '../controllers/adminTenantController.js'
@@ -13,6 +13,8 @@ import { addNote, getRequest, listRequests, updateRequest } from '../controllers
 import { createAgent, getAgent, listAgents, pauseAgent, updateAgent } from '../controllers/adminAgentController.js'
 import { overview } from '../controllers/clientPanelController.js'
 import { aiAgents, appointments, campaigns, commerce, crm, tourism } from '../controllers/clientModuleController.js'
+import { createDeletionRequest, getMyTenant, listMyRequests, listUsers, myDeletionRequests } from '../controllers/tenantPanelController.js'
+import { listDeletionRequests, resolveDeletionRequest } from '../controllers/adminGovernanceController.js'
 import { verifyToken } from '../middlewares/verifyToken.js'
 import { requireModule, requireRole, requireSuperAdmin } from '../middlewares/requireRole.js'
 import { blockedIpGuard, noStore } from '../middlewares/httpSecurity.js'
@@ -34,6 +36,7 @@ export function createRouter(limits: Partial<RateLimits> = {}) {
   router.get('/tenants/:slug/theme', getTheme)
   router.get('/tenants/:slug/site', getSite)
   router.post('/requests', limiters.publicForm, createRequest)
+  router.post('/requests/track', noStore, limiters.tracking, trackRequest)
 
   // ── Ingreso de empresas ──
   router.post('/auth/login', noStore, limiters.login, login)
@@ -74,11 +77,14 @@ export function createRouter(limits: Partial<RateLimits> = {}) {
   admin.get('/ai-agents/:id', getAgent)
   admin.patch('/ai-agents/:id', updateAgent)
   admin.delete('/ai-agents/:id', pauseAgent)
+  admin.get('/deletion-requests', listDeletionRequests)
+  admin.patch('/deletion-requests/:id', resolveDeletionRequest)
   router.use('/admin', admin)
 
   // ── Empresas (usuarios con sesión) ──
   router.use(noStore, verifyToken)
   router.get('/auth/me', me)
+  router.get('/tenant', getMyTenant)
   router.get('/tenant/modules', myModules)
   // Panel del cliente: resumen y un listado por módulo; cada uno exige tener su módulo habilitado.
   router.get('/tenant/overview', overview)
@@ -88,7 +94,12 @@ export function createRouter(limits: Partial<RateLimits> = {}) {
   router.get('/tenant/commerce', requireModule('commerce'), commerce)
   router.get('/tenant/campaigns', requireModule('campaigns'), campaigns)
   router.get('/tenant/ai-agents', requireModule('ai_agents'), aiAgents)
+  // Datos personales de los clientes de la empresa: el visor no los ve.
+  router.get('/tenant/requests', requireRole('owner', 'admin', 'agent'), listMyRequests)
+  router.get('/users', requireRole('owner', 'admin'), listUsers)
   router.post('/users', requireRole('owner', 'admin'), createUser)
+  router.get('/account/deletion-requests', myDeletionRequests)
+  router.post('/account/deletion-requests', limiters.publicForm, createDeletionRequest)
 
   return router
 }

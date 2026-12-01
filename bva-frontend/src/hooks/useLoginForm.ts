@@ -37,7 +37,7 @@ export function useLoginForm() {
         setStatus('ok')
         setMessage(text.form.ok)
         savePanel(isAdmin ? 'admin' : 'client')
-        navigate(isAdmin ? PATHS.admin : PATHS.client)
+        navigate(isAdmin ? PATHS.admin : PATHS.panel)
       } catch (error) {
         setStatus('error')
         if (error instanceof HttpError) {

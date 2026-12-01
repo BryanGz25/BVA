@@ -1,7 +1,7 @@
 import rateLimit from 'express-rate-limit'
 import { config } from '../config/env.js'
 
-export type RateLimits = { global: number; login: number; admin: number; publicForm: number }
+export type RateLimits = { global: number; login: number; admin: number; publicForm: number; tracking: number }
 
 const message = { error: 'Demasiadas peticiones. Intente de nuevo en unos minutos.' }
 
@@ -21,6 +21,7 @@ const limiter = (limit: number, keyGenerator?: (req: import('express').Request) 
  *  - login: por IP, en los ingresos (además del bloqueo por intentos fallidos).
  *  - admin: por cuenta con sesión (o IP), en el área de administración.
  *  - publicForm: por IP, en formularios públicos como el contacto.
+ *  - tracking: por IP, en la consulta de seguimiento (frena adivinar códigos).
  */
 export function createRateLimiters(overrides: Partial<RateLimits> = {}) {
   const limits: RateLimits = { ...config.rateLimit, ...overrides }
@@ -29,5 +30,6 @@ export function createRateLimiters(overrides: Partial<RateLimits> = {}) {
     login: limiter(limits.login),
     admin: limiter(limits.admin, (req) => (req.user ? `${req.user.kind}:${req.user.id}` : (req.ip ?? 'desconocida'))),
     publicForm: limiter(limits.publicForm),
+    tracking: limiter(limits.tracking),
   }
 }

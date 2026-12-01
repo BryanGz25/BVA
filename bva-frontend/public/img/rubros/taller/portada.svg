@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-label="Taller mecánico con un carro y herramientas">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e293b"/><stop offset="1" stop-color="#334155"/></linearGradient></defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <g fill="#475569"><rect x="80" y="80" width="420" height="300" rx="10"/></g>
+  <g stroke="#94a3b8" stroke-width="10" stroke-linecap="round" fill="none">
+    <path d="M130 140v80M180 140v120M230 140v90M280 140v110"/>
+    <circle cx="380" cy="190" r="46"/><path d="M380 144v-20M380 256v-20M334 190h-20M446 190h-20"/>
+  </g>
+  <rect x="0" y="760" width="1600" height="140" fill="#0f172a"/>
+  <g stroke="#f97316" stroke-width="8"><path d="M0 760h1600" stroke-dasharray="60 40"/></g>
+  <g transform="translate(620 430)">
+    <path d="M40 200c20-90 80-130 190-140l160-10c90 0 160 40 220 110l140 20c60 10 90 40 90 90v30H40z" fill="#f97316"/>
+    <path d="M250 80l150-10c60 0 110 30 150 80H220z" fill="#bae6fd"/>
+    <circle cx="200" cy="300" r="70" fill="#0f172a"/><circle cx="200" cy="300" r="30" fill="#94a3b8"/>
+    <circle cx="660" cy="300" r="70" fill="#0f172a"/><circle cx="660" cy="300" r="30" fill="#94a3b8"/>
+    <rect x="760" y="210" width="70" height="20" rx="8" fill="#fde68a"/>
+  </g>
+  <g transform="translate(220 560) rotate(-30)"><rect x="0" y="0" width="240" height="34" rx="17" fill="#e2e8f0"/><circle cx="250" cy="17" r="44" fill="#e2e8f0"/><circle cx="262" cy="17" r="20" fill="#334155"/></g>
+</svg>

@@ -1,5 +1,6 @@
 import AdminSections from '../components/admin/AdminSections'
 import AdminSidebar from '../components/admin/AdminSidebar'
+import IdleWarning from '../components/admin/IdleWarning'
 import PanelShell from '../components/admin/PanelShell'
 import PanelTopBar from '../components/admin/PanelTopBar'
 import PageLoader from '../components/ui/PageLoader'
@@ -12,6 +13,7 @@ import { usePageMeta } from '../hooks/usePageMeta'
 /**
  * /admin: panel del super administrador. Pide sesión al servidor; sin sesión lleva a /ingresar.
  * Si el servidor no responde, muestra la demostración con datos de ejemplo y lo avisa.
+ * Sin actividad, avisa el último minuto y cierra la sesión a los 5.
  */
 export default function AdminPage() {
   usePageMeta({ title: admin.title, description: admin.description, noindex: true })
@@ -30,6 +32,13 @@ export default function AdminPage() {
 
   return (
     <PanelShell theme={theme} labelledBy="admin-title">
+      {session.idle.phase.phase === 'warning' && (
+        <IdleWarning
+          secondsLeft={session.idle.phase.secondsLeft}
+          onStay={session.idle.stayConnected}
+          onLeave={session.logout}
+        />
+      )}
       <PanelTopBar
         title={admin.title}
         titleId="admin-title"

@@ -377,6 +377,106 @@ test('solicitudes: el formulario público alimenta el CRM y el super administrad
   assert.equal(detail.notes.length, 1)
 })
 
+test('seguimiento: la compra exige términos, entrega un código y solo se consulta con código y correo', async () => {
+  const admin = await adminCookie()
+  const body = { name: 'Luis Mora', email: 'luis@correo.cr', message: 'Plan modular: citas e inventario', offering: 'modular', consent: true, intent: 'purchase', privacyVersion: '2026-11-30', termsVersion: '2026-11-30' }
+  assert.equal((await call('POST', '/requests', { body, ip: '10.9.2.1' })).status, 400) // sin aceptar términos
+  assert.equal((await call('POST', '/requests', { body: { ...body, termsAccepted: true, termsVersion: 'v1 <script>' }, ip: '10.9.2.1' })).status, 400)
+  const created = await call('POST', '/requests', { body: { ...body, termsAccepted: true }, ip: '10.9.2.1' })
+  assert.equal(created.status, 201)
+  const code: string = created.body.trackingCode
+  assert.match(code, /^BVA-\d+-[A-Z2-9]{8}$/)
+
+  const track = (b: unknown) => call('POST', '/requests/track', { body: b, ip: '10.9.2.2' })
+  const ok = await track({ code: code.toLowerCase(), email: ' LUIS@correo.cr ' })
+  assert.equal(ok.status, 200)
+  assert.equal(ok.body.status, 'new')
+  assert.equal(ok.body.type, 'purchase')
+  assert.equal(ok.headers['cache-control'], 'no-store')
+  assert.equal(JSON.stringify(ok.body).includes('Luis'), false) // no devuelve datos personales
+
+  // Correo ajeno, firma alterada o id de otra solicitud: misma respuesta.
+  assert.equal((await track({ code, email: 'otra@correo.cr' })).status, 404)
+  const id = code.split('-')[1]
+  assert.equal((await track({ code: `BVA-${id}-AAAAAAAA`, email: 'luis@correo.cr' })).status, 404)
+  assert.equal((await track({ code: `BVA-${Number(id) - 1}-${code.split('-')[2]}`, email: 'luis@correo.cr' })).status, 404)
+  assert.equal((await track({ code: 42, email: 'luis@correo.cr' })).status, 404)
+
+  // Cuando BVA avanza la solicitud, la persona lo ve.
+  await call('PATCH', `/admin/requests/${id}`, { cookie: admin, body: { status: 'in_progress' } })
+  assert.equal((await track({ code, email: 'luis@correo.cr' })).body.status, 'in_progress')
+
+  const logs = (await call('GET', '/admin/audit-logs?action=request.create', { cookie: admin })).body.items as any[]
+  const entry = logs.find((l) => l.entityId === id)
+  assert.equal(entry?.metadata?.termsVersion, '2026-11-30')
+})
+
+test('panel de empresa: ve solo lo suyo, el visor no ve datos de clientes y crear usuarios queda en bitácora', async () => {
+  const admin = await adminCookie()
+  const a = await makeTenant(admin, 'panel-a')
+  const b = await makeTenant(admin, 'panel-b')
+  const ownerA = (await tenantLogin(a, a.ownerPassword, '10.7.1.1')).cookie
+  const ownerB = (await tenantLogin(b, b.ownerPassword, '10.7.1.2')).cookie
+  assert.ok(ownerA && ownerB)
+
+  await call('POST', '/requests', { body: { name: 'Cliente A', email: 'c@a.cr', message: 'Hola empresa A', consent: true, tenantSlug: a.slug }, ip: '10.7.1.9' })
+  const mine = await call('GET', '/tenant', { cookie: ownerA })
+  assert.equal(mine.body.tenant.slug, a.slug)
+  const reqA = (await call('GET', '/tenant/requests', { cookie: ownerA })).body
+  const reqB = (await call('GET', '/tenant/requests', { cookie: ownerB })).body
+  assert.equal(reqA.items.length, 1)
+  assert.equal(reqB.items.length, 0) // la empresa B no ve las solicitudes de A
+  assert.match(reqA.items[0].code, /^BVA-\d+-/)
+
+  const viewer = { email: 'visor@panel-a.cr', password: 'ClaveDelVisor2026', fullName: 'Visor', role: 'viewer' }
+  assert.equal((await call('POST', '/users', { cookie: ownerA, body: viewer })).status, 201)
+  const viewerCookie = (await call('POST', '/auth/login', { body: { tenantSlug: a.slug, email: viewer.email, password: viewer.password }, ip: '10.7.1.3' })).cookie
+  assert.equal((await call('GET', '/tenant/requests', { cookie: viewerCookie })).status, 403)
+  assert.equal((await call('GET', '/users', { cookie: viewerCookie })).status, 403)
+  const users = (await call('GET', '/users', { cookie: ownerA })).body.items as any[]
+  assert.equal(users.length, 2)
+  assert.equal(JSON.stringify(users).includes('passwordHash'), false)
+
+  const logs = (await call('GET', '/admin/audit-logs?action=user.create', { cookie: admin })).body.items as any[]
+  assert.ok(logs.some((l) => l.metadata?.role === 'viewer'))
+})
+
+test('baja de cuenta: confirma contraseña, el único dueño no puede y el super administrador anonimiza', async () => {
+  const admin = await adminCookie()
+  const t = await makeTenant(admin, 'baja-c')
+  const owner = (await tenantLogin(t, t.ownerPassword, '10.7.2.1')).cookie
+  assert.equal((await call('POST', '/account/deletion-requests', { cookie: owner, body: { password: t.ownerPassword }, ip: '10.7.2.1' })).status, 409)
+
+  const agent = { email: 'agente@baja-c.cr', password: 'ClaveDelAgente2026', fullName: 'Agente Uno', role: 'agent' }
+  await call('POST', '/users', { cookie: owner, body: agent })
+  const agentCookie = (await call('POST', '/auth/login', { body: { tenantSlug: t.slug, email: agent.email, password: agent.password }, ip: '10.7.2.2' })).cookie
+  assert.equal((await call('POST', '/account/deletion-requests', { cookie: agentCookie, body: { password: 'otra-clave-mala' }, ip: '10.7.2.2' })).status, 403)
+  const made = await call('POST', '/account/deletion-requests', { cookie: agentCookie, body: { password: agent.password, reason: 'Ya no trabajo aquí' }, ip: '10.7.2.2' })
+  assert.equal(made.status, 201)
+  assert.equal((await call('POST', '/account/deletion-requests', { cookie: agentCookie, body: { password: agent.password }, ip: '10.7.2.2' })).status, 409)
+
+  const pending = (await call('GET', '/admin/deletion-requests?status=pending', { cookie: admin })).body.items as any[]
+  const id = pending.find((p) => p.id === made.body.request.id)?.id
+  assert.ok(id)
+  assert.equal((await call('PATCH', `/admin/deletion-requests/${id}`, { cookie: admin, body: { status: 'completed' } })).status, 200)
+  assert.equal((await call('PATCH', `/admin/deletion-requests/${id}`, { cookie: admin, body: { status: 'rejected' } })).status, 409)
+  assert.equal((await call('GET', '/auth/me', { cookie: agentCookie })).status, 401) // sesiones cerradas
+  const relogin = await call('POST', '/auth/login', { body: { tenantSlug: t.slug, email: agent.email, password: agent.password }, ip: '10.7.2.3' })
+  assert.equal(relogin.status, 401)
+  const users = (await call('GET', '/users', { cookie: owner })).body.items as any[]
+  assert.ok(users.some((u) => u.email.startsWith('eliminado-') && u.status === 'disabled'))
+})
+
+test('IP bloqueada: el login del super administrador no se salta con mayúsculas ni barra final', async () => {
+  const admin = await adminCookie()
+  const block = await call('POST', '/admin/security/blocks', { cookie: admin, body: { kind: 'ip', ip: '10.66.6.6', reason: 'prueba' } })
+  assert.equal(block.status, 201)
+  for (const path of ['/admin/auth/login', '/admin/AUTH/login', '/admin/auth/login/']) {
+    const res = await call('POST', path, { body: ADMIN, ip: '10.66.6.6' })
+    assert.equal(res.status, 403, path)
+  }
+})
+
 test('agentes de IA: sin claves, webhook solo https, referencia de credencial acotada', async () => {
   const admin = await adminCookie()
   const agent = { name: 'Asistente de reservas', provider: 'n8n', systemPrompt: 'Responde con los horarios reales.', webhookUrl: 'https://n8n.bva.cr/webhook/abc', credentialRef: 'n8n_token_1' }

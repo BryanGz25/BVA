@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="Catarata en el bosque">
+  <rect width="800" height="800" fill="#166534"/>
+  <path d="M0 0h260v800H0zM540 0h260v800H540z" fill="#14532d"/>
+  <rect x="300" y="0" width="200" height="620" fill="#bae6fd"/>
+  <g stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".8"><path d="M340 40v560M400 0v600M460 60v540"/></g>
+  <ellipse cx="400" cy="660" rx="300" ry="90" fill="#38bdf8"/>
+  <g fill="#fff" opacity=".7"><ellipse cx="400" cy="630" rx="140" ry="24"/></g>
+  <g fill="#22c55e"><circle cx="120" cy="200" r="90"/><circle cx="680" cy="240" r="100"/><circle cx="80" cy="520" r="80"/><circle cx="720" cy="560" r="80"/></g>
+</svg>

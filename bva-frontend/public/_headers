@@ -1,0 +1,13 @@
+# Cabeceras de seguridad del sitio (Cloudflare Pages y Netlify las aplican solas desde este archivo).
+# connect-src: agregue el dominio de la API si no se sirve en el mismo sitio (p. ej. https://api.bva.cr).
+# style-src 'unsafe-inline': el sitio usa atributos style para colores de marca (no ejecuta código).
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; media-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

@@ -10,7 +10,6 @@ export const SITE = Object.freeze({
   email: (env.VITE_CONTACT_EMAIL as string | undefined) ?? 'hola@bva.cr',
   whatsapp: ((env.VITE_CONTACT_WHATSAPP as string | undefined) ?? '50688888888').replace(/\D/g, ''),
   url: ((env.VITE_SITE_URL as string | undefined) ?? '').replace(/\/+$/, ''),
-  privacyVersion: 'borrador-2026-11',
 })
 
 /** Número de WhatsApp con formato legible: +506 8888 8888 */

@@ -30,7 +30,7 @@ test('crea todas las tablas del esquema a partir de los modelos', async () => {
   const tables = (await sequelize.getQueryInterface().showAllTables()).map(String).sort()
   assert.deepEqual(tables, [
     'ai_agents', 'appointments', 'audit_logs', 'bookings', 'campaigns', 'client_requests', 'customers',
-    'inventory_logs', 'leads', 'login_attempts', 'order_items', 'orders', 'products', 'properties',
+    'deletion_requests', 'inventory_logs', 'leads', 'login_attempts', 'order_items', 'orders', 'products', 'properties',
     'request_notes', 'security_blocks', 'services', 'sessions', 'staff', 'subscriptions', 'super_admins',
     'tenant_modules', 'tenants', 'users',
   ])

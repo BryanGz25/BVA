@@ -2,6 +2,7 @@
  * Textos visibles del sitio en español.
  * Centralizados aquí para poder traducirlos cuando BVA salga de Costa Rica.
  */
+import { LEGAL } from '../config/legal'
 
 export const hero = {
   title: ['Su negocio,', 'en', 'automático.'],
@@ -170,12 +171,236 @@ export const contact = {
     submit: 'Enviar solicitud',
     sending: 'Enviando…',
     sent: 'Recibimos su solicitud. Le escribimos al correo que dejó.',
-    simulated:
-      'Envío de prueba: configura VITE_CONTACT_WEBHOOK_URL para recibir solicitudes reales.',
     error: 'No se pudo enviar. Revise su conexión e inténtelo de nuevo.',
     purpose:
       'Usamos su nombre y correo para responderle. No los compartimos ni enviamos publicidad.',
+    terms: 'Leí y acepto los términos y condiciones de contratación.',
+    termsHelp: 'Enviar esta solicitud no le cobra nada: el contrato empieza solo cuando acepte la propuesta escrita.',
+    termsLink: 'Ver términos y condiciones',
+    submitPurchase: 'Enviar mi solicitud',
+    submitIdea: 'Enviar mi idea',
   },
+  /** Aviso arriba del formulario cuando la persona viene de armar una página. */
+  purchase: {
+    eyebrow: 'Está a un paso',
+    title: (offering: string) => `Solicitud de ${offering}`,
+    text: 'Ya escribimos en el mensaje lo que armó. Complete sus datos y envíelo: le contactamos para confirmar y le enviamos una propuesta escrita, sin compromiso.',
+    offerings: { white_page: 'página blanca', modular: 'página modular', custom: 'solución a la medida', agents: 'agentes de IA' },
+    back: { white_page: 'Volver a mi página', modular: 'Volver a mi plan', custom: 'Volver a mi idea', agents: 'Volver a los agentes' },
+  },
+  /** Pantalla que reemplaza al formulario cuando la solicitud llegó. */
+  success: {
+    title: '¡Listo! Recibimos su solicitud',
+    text: (email: string) =>
+      email ? `Le escribiremos a ${email} en un día hábil como máximo.` : 'Le escribiremos muy pronto.',
+    codeLabel: 'Su código de seguimiento',
+    codeHelp: 'Guárdelo: con este código y su correo puede ver en qué va su solicitud cuando quiera.',
+    copy: 'Copiar código',
+    copied: 'Código copiado',
+    track: 'Ver el estado de mi solicitud',
+    another: 'Enviar otra solicitud',
+  },
+}
+
+/* ------------------------------------------------------------------ Qué pasa después de pedir una página */
+
+/** Etapas del servicio, de la solicitud al acompañamiento. Se muestran en el asistente, al enviar y en /seguimiento. */
+export const journey = {
+  title: '¿Qué pasa después de pedirla?',
+  lead: 'Así es el camino, sin sorpresas. Usted puede ver en qué etapa va con su código de seguimiento.',
+  steps: [
+    {
+      id: 'recibida',
+      title: 'Recibimos su solicitud',
+      text: 'Le damos un código para que vea en qué va. No se cobra nada.',
+      when: 'Al instante',
+    },
+    {
+      id: 'propuesta',
+      title: 'Le contactamos con una propuesta',
+      text: 'Confirmamos lo que necesita y le enviamos por escrito el detalle, el precio y el plazo.',
+      when: 'En 1 día hábil',
+    },
+    {
+      id: 'armado',
+      title: 'Armamos su página con usted',
+      text: 'Con su marca, sus textos y sus módulos. Usted la revisa y nos pide los cambios que quiera.',
+      when: 'En pocos días',
+    },
+    {
+      id: 'publicada',
+      title: 'La publicamos y le enseñamos a usarla',
+      text: 'Le damos acceso a su panel con una guía corta. Empiezan sus 14 días de prueba gratis.',
+      when: 'Cuando usted la aprueba',
+    },
+    {
+      id: 'acompanamiento',
+      title: 'Le acompañamos cada mes',
+      text: 'Soporte por WhatsApp, respaldos diarios y ajustes cuando su negocio crezca.',
+      when: 'Mientras sea cliente',
+    },
+  ],
+  now: 'Etapa actual',
+  done: 'Completada',
+}
+
+export const tracking = {
+  eyebrow: 'Seguimiento',
+  lead: 'Escriba el código que le dimos al enviar su solicitud y el correo que usó. Le mostramos en qué etapa va.',
+  code: 'Código de seguimiento',
+  codePlaceholder: 'BVA-12-ABCD2345',
+  codeHelp: 'Lo recibió al enviar la solicitud. Empieza con «BVA-».',
+  email: 'Correo con que envió la solicitud',
+  submit: 'Ver estado',
+  searching: 'Buscando…',
+  required: 'Escriba su código y su correo.',
+  notFound: 'No encontramos una solicitud con ese código y ese correo. Revise que estén bien escritos.',
+  error: 'No pudimos consultar ahora. Revise su conexión e inténtelo de nuevo.',
+  resultTitle: (code: string) => `Solicitud ${code}`,
+  sentOn: (date: string) => `Enviada el ${date}`,
+  updatedOn: (date: string) => `Última novedad: ${date}`,
+  offerings: { white_page: 'Página blanca', modular: 'Página modular', none: 'Consulta general' },
+  statuses: {
+    new: { label: 'Recibida', text: 'Su solicitud llegó bien. Pronto le contactamos para confirmar los detalles.' },
+    in_progress: { label: 'En proceso', text: 'Ya estamos trabajando en su solicitud: revise su correo o WhatsApp por si le pedimos algo.' },
+    won: { label: 'Contratada', text: '¡Bienvenido! Estamos preparando su página y le avisaremos para revisarla juntos.' },
+    lost: { label: 'Cerrada', text: 'Esta solicitud se cerró sin contratar. Si cambió de idea, puede enviarnos una nueva cuando quiera.' },
+    closed: { label: 'Cerrada', text: 'Esta solicitud está cerrada. Si necesita algo más, escríbanos.' },
+  },
+  help: '¿Perdió su código? Escríbanos por WhatsApp o al correo y se lo reenviamos.',
+  newRequest: 'Enviar una solicitud nueva',
+}
+
+/* ------------------------------------------------------------------ Recorrido guiado de los asistentes */
+
+/** Un paso del recorrido: `target` es el valor de `data-tour` del elemento que se resalta. */
+export type TourStep = { target: string; title: string; text: string }
+
+export const tour = {
+  offerTitle: '¿Primera vez aquí?',
+  offerText: 'Le mostramos cómo funciona en 30 segundos. Puede saltarlo cuando quiera.',
+  start: 'Ver cómo funciona',
+  later: 'Ahora no',
+  replay: '¿Cómo funciona?',
+  next: 'Siguiente',
+  back: 'Atrás',
+  finish: '¡Empezar!',
+  skip: 'Saltar',
+  counter: (current: number, total: number) => `${current} de ${total}`,
+  label: 'Recorrido guiado',
+  blank: [
+    {
+      target: 'pasos',
+      title: 'Ocho pasos cortos',
+      text: 'Aquí ve en qué paso va. Puede volver a cualquier paso que ya visitó con un toque.',
+    },
+    {
+      target: 'paso',
+      title: 'Complete cada paso',
+      text: 'Elija opciones o escriba sus datos. No hay respuestas incorrectas: todo se puede cambiar después.',
+    },
+    {
+      target: 'vista',
+      title: 'Su página, en vivo',
+      text: 'Cada cambio se ve al instante, tal como la verían sus clientes. Toque la marca, la portada o los productos para editarlos directo.',
+    },
+    {
+      target: 'acciones',
+      title: 'Avance a su ritmo',
+      text: 'Con «Siguiente» pasa al próximo paso. Si falta algo, le decimos qué es.',
+    },
+    {
+      target: 'guardado',
+      title: 'No pierde nada',
+      text: 'Su avance se guarda solo en este navegador: puede cerrar y seguir después. Nada se nos envía hasta que usted lo pida.',
+    },
+    {
+      target: 'paso',
+      title: 'Al final: publíquela y pídala',
+      text: 'En el último paso elige su plan y ve su página «publicada» (es una simulación gratis). Si le gusta, nos la pide y le damos un código para seguir su solicitud.',
+    },
+  ] satisfies TourStep[],
+  modular: [
+    {
+      target: 'pasos',
+      title: 'Cinco pasos para su plan',
+      text: 'Aquí ve en qué paso va. Puede volver a cualquier paso que ya visitó.',
+    },
+    {
+      target: 'paso',
+      title: 'Elija lo que su negocio necesita',
+      text: 'Primero su tipo de negocio, luego una plantilla y después los módulos. Le sugerimos los que más usan negocios como el suyo.',
+    },
+    {
+      target: 'vista',
+      title: 'Este es su panel',
+      text: 'Así se verá el panel donde administra su negocio. Toque «Probar» en cualquier módulo para usarlo de verdad, aquí mismo.',
+    },
+    {
+      target: 'total',
+      title: 'Su mensualidad, siempre a la vista',
+      text: 'Cambia al instante cuando activa o apaga un módulo. Desde 3 módulos tiene descuento y nunca pasa del tope mensual.',
+    },
+    {
+      target: 'guardado',
+      title: 'No pierde nada',
+      text: 'Su plan se guarda en este navegador. Puede cerrar y seguir después; nada se nos envía hasta que usted lo pida.',
+    },
+    {
+      target: 'acciones',
+      title: 'Al final: pídalo sin compromiso',
+      text: 'En el último paso ve el detalle de su mensualidad. Si le gusta, nos lo pide y le damos un código para seguir su solicitud.',
+    },
+  ] satisfies TourStep[],
+  gallery: [
+    {
+      target: 'filtros',
+      title: 'Filtre por lo que busca',
+      text: 'Elija página blanca o modular y su tipo de negocio. Los ejemplos cambian al instante.',
+    },
+    {
+      target: 'ejemplo',
+      title: 'Cada ejemplo es una página real',
+      text: 'Toque la miniatura o «Ver en grande» para recorrerla completa, en computadora o en celular.',
+    },
+    {
+      target: 'usar',
+      title: 'Empiece desde el que le guste',
+      text: '«Usar este ejemplo» abre el asistente con ese diseño ya armado: solo cambia su marca, textos y fotos.',
+    },
+    {
+      target: 'idea',
+      title: '¿Necesita algo distinto?',
+      text: 'Si ningún ejemplo encaja, cuéntenos su idea y la diseñamos con usted.',
+    },
+  ] satisfies TourStep[],
+  agents: [
+    {
+      target: 'membresia',
+      title: 'Una membresía aparte',
+      text: 'Los agentes se pagan por mes, por agente o en paquete, y se suman a cualquier página o sistema.',
+    },
+    {
+      target: 'sectores',
+      title: 'Vea los de su sector',
+      text: 'Elija su tipo de negocio para ver los agentes que más le sirven.',
+    },
+    {
+      target: 'catalogo',
+      title: 'Qué hace cada uno',
+      text: 'Cada tarjeta dice qué tarea resuelve, cuánto cuesta y cuántas ejecuciones incluye al mes.',
+    },
+    {
+      target: 'paquetes',
+      title: 'Ahorre con un paquete',
+      text: 'Varios agentes de su sector juntos, con descuento.',
+    },
+    {
+      target: 'responsable',
+      title: 'Siempre con una persona al mando',
+      text: 'Usted decide qué hace cada agente, y lo importante siempre lo revisa alguien de su negocio.',
+    },
+  ] satisfies TourStep[],
 }
 
 export const login = {
@@ -200,6 +425,114 @@ export const login = {
 /** Botones del encabezado del sitio. Con sesión abierta, "Mi panel" reemplaza a "Iniciar sesión". */
 export const header = { signIn: 'Iniciar sesión', myPanel: 'Mi panel', contact: 'Contáctenos' }
 
+/* ------------------------------------------------------------------ Panel de empresas (/panel) */
+
+export const panel = {
+  title: 'Panel de su empresa',
+  description: 'Administre su página, vea las solicitudes de sus clientes, su equipo y sus datos.',
+  checking: 'Verificando su sesión…',
+  error: 'No pudimos cargar su panel. Revise su conexión e inténtelo de nuevo.',
+  retry: 'Reintentar',
+  signedIn: (name: string, role: string) => `${name} · ${role}`,
+  sessionNote: 'Por seguridad, la sesión se cierra tras 5 minutos sin actividad.',
+  logout: 'Cerrar sesión',
+  nav: 'Secciones del panel',
+  tabs: { inicio: 'Inicio', solicitudes: 'Solicitudes', modulos: 'Módulos y agentes', equipo: 'Equipo', privacidad: 'Mis datos y privacidad' },
+  roles: { owner: 'Dueño', admin: 'Administrador', agent: 'Agente', viewer: 'Solo lectura' },
+  status: { trial: 'En prueba', active: 'Activa', suspended: 'Suspendida', cancelled: 'Cancelada' },
+  home: {
+    greeting: (name: string) => `Hola, ${name.split(' ')[0]}`,
+    lead: 'Aquí ve en un vistazo cómo está su negocio en BVA.',
+    company: 'Su empresa',
+    since: (date: string) => `Cliente desde el ${date}`,
+    modules: 'Módulos activos',
+    noModules: 'Aún no tiene módulos activos. Su página funciona igual; puede sumar módulos cuando quiera.',
+    shortcuts: 'Accesos rápidos',
+    seeRequests: 'Ver solicitudes de clientes',
+    addModules: 'Sumar módulos o agentes',
+    support: 'Escribir a soporte',
+    myData: 'Mis datos y privacidad',
+    help: '¿Dudas? Le respondemos por WhatsApp en horario laboral.',
+  },
+  requests: {
+    title: 'Solicitudes de sus clientes',
+    lead: 'Lo que le escriben desde su página. Son datos personales: úselos solo para responder (Ley 8968).',
+    empty: 'Todavía no hay solicitudes. Cuando un cliente le escriba desde su página, aparecerá aquí.',
+    cols: { date: 'Fecha', client: 'Cliente', message: 'Mensaje', status: 'Estado', code: 'Código' },
+    statuses: { new: 'Nueva', in_progress: 'En proceso', won: 'Ganada', lost: 'Perdida', closed: 'Cerrada' },
+    prev: 'Anterior',
+    next: 'Siguiente',
+    page: (p: number, total: number) => `Página ${p} de ${total}`,
+  },
+  modules: {
+    title: 'Módulos y agentes',
+    lead: 'Lo que su página y su panel tienen activo. Para sumar o quitar algo, escríbanos: lo activamos el mismo día.',
+    active: 'Activo',
+    inactive: 'No activo',
+    ask: 'Pedir este módulo',
+    agentsTitle: 'Agentes de inteligencia artificial',
+    agentsOn: 'Su empresa tiene el módulo de agentes activo. Le ayudamos a elegir y configurar cada agente.',
+    agentsOff: 'Sume asistentes que trabajan todos los días por usted. Membresía aparte, por agente o en paquete.',
+    agentsCta: 'Ver agentes y precios',
+    askMessage: (module: string, company: string) => `Hola BVA, soy de ${company} y quiero activar el módulo: ${module}.`,
+  },
+  team: {
+    title: 'Su equipo',
+    lead: 'Personas que pueden entrar al panel de su empresa. Cada rol ve solo lo que necesita.',
+    cols: { name: 'Nombre', email: 'Correo', role: 'Rol', status: 'Estado', last: 'Último ingreso' },
+    never: 'Nunca',
+    userStatus: { active: 'Activo', invited: 'Invitado', disabled: 'Desactivado' },
+    addTitle: 'Agregar una persona',
+    fullName: 'Nombre completo',
+    email: 'Correo',
+    password: 'Contraseña temporal (12 caracteres o más)',
+    role: 'Rol',
+    roleHelp: {
+      owner: 'Todo, incluso crear otros dueños.',
+      admin: 'Todo menos crear dueños.',
+      agent: 'Atiende solicitudes y módulos.',
+      viewer: 'Solo mira: no ve datos de clientes.',
+    },
+    submit: 'Agregar',
+    sending: 'Agregando…',
+    added: (name: string) => `${name} ya puede ingresar con su correo y la contraseña temporal.`,
+    required: 'Complete nombre, correo y una contraseña de 12 caracteres o más.',
+    failed: 'No se pudo agregar. Revise los datos e inténtelo de nuevo.',
+  },
+  privacy: {
+    title: 'Mis datos y privacidad',
+    lead: 'Sus derechos según la Ley 8968: ver, corregir o eliminar sus datos.',
+    mine: 'Mis datos',
+    download: 'Descargar mis datos',
+    downloadHelp: 'Un archivo con lo que BVA guarda de su cuenta.',
+    correct: 'Para corregir su nombre o correo, escríbanos y lo cambiamos.',
+    docs: 'Documentos legales',
+    deleteTitle: 'Dar de baja mi cuenta',
+    deleteLead: 'Su cuenta se desactiva y su nombre y correo se borran. Lo que hizo en el panel queda en la bitácora, sin sus datos. Lo revisa BVA y le avisamos.',
+    ownerNote: 'Si es el único dueño, la baja de su cuenta implica cerrar la empresa: escríbanos para hacerlo juntos.',
+    password: 'Confirme con su contraseña',
+    reason: 'Motivo (opcional)',
+    confirm: 'Entiendo que mi cuenta se desactivará y mis datos se borrarán.',
+    submit: 'Solicitar la baja',
+    sending: 'Enviando…',
+    sent: 'Recibimos su solicitud de baja. Le avisaremos cuando esté lista.',
+    required: 'Escriba su contraseña y marque la casilla para confirmar.',
+    failed: 'No se pudo enviar la solicitud.',
+    history: 'Mis solicitudes de baja',
+    statuses: { pending: 'En revisión', completed: 'Completada', rejected: 'Rechazada' },
+  },
+}
+
+/** Sesión: cierre por inactividad (5 minutos, igual que el servidor). */
+export const session = {
+  warnTitle: '¿Sigue ahí?',
+  warnText: (s: number) =>
+    `Por seguridad, su sesión se cerrará en ${s} ${s === 1 ? 'segundo' : 'segundos'} por inactividad.`,
+  stay: 'Seguir conectado',
+  leave: 'Cerrar sesión',
+  expired: 'Su sesión se cerró por inactividad. Ingrese de nuevo para continuar.',
+}
+
 export const cta = {
   title: '¿Listo para dejar de hacerlo a mano?',
   lead: 'Cuéntenos qué tarea le quita más tiempo y le decimos cómo automatizarla.',
@@ -208,8 +541,8 @@ export const cta = {
 
 export const footer = {
   privacy: 'Política de privacidad',
-  cookies: 'Este sitio no usa cookies de analítica ni de publicidad.',
-  columns: { site: 'Sitio', contact: 'Contacto' },
+  cookies: 'Solo usamos cookies y almacenamiento necesarios. Sin analítica ni publicidad.',
+  columns: { site: 'Sitio', contact: 'Contacto', legal: 'Legal' },
 }
 
 export const pages = {
@@ -224,7 +557,7 @@ export const pages = {
       'Páginas web, automatización, asistentes con inteligencia artificial y CRM a la medida para pymes de Costa Rica.',
     heroTitle: 'Servicios que trabajan por usted',
     heroLead:
-      'Elija entre una página blanca lista para personalizar o una solución modular a la medida de su negocio.',
+      'Una página blanca lista para personalizar, una página modular con su panel o una solución hecha desde cero para su idea.',
   },
   platform: {
     title: 'Plataforma',
@@ -241,7 +574,36 @@ export const pages = {
   },
   privacy: {
     title: 'Política de privacidad',
-    description: 'Cómo BVA Business Solutions trata los datos del formulario de contacto.',
+    description:
+      'Cómo BVA Business Solutions trata sus datos personales según la Ley 8968 de Costa Rica, y cómo ejercer sus derechos.',
+  },
+  terms: {
+    title: 'Términos y condiciones',
+    description:
+      'Condiciones para contratar la página blanca, la página modular y la plataforma de BVA Business Solutions.',
+  },
+  cookies: {
+    title: 'Política de cookies',
+    description: 'Qué guarda este sitio en su navegador, para qué y cómo borrarlo.',
+  },
+  agents: {
+    title: 'Agentes de inteligencia artificial',
+    description:
+      'Agentes de IA para pymes de Costa Rica: atención por WhatsApp, citas, cobros, inventario, reservas y reportes. Membresía mensual por agente o en paquetes por sector.',
+  },
+  gallery: {
+    title: 'Galería de ejemplos',
+    description:
+      'Vea en vivo páginas blancas y modulares para cafeterías, salones, clínicas, talleres, turismo y profesionales, y empiece desde la que más le guste.',
+  },
+  customIdea: {
+    title: 'Construyamos su idea',
+    description:
+      'Cuéntenos en cinco pasos qué quiere resolver: un sistema, una aplicación, una automatización o un asistente con IA. Le enviamos una propuesta sin compromiso.',
+  },
+  tracking: {
+    title: 'Seguimiento de su solicitud',
+    description: 'Consulte en qué va su solicitud con el código que le dimos al enviarla.',
   },
   blankPreview: {
     title: 'Pruebe su página blanca',
@@ -262,40 +624,383 @@ export const pages = {
   },
 }
 
-export const privacy = {
-  draftNotice:
-    'Borrador para revisión. Este texto debe revisarlo un abogado antes de publicar el sitio. Reemplace todos los datos entre corchetes.',
-  updatedAt: 'Última actualización: [FECHA]',
-  sections: [
-    {
-      title: 'Quién es responsable de sus datos',
-      text: 'BVA Business Solutions, [RAZÓN SOCIAL], cédula [NÚMERO], con domicilio en [DIRECCIÓN], Costa Rica. Contacto: [CORREO].',
+/* ------------------------------------------------------------------ Documentos legales */
+
+/** Una sección de un documento legal: párrafos y, si hace falta, una lista. */
+export type LegalSection = {
+  id: string
+  title: string
+  paragraphs: readonly string[]
+  list?: readonly string[]
+}
+
+/** Documento legal: un resumen en palabras simples y el texto completo por secciones. */
+export type LegalDoc = {
+  eyebrow: string
+  summaryTitle: string
+  summary: readonly string[]
+  sections: readonly LegalSection[]
+}
+
+const owner = `${LEGAL.brand} (${LEGAL.company}, cédula ${LEGAL.idNumber}, con domicilio en ${LEGAL.address})`
+
+export const legal = {
+  updatedAt: `Vigente desde el ${LEGAL.updatedAt}`,
+  reviewNotice:
+    'Antes de publicar el sitio, complete los datos entre corchetes en src/config/legal.ts y pida a un abogado que revise estos documentos.',
+  navLabel: 'Documentos legales',
+  contents: 'En esta página',
+  questions: `¿Dudas sobre estos documentos? Escríbanos a ${LEGAL.privacyEmail}.`,
+  backHome: 'Volver al inicio',
+
+  terms: {
+    eyebrow: 'Legal',
+    summaryTitle: 'En pocas palabras',
+    summary: [
+      'Armar una vista previa o un plan en este sitio es gratis y no lo compromete a nada.',
+      'Solo hay contrato cuando usted acepta por escrito la propuesta que le enviamos y paga el primer período.',
+      'El plan mensual no tiene permanencia: puede cancelarlo cuando quiera y deja de pagar desde el mes siguiente.',
+      'Si contrató a distancia, tiene 8 días hábiles para arrepentirse (Ley 7472).',
+      'Su contenido y los datos de sus clientes son suyos. Nosotros solo los tratamos para darle el servicio.',
+    ],
+    sections: [
+      {
+        id: 'quienes',
+        title: '1. Quiénes somos y qué acepta',
+        paragraphs: [
+          `Este sitio y sus servicios los ofrece ${owner}, en adelante «BVA».`,
+          'Estos términos regulan el uso del sitio y la contratación de nuestros servicios. Al marcar la casilla «Acepto los términos» al solicitar un servicio, usted declara que los leyó y los acepta. Si contrata en nombre de una empresa, declara que tiene facultades para hacerlo.',
+        ],
+      },
+      {
+        id: 'servicios',
+        title: '2. Qué servicios ofrecemos',
+        paragraphs: ['BVA ofrece, en modalidad de suscripción:'],
+        list: [
+          'Página blanca: un sitio listo para usar a partir de una plantilla, que se personaliza con su marca, colores, textos, productos o servicios y datos de contacto.',
+          'Página modular: un sitio con panel de administración y los módulos que usted elija (por ejemplo citas, reservas, inventario, facturación, CRM, campañas o agentes de inteligencia artificial).',
+          'Automatización, asistentes con inteligencia artificial y la plataforma de gestión (CRM) para pymes.',
+        ],
+      },
+      {
+        id: 'vistas-previas',
+        title: '3. Vistas previas, simulaciones y precios mostrados',
+        paragraphs: [
+          'Los asistentes «Pruebe su página blanca» y «Arme su página modular» son demostraciones. Lo que arma en ellos se guarda solo en su navegador, la «publicación» es simulada y no se crea ningún sitio real ni se hace ningún cobro.',
+          'Los precios del sitio están en colones costarricenses y no incluyen el IVA. Son una estimación para el plan que armó: el precio final es el que aparece en la propuesta escrita que le enviamos, que respeta el precio mostrado salvo que usted pida cambios.',
+        ],
+      },
+      {
+        id: 'contratacion',
+        title: '4. Cómo se contrata',
+        paragraphs: ['La contratación sigue estos pasos, que puede consultar en todo momento en la página de seguimiento:'],
+        list: [
+          'Usted envía su solicitud desde el sitio y recibe un código de seguimiento.',
+          'Le contactamos para confirmar lo que necesita y le enviamos una propuesta escrita con el detalle, el precio y los plazos.',
+          'El contrato queda formado cuando usted acepta la propuesta por escrito (correo o WhatsApp) y paga el primer período.',
+          'Armamos su página, la revisa con nosotros y, con su visto bueno, la publicamos.',
+        ],
+      },
+      {
+        id: 'pagos',
+        title: '5. Precios, pagos, prueba gratis y facturación',
+        paragraphs: [
+          'Puede pagar mes a mes o por año adelantado. El pago anual tiene el descuento y los beneficios que se indican al armar el plan.',
+          'Todo plan nuevo tiene 14 días de prueba gratis desde la publicación. Si cancela dentro de la prueba, no se le cobra el primer período, o se le devuelve completo si ya lo pagó.',
+          'Emitimos factura electrónica conforme a la normativa del Ministerio de Hacienda. Los precios pueden cambiar para períodos futuros con aviso de al menos 30 días; el período ya pagado se respeta.',
+        ],
+      },
+      {
+        id: 'cancelacion',
+        title: '6. Renovación, cambios de plan y cancelación',
+        paragraphs: [
+          'La suscripción se renueva al final de cada período (mes o año) si usted no la cancela antes. Le avisaremos por correo antes de renovar un plan anual.',
+          'Plan mensual: no tiene permanencia. Puede cancelarlo o apagar módulos en cualquier momento; el cambio rige desde el siguiente período y no se cobra más.',
+          'Plan anual: puede cancelar la renovación en cualquier momento. El año en curso ya pagado se mantiene activo hasta que termina.',
+          `Al terminar el servicio, por ${LEGAL.exportWindowDays} días naturales podrá pedirnos una copia de su contenido y de los datos de su negocio. Después los eliminamos, salvo lo que la ley nos obligue a conservar.`,
+        ],
+      },
+      {
+        id: 'retracto',
+        title: '7. Derecho de retracto',
+        paragraphs: [
+          'Si es consumidor y contrató a distancia (por internet, correo o teléfono), puede retractarse sin dar motivos dentro de los 8 días hábiles siguientes a la contratación, conforme al artículo 61 de la Ley 7472 de Promoción de la Competencia y Defensa Efectiva del Consumidor y su reglamento. Le devolvemos lo pagado sin retenciones.',
+          `Para retractarse, escriba a ${LEGAL.privacyEmail} con su código de seguimiento.`,
+        ],
+      },
+      {
+        id: 'cliente',
+        title: '8. Lo que usted se compromete a hacer',
+        paragraphs: ['Al usar nuestros servicios, usted se compromete a:'],
+        list: [
+          'Dar datos verdaderos y mantener al día sus datos de contacto y facturación.',
+          'Publicar solo contenido lícito y sobre el que tenga derechos: logos, fotos, textos, marcas y precios.',
+          'No usar el sitio, el panel ni los agentes para enviar mensajes masivos no solicitados (spam), engañar a terceros, ni para actividades ilegales.',
+          'Cuidar sus contraseñas, no compartir su cuenta y avisarnos si sospecha un acceso no autorizado.',
+          'Informar a sus propios clientes cómo trata sus datos y obtener su consentimiento cuando la ley lo pida (vea la sección 10).',
+        ],
+      },
+      {
+        id: 'propiedad',
+        title: '9. Propiedad intelectual',
+        paragraphs: [
+          'Su contenido (logo, fotos, textos, productos) y los datos de su negocio son suyos. Nos da permiso para usarlos solo para prestarle el servicio.',
+          'La plataforma, las plantillas, el diseño base y el código son de BVA. Mientras su suscripción esté vigente, tiene una licencia de uso, no exclusiva e intransferible.',
+          'Si registramos un dominio a su nombre, el dominio es suyo y se lo traspasamos si termina el servicio.',
+        ],
+      },
+      {
+        id: 'encargo',
+        title: '10. Datos de sus clientes: BVA como encargado',
+        paragraphs: [
+          'Con la página modular y la plataforma, usted guarda datos de sus propios clientes (reservas, pedidos, contactos, citas). Frente a ellos, usted es el responsable de la base de datos y BVA es el encargado que los trata por su cuenta, según la Ley 8968 de Protección de la Persona frente al Tratamiento de sus Datos Personales.',
+          'Como encargado, BVA se compromete a:',
+        ],
+        list: [
+          'Tratar esos datos solo para prestarle el servicio y según sus instrucciones; nunca para fines propios ni para venderlos.',
+          'Mantenerlos separados de los de otros clientes, con contraseñas cifradas, sesiones que expiran y bitácora de cambios.',
+          'Guardar confidencialidad y exigir lo mismo a su personal y proveedores.',
+          'Avisarle sin demora si ocurre un incidente de seguridad que afecte esos datos.',
+          'Ayudarle a responder las solicitudes de acceso, rectificación o supresión de sus clientes.',
+          `Devolverle o borrar los datos al terminar el servicio, dentro de los ${LEGAL.exportWindowDays} días indicados en la sección 6.`,
+        ],
+      },
+      {
+        id: 'ia',
+        title: '11. Inteligencia artificial, automatización y WhatsApp',
+        paragraphs: [
+          'Los agentes de inteligencia artificial y las automatizaciones responden de forma automática y pueden equivocarse. Usted define qué pueden hacer y debe revisar lo importante (precios, citas, pagos). Los agentes no toman decisiones con efectos legales sobre personas sin que intervenga alguien de su negocio.',
+          'Las conversaciones por WhatsApp dependen también de las condiciones de Meta. Si Meta limita o bloquea un número por el uso que se le da, BVA le ayuda a resolverlo, pero no controla esa decisión.',
+        ],
+      },
+      {
+        id: 'disponibilidad',
+        title: '12. Disponibilidad, soporte y respaldos',
+        paragraphs: [
+          'Hacemos lo razonable para que su sitio esté siempre disponible, con respaldos diarios y certificado de seguridad. Puede haber pausas breves por mantenimiento, que avisaremos con anticipación cuando sea posible.',
+          'El soporte es por WhatsApp y correo en horario laboral de Costa Rica.',
+        ],
+      },
+      {
+        id: 'responsabilidad',
+        title: '13. Responsabilidad',
+        paragraphs: [
+          'BVA responde por prestar el servicio con la diligencia debida. No responde por el contenido que usted publica, por fallas de servicios de terceros que no controla (proveedor de internet, Meta, pasarelas de pago) ni por usos contrarios a estos términos.',
+          'Nada en estos términos limita los derechos que la ley le reconoce como consumidor.',
+        ],
+      },
+      {
+        id: 'suspension',
+        title: '14. Suspensión del servicio',
+        paragraphs: [
+          'Podemos suspender el servicio si un pago queda pendiente más de 15 días después del aviso de cobro, o de inmediato si se usa para actividades ilegales o que pongan en riesgo a otras personas o a la plataforma. Le avisaremos y le daremos la oportunidad de corregirlo cuando sea posible.',
+        ],
+      },
+      {
+        id: 'cambios',
+        title: '15. Cambios a estos términos',
+        paragraphs: [
+          'Si cambiamos estos términos, publicaremos la nueva versión aquí y se la avisaremos por correo al menos 30 días antes si afecta a su contrato. Si no está de acuerdo, puede cancelar sin penalidad antes de que rija el cambio.',
+        ],
+      },
+      {
+        id: 'ley',
+        title: '16. Ley aplicable y reclamos',
+        paragraphs: [
+          'Estos términos se rigen por las leyes de la República de Costa Rica.',
+          `Si tiene un reclamo, escríbanos primero a ${LEGAL.privacyEmail}: le respondemos en un máximo de 5 días hábiles. También puede acudir a la Comisión Nacional del Consumidor (MEIC) o, en temas de datos personales, a la Agencia de Protección de Datos de los Habitantes (PRODHAB).`,
+        ],
+      },
+    ],
+  } satisfies LegalDoc,
+
+  privacy: {
+    eyebrow: 'Legal',
+    summaryTitle: 'En pocas palabras',
+    summary: [
+      'Solo pedimos los datos necesarios para responderle y darle el servicio.',
+      'Lo que arma en las vistas previas (textos, logo, fotos) se queda en su navegador: no nos llega hasta que usted envía una solicitud.',
+      'No vendemos sus datos ni los usamos para publicidad.',
+      'Puede pedir ver, corregir o borrar sus datos cuando quiera.',
+    ],
+    sections: [
+      {
+        id: 'responsable',
+        title: '1. Quién es responsable de sus datos',
+        paragraphs: [
+          `El responsable de la base de datos es ${owner}. Para cualquier tema de datos personales, escriba a ${LEGAL.privacyEmail}.`,
+          'Esta política se basa en la Ley 8968 de Protección de la Persona frente al Tratamiento de sus Datos Personales y su reglamento.',
+        ],
+      },
+      {
+        id: 'datos',
+        title: '2. Qué datos tratamos',
+        paragraphs: ['Según cómo use el sitio:'],
+        list: [
+          'Si envía una solicitud o contrata: nombre, correo, WhatsApp (opcional), tipo de negocio, su mensaje y el resumen del plan o página que armó.',
+          'Si usa las vistas previas: nada. Lo que escribe y las imágenes que sube se quedan en su navegador y no se envían a BVA.',
+          'Si tiene una cuenta en el panel: nombre, correo, rol, contraseña (guardada cifrada, nunca en texto), y registros de ingreso con fecha, dirección IP y navegador.',
+          'Si es cliente de un negocio que usa BVA: los datos que ese negocio registra sobre usted. En ese caso el responsable es el negocio y BVA solo es encargado (vea la sección 9).',
+        ],
+      },
+      {
+        id: 'finalidades',
+        title: '3. Para qué los usamos',
+        paragraphs: [],
+        list: [
+          'Responder su solicitud, enviarle una propuesta y darle seguimiento.',
+          'Prestar, facturar y dar soporte al servicio contratado.',
+          'Proteger las cuentas: detectar ingresos sospechosos, bloquear ataques y llevar una bitácora de cambios.',
+          'Cumplir obligaciones legales, como las tributarias.',
+        ],
+      },
+      {
+        id: 'base',
+        title: '4. Con qué autorización',
+        paragraphs: [
+          'Con su consentimiento expreso, que nos da al marcar la casilla del formulario. Guardamos qué versión de esta política aceptó y cuándo.',
+          'Para ejecutar el contrato, si es cliente, y para cumplir la ley. Puede retirar su consentimiento cuando quiera; eso no afecta lo que hicimos antes.',
+        ],
+      },
+      {
+        id: 'terceros',
+        title: '5. Con quién se comparten',
+        paragraphs: [
+          'No vendemos ni alquilamos sus datos. Solo los comparten con nosotros, bajo contrato y confidencialidad, los proveedores que necesitamos para dar el servicio:',
+        ],
+        list: [
+          `Alojamiento del sitio y la base de datos: ${LEGAL.hosting}.`,
+          'Automatización (n8n), para avisarnos de su solicitud y organizar el seguimiento.',
+          'WhatsApp (Meta), cuando nos escribe o le respondemos por ese medio.',
+          'Proveedores de inteligencia artificial (por ejemplo OpenAI, Anthropic o DeepSeek), solo si su negocio activa un agente de IA y solo con los datos que ese agente necesita.',
+        ],
+      },
+      {
+        id: 'transferencias',
+        title: '6. Datos fuera de Costa Rica',
+        paragraphs: [
+          'Algunos de esos proveedores guardan o procesan datos fuera de Costa Rica. Al aceptar esta política, consiente esa transferencia. Elegimos proveedores con medidas de seguridad equivalentes o superiores a las que exige la ley costarricense.',
+        ],
+      },
+      {
+        id: 'plazos',
+        title: '7. Cuánto tiempo los guardamos',
+        paragraphs: [],
+        list: [
+          `Solicitudes que no terminaron en contrato: ${LEGAL.requestRetention} desde el último contacto.`,
+          `Datos de clientes: mientras dure el servicio y ${LEGAL.exportWindowDays} días más para que pueda pedir una copia.`,
+          'Facturas y datos tributarios: el plazo que exige la normativa de Hacienda.',
+          'Bitácora de seguridad: el tiempo necesario para investigar incidentes y demostrar el cumplimiento.',
+        ],
+      },
+      {
+        id: 'seguridad',
+        title: '8. Cómo los protegemos',
+        paragraphs: [
+          'Contraseñas cifradas con bcrypt, sesión en una cookie protegida que caduca a los 5 minutos sin actividad, bloqueo automático ante intentos repetidos de ingreso, conexión cifrada (HTTPS), separación de datos por empresa y una bitácora que no se puede alterar.',
+        ],
+      },
+      {
+        id: 'encargado',
+        title: '9. Si un negocio que usa BVA tiene sus datos',
+        paragraphs: [
+          'Si usted es cliente de un negocio que usa la plataforma de BVA (por ejemplo, reservó una cita en su página), ese negocio es el responsable de sus datos y BVA los trata por su cuenta. Para ejercer sus derechos, diríjase primero a ese negocio; si nos escribe a nosotros, le ayudaremos a hacerle llegar su solicitud.',
+        ],
+      },
+      {
+        id: 'derechos',
+        title: '10. Sus derechos y cómo ejercerlos',
+        paragraphs: [
+          'Puede pedir en cualquier momento, sin costo:',
+        ],
+        list: [
+          'Acceso: saber qué datos suyos tenemos y para qué los usamos.',
+          'Rectificación: corregir datos inexactos o incompletos.',
+          'Supresión: que borremos sus datos cuando ya no sean necesarios o retire su consentimiento.',
+          'Revocar su consentimiento y oponerse a un uso concreto.',
+          'Si tiene una cuenta en el panel de su empresa, en «Mis datos y privacidad» puede descargar sus datos y pedir la baja de su cuenta; al completarse, su nombre y correo se borran.',
+          `Para hacerlo, escriba a ${LEGAL.privacyEmail} desde el correo que nos dio (o con su código de seguimiento). Le respondemos en un máximo de 5 días hábiles. Si no queda satisfecho, puede presentar una denuncia ante la PRODHAB.`,
+        ],
+      },
+      {
+        id: 'menores',
+        title: '11. Menores de edad',
+        paragraphs: [
+          'Nuestros servicios son para negocios y personas mayores de 18 años. No recogemos a sabiendas datos de menores.',
+        ],
+      },
+      {
+        id: 'cambios-privacidad',
+        title: '12. Cambios a esta política',
+        paragraphs: [
+          'Si cambiamos esta política, publicaremos la nueva versión aquí con su fecha. Si el cambio es importante, se lo avisaremos por correo y, cuando la ley lo pida, le pediremos de nuevo su consentimiento.',
+        ],
+      },
+    ],
+  } satisfies LegalDoc,
+
+  cookies: {
+    eyebrow: 'Legal',
+    summaryTitle: 'En pocas palabras',
+    summary: [
+      'No usamos cookies de analítica, de publicidad ni de redes sociales.',
+      'Solo guardamos en su navegador lo necesario para que el sitio funcione: su sesión y su avance en los asistentes.',
+      'Puede borrarlo cuando quiera desde su navegador o con «Empezar de nuevo».',
+    ],
+    sections: [
+      {
+        id: 'que-son',
+        title: '1. Qué son las cookies y el almacenamiento local',
+        paragraphs: [
+          'Una cookie es un archivo pequeño que un sitio guarda en su navegador. El almacenamiento local cumple una función parecida: permite que el sitio recuerde información en su dispositivo entre una visita y otra.',
+        ],
+      },
+      {
+        id: 'cuales',
+        title: '2. Qué usamos y para qué',
+        paragraphs: [
+          'Todo lo que usamos es propio y estrictamente necesario para el funcionamiento del sitio o para algo que usted pidió (por ejemplo, que se guarde su avance). Por eso no necesita su autorización previa. La tabla siguiente muestra cada elemento.',
+        ],
+      },
+      {
+        id: 'terceros-cookies',
+        title: '3. Servicios de terceros',
+        paragraphs: [
+          'Las fuentes y las imágenes del sitio se sirven desde nuestros propios servidores, así que ningún tercero se entera de su visita. Si toca un enlace de WhatsApp, se abre el sitio o la aplicación de Meta, que aplica sus propias políticas.',
+        ],
+      },
+      {
+        id: 'borrar',
+        title: '4. Cómo borrarlas',
+        paragraphs: [
+          'Puede borrar las cookies y el almacenamiento local desde la configuración de su navegador (en la sección de privacidad o datos de sitios). En los asistentes, el botón «Empezar de nuevo» borra su avance. Si borra la cookie de sesión, tendrá que volver a ingresar al panel.',
+        ],
+      },
+      {
+        id: 'futuro',
+        title: '5. Si esto cambia',
+        paragraphs: [
+          'Si algún día agregamos cookies de analítica o de publicidad, se lo pediremos antes de activarlas, con la opción de rechazarlas, y actualizaremos esta política.',
+        ],
+      },
+    ],
+    table: {
+      caption: 'Lo que este sitio guarda en su navegador',
+      name: 'Nombre',
+      kind: 'Tipo',
+      purpose: 'Para qué',
+      duration: 'Duración',
+      owner: 'De quién',
     },
-    {
-      title: 'Qué datos recogemos',
-      text: 'Solo los que usted escribe en el formulario de contacto: nombre, correo y, si decide darlos, número de WhatsApp, tipo de negocio y el mensaje.',
-    },
-    {
-      title: 'Para qué los usamos',
-      text: 'Para responder su solicitud y enviarle una propuesta. No los usamos para publicidad ni los vendemos.',
-    },
-    {
-      title: 'Con quién se comparten',
-      text: 'Los datos se procesan con [PROVEEDOR DE AUTOMATIZACIÓN, p. ej. n8n] y se guardan en [SISTEMA Y PAÍS DONDE SE ALOJAN]. [Indicar si hay transferencia fuera de Costa Rica.]',
-    },
-    {
-      title: 'Cuánto tiempo los guardamos',
-      text: '[PLAZO], después del cual se eliminan.',
-    },
-    {
-      title: 'Sus derechos',
-      text: 'Puede pedir acceso, rectificación, cancelación u oposición al uso de sus datos, y retirar su consentimiento, escribiendo a [CORREO]. Conforme a la Ley 8968 de Protección de la Persona frente al Tratamiento de sus Datos Personales y su reglamento.',
-    },
-    {
-      title: 'Cookies',
-      text: 'Este sitio no usa cookies de analítica ni de publicidad. Si en el futuro se agregan, se pedirá su consentimiento antes de activarlas.',
-    },
-  ],
+  },
+
+  /** Aviso del pie de pantalla. Solo informa: no hay nada que aceptar o rechazar. */
+  notice: {
+    text: 'Este sitio solo usa cookies y almacenamiento necesarios para funcionar y para recordar su avance. Sin analítica ni publicidad.',
+    more: 'Ver política de cookies',
+    ok: 'Entendido',
+    label: 'Aviso de cookies',
+  },
 }
 
 /** Un tipo de página que BVA ofrece: la página blanca (general) y la modular (a la medida). */
@@ -380,7 +1085,7 @@ export const blankPreview = {
     eyebrow: 'Página blanca · vista previa',
     title: 'Arme su página en dos minutos',
     lead: 'Elija su tipo de negocio y personalícela paso a paso. Lo que cambie aquí se ve al instante, tal como lo verían sus clientes.',
-    badges: ['Sin registro', 'Siete pasos guiados', 'Nada se envía hasta que usted lo decida'],
+    badges: ['Sin registro', 'Ocho pasos guiados', 'Nada se envía hasta que usted lo decida'],
   },
   guide: {
     progress: (current: number, total: number) => `Paso ${current} de ${total}`,
@@ -433,6 +1138,13 @@ export const blankPreview = {
       short: 'Productos',
       help: 'Agregue lo que vende con su precio. Puede tener hasta seis.',
       tip: 'En la página real puede tener todos los que quiera, con foto.',
+    },
+    {
+      id: 'secciones',
+      title: 'Elija las secciones de su página',
+      short: 'Secciones',
+      help: 'Muestre u oculte cada sección, cambie el orden con las flechas y escriba sus propios textos. Lo que no cambie usa un ejemplo de su rubro.',
+      tip: 'Las secciones con candado vienen en un plan superior: puede probarlas cambiando de plan aquí mismo.',
     },
     {
       id: 'contacto',
@@ -496,6 +1208,7 @@ export const blankPreview = {
     { id: 'amigable', label: 'Amigable' },
   ],
   covers: [
+    { id: 'rubro', label: 'Ilustración de su negocio' },
     { id: 'local', label: 'Atención en el local' },
     { id: 'equipo', label: 'Equipo de trabajo' },
     { id: 'acuerdo', label: 'Reunión y acuerdos' },
@@ -515,7 +1228,7 @@ export const blankPreview = {
     addressLabel: 'Dirección',
     whatsappLabel: 'WhatsApp',
     writeUs: 'Escríbanos por WhatsApp',
-    noWhatsapp: 'Agregue su WhatsApp en el paso 6',
+    noWhatsapp: 'Agregue su WhatsApp en el paso «Contacto»',
     footer: (name: string) => `© 2026 ${name}. Hecho con BVA.`,
   },
   publish: {
@@ -526,6 +1239,7 @@ export const blankPreview = {
       brand: 'Marca',
       color: 'Color',
       items: 'Productos',
+      sections: 'Secciones',
       contact: 'WhatsApp',
       plan: 'Plan',
       billing: 'Forma de pago',
@@ -560,7 +1274,7 @@ export const blankPreview = {
       ],
       color: '#8b5e3c',
       font: 'clasica',
-      cover: 'local',
+      cover: 'rubro',
       hours: 'Lunes a sábado, 7:00 a. m. a 6:00 p. m.',
       address: 'Barrio Escalante, San José',
     },
@@ -580,7 +1294,7 @@ export const blankPreview = {
       ],
       color: '#b83280',
       font: 'amigable',
-      cover: 'color',
+      cover: 'rubro',
       hours: 'Martes a sábado, 9:00 a. m. a 7:00 p. m.',
       address: 'Centro de Heredia',
     },
@@ -600,7 +1314,7 @@ export const blankPreview = {
       ],
       color: '#e4572e',
       font: 'moderna',
-      cover: 'equipo',
+      cover: 'rubro',
       hours: 'Lunes a viernes, 8:00 a. m. a 5:00 p. m.',
       address: 'Alajuela centro, 200 m norte del parque',
     },
@@ -620,7 +1334,7 @@ export const blankPreview = {
       ],
       color: '#0f766e',
       font: 'moderna',
-      cover: 'acuerdo',
+      cover: 'rubro',
       hours: 'Lunes a viernes, 8:00 a. m. a 5:00 p. m.',
       address: 'Escazú, Plaza Itskatzú, oficina 12',
     },
@@ -640,7 +1354,7 @@ export const blankPreview = {
       ],
       color: '#2f5bff',
       font: 'amigable',
-      cover: 'acuerdo',
+      cover: 'rubro',
       hours: 'Lunes a sábado, 7:00 a. m. a 7:00 p. m.',
       address: 'San Pedro de Montes de Oca, 100 m sur del mall',
     },
@@ -660,7 +1374,7 @@ export const blankPreview = {
       ],
       color: '#0f766e',
       font: 'clasica',
-      cover: 'color',
+      cover: 'rubro',
       hours: 'Recepción todos los días, 7:00 a. m. a 9:00 p. m.',
       address: 'Bijagua de Upala, Alajuela',
     },
@@ -670,6 +1384,9 @@ export const blankPreview = {
 /* ------------------------------------------------------------------ Páginas de los clientes (completas) */
 
 /** Contenido de las secciones extra de la página de un cliente, según su tipo de negocio. */
+/** Datos del negocio para generar sus avisos legales. */
+export type LegalCtx = { name: string; contact: string }
+
 export type SiteExtras = {
   about: { title: string; text: string; highlights: readonly string[] }
   testimonials: readonly { name: string; text: string }[]
@@ -755,6 +1472,43 @@ export const clientSite = {
     phone: 'Su teléfono',
     send: 'Quiero que me contacten',
     sent: '¡Gracias! Le contactaremos muy pronto.',
+    consent: (name: string) => `Acepto que ${name} use mis datos solo para contactarme.`,
+    consentError: 'Marque la casilla para que podamos contactarle.',
+    privacyLink: 'Ver aviso de privacidad',
+  },
+  /**
+   * Avisos legales de la página de cada cliente, generados con su nombre. El negocio es el
+   * responsable de los datos de sus clientes y BVA el encargado (Ley 8968): ver /terminos §10.
+   */
+  legal: {
+    nav: { privacidad: 'Privacidad', cookies: 'Cookies', ia: 'Uso de IA' },
+    close: 'Cerrar',
+    poweredBy: 'Sitio y datos protegidos por BVA Business Solutions',
+    docs: {
+      privacidad: {
+        title: 'Aviso de privacidad',
+        body: ({ name, contact }: LegalCtx) => [
+          `${name} es responsable de los datos que usted deja en este sitio (formularios, citas, reservas y pedidos) y los usa solo para atender su solicitud.`,
+          `El sitio lo administra BVA Business Solutions, que trata esos datos por cuenta de ${name} como encargado, con medidas de seguridad y sin usarlos para fines propios, según la Ley 8968 de Costa Rica.`,
+          `Puede pedir ver, corregir o borrar sus datos, o retirar su autorización, escribiendo a ${name}${contact ? ` (${contact})` : ''}.`,
+        ],
+      },
+      cookies: {
+        title: 'Cookies',
+        body: (_: LegalCtx) => [
+          'Este sitio solo usa el almacenamiento necesario para funcionar (por ejemplo, recordar su carrito o su reserva mientras navega).',
+          'No usa cookies de publicidad ni de seguimiento. Si eso cambia, se le pedirá permiso antes.',
+        ],
+      },
+      ia: {
+        title: 'Uso de inteligencia artificial',
+        body: ({ name }: LegalCtx) => [
+          `El chat de este sitio es un asistente automático de ${name}: responde con la información del negocio y puede equivocarse.`,
+          'Los temas importantes (precios finales, pagos, salud o asuntos legales) los confirma siempre una persona del negocio.',
+          'Las conversaciones se procesan con un proveedor de IA que puede estar fuera de Costa Rica.',
+        ],
+      },
+    },
   },
   chat: {
     open: 'Abrir chat',
@@ -1336,6 +2090,12 @@ export const modularPlan = {
       'Pruebe cada módulo aquí mismo',
     ],
   },
+  view: {
+    label: 'Qué ver',
+    panel: 'Mi panel',
+    site: 'Mi página',
+    siteLabel: (name: string) => `Página pública de ${name}`,
+  },
   guide: {
     progress: (current: number, total: number) => `Paso ${current} de ${total}`,
     back: 'Atrás',
@@ -1644,8 +2404,25 @@ export const admin = {
     { id: 'campaigns', label: 'Promociones' },
     { id: 'requests', label: 'Solicitudes' },
     { id: 'agents', label: 'Agentes de IA' },
+    { id: 'deletions', label: 'Bajas de cuenta' },
     { id: 'security', label: 'Seguridad' },
   ],
+  deletions: {
+    title: 'Bajas de cuenta',
+    lead: 'Usuarios de empresas que pidieron dar de baja su cuenta (Ley 8968). Completar borra su nombre y correo, desactiva la cuenta y cierra sus sesiones. Datos reales del servidor.',
+    pending: 'En revisión',
+    all: 'Todas',
+    empty: 'No hay solicitudes de baja.',
+    row: (tenant: string, user: string) => `Empresa ${tenant} · usuario ${user}`,
+    complete: 'Completar baja',
+    reject: 'Rechazar',
+    confirm: { completed: '¿Anonimizar esta cuenta? No se puede deshacer.', rejected: '¿Rechazar esta solicitud?' },
+    yes: 'Sí, confirmar',
+    no: 'Cancelar',
+    statuses: { pending: 'En revisión', completed: 'Completada', rejected: 'Rechazada' },
+    noSession: 'Esta sección usa datos reales: inicie sesión como super administrador.',
+    error: 'No se pudo cargar o actualizar. Inténtelo de nuevo.',
+  },
   overview: { title: 'Resumen general', recent: 'Movimientos recientes' },
   tenants: {
     title: 'Empresas',
@@ -1663,7 +2440,14 @@ export const admin = {
   requests: { title: 'Solicitudes (CRM)', lead: 'Clientes que contactaron o compraron.' },
   agents: {
     title: 'Agentes de inteligencia artificial',
-    lead: 'Asistentes asignados a cada empresa.',
+    lead: 'Licencias de cada empresa y su uso del mes. La membresía de agentes se cobra aparte de la página.',
+    active: 'Licencias activas',
+    income: 'Ingreso mensual por agentes',
+    near: 'Cerca del límite',
+    offerExtra: (price: string) => `Ofrecer extras: ${price} por 100 ejecuciones`,
+    catalogTitle: 'Catálogo y precios',
+    catalogLead: 'Los mismos precios que ve el público en /servicios/agentes (config/agents.ts).',
+    cols: { tenant: 'Empresa', agent: 'Agente', license: 'Licencia / mes', usage: 'Uso del mes', status: 'Estado', included: 'Ejecuciones incluidas' },
   },
   security: {
     title: 'Bloqueos activos',
@@ -1691,6 +2475,8 @@ export const admin = {
     layout: 'Estilo',
     color: 'Color',
     font: 'Letra',
+    blocksTitle: 'Secciones de la página',
+    blocksLead: 'El mismo editor que usa el cliente: ordene, muestre u oculte secciones y edite sus textos. Lo que su plan no incluye aparece con candado.',
   },
   sessionCheck: 'Verificando su sesión…',
   offlineNotice:
@@ -1964,3 +2750,497 @@ export const client = {
     contact: 'Quiero este cambio',
   },
 } as const
+
+/* ------------------------------------------------------------------ Recorrido de servicios (scroll) */
+
+/** Un capítulo del recorrido: texto a un lado y su ilustración en vivo al otro. */
+export type StoryChapter = {
+  id: 'bva' | 'blanca' | 'modular' | 'medida' | 'acompanamiento'
+  eyebrow: string
+  title: string
+  text: string
+  points: readonly string[]
+  /** Enlace opcional para probarlo ya. */
+  try?: { label: string; path: 'blankPreview' | 'modularPlan' | 'customIdea' }
+}
+
+export const story = {
+  eyebrow: 'Cómo funciona',
+  title: 'Le explicamos todo en un minuto',
+  lead: 'Baje con calma o use «Continuar». Al final elige por dónde empezar: no hay respuestas incorrectas.',
+  next: 'Continuar',
+  toChoices: 'Ver mis opciones',
+  progress: (current: number, total: number) => `${current} de ${total}`,
+  navLabel: 'Capítulos del recorrido',
+  chapters: [
+    {
+      id: 'bva',
+      eyebrow: 'Somos BVA',
+      title: 'Soluciones empresariales, no solo páginas',
+      text: 'Ayudamos a pymes de Costa Rica a vender más y trabajar menos: con su página, con automatizaciones, con agentes de inteligencia artificial o con un sistema hecho para su negocio.',
+      points: [
+        'Le hablamos claro: sin tecnicismos y con el precio desde el inicio.',
+        'Empezamos por lo que más tiempo le quita hoy.',
+        'Crece con usted: puede sumar funciones cuando las necesite.',
+      ],
+    },
+    {
+      id: 'blanca',
+      eyebrow: 'Opción 1 · Página blanca',
+      title: 'Una página lista, con su marca, en pocos días',
+      text: 'Parte de un diseño probado para su tipo de negocio. Usted pone su logo, colores, fotos, textos y productos, y queda en línea con WhatsApp, horario y ubicación.',
+      points: [
+        'Sin escribir código: la arma en minutos y la ve en vivo.',
+        'Se ve bien en celular y Google la encuentra.',
+        'Ideal si quiere presencia en línea rápido y a bajo costo.',
+      ],
+      try: { label: 'Probar la página blanca', path: 'blankPreview' },
+    },
+    {
+      id: 'modular',
+      eyebrow: 'Opción 2 · Página modular',
+      title: 'Su página más un panel para administrar el negocio',
+      text: 'Elige solo los módulos que usa: citas, reservas, tienda, clientes, promociones o un agente de IA. Paga por lo que activa y lo administra todo desde su panel.',
+      points: [
+        'Pruebe cada módulo aquí mismo, antes de pagar nada.',
+        'Su mensualidad se calcula al instante y tiene un tope.',
+        'Encienda o apague módulos cuando su negocio cambie.',
+      ],
+      try: { label: 'Armar mi plan modular', path: 'modularPlan' },
+    },
+    {
+      id: 'medida',
+      eyebrow: 'Opción 3 · A su medida',
+      title: '¿Necesita algo distinto? Construyamos su idea',
+      text: 'Un sistema interno, una aplicación, una plataforma para sus clientes, automatizar un proceso o conectar los programas que ya usa. Usted nos cuenta el problema y diseñamos la solución.',
+      points: [
+        'Le ayudamos a aterrizar la idea, aunque no sepa de tecnología.',
+        'Recibe una propuesta escrita con alcance, plazos y precio.',
+        'Si ya existe algo más simple que lo resuelva, se lo decimos.',
+      ],
+      try: { label: 'Contar mi idea', path: 'customIdea' },
+    },
+    {
+      id: 'acompanamiento',
+      eyebrow: 'Siempre con usted',
+      title: 'De la idea a su negocio funcionando',
+      text: 'Elija la opción que elija, el camino es el mismo: le contactamos, armamos su solución con usted, la publicamos y le acompañamos cada mes. Con su código de seguimiento ve en qué va.',
+      points: [
+        'Respuesta en 1 día hábil.',
+        '14 días de prueba gratis en las páginas.',
+        'Soporte por WhatsApp y respaldos diarios.',
+      ],
+    },
+  ] satisfies StoryChapter[],
+  visual: {
+    services: ['Páginas web', 'Automatización', 'Inteligencia artificial', 'Sistemas a la medida'],
+    blankBrand: 'Su negocio',
+    blankHeadline: 'Su frase principal aquí',
+    blankCta: 'Escríbanos',
+    blankItems: ['Producto', 'Servicio', 'Promoción'],
+    panelTitle: 'Panel de su negocio',
+    panelModules: ['Citas', 'Clientes', 'Tienda', 'Agente de IA'],
+    panelStat: 'Citas de hoy',
+    ideaNodes: ['Su idea', 'Diseño', 'Su solución'],
+    ideaKinds: ['Sistema', 'App', 'Automatización', 'IA'],
+  },
+}
+
+/** Los tres caminos para empezar: al final del recorrido y en la portada. */
+export type PathCard = {
+  id: 'blanca' | 'modular' | 'medida'
+  tag: string
+  title: string
+  text: string
+  bestFor: string
+  price: string
+  cta: string
+}
+
+export const paths = {
+  eyebrow: 'Elija por dónde empezar',
+  title: '¿Qué necesita su negocio?',
+  lead: 'Las tres opciones incluyen acompañamiento y se pueden combinar después.',
+  agentsBand: {
+    title: 'Súmele agentes de IA a cualquier opción',
+    text: 'Asistentes que responden clientes, confirman citas, cobran y cuidan su inventario todos los días. Membresía aparte, por agente o en paquete.',
+    cta: 'Ver agentes de IA',
+  },
+  bestFor: 'Ideal para',
+  items: [
+    {
+      id: 'blanca',
+      tag: 'La más rápida',
+      title: 'Página blanca',
+      text: 'Un sitio listo para su negocio, con su marca, en pocos días.',
+      bestFor: 'mostrar lo que vende y recibir clientes por WhatsApp.',
+      price: 'Desde una mensualidad accesible',
+      cta: 'Armar mi página blanca',
+    },
+    {
+      id: 'modular',
+      tag: 'La más elegida',
+      title: 'Página modular',
+      text: 'Su sitio y un panel con los módulos que su negocio usa.',
+      bestFor: 'citas, reservas, ventas, clientes o un agente de IA.',
+      price: 'Pague solo los módulos que activa',
+      cta: 'Armar mi plan',
+    },
+    {
+      id: 'medida',
+      tag: 'Para lo que no existe',
+      title: 'Construyamos su idea',
+      text: 'Un sistema, una aplicación o una automatización hecha para usted.',
+      bestFor: 'procesos propios o ideas que no caben en una plantilla.',
+      price: 'Propuesta a la medida, sin compromiso',
+      cta: 'Contar mi idea',
+    },
+  ] satisfies PathCard[],
+}
+
+/* ------------------------------------------------------------------ Bloques de la página blanca */
+
+/** Textos de cada bloque (ver config/blocks.ts). `fields` nombra los campos de su editor. */
+export const blocks = {
+  heading: 'Secciones de su página',
+  count: (shown: number, total: number) => `${shown} de ${total} secciones visibles`,
+  fixed: 'Siempre visible',
+  locked: (plan: string) => `Viene en el plan ${plan}`,
+  upgrade: (plan: string) => `Probar con el plan ${plan}`,
+  show: 'Mostrar',
+  hide: 'Ocultar',
+  up: (name: string) => `Subir ${name}`,
+  down: (name: string) => `Bajar ${name}`,
+  edit: 'Editar textos',
+  done: 'Listo',
+  editInStep: 'Se edita en su paso',
+  goToStep: 'Ir al paso',
+  reset: 'Volver al ejemplo del rubro',
+  own: 'Con sus textos',
+  add: 'Agregar',
+  remove: (n: number) => `Quitar el elemento ${n}`,
+  item: (n: number) => `Elemento ${n}`,
+  limit: (n: number, max: number) => `${n}/${max}`,
+  items: {
+    hero: { name: 'Portada', text: 'Su frase principal, una descripción y el botón.' },
+    about: {
+      name: 'Nosotros',
+      text: 'Su historia y tres o cuatro puntos fuertes.',
+      fields: { title: 'Título', text: 'Su historia', highlights: 'Puntos fuertes' },
+    },
+    items: { name: 'Productos o servicios', text: 'Lo que vende, con su precio.' },
+    gallery: { name: 'Galería', text: 'Fotos de su negocio con una leyenda.', fields: { caption: 'Leyenda de la foto' } },
+    testimonials: {
+      name: 'Opiniones',
+      text: 'Lo que dicen sus clientes.',
+      fields: { name: 'Nombre del cliente', text: 'Su opinión' },
+    },
+    faq: {
+      name: 'Preguntas frecuentes',
+      text: 'Las dudas que más le hacen, respondidas.',
+      fields: { q: 'Pregunta', a: 'Respuesta' },
+    },
+    news: {
+      name: 'Novedades',
+      text: 'Anuncios, eventos o noticias de su negocio.',
+      fields: { title: 'Título', date: 'Fecha', text: 'Detalle' },
+    },
+    contact: { name: 'Contacto', text: 'WhatsApp, horario, dirección y mapa.' },
+  },
+}
+
+/* ------------------------------------------------------------------ Agentes de IA (membresía) */
+
+export const agents = {
+  hero: {
+    eyebrow: 'Agentes de IA · membresía',
+    lead: 'Asistentes que trabajan todos los días por usted: responden clientes, confirman citas, cobran, cuidan el inventario y le preparan reportes. Se suman a cualquier página o sistema.',
+    badges: ['Membresía aparte, por agente', 'Funciona con su página blanca, modular o a la medida', 'Una persona revisa lo importante'],
+  },
+  membership: {
+    title: 'Cómo funciona la membresía',
+    items: [
+      { title: 'Una licencia por agente', text: 'Paga cada mes solo los agentes que usa. También hay paquetes por sector con descuento.' },
+      { title: 'Ejecuciones incluidas', text: 'Cada licencia trae un número de tareas al mes (respuestas, reportes, recordatorios).' },
+      { title: 'Si necesita más', text: (price: string) => `Cada 100 ejecuciones extra cuestan ${price}, en cualquier agente.` },
+      { title: 'Con cualquier opción', text: 'Funcionan con la página blanca, la modular o un sistema a la medida, y por WhatsApp.' },
+    ],
+  },
+  filter: 'Sector',
+  sectors: {
+    todos: 'Todos',
+    salud: 'Salud',
+    comercio: 'Comercio',
+    logistica: 'Distribución',
+    turismo: 'Turismo',
+    servicios: 'Servicios profesionales',
+    administracion: 'Administración',
+  },
+  perMonth: '/ mes',
+  runs: (n: string) => `${n} ejecuciones al mes`,
+  count: (n: number) => (n === 1 ? '1 agente' : `${n} agentes`),
+  catalogTitle: 'Agentes disponibles',
+  packsTitle: 'Paquetes por sector',
+  packsLead: 'Varios agentes juntos, con descuento.',
+  packSeparate: (amount: string) => `Por separado: ${amount}`,
+  packSave: (n: number) => `Ahorra ${n} %`,
+  packIncludes: 'Incluye',
+  want: 'Quiero este agente',
+  wantPack: 'Quiero este paquete',
+  priceNote: 'Precios de referencia en colones, IVA no incluido. Se confirman en la propuesta escrita.',
+  contactMessage: (what: string) =>
+    `Hola BVA, me interesa la membresía de agentes de IA: ${what}.\n\n¿Me pueden enviar una propuesta para mi negocio?`,
+  responsible: {
+    title: 'IA responsable',
+    points: [
+      'Usted decide qué puede hacer cada agente. Precios, citas, pagos y temas legales o de salud siempre pasan por una persona.',
+      'Los agentes usan solo los datos de su negocio que necesitan. Nunca guardamos claves de su cuenta en el agente.',
+      'La IA la procesa un proveedor fuera de Costa Rica (DeepSeek). Lo indicamos en la política de privacidad y en los términos.',
+      'Cada ejecución queda registrada: qué hizo, cuándo y cuánto consumió.',
+    ],
+    privacy: 'Ver política de privacidad',
+    terms: 'Ver términos (sección de IA)',
+  },
+  items: {
+    atencion: { name: 'Atención al cliente', text: 'Responde por WhatsApp e Instagram con sus precios y horarios reales, y pasa a una persona lo delicado.' },
+    rag: { name: 'Asistente de preguntas frecuentes', text: 'Contesta dudas comunes (servicios, duración, precios) con la información de su negocio.' },
+    citas: { name: 'Confirmación de citas', text: 'Cada tarde prepara el WhatsApp de confirmación de las citas de mañana y avisa las que no tienen teléfono.' },
+    reservas: { name: 'Ocupación y reservas', text: 'Mide la ocupación, encuentra las semanas flojas y propone promociones según la temporada.' },
+    ventas: { name: 'Seguimiento de prospectos', text: 'Detecta los clientes interesados que se están enfriando y redacta el seguimiento.' },
+    cobros: { name: 'Gestión de cobros', text: 'Prepara recordatorios de pago amables o firmes según el atraso, y suma lo vencido.' },
+    inventario: { name: 'Alertas de inventario', text: 'Calcula cuántos días le quedan a cada producto, cuánto reponer y qué está quieto.' },
+    logistica: { name: 'Planificador de despachos', text: 'Arma las rutas del día por zona, según la capacidad de cada vehículo y el clima.' },
+    facturas: { name: 'Lector de facturas', text: 'Lee las facturas electrónicas de proveedores que llegan al correo y revisa que cuadren.' },
+    contable: { name: 'Asistente contable', text: 'Cierre del mes: ingresos, IVA, pedidos y alertas para su contador.' },
+    analista: { name: 'Analista de datos', text: 'Compara meses de ventas, prospectos y citas, y le da recomendaciones con cifras.' },
+    rrhh: { name: 'Recursos humanos', text: 'Aguinaldo, vacaciones y jornadas según el Código de Trabajo. En casos delicados recomienda abogado.' },
+    cumplimiento: { name: 'Cumplimiento y datos', text: 'Orienta sobre la Ley 8968 para manejar datos de sus clientes, siempre con revisión legal.' },
+    redes: { name: 'Redes sociales', text: 'Prepara publicaciones de temporada listas para que usted las apruebe.' },
+    multimedia: { name: 'Contenido multimedia', text: 'Guiones e ideas de videos cortos y fotos para promocionar su negocio.' },
+  },
+  packs: {
+    salud: 'Salud y citas',
+    comercio: 'Comercio',
+    logistica: 'Distribución y logística',
+    turismo: 'Turismo',
+    servicios: 'Servicios profesionales',
+    administracion: 'Administración pyme',
+    todo: 'Todo incluido',
+  },
+}
+
+/* ------------------------------------------------------------------ Galería de ejemplos */
+
+export const gallery = {
+  eyebrow: 'Ejemplos',
+  lead: 'Páginas reales hechas con nuestras plantillas, en vivo: tóquelas, ábralas en grande y, si le gusta una, empiece desde ahí con su marca.',
+  heroBadges: ['Páginas en vivo, no capturas', 'Véalas en computadora y celular', 'Empiece desde cualquiera'],
+  kinds: { todos: 'Todos', blanca: 'Página blanca', modular: 'Página modular' },
+  kindHint: {
+    blanca: 'Un estándar probado: usted cambia marca, textos y fotos.',
+    modular: 'Sitio y panel con los módulos que elija.',
+  },
+  kindFilter: 'Tipo de página',
+  templateFilter: 'Rubro',
+  allTemplates: 'Todos los rubros',
+  layout: (name: string) => `Diseño ${name.toLowerCase()}`,
+  modules: (names: string) => `Módulos: ${names}`,
+  plan: (name: string) => `Plan ${name}`,
+  count: (n: number) => (n === 1 ? '1 ejemplo' : `${n} ejemplos`),
+  view: 'Ver en grande',
+  use: 'Usar este ejemplo',
+  close: 'Cerrar',
+  desktop: 'Computadora',
+  mobile: 'Celular',
+  device: 'Ver en',
+  empty: 'No hay ejemplos con esos filtros. Pruebe con otro rubro o cuéntenos su idea.',
+  previewOf: (name: string) => `Vista previa de ${name}`,
+  custom: {
+    title: '¿No ve lo que busca?',
+    text: 'Las plantillas son el punto de partida. Si su negocio necesita algo distinto, lo diseñamos con usted desde cero.',
+    cta: 'Construyamos su idea',
+  },
+}
+
+/** Franja de «estamos para servirle»: todas las formas de hablar con BVA. */
+export const reachUs = {
+  eyebrow: 'Estamos para servirle',
+  title: 'Hable con una persona, cuando quiera',
+  lead: 'Le ayudamos a elegir, resolvemos sus dudas y le acompañamos después de publicar. Escoja cómo prefiere hablar con nosotros.',
+  whatsapp: { title: 'WhatsApp', text: 'La forma más rápida. Respondemos en horario laboral.', cta: 'Escribir por WhatsApp' },
+  form: { title: 'Formulario', text: 'Cuéntenos su caso y le enviamos una propuesta en 1 día hábil.', cta: 'Ir al formulario' },
+  email: { title: 'Correo', text: 'Para enviarnos documentos o detalles largos.' },
+  tracking: { title: '¿Ya nos escribió?', text: 'Vea en qué va su solicitud con su código.', cta: 'Ver mi solicitud' },
+  whatsappMessage: 'Hola BVA, quiero información sobre sus servicios.',
+}
+
+/* ------------------------------------------------------------------ Asistente: Construyamos su idea */
+
+/** Una opción de respuesta del asistente de ideas. */
+export type IdeaOption = { id: string; label: string; hint?: string }
+
+export const customIdea = {
+  hero: {
+    eyebrow: 'Solución a la medida',
+    title: 'Construyamos su idea',
+    lead: 'Cuéntenos en cinco pasos qué quiere resolver. No necesita saber de tecnología: nosotros lo traducimos a una solución y le enviamos una propuesta.',
+    badges: ['Sin compromiso', 'Cinco preguntas simples', 'Propuesta escrita en 1 día hábil'],
+  },
+  guide: {
+    progress: (current: number, total: number) => `Paso ${current} de ${total}`,
+    back: 'Atrás',
+    next: 'Siguiente',
+    restart: 'Empezar de nuevo',
+    saved: 'Su idea se guarda en este navegador.',
+    stepsNav: 'Pasos de su idea',
+  },
+  steps: [
+    {
+      id: 'tipo',
+      short: 'Qué necesita',
+      title: '¿Qué le gustaría tener?',
+      help: 'Marque todo lo que se parezca a su idea. Si no está seguro, elija «Aún no lo sé».',
+      tip: 'No se preocupe por el nombre técnico: con lo que marque ya entendemos la idea.',
+    },
+    {
+      id: 'problema',
+      short: 'El problema',
+      title: '¿Qué quiere resolver?',
+      help: 'Cuéntelo con sus palabras, como se lo contaría a un amigo. Y díganos cómo lo hace hoy.',
+      tip: 'Un buen ejemplo: «Anoto los pedidos en un cuaderno y se me pierden; quiero verlos en el celular».',
+    },
+    {
+      id: 'personas',
+      short: 'Quién lo usa',
+      title: '¿Quién lo va a usar?',
+      help: 'Así sabemos si necesita cuentas para su equipo, para sus clientes o para ambos.',
+      tip: 'Si sus clientes lo usan, pensamos en que sea muy fácil desde el celular.',
+    },
+    {
+      id: 'plan',
+      short: 'Plazo y presupuesto',
+      title: '¿Para cuándo y con qué presupuesto?',
+      help: 'Es solo una referencia para proponerle algo realista. Puede elegir «Aún no lo sé».',
+      tip: 'Muchas ideas se pueden hacer por etapas: empezar con lo esencial y crecer después.',
+    },
+    {
+      id: 'resumen',
+      short: 'Enviar',
+      title: 'Revise su idea y envíela',
+      help: 'Así entendimos su idea. Si todo está bien, envíela y le contactamos con una propuesta.',
+      tip: 'Enviar su idea no tiene costo ni lo compromete a nada.',
+    },
+  ],
+  kinds: [
+    { id: 'sistema', label: 'Un sistema para mi negocio', hint: 'Inventario, pedidos, citas, clientes, reportes' },
+    { id: 'app', label: 'Una aplicación para celular', hint: 'Para mis clientes o mi equipo' },
+    { id: 'plataforma', label: 'Una plataforma para mis clientes', hint: 'Que se registren, compren o reserven' },
+    { id: 'automatizar', label: 'Automatizar tareas', hint: 'Recordatorios, cotizaciones, facturas' },
+    { id: 'ia', label: 'Un asistente con IA', hint: 'Que responda o atienda por mí' },
+    { id: 'integrar', label: 'Conectar mis programas', hint: 'WhatsApp, correo, Excel, facturación' },
+    { id: 'web', label: 'Solo una página para mostrar mi negocio', hint: 'Presencia en internet' },
+    { id: 'nose', label: 'Aún no lo sé', hint: 'Le ayudamos a definirlo' },
+  ] satisfies IdeaOption[],
+  today: [
+    { id: 'mano', label: 'A mano o en cuaderno' },
+    { id: 'excel', label: 'En Excel u hojas de cálculo' },
+    { id: 'whatsapp', label: 'Por WhatsApp' },
+    { id: 'sistema', label: 'Con otro sistema que no me sirve' },
+    { id: 'nada', label: 'Todavía no lo hago' },
+  ] satisfies IdeaOption[],
+  users: [
+    { id: 'yo', label: 'Solo yo' },
+    { id: 'equipo', label: 'Mi equipo' },
+    { id: 'clientes', label: 'Mis clientes' },
+    { id: 'proveedores', label: 'Proveedores o socios' },
+  ] satisfies IdeaOption[],
+  sizes: [
+    { id: 'pocos', label: '1 a 5 personas' },
+    { id: 'medio', label: '6 a 20 personas' },
+    { id: 'muchos', label: '21 a 100 personas' },
+    { id: 'masivo', label: 'Más de 100' },
+  ] satisfies IdeaOption[],
+  timelines: [
+    { id: 'urgente', label: 'Lo antes posible' },
+    { id: 'mes', label: 'En 1 a 3 meses' },
+    { id: 'flexible', label: 'Sin prisa' },
+    { id: 'nose', label: 'Aún no lo sé' },
+  ] satisfies IdeaOption[],
+  budgets: [
+    { id: 'bajo', label: 'Menos de ₡500 000' },
+    { id: 'medio', label: '₡500 000 a ₡2 000 000' },
+    { id: 'alto', label: 'Más de ₡2 000 000' },
+    { id: 'mensual', label: 'Prefiero una mensualidad' },
+    { id: 'nose', label: 'Aún no lo sé' },
+  ] satisfies IdeaOption[],
+  fields: {
+    problem: 'Su idea o problema, con sus palabras',
+    problemPlaceholder: 'Ej.: Tengo una ferretería y quiero que mis clientes vean si hay un producto antes de venir.',
+    today: '¿Cómo lo hace hoy?',
+    users: '¿Quiénes lo van a usar?',
+    size: '¿Cuántas personas, más o menos?',
+    timeline: '¿Para cuándo lo necesita?',
+    budget: '¿Con qué presupuesto cuenta?',
+    business: 'Nombre de su negocio (opcional)',
+  },
+  errors: {
+    kinds: 'Marque al menos una opción (o «Aún no lo sé»).',
+    problem: 'Cuéntenos su idea en al menos 15 caracteres.',
+    users: 'Elija quién lo va a usar.',
+    plan: 'Elija un plazo y un presupuesto (puede ser «Aún no lo sé»).',
+  },
+  brief: {
+    title: 'Su idea en una hoja',
+    empty: 'Aquí se arma el resumen de su idea mientras responde.',
+    kinds: 'Quiere',
+    problem: 'Para resolver',
+    today: 'Hoy lo hace',
+    users: 'Lo usarán',
+    plan: 'Plazo y presupuesto',
+    pending: 'Pendiente',
+  },
+  suggestion: {
+    blanca: {
+      title: 'Quizá le basta una página blanca',
+      text: 'Para mostrar su negocio y recibir clientes, la página blanca lo resuelve más rápido y por menos. Igual puede enviarnos su idea.',
+      cta: 'Ver la página blanca',
+    },
+    modular: {
+      title: 'La página modular ya hace parte de esto',
+      text: 'Citas, reservas, tienda, clientes, promociones y agentes de IA ya existen como módulos. Podemos empezar con ellos y construir solo lo que falte.',
+      cta: 'Ver la página modular',
+    },
+    medida: {
+      title: 'Esto es para una solución a la medida',
+      text: 'Su idea necesita algo propio. Le enviaremos una propuesta con las etapas, el plazo y el precio.',
+    },
+  },
+  summary: {
+    send: 'Enviar mi idea',
+    edit: 'Cambiar algo',
+    contactMessage: (summary: string) =>
+      `Hola BVA, quiero construir una solución a la medida.\n\n${summary}\n\n¿Me pueden enviar una propuesta?`,
+  },
+  tour: [
+    {
+      target: 'pasos',
+      title: 'Cinco preguntas simples',
+      text: 'Aquí ve en qué paso va. Puede volver a cualquiera para cambiar su respuesta.',
+    },
+    {
+      target: 'paso',
+      title: 'Responda con sus palabras',
+      text: 'Marque opciones o escriba como le salga. No hay respuestas incorrectas.',
+    },
+    {
+      target: 'vista',
+      title: 'Su idea, en una hoja',
+      text: 'Mientras responde, armamos el resumen que recibiremos. Si algo más simple resuelve su idea, se lo sugerimos aquí.',
+    },
+    {
+      target: 'acciones',
+      title: 'Al final, envíela',
+      text: 'En el último paso revisa todo y nos la envía. Le damos un código para seguir su solicitud.',
+    },
+  ] satisfies TourStep[],
+}

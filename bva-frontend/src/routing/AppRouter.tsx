@@ -8,12 +8,19 @@ const HomePage = lazyWithRetry(() => import('../pages/HomePage'))
 const ServicesPage = lazyWithRetry(() => import('../pages/ServicesPage'))
 const BlankPreviewPage = lazyWithRetry(() => import('../pages/BlankPreviewPage'))
 const ModularPlanPage = lazyWithRetry(() => import('../pages/ModularPlanPage'))
-const PlatformPage = lazyWithRetry(() => import('../pages/PlatformPage'))
+const CustomIdeaPage = lazyWithRetry(() => import('../pages/CustomIdeaPage'))
+const GalleryPage = lazyWithRetry(() => import('../pages/GalleryPage'))
+const AgentsPage = lazyWithRetry(() => import('../pages/AgentsPage'))
+const PlatformPage =lazyWithRetry(() => import('../pages/PlatformPage'))
 const ContactPage = lazyWithRetry(() => import('../pages/ContactPage'))
 const LoginPage = lazyWithRetry(() => import('../pages/LoginPage'))
 const AdminPage = lazyWithRetry(() => import('../pages/AdminPage'))
 const ClientPage = lazyWithRetry(() => import('../pages/ClientPage'))
+const PanelPage = lazyWithRetry(() => import('../pages/PanelPage'))
 const PrivacyPage = lazyWithRetry(() => import('../pages/PrivacyPage'))
+const TermsPage = lazyWithRetry(() => import('../pages/TermsPage'))
+const CookiesPage = lazyWithRetry(() => import('../pages/CookiesPage'))
+const TrackingPage = lazyWithRetry(() => import('../pages/TrackingPage'))
 const NotFoundPage = lazyWithRetry(() => import('../pages/NotFoundPage'))
 
 export default function AppRouter() {
@@ -24,12 +31,19 @@ export default function AppRouter() {
         <Route path={PATHS.services} element={<ServicesPage />} />
         <Route path={PATHS.blankPreview} element={<BlankPreviewPage />} />
         <Route path={PATHS.modularPlan} element={<ModularPlanPage />} />
+        <Route path={PATHS.customIdea} element={<CustomIdeaPage />} />
+        <Route path={PATHS.gallery} element={<GalleryPage />} />
+        <Route path={PATHS.agents} element={<AgentsPage />} />
         <Route path={PATHS.platform} element={<PlatformPage />} />
         <Route path={PATHS.contact} element={<ContactPage />} />
         <Route path={PATHS.login} element={<LoginPage />} />
         <Route path={PATHS.admin} element={<AdminPage />} />
         <Route path={PATHS.client} element={<ClientPage />} />
+        <Route path={PATHS.panel} element={<PanelPage />} />
         <Route path={PATHS.privacy} element={<PrivacyPage />} />
+        <Route path={PATHS.terms} element={<TermsPage />} />
+        <Route path={PATHS.cookies} element={<CookiesPage />} />
+        <Route path={PATHS.tracking} element={<TrackingPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

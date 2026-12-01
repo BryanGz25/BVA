@@ -5,7 +5,9 @@ import PreviewSizeToggle from '../ui/PreviewSizeToggle'
 import { useModularPlan } from '../../hooks/useModularPlan'
 import { useModuleDemo } from '../../hooks/useModuleDemo'
 import { useLocalImage } from '../../hooks/useLocalImage'
-import { usePreviewSize } from '../../hooks/useWizardUi'
+import { usePlanView, usePreviewSize } from '../../hooks/useWizardUi'
+import PlanViewToggle from './PlanViewToggle'
+import PlanSitePreview from './PlanSitePreview'
 import { previewTheme } from '../../utils/blankPreview'
 
 /**
@@ -18,6 +20,7 @@ export default function ModularPlanBuilder() {
   const demo = useModuleDemo()
   const logo = useLocalImage()
   const size = usePreviewSize()
+  const planView = usePlanView()
   const { state, quote } = api
   const theme = previewTheme(state.color)
   const vars = { '--pv-accent': theme.accent, '--pv-on-accent': theme.onAccent } as CSSProperties
@@ -32,17 +35,25 @@ export default function ModularPlanBuilder() {
         <PlanGuidePanel api={api} logo={logo} />
       </div>
       <div
+        data-tour="vista"
         className={`sticky top-[calc(var(--spacing-header)+1rem)] h-[calc(100svh-var(--spacing-header)-2rem)] min-h-[520px] transition-[height] duration-[520ms] ease-brand max-[1023px]:top-[calc(var(--spacing-header)+0.5rem)] max-[1023px]:z-30 max-[1023px]:order-1 max-[1023px]:min-h-[260px] max-[1023px]:w-full ${mobileHeight}`}
       >
-        <PanelPreview
-          state={state}
-          quote={quote}
-          logoUrl={logo.url}
-          uses={demo.uses}
-          onTry={demo.tryModule}
-          onGoTo={api.actions.goTo}
-          sizeToggle={<PreviewSizeToggle large={size.large} onToggle={size.toggle} />}
-        />
+        <div className="flex h-full min-h-0 flex-col gap-3">
+          <PlanViewToggle view={planView.view} onChange={planView.setView} />
+          {planView.view === 'pagina' ? (
+            <PlanSitePreview state={state} logoUrl={logo.url} sizeToggle={<PreviewSizeToggle large={size.large} onToggle={size.toggle} />} />
+          ) : (
+            <PanelPreview
+              state={state}
+              quote={quote}
+              logoUrl={logo.url}
+              uses={demo.uses}
+              onTry={demo.tryModule}
+              onGoTo={api.actions.goTo}
+              sizeToggle={<PreviewSizeToggle large={size.large} onToggle={size.toggle} />}
+            />
+          )}
+        </div>
       </div>
     </div>
   )

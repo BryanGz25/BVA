@@ -73,7 +73,7 @@ describe('editor guiado de la página blanca', () => {
 
   it('al final lleva a contacto con la elección escrita en el mensaje', async () => {
     renderBuilder()
-    for (let i = 0; i < 6; i += 1) next()
+    for (let i = 0; i < 7; i += 1) next()
     expect(screen.getByRole('heading', { name: 'Elija su plan y publique' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Premium/ }))
     expect(screen.getByText('cafe-la-esquina.com')).toBeInTheDocument()

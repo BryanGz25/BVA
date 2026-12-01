@@ -1,7 +1,13 @@
 import { postJson } from './httpClient'
-import { SITE } from '../config/site'
+import { API_URL } from './apiBase'
+import { LEGAL } from '../config/legal'
 
-const WEBHOOK_URL = import.meta.env.VITE_CONTACT_WEBHOOK_URL as string | undefined
+/** Lo que la persona armó antes de escribir (si vino de un asistente). */
+export type Offering = 'white_page' | 'modular' | 'custom' | 'agents'
+
+/** Página blanca o modular: es una contratación y exige aceptar los términos. */
+export const isPurchase = (offering: Offering | null): offering is 'white_page' | 'modular' =>
+  offering === 'white_page' || offering === 'modular'
 
 /** Datos del formulario de contacto tal como los escribe la persona. */
 export type ContactRequest = {
@@ -10,36 +16,37 @@ export type ContactRequest = {
   whatsapp: string
   business: string
   message: string
+  /** Si viene de armar una página: es una solicitud de compra y exige aceptar los términos. */
+  offering: Offering | null
+  termsAccepted: boolean
 }
 
 /**
- * Envía la solicitud de contacto al webhook de n8n.
- * Sin URL configurada, en desarrollo simula el envío para poder probar la interfaz.
+ * Envía la solicitud a la API de BVA, que la guarda en el CRM del panel y devuelve el código de
+ * seguimiento. La API avisa a n8n por su cuenta (N8N_WEBHOOK_URL del backend).
  */
-export async function sendContactRequest(data: ContactRequest): Promise<{ simulated: boolean }> {
+export async function sendContactRequest(data: ContactRequest): Promise<{ trackingCode: string | null }> {
+  const purchase = isPurchase(data.offering)
   const payload = {
     name: data.name.trim(),
     email: data.email.trim(),
-    whatsapp: data.whatsapp.trim() || null,
-    business: data.business.trim() || null,
+    phone: data.whatsapp.trim() || null,
+    businessType: data.business.trim() || null,
     message: data.message.trim(),
-    consent: {
-      accepted: true,
-      at: new Date().toISOString(),
-      policyVersion: SITE.privacyVersion,
-    },
-    source: 'web-bva',
+    // La API aún no tiene el tipo «a la medida»: llega como consulta y el mensaje lo describe.
+    offering: purchase ? data.offering : null,
+    intent: purchase ? 'purchase' : 'contact',
+    consent: true,
+    privacyVersion: LEGAL.privacyVersion,
+    termsAccepted: purchase && data.termsAccepted,
+    termsVersion: purchase ? LEGAL.termsVersion : null,
   }
 
-  if (!WEBHOOK_URL) {
-    if (import.meta.env.DEV) {
-      console.info('[contacto] Sin VITE_CONTACT_WEBHOOK_URL: envío simulado.', payload)
-      await new Promise((resolve) => setTimeout(resolve, 700))
-      return { simulated: true }
-    }
-    throw new Error('Falta configurar VITE_CONTACT_WEBHOOK_URL')
-  }
-
-  await postJson(WEBHOOK_URL, payload)
-  return { simulated: false }
+  const reply = await postJson(`${API_URL}/requests`, payload)
+  const trackingCode =
+    reply && typeof reply === 'object' && 'trackingCode' in reply && typeof reply.trackingCode === 'string'
+      ? reply.trackingCode
+      : null
+  // El aviso a n8n lo envía la API (firmado y con tiempo límite): su URL nunca llega al navegador.
+  return { trackingCode }
 }

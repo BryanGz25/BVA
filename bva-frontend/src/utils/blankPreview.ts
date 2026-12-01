@@ -3,11 +3,23 @@
  * Todo es puro (sin React ni navegador) para poder probarlo y guardarlo en localStorage.
  */
 import { blankPreview, type BusinessTemplate, type PreviewItem } from '../content/es'
-import { PREVIEW_COVERS, PREVIEW_FONTS, PREVIEW_LIMITS } from '../config/blankPreview'
+import { PREVIEW_COVERS, PREVIEW_FONTS, PREVIEW_LIMITS, rubroImages } from '../config/blankPreview'
 import { contrastRatio, parseHex } from './accentColor'
 import { BLANK_PLAN_PRICES } from '../config/pricing'
 import { blankQuote, formatColones, isBilling, type Billing } from './pricing'
-import { clientSite, pricing } from '../content/es'
+import { blocks as blockText, clientSite, pricing } from '../content/es'
+import {
+  defaultBlocks,
+  moveBlock,
+  normalizeBlocks,
+  sanitizeBlock,
+  sanitizeContent,
+  toggleBlock,
+  visibleBlocks,
+  type BlockContent,
+  type BlockState,
+} from './blocks'
+import type { BlankBlockId, EditableBlockId } from '../config/blocks'
 
 export type LogoShape = 'circle' | 'square'
 export type Device = 'desktop' | 'mobile'
@@ -34,12 +46,16 @@ export type Draft = {
   billing: Billing
   /** Estilo de diseño de la página (clasico, moderno, editorial). */
   layout: string
+  /** Orden y visibilidad de las secciones (el plan decide cuáles están disponibles). */
+  blocks: BlockState[]
+  /** Textos propios de las secciones editables; lo que falta sale del rubro. */
+  content: BlockContent
 }
 
 /** Campos de texto que se editan con un input (los demás tienen su propia acción). */
 export type TextField = Exclude<
   keyof Draft,
-  'items' | 'logoShape' | 'template' | 'plan' | 'billing'
+  'items' | 'logoShape' | 'template' | 'plan' | 'billing' | 'blocks' | 'content'
 >
 
 export type PreviewState = {
@@ -63,6 +79,10 @@ export type PreviewAction =
   | { type: 'item'; index: number; patch: Partial<PreviewItem> }
   | { type: 'addItem' }
   | { type: 'removeItem'; index: number }
+  | { type: 'blockToggle'; id: BlankBlockId }
+  | { type: 'blockMove'; id: BlankBlockId; dir: -1 | 1 }
+  | { type: 'blockContent'; id: EditableBlockId; value: unknown }
+  | { type: 'blockReset'; id: EditableBlockId }
   | { type: 'goTo'; step: number }
   | { type: 'next' }
   | { type: 'back' }
@@ -82,6 +102,7 @@ export const STEP_ZONE: Readonly<Record<StepId, PreviewZoneId | null>> = Object.
   colores: 'hero',
   textos: 'hero',
   servicios: 'items',
+  secciones: null,
   contacto: 'contact',
   publicar: null,
 })
@@ -120,6 +141,8 @@ export function draftFromTemplate(id: string): Draft {
     plan: DEFAULT_PLAN,
     billing: 'anual',
     layout: DEFAULT_LAYOUT,
+    blocks: defaultBlocks(),
+    content: {},
   }
 }
 
@@ -192,6 +215,8 @@ export function previewReducer(state: PreviewState, action: PreviewAction): Prev
         plan: draft.plan,
         billing: draft.billing,
         layout: draft.layout,
+        // Se respeta qué secciones eligió; los textos de ejemplo pasan a ser los del rubro nuevo.
+        blocks: draft.blocks,
       })
     case 'plan':
       return isBlankPlan(action.id) ? editDraft(state, { ...draft, plan: action.id }) : state
@@ -225,6 +250,19 @@ export function previewReducer(state: PreviewState, action: PreviewAction): Prev
     case 'removeItem':
       if (draft.items.length <= 1) return state
       return editDraft(state, { ...draft, items: draft.items.filter((_, i) => i !== action.index) })
+    case 'blockToggle':
+      return editDraft(state, { ...draft, blocks: toggleBlock(draft.blocks, action.id) })
+    case 'blockMove':
+      return editDraft(state, { ...draft, blocks: moveBlock(draft.blocks, action.id, action.dir) })
+    case 'blockContent': {
+      const clean = sanitizeBlock(action.id, action.value)
+      return clean ? editDraft(state, { ...draft, content: { ...draft.content, [action.id]: clean } }) : state
+    }
+    case 'blockReset': {
+      const rest = { ...draft.content }
+      delete rest[action.id]
+      return editDraft(state, { ...draft, content: rest })
+    }
     case 'goTo': {
       const step = clampStep(action.step)
       return canReach(step, state)
@@ -297,7 +335,9 @@ export function whatsappLink(whatsapp: string, name: string): string | null {
   return `https://wa.me/506${digits}?text=${text}`
 }
 
-export const coverImage = (cover: string): string | null => PREVIEW_COVERS[cover] ?? null
+/** Imagen de portada: la ilustración del rubro, una foto general o null (degradado con el color). */
+export const coverImage = (cover: string, template = ''): string | null =>
+  cover === 'rubro' ? (rubroImages(template)?.cover ?? PREVIEW_COVERS.local) : (PREVIEW_COVERS[cover] ?? null)
 export const fontFamily = (font: string): string => PREVIEW_FONTS[font] ?? PREVIEW_FONTS.moderna
 
 /** Resumen en texto para el mensaje de contacto. */
@@ -319,6 +359,9 @@ export function draftSummary(draft: Draft): string {
     `${s.brand}: ${draft.name.trim()}`,
     `${s.color}: ${draft.color.toUpperCase()}`,
     `${s.items}: ${items || s.none}`,
+    `${s.sections}: ${visibleBlocks(draft.blocks, draft.plan)
+      .map((id) => blockText.items[id].name)
+      .join(', ')}`,
     `${s.contact}: ${digits.length === 8 ? `+506 ${digits}` : s.none}`,
   ].join('\n')
 }
@@ -353,6 +396,9 @@ export function restoreState(raw: string | null): PreviewState {
     clean.billing = isBilling(draft.billing) ? draft.billing : 'anual'
     // La foto propia vive solo en memoria: al volver, la portada usa el color de marca.
     if (clean.cover === 'propia') clean.cover = 'color'
+    // Borradores de antes de los bloques no traen estos campos: se completan solos.
+    clean.blocks = normalizeBlocks(draft.blocks)
+    clean.content = sanitizeContent(draft.content)
     clean.items = draft.items
       .slice(0, PREVIEW_LIMITS.maxItems)
       .map((item) => ({ name: String(item?.name ?? ''), price: String(item?.price ?? '') }))

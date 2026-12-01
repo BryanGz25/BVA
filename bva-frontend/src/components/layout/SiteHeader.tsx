@@ -30,7 +30,7 @@ export default function SiteHeader() {
         >
           <NavLinks onNavigate={close} />
           <Button
-            to={panel ? PATHS[panel] : PATHS.login}
+            to={panel === 'admin' ? PATHS.admin : panel === 'client' ? PATHS.panel : PATHS.login}
             onClick={close}
             variant="secondary"
             onDark

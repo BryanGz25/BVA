@@ -4,16 +4,23 @@ export const PATHS = Object.freeze({
   services: '/servicios',
   blankPreview: '/servicios/pagina-blanca',
   modularPlan: '/servicios/pagina-modular',
+  customIdea: '/servicios/a-la-medida',
+  gallery: '/servicios/ejemplos',
+  agents: '/servicios/agentes',
   platform: '/plataforma',
   contact: '/contacto',
   login: '/ingresar',
   admin: '/admin',
   client: '/mi-negocio',
+  panel: '/panel',
   privacy: '/privacidad',
+  terms: '/terminos',
+  cookies: '/cookies',
+  tracking: '/seguimiento',
 })
 
 /** Rutas que exigen sesión: no muestran el pie de página público. */
-export const PRIVATE_PATHS: readonly string[] = [PATHS.admin, PATHS.client]
+export const PRIVATE_PATHS: readonly string[] = [PATHS.admin, PATHS.panel, PATHS.client]
 
 /** true si la ruta es una zona con sesión (la propia o una subruta). */
 export const isPrivatePath = (pathname: string) =>

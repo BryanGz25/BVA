@@ -1,4 +1,4 @@
-import { API_URL } from './authService'
+import { API_URL } from './apiBase'
 import { getJson, postJson } from './httpClient'
 
 /** Claves de módulo del catálogo del backend (bva-backend/src/config/modules.ts). */

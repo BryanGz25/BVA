@@ -17,10 +17,16 @@ import {
   type TextField,
 } from '../utils/blankPreview'
 import type { Billing } from '../utils/pricing'
+import type { BlankBlockId, EditableBlockId } from '../config/blocks'
 import type { PreviewItem } from '../content/es'
 
-/** Estado que el formulario de contacto lee para venir con el mensaje ya escrito. */
-export type ContactPrefill = { prefill: { message: string; business: string } }
+/**
+ * Estado que el formulario de contacto lee para venir con el mensaje ya escrito.
+ * `offering` indica qué página armó: convierte la solicitud en una contratación.
+ */
+export type ContactPrefill = {
+  prefill: { message: string; business: string; offering: 'white_page' | 'modular' | 'custom' | 'agents' }
+}
 
 const STAGE_MS = 900
 const STAGE_MS_REDUCED = 250
@@ -89,6 +95,10 @@ export function useBlankPreview({ coverUrl }: { coverUrl: string | null }) {
         dispatch({ type: 'item', index, patch }),
       addItem: () => dispatch({ type: 'addItem' }),
       removeItem: (index: number) => dispatch({ type: 'removeItem', index }),
+      toggleBlock: (id: BlankBlockId) => dispatch({ type: 'blockToggle', id }),
+      moveBlock: (id: BlankBlockId, dir: -1 | 1) => dispatch({ type: 'blockMove', id, dir }),
+      setBlockContent: (id: EditableBlockId, value: unknown) => dispatch({ type: 'blockContent', id, value }),
+      resetBlock: (id: EditableBlockId) => dispatch({ type: 'blockReset', id }),
       goTo: (step: number) => dispatch({ type: 'goTo', step }),
       next: () => dispatch({ type: 'next' }),
       back: () => dispatch({ type: 'back' }),
@@ -105,6 +115,7 @@ export function useBlankPreview({ coverUrl }: { coverUrl: string | null }) {
       prefill: {
         message: blankPreview.publish.contactMessage(draftSummary(draft)),
         business: draft.name.trim(),
+        offering: 'white_page',
       },
     }
     navigate(PATHS.contact, { state: prefill })

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="Pan dulce y granos de café sobre la mesa">
+  <rect width="800" height="800" fill="#f3e3cf"/>
+  <ellipse cx="400" cy="560" rx="300" ry="60" fill="#e2c6a2"/>
+  <path d="M170 520c40-160 420-160 460 0z" fill="#e9a94e"/>
+  <path d="M230 470c50-70 100-70 130 0M330 450c50-80 110-80 140 0M440 470c40-60 90-60 120 0" fill="none" stroke="#b9772c" stroke-width="12" stroke-linecap="round"/>
+  <g fill="#5a331b">
+    <ellipse cx="160" cy="220" rx="40" ry="28" transform="rotate(-25 160 220)"/>
+    <ellipse cx="250" cy="170" rx="40" ry="28" transform="rotate(15 250 170)"/>
+    <ellipse cx="620" cy="200" rx="40" ry="28" transform="rotate(35 620 200)"/>
+    <ellipse cx="540" cy="140" rx="40" ry="28" transform="rotate(-10 540 140)"/>
+  </g>
+  <g stroke="#2e1a0d" stroke-width="6" stroke-linecap="round"><path d="M140 205q20 15 40 30"/><path d="M232 160q18 12 36 22"/><path d="M600 188q20 14 40 26"/><path d="M522 130q18 10 36 20"/></g>
+</svg>

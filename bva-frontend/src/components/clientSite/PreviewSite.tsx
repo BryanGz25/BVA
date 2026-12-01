@@ -1,16 +1,12 @@
 import PreviewZone from './PreviewZone'
 import PreviewHeader from './PreviewHeader'
-import PreviewHero from './PreviewHero'
-import PreviewItems from './PreviewItems'
-import PreviewContact from './PreviewContact'
-import { SiteAbout, SiteFaq, SiteGallery, SiteNews, SiteTestimonials } from './SiteContentSections'
-import { SiteBooking, SiteLead, SiteRooms } from './SiteModuleSections'
-import { SiteChat, SiteFooter, SitePromo } from './SiteExtrasUi'
+import { SiteChat, SiteFooter } from './SiteExtrasUi'
 import { SITE_STYLES } from './siteStyles'
+import { renderSection, type SectionContext } from './sectionRegistry'
 import { blankPreview, clientSite } from '../../content/es'
 import { useSiteDemo } from '../../hooks/useSiteDemo'
 import { whatsappLink, type PreviewZoneId } from '../../utils/blankPreview'
-import { hasChat, navFor, sectionsFor, type SectionId, type SiteModel } from '../../utils/siteModel'
+import { hasChat, navFor, sectionsFor, type SiteModel } from '../../utils/siteModel'
 
 type PreviewSiteProps = {
   site: SiteModel
@@ -38,9 +34,9 @@ export default function PreviewSite({
   stepLabel,
   onEditZone,
 }: PreviewSiteProps) {
-  const { draft, layout, extras } = site
+  const { draft } = site
   const demo = useSiteDemo(clientSite.chat.greeting)
-  const style = SITE_STYLES[layout]
+  const style = SITE_STYLES[site.layout]
   const sections = sectionsFor(site)
   const whatsappHref = whatsappLink(draft.whatsapp, draft.name)
   const shopOn = sections.includes('shop')
@@ -52,47 +48,7 @@ export default function PreviewSite({
     onEdit: onEditZone ? () => onEditZone(id) : undefined,
   })
 
-  const render = (id: SectionId) => {
-    switch (id) {
-      case 'promo':
-        return <SitePromo extras={extras} />
-      case 'hero':
-        return (
-          <PreviewZone {...zoneProps('hero')}>
-            <PreviewHero draft={draft} coverUrl={coverUrl} layout={layout} />
-          </PreviewZone>
-        )
-      case 'items':
-      case 'shop':
-        return (
-          <PreviewZone {...zoneProps('items')}>
-            <PreviewItems draft={draft} layout={layout} shop={id === 'shop' ? demo : undefined} />
-          </PreviewZone>
-        )
-      case 'contact':
-        return (
-          <PreviewZone {...zoneProps('contact')}>
-            <PreviewContact draft={draft} whatsappHref={whatsappHref} style={style} />
-          </PreviewZone>
-        )
-      case 'about':
-        return <SiteAbout extras={extras} style={style} />
-      case 'testimonials':
-        return <SiteTestimonials extras={extras} style={style} />
-      case 'gallery':
-        return <SiteGallery extras={extras} style={style} />
-      case 'faq':
-        return <SiteFaq extras={extras} style={style} />
-      case 'news':
-        return <SiteNews extras={extras} style={style} />
-      case 'booking':
-        return <SiteBooking style={style} demo={demo} draft={draft} />
-      case 'rooms':
-        return <SiteRooms style={style} demo={demo} extras={extras} />
-      case 'lead':
-        return <SiteLead style={style} demo={demo} />
-    }
-  }
+  const context: SectionContext = { site, style, demo, coverUrl, whatsappHref, zone: zoneProps }
 
   return (
     <div className="@container relative min-h-full bg-white font-body text-ink select-text">
@@ -106,10 +62,10 @@ export default function PreviewSite({
       </PreviewZone>
       {sections.map((id) => (
         <div key={id} data-section={id}>
-          {render(id)}
+          {renderSection(id, context)}
         </div>
       ))}
-      <SiteFooter draft={draft} />
+      <SiteFooter draft={draft} demo={demo} withAi={hasChat(site)} />
       {hasChat(site) ? (
         <SiteChat draft={draft} demo={demo} />
       ) : (

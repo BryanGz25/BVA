@@ -10,11 +10,13 @@ import { Product, Order, OrderItem, InventoryLog, initCommerce } from './commerc
 import { SuperAdmin, initSuperAdmin } from './SuperAdmin.js'
 import { Session, LoginAttempt, SecurityBlock, AuditLog, initSecurity } from './security.js'
 import { TenantModule, Campaign, ClientRequest, RequestNote, AiAgent, initPlatform } from './platform.js'
+import { DeletionRequest, initGovernance } from './governance.js'
 
 export { Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment }
 export { Property, Booking, Product, Order, OrderItem, InventoryLog }
 export { SuperAdmin, Session, LoginAttempt, SecurityBlock, AuditLog }
 export { TenantModule, Campaign, ClientRequest, RequestNote, AiAgent }
+export { DeletionRequest }
 export { ValidationError } from './User.js'
 
 /**
@@ -33,6 +35,7 @@ export function initModels(connection: Sequelize) {
   initSuperAdmin(connection)
   initSecurity(connection)
   initPlatform(connection)
+  initGovernance(connection)
 
   const restrict = { onDelete: 'RESTRICT', onUpdate: 'CASCADE' } as const
 
@@ -95,7 +98,11 @@ export function initModels(connection: Sequelize) {
   Campaign.belongsTo(SuperAdmin, { foreignKey: 'createdBy', ...restrict })
   AiAgent.belongsTo(SuperAdmin, { foreignKey: 'createdBy', ...restrict })
 
-  return { Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment, Property, Booking, Product, Order, OrderItem, InventoryLog, SuperAdmin, Session, LoginAttempt, SecurityBlock, AuditLog, TenantModule, Campaign, ClientRequest, RequestNote, AiAgent }
+  // Gobernanza: solicitudes de baja de cuentas de empresa.
+  ownedByTenant(DeletionRequest)
+  DeletionRequest.belongsTo(User, { foreignKey: 'userId', ...restrict })
+
+  return { Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment, Property, Booking, Product, Order, OrderItem, InventoryLog, SuperAdmin, Session, LoginAttempt, SecurityBlock, AuditLog, TenantModule, Campaign, ClientRequest, RequestNote, AiAgent, DeletionRequest }
 }
 
 /** Modelos conectados a MySQL con la configuración del entorno. */

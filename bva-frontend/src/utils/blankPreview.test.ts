@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   LAST_STEP,
+  STEP_IDS,
   draftFromTemplate,
   draftSummary,
   initialState,
@@ -62,10 +63,10 @@ describe('vista previa de la página blanca: pasos', () => {
 
   it('valida productos sin nombre y WhatsApp incompleto', () => {
     const draft = draftFromTemplate('cafeteria')
-    expect(stepError(4, { ...draft, items: [{ name: '', price: '' }] })).toMatch(/nombre/)
-    expect(stepError(5, { ...draft, whatsapp: '8888' })).toMatch(/8 dígitos/)
-    expect(stepError(5, { ...draft, whatsapp: '8888-8888' })).toBeNull()
-    expect(stepError(5, { ...draft, whatsapp: '' })).toBeNull()
+    expect(stepError(STEP_IDS.indexOf('servicios'), { ...draft, items: [{ name: '', price: '' }] })).toMatch(/nombre/)
+    expect(stepError(STEP_IDS.indexOf('contacto'), { ...draft, whatsapp: '8888' })).toMatch(/8 dígitos/)
+    expect(stepError(STEP_IDS.indexOf('contacto'), { ...draft, whatsapp: '8888-8888' })).toBeNull()
+    expect(stepError(STEP_IDS.indexOf('contacto'), { ...draft, whatsapp: '' })).toBeNull()
   })
 })
 

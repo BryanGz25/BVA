@@ -6,8 +6,9 @@
  * Funciones puras: la usan la vista previa del asistente y el panel de administración.
  */
 import { clientSite, type SiteExtras } from '../content/es'
-import { PREVIEW_COVERS } from '../config/blankPreview'
-import type { Draft } from './blankPreview'
+import { PREVIEW_COVERS, rubroImages } from '../config/blankPreview'
+import { mergeExtras, normalizeBlocks, visibleBlocks } from './blocks'
+import { draftFromTemplate, type Draft } from './blankPreview'
 
 export type SiteLayout = 'clasico' | 'moderno' | 'editorial'
 export type SectionId =
@@ -33,18 +34,14 @@ export type SiteModel = {
   extras: SiteExtras
 }
 
-/** Secciones de la página blanca según su plan (el encabezado y el pie van siempre). */
-const BLANK_SECTIONS: Readonly<Record<string, readonly SectionId[]>> = Object.freeze({
-  basica: ['hero', 'items', 'contact'],
-  negocio: ['hero', 'about', 'items', 'testimonials', 'contact'],
-  premium: ['hero', 'about', 'items', 'gallery', 'testimonials', 'faq', 'news', 'contact'],
-})
-
 const has = (m: SiteModel, key: string) => m.modules.includes(key)
 
-/** Secciones de la página, en orden. */
+/**
+ * Secciones de la página, en orden. En la página blanca salen de sus bloques: los que la persona
+ * dejó encendidos y que su plan incluye (ver config/blocks.ts). El encabezado y el pie van siempre.
+ */
 export function sectionsFor(m: SiteModel): SectionId[] {
-  if (m.kind === 'blanca') return [...(BLANK_SECTIONS[m.draft.plan] ?? BLANK_SECTIONS.negocio)]
+  if (m.kind === 'blanca') return visibleBlocks(normalizeBlocks(m.draft.blocks), m.draft.plan)
   const list: SectionId[] = []
   if (has(m, 'campaigns')) list.push('promo')
   list.push('hero', 'about')
@@ -90,9 +87,34 @@ export function extrasFor(template: string): SiteExtras {
 }
 
 /** Fotos de la galería: las de portada que hay, en orden, para cada leyenda. */
-export const galleryImages = (count: number): (string | null)[] => {
-  const photos = Object.values(PREVIEW_COVERS).filter((src): src is string => Boolean(src))
+export const galleryImages = (count: number, template = ''): (string | null)[] => {
+  // Primero las ilustraciones del rubro (cada ejemplo se ve distinto); después, las fotos generales.
+  const own = rubroImages(template)?.gallery ?? []
+  const photos = [...own, ...Object.values(PREVIEW_COVERS).filter((src): src is string => Boolean(src))]
   return Array.from({ length: count }, (_, i) => photos[i % photos.length] ?? null)
+}
+
+/** Plantilla de contenido para cada rubro de la página modular (los que no tienen, la profesional). */
+const MODULAR_TEMPLATE: Readonly<Record<string, string>> = Object.freeze({
+  restaurante: 'cafeteria',
+  belleza: 'belleza',
+  turismo: 'turismo',
+  taller: 'taller',
+  tienda: 'cafeteria',
+  profesional: 'profesional',
+  salud: 'salud',
+})
+
+/**
+ * Página pública de un plan modular mientras se arma: la marca y el color que eligió y una sección
+ * por cada módulo activo. Así ve cómo queda su sitio, no solo su panel.
+ */
+export function siteFromPlan(plan: { business: string | null; active: readonly string[]; brandName: string; color: string }): SiteModel {
+  const template = MODULAR_TEMPLATE[plan.business ?? ''] ?? 'profesional'
+  const base = draftFromTemplate(template)
+  // Sin nombre propio todavía, se ve el negocio de ejemplo del rubro (no el nombre del rubro).
+  const draft = { ...base, name: plan.brandName.trim() || base.name, color: plan.color, layout: 'moderno' }
+  return { draft, kind: 'modular', modules: plan.active, layout: 'moderno', extras: extrasFor(template) }
 }
 
 /** Página blanca a partir del borrador del asistente. */
@@ -101,5 +123,5 @@ export const siteFromDraft = (draft: Draft): SiteModel => ({
   kind: 'blanca',
   modules: [],
   layout: isSiteLayout(draft.layout) ? draft.layout : 'clasico',
-  extras: extrasFor(draft.template),
+  extras: mergeExtras(extrasFor(draft.template), draft.content ?? {}),
 })

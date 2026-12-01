@@ -1,0 +1,75 @@
+import { getJson, postJson } from './httpClient'
+import { API_URL } from './apiBase'
+
+/** Toda llamada del panel de empresas: la sesión viaja en la cookie HttpOnly. */
+const withCookie = { credentials: 'include' as const }
+
+export type TenantRole = 'owner' | 'admin' | 'agent' | 'viewer'
+
+export type TenantUser = {
+  id: number | string
+  email: string
+  fullName: string
+  role: TenantRole
+  status: 'active' | 'invited' | 'disabled'
+  lastLoginAt: string | null
+  createdAt: string
+}
+
+export type TenantInfo = {
+  name: string
+  slug: string
+  status: 'trial' | 'active' | 'suspended' | 'cancelled'
+  industry: string
+  primaryColor: string
+  logoUrl: string | null
+  createdAt: string
+}
+
+export type TenantRequest = {
+  id: number | string
+  code: string
+  type: 'contact' | 'purchase'
+  status: 'new' | 'in_progress' | 'won' | 'lost' | 'closed'
+  name: string
+  email: string
+  phone: string | null
+  message: string | null
+  createdAt: string
+}
+
+export type DeletionRequest = {
+  id: number | string
+  status: 'pending' | 'completed' | 'rejected'
+  reason: string | null
+  createdAt: string
+  resolvedAt: string | null
+}
+
+export const fetchMe = async (signal?: AbortSignal) =>
+  (await getJson<{ user: TenantUser }>(`${API_URL}/auth/me`, { ...withCookie, signal })).user
+
+export const fetchTenant = (signal?: AbortSignal) =>
+  getJson<{ tenant: TenantInfo; modules: string[] }>(`${API_URL}/tenant`, { ...withCookie, signal })
+
+export const fetchRequests = (page = 1, signal?: AbortSignal) =>
+  getJson<{ items: TenantRequest[]; total: number; page: number }>(`${API_URL}/tenant/requests?page=${page}`, { ...withCookie, signal })
+
+export const fetchUsers = async (signal?: AbortSignal) =>
+  (await getJson<{ items: TenantUser[] }>(`${API_URL}/users`, { ...withCookie, signal })).items
+
+export async function createTeamUser(input: { fullName: string; email: string; password: string; role: TenantRole }) {
+  return postJson(`${API_URL}/users`, input, withCookie)
+}
+
+export const fetchDeletionRequests = async (signal?: AbortSignal) =>
+  (await getJson<{ items: DeletionRequest[] }>(`${API_URL}/account/deletion-requests`, { ...withCookie, signal })).items
+
+export async function requestDeletion(password: string, reason: string) {
+  return postJson(`${API_URL}/account/deletion-requests`, { password, reason: reason.trim() || undefined }, withCookie)
+}
+
+/** Cierra la sesión de la empresa (el servidor borra la cookie). */
+export async function logoutTenant(): Promise<void> {
+  await postJson(`${API_URL}/auth/logout`, {}, withCookie)
+}

@@ -1,6 +1,7 @@
 import Hero from '../components/hero/Hero'
 import ServicesSection from '../components/services/ServicesSection'
 import ProcessSection from '../components/process/ProcessSection'
+import PathChooser from '../components/story/PathChooser'
 import PlatformSection from '../components/platform/PlatformSection'
 import IndustriesSection from '../components/industries/IndustriesSection'
 import ContactSection from '../components/contact/ContactSection'
@@ -14,6 +15,7 @@ export default function HomePage() {
     <>
       <Hero />
       <ServicesSection />
+      <PathChooser id="caminos" />
       <ProcessSection />
       <PlatformSection />
       <IndustriesSection />

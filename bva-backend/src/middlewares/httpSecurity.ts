@@ -53,7 +53,10 @@ export const requireSameOrigin: RequestHandler = (req, _res, next) => {
  * el ingreso de administradores sí.
  */
 export const blockedIpGuard: RequestHandler = async (req, _res, next) => {
-  const adminArea = req.path.startsWith('/admin/') && req.path !== '/admin/auth/login'
+  // Express no distingue mayúsculas ni la barra final: se normaliza para que
+  // «/admin/AUTH/login/» no se salte el bloqueo como si fuera otra ruta del área de administración.
+  const path = req.path.toLowerCase().replace(/\/+$/, '')
+  const adminArea = path.startsWith('/admin/') && path !== '/admin/auth/login'
   if (adminArea) return next()
   if (await SecurityBlock.isIpBlocked(clientIp(req))) {
     return next(new HttpError(403, 'Acceso bloqueado. Contacte al administrador.'))

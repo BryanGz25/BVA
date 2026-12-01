@@ -1,6 +1,7 @@
 import { blankPreview, clientSite, type SiteExtras } from '../../content/es'
 import type { Draft } from '../../utils/blankPreview'
 import type { SiteDemo } from '../../hooks/useSiteDemo'
+import { SiteLegalLinks, SiteLegalPanel } from './SiteLegal'
 
 /** Módulo de promociones: franja arriba de la página con la promoción vigente. */
 export function SitePromo({ extras }: { extras: SiteExtras }) {
@@ -15,26 +16,36 @@ export function SitePromo({ extras }: { extras: SiteExtras }) {
   )
 }
 
-/** Pie de página: nombre, horario, redes y derechos. */
-export function SiteFooter({ draft }: { draft: Draft }) {
+
+/**
+ * Pie de la página del cliente: datos del negocio, redes y avisos legales generados con su
+ * nombre (privacidad, cookies y, si tiene agente, uso de IA). Sus clientes finales siempre saben
+ * quién usa sus datos y cómo pedir que los borren.
+ */
+export function SiteFooter({ draft, demo, withAi }: { draft: Draft; demo: SiteDemo; withAi: boolean }) {
+  const name = draft.name.trim() || '—'
+  const digits = draft.whatsapp.replace(/\D/g, '')
+  const contact = digits.length === 8 ? `WhatsApp +506 ${digits}` : draft.address
   return (
-    <footer className="flex flex-col gap-4 bg-ink px-5 py-8 text-[0.8rem] text-muted-on-dark @2xl:flex-row @2xl:items-end @2xl:justify-between @2xl:px-10">
-      <div className="flex flex-col gap-1">
-        <p className="font-(family-name:--pv-font) text-[1.05rem] font-bold text-white">
-          {draft.name || '—'}
-        </p>
-        <p>{draft.hours}</p>
-        <p>{draft.address}</p>
-      </div>
-      <div className="flex flex-col gap-2 @2xl:items-end">
-        <ul className="m-0 flex list-none gap-3 p-0">
-          {clientSite.social.map((s) => (
-            <li key={s} className="rounded-full border border-line-dark px-3 py-1 text-white">
-              {s}
-            </li>
-          ))}
-        </ul>
-        <p>{blankPreview.site.footer(draft.name || '—')}</p>
+    <footer className="bg-ink text-[0.8rem] text-muted-on-dark">
+      <SiteLegalPanel demo={demo} name={name} contact={contact} />
+      <div className="flex flex-col gap-4 px-5 py-8 @2xl:flex-row @2xl:items-end @2xl:justify-between @2xl:px-10">
+        <div className="flex flex-col gap-1">
+          <p className="font-(family-name:--pv-font) text-[1.05rem] font-bold text-white">{name}</p>
+          <p>{draft.hours}</p>
+          <p>{draft.address}</p>
+        </div>
+        <div className="flex flex-col gap-2 @2xl:items-end">
+          <ul className="m-0 flex list-none gap-3 p-0">
+            {clientSite.social.map((s) => (
+              <li key={s} className="rounded-full border border-line-dark px-3 py-1 text-white">
+                {s}
+              </li>
+            ))}
+          </ul>
+          <SiteLegalLinks demo={demo} withAi={withAi} />
+          <p>{blankPreview.site.footer(name)}</p>
+        </div>
       </div>
     </footer>
   )

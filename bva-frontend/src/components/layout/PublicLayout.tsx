@@ -5,6 +5,7 @@ import SiteFooter from './SiteFooter'
 import ErrorBoundary from './ErrorBoundary'
 import PageLoader from '../ui/PageLoader'
 import WhatsAppButton from '../contact/WhatsAppButton'
+import CookieNotice from './CookieNotice'
 import SiteBackground from '../three/SiteBackground'
 import { useHashScroll } from '../../hooks/useHashScroll'
 import { isPrivatePath } from '../../routing/paths'
@@ -36,6 +37,7 @@ export default function PublicLayout() {
       </main>
       {!isPrivatePath(pathname) && <SiteFooter />}
       <WhatsAppButton />
+      <CookieNotice />
     </div>
   )
 }

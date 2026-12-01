@@ -9,6 +9,7 @@ import { blankQuote, formatColones, modularQuote, type Billed, type Billing } fr
 import { draftFromTemplate, type Draft } from './blankPreview'
 import { initialPlan, normalizeActive, type PlanState } from './modularPlan'
 import { extrasFor, isSiteLayout, type SiteModel } from './siteModel'
+import { mergeExtras, normalizeBlocks, sanitizeContent } from './blocks'
 
 export type SubscriptionState = 'Al día' | 'Por vencer' | 'Vencida' | 'En prueba' | 'Suspendida'
 export type PaymentStatus = 'Pagado' | 'Pendiente' | 'Rechazado'
@@ -188,6 +189,8 @@ export function tenantDraft(t: DemoTenant): Draft {
     layout: t.site.layout ?? base.layout,
     plan: t.plan || base.plan,
     billing: t.billing,
+    blocks: normalizeBlocks(t.site.blocks),
+    content: sanitizeContent(t.site.blockContent),
   }
 }
 
@@ -202,7 +205,7 @@ export function siteFromTenant(t: DemoTenant): SiteModel {
     kind: t.kind,
     modules: t.modules,
     layout: isSiteLayout(draft.layout) ? draft.layout : 'clasico',
-    extras: extrasFor(t.site.content ?? t.site.template),
+    extras: mergeExtras(extrasFor(t.site.content ?? t.site.template), draft.content),
   }
 }
 
