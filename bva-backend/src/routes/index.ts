@@ -11,8 +11,10 @@ import { createBlock, listBlocks, listSessions, releaseBlock, revokeSession } fr
 import { createCampaign, listCampaigns, pauseCampaign, updateCampaign } from '../controllers/adminCampaignController.js'
 import { addNote, getRequest, listRequests, updateRequest } from '../controllers/adminRequestController.js'
 import { createAgent, getAgent, listAgents, pauseAgent, updateAgent } from '../controllers/adminAgentController.js'
+import { overview } from '../controllers/clientPanelController.js'
+import { aiAgents, appointments, campaigns, commerce, crm, tourism } from '../controllers/clientModuleController.js'
 import { verifyToken } from '../middlewares/verifyToken.js'
-import { requireRole, requireSuperAdmin } from '../middlewares/requireRole.js'
+import { requireModule, requireRole, requireSuperAdmin } from '../middlewares/requireRole.js'
 import { blockedIpGuard, noStore } from '../middlewares/httpSecurity.js'
 import { createRateLimiters, type RateLimits } from '../middlewares/rateLimiters.js'
 
@@ -78,6 +80,14 @@ export function createRouter(limits: Partial<RateLimits> = {}) {
   router.use(noStore, verifyToken)
   router.get('/auth/me', me)
   router.get('/tenant/modules', myModules)
+  // Panel del cliente: resumen y un listado por módulo; cada uno exige tener su módulo habilitado.
+  router.get('/tenant/overview', overview)
+  router.get('/tenant/crm', requireModule('crm'), crm)
+  router.get('/tenant/appointments', requireModule('appointments'), appointments)
+  router.get('/tenant/tourism', requireModule('tourism'), tourism)
+  router.get('/tenant/commerce', requireModule('commerce'), commerce)
+  router.get('/tenant/campaigns', requireModule('campaigns'), campaigns)
+  router.get('/tenant/ai-agents', requireModule('ai_agents'), aiAgents)
   router.post('/users', requireRole('owner', 'admin'), createUser)
 
   return router
