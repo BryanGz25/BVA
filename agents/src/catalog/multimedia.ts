@@ -1,5 +1,5 @@
 import { cleanHashtags } from '../core/checks.js'
-import { asObject, clip, oneOf, optionalText, s, text } from '../core/schema.js'
+import { asObject, clip, describeText, oneOf, optionalText, rejectImages, s, text } from '../core/schema.js'
 import type { AgentDefinition } from '../core/types.js'
 import { buscarCatalogo } from './tools.js'
 
@@ -19,13 +19,14 @@ export const multimedia: AgentDefinition = {
   inputExample: { objetivo: 'Promocionar el 2x1 en limpiezas dentales de diciembre', formato: 'video_corto', publico: 'Familias jóvenes' },
   parseInput(raw) {
     const body = asObject(raw)
+    rejectImages(body, 'Describa en "objetivo" la imagen o el producto de referencia; el agente entrega promptImagen para otro generador.')
     return {
       objetivo: text(body.objetivo, 'el objetivo de la pieza', { max: 2_000, min: 5 }),
       formato: oneOf(body.formato, 'formato', FORMATS, 'publicacion'),
       publico: optionalText(body.publico, 'el público', { max: 300 }),
     }
   },
-  summarize: (input) => clip(`${input.formato}: ${input.objetivo}`),
+  summarize: (input) => clip(`${input.formato}: ${describeText('objetivo', input.objetivo)}`),
   instructions: [
     'Tu tarea: crear una pieza de marketing para el objetivo y formato indicados.',
     'Consulta el catálogo para usar nombres y precios reales; no prometas descuentos que no estén en la entrada.',

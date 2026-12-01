@@ -1,5 +1,5 @@
 import { cleanHashtags } from '../core/checks.js'
-import { asObject, clip, integer, listOf, oneOf, s, text } from '../core/schema.js'
+import { asObject, clip, describeText, integer, listOf, oneOf, s, text } from '../core/schema.js'
 import type { AgentDefinition } from '../core/types.js'
 import { buscarCatalogo } from './tools.js'
 
@@ -28,7 +28,7 @@ export const redes: AgentDefinition = {
       cantidad: integer(body.cantidad, 'cantidad', 1, 7, 3),
     }
   },
-  summarize: (input) => clip(`${(input.redes as string[]).join(', ')}: ${input.tema}`),
+  summarize: (input) => clip(`${(input.redes as string[]).join(', ')}: ${input.cantidad} por red, ${describeText('tema', input.tema)}`),
   instructions: [
     'Tu tarea: escribir exactamente "cantidad" publicaciones por cada red de la entrada, con el tono pedido.',
     'Adapta el largo y el estilo a cada red (X: máximo 280 caracteres contando hashtags). Usa nombres y precios reales del catálogo.',

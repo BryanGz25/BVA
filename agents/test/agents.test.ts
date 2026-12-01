@@ -64,10 +64,19 @@ test('contable: el periodo debe ser el pedido y los montos salen de la base', as
 
 test('rrhh: un despido siempre pasa por abogado aunque la IA no lo marque', async () => {
   const { outcome } = await run('rrhh', { consulta: '¿Cómo hago un despido con responsabilidad patronal?' }, [
-    { respuesta: 'Debe pagar preaviso, cesantía, vacaciones y aguinaldo proporcionales.', accionesSugeridas: [], requiereAbogado: false },
+    { respuesta: 'Debe pagar preaviso, cesantía, vacaciones y aguinaldo proporcionales.', articulos: ['Código de Trabajo, art. 28'], accionesSugeridas: [], requiereAbogado: false },
   ])
   assert.equal(outcome.result, 'revisar')
   assert.equal(outcome.output?.requiereAbogado, true)
+  assert.match(outcome.reviewReason ?? '', /abogado/)
+
+  // Aunque el tema no sea delicado, la orientación laboral nunca sale sin revisión humana.
+  const simple = await run('rrhh', { consulta: '¿Cuántos días de vacaciones corresponden por año?' }, [
+    { respuesta: 'Corresponden dos semanas por cada 50 semanas de trabajo continuo.', articulos: ['Código de Trabajo, art. 153'], accionesSugeridas: [], requiereAbogado: false },
+  ])
+  assert.equal(simple.outcome.result, 'revisar')
+  assert.equal(simple.outcome.output?.requiereAbogado, false)
+  assert.match(simple.outcome.reviewReason ?? '', /confirmar los artículos/)
 })
 
 test('atención: el prospecto debe ser el registrado y las quejas se escalan', async () => {
