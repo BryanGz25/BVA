@@ -1,0 +1,119 @@
+# bva-agents
+
+Agentes de IA autónomos de BVA Business Solutions. Paquete TypeScript que usa `bva-backend` (dependencia `file:../agents`).
+
+Este paquete **no toca la base de datos ni recibe credenciales del navegador**: el backend le entrega un *puerto de datos* ya filtrado por la empresa y la llave de la IA vive solo en el servidor.
+
+## Cómo trabaja un agente
+
+1. El backend valida quién pide (JWT de un usuario o token de agente), el permiso, la licencia y la entrada.
+2. `runAgent` arma las instrucciones y llama a la IA con las herramientas del agente.
+3. La IA decide qué herramientas usar (buscar clientes, ver ventas, registrar un prospecto…); el motor las ejecuta con los datos de esa empresa y le devuelve el resultado.
+4. Se repite hasta que la IA llama a `entregar_resultado`. Antes de aceptar, el motor revisa en código:
+   - **Formato:** la salida cumple el esquema.
+   - **Herramientas obligatorias (`requiredTools`):** la IA no puede entregar sin haber consultado los datos.
+   - **`verify` del agente:** compara contra lo que devolvieron las herramientas (ids que existen, cada cita o despacho una sola vez, capacidad de los camiones, tono según el atraso…). Si algo falla, se le devuelve a la IA para que corrija (hasta 2 veces). Si sigue mal, se entrega marcado en `revisar`, sin perder el trabajo.
+   - **`finalize` del agente:** recalcula en código las cifras que no deben depender de la IA (montos contables, días de inventario, carga por ruta, total vencido) y toma nombres y teléfonos de la base de datos.
+5. El agente revisa la salida: queda en `ok`, en `revisar` (necesita aprobación humana) o en `error`. El backend lo guarda en la bitácora `agent_runs`, con los tokens gastados.
+
+Defensas: la entrada y los resultados de herramientas se tratan como datos, no instrucciones; las herramientas validan sus argumentos; la empresa sale de la credencial, nunca de la entrada.
+
+Límites para que ninguna ejecución se quede pegada: 8 pasos por defecto, 24 consultas a herramientas, 150 s en total, reintentos ante saturación del proveedor y, en el penúltimo paso, un aviso a la IA para que entregue. Una consulta repetida con los mismos datos se responde de memoria.
+
+## Costos y precios
+
+`npm run costs` calcula, para cada agente, los tokens y el costo en colones por ejecución (típico y máximo), con el tamaño real de sus instrucciones y el tipo de cambio del día. La propuesta comercial completa (funciones por sector y paquetes) está en [`docs/agentes/Cartera_y_precios_agentes_BVA.md`](../docs/agentes/Cartera_y_precios_agentes_BVA.md).
+
+## La cartera: 16 agentes
+
+Los 9 primeros son los del anteproyecto. Los siguientes 6 amplían la oferta por módulo para futuros clientes (cada uno se vende con su licencia), y el último es interno de BVA.
+
+| Código | Ruta | Quién lo ejecuta con sesión | Herramientas | Queda en "revisar" si… |
+| --- | --- | --- | --- | --- |
+| `facturas` | `POST /api/agents/invoices/run` | owner, admin, agent | tipo_cambio | no es factura, falta número o los montos no cuadran |
+| `rag` | `POST /api/agents/rag/ask` | owner, admin, agent | buscar_catalogo | no encontró la información |
+| `multimedia` | `POST /api/agents/media/run` | owner, admin, agent | buscar_catalogo | siempre (aprobación antes de publicar) |
+| `contable` | `POST /api/agents/accounting/run` | owner, admin, agent | resumen_ventas, tipo_cambio | hay alertas contables |
+| `rrhh` | `POST /api/agents/hr/run` | owner, admin, agent | listar_personal | requiere abogado |
+| `atencion` | `POST /api/agents/support/run` | owner, admin, agent | buscar_clientes, citas_de_cliente, buscar_catalogo, registrar_prospecto | lo escala a una persona |
+| `analista` | `POST /api/agents/analytics/run` | owner, admin | resumen_ventas, embudo_prospectos, resumen_citas | — |
+| `cumplimiento` | `POST /api/agents/compliance/run` | owner, admin, viewer | resumen_bitacora | requiere revisión legal o hay riesgos altos |
+| `redes` | `POST /api/agents/social/run` | owner, admin, agent | buscar_catalogo | siempre (aprobación antes de publicar) |
+| `citas` | `POST /api/agents/appointments/run` | owner, admin, agent | citas_del_dia | hay citas sin teléfono |
+| `ventas` | `POST /api/agents/sales/run` | owner, admin, agent | prospectos_estancados, buscar_catalogo | — |
+| `inventario` | `POST /api/agents/inventory/run` | owner, admin, agent | movimiento_inventario | algo se agota en 3 días o menos |
+| `reservas` | `POST /api/agents/bookings/run` | owner, admin, agent | ocupacion, clima | — |
+| `logistica` | `POST /api/agents/logistics/run` | owner, admin, agent | despachos_del_dia, flota, clima | quedan despachos sin asignar o hay alertas |
+| `cobros` | `POST /api/agents/collections/run` | owner, admin, agent | cuentas_por_cobrar, tipo_cambio | hay recordatorios en tono firme |
+| `seguimiento` | `POST /api/agents/clients/run` | owner, admin **de la empresa de BVA** | estado_clientes | — |
+
+Cada agente trae `inputExample` con una entrada válida (también sale en `GET /api/agents`).
+
+### Checklist por tipo de cliente
+
+| Si el cliente es… | Módulo | Agentes que le sirven |
+| --- | --- | --- |
+| Consultorio, clínica, salón, taller | Pacientes y citas | `citas`, `atencion`, `rag`, `redes` |
+| Tienda o distribuidora | Comercio | `inventario`, `cobros`, `contable`, `facturas` |
+| Distribuidora con reparto | Logística | `logistica`, `cobros`, `inventario` |
+| Hotel, cabinas, tours | Turismo | `reservas`, `atencion`, `redes`, `multimedia` |
+| Empresa de servicios B2B | CRM | `ventas`, `cobros`, `analista`, `atencion` |
+| Cualquier pyme | Base | `facturas`, `contable`, `rrhh`, `cumplimiento`, `analista` |
+
+Los agentes de rutina (`citas`, `ventas`, `inventario`, `logistica`, `cobros`, `seguimiento`) funcionan con el cuerpo vacío `{}`: toman fechas y límites por defecto (por ejemplo, "mañana" en la hora de la empresa). Son los ideales para programar con un token de agente en n8n.
+
+### Agente interno de BVA
+
+`seguimiento` solo existe para la empresa cuyo slug es `BVA_PLATFORM_TENANT_SLUG` (por defecto `bva`). Para cualquier otra empresa no aparece en el catálogo, responde 404 y no se puede poner en un token. Solo ve cifras agregadas de cada cliente (suscripción, usuarios, licencias, uso y errores), nunca sus datos operativos.
+
+### Fuentes externas
+
+| Herramienta | Fuente | Qué se envía |
+| --- | --- | --- |
+| `tipo_cambio` | API pública de Hacienda (tipo de referencia del BCCR) | nada |
+| `clima` | Open-Meteo (geocodificación limitada a Costa Rica y pronóstico) | solo el nombre del lugar |
+
+No necesitan llave. El backend guarda la respuesta en caché (tipo de cambio 1 h, clima 30 min).
+
+## Autorización por tokens
+
+- **Con sesión (plataforma):** el usuario inicia sesión y la plataforma llama a las rutas con su JWT. Se aplica la matriz de permisos por rol.
+- **Autónomo (n8n, tareas programadas):** un owner o admin crea un token desde la plataforma con `POST /api/agent-tokens { name, agents, expiresInDays }`. Se muestra una sola vez (`bva_agt_...`), se guarda solo su hash, tiene alcance (qué agentes) y vencimiento, y se revoca con `DELETE /api/agent-tokens/:id`. Ese token **solo** sirve para `/api/agents`.
+
+En ambos casos la empresa necesita licencia vigente del agente (`agent_licenses`). Mientras no exista el panel de superadmin, se activa con:
+
+```bash
+cd bva-backend
+npm run agents:license -- clinica-vida todos      # o un código: facturas
+```
+
+## Proveedor de IA
+
+Por defecto DeepSeek (`deepseek-flash`, V4.1 Flash) sin modo pensamiento, con el formato `/chat/completions`. El modo pensamiento viene activado por defecto en la API de DeepSeek; se apaga porque encarece la ejecución y, con herramientas, obliga a reenviar el razonamiento en cada paso (si se activa con `AGENTS_LLM_THINKING=enabled`, el motor también lo reenvía). Cualquier proveedor compatible sirve cambiando las variables del backend:
+
+```
+AGENTS_LLM_API_KEY=...
+AGENTS_LLM_BASE_URL=https://api.deepseek.com
+AGENTS_LLM_MODEL=deepseek-flash
+AGENTS_LLM_THINKING=disabled
+```
+
+Límites a tener en cuenta con DeepSeek: no lee ni genera imágenes (el lector de facturas trabaja con texto o XML y el agente multimedia entrega `promptImagen` para otro generador), y procesa los datos fuera de Costa Rica (revisar la política de privacidad y los consentimientos).
+
+## Comandos
+
+El canal de WhatsApp tiene una [integración WAHA para el backend de BVA](WAHA.md).
+
+```bash
+npm install
+npm run typecheck
+npm test        # IA simulada: no gasta saldo
+npm run build   # genera dist/, que es lo que importa el backend
+```
+
+## Agregar un agente
+
+1. Crear `src/catalog/<codigo>.ts` con `code`, `slug`, `roles`, `parseInput`, `summarize`, `instructions`, `tools`, `output` y `review` (`code` solo letras minúsculas).
+2. Agregarlo a `AGENTS` en `src/catalog/index.ts` y su fila en `docs/anteproyecto/matriz_permisos.json`.
+3. Si necesita datos nuevos, agregar el método a `AgentDataPort` (`src/core/types.ts`) e implementarlo en `bva-backend/src/services/agentDataPort.ts`, siempre filtrando por `tenantId`.
+4. Probar con `npm test`. Al arrancar, el backend lo agrega solo a la tabla `agents`.

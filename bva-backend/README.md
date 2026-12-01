@@ -20,12 +20,13 @@ Al arrancar, Sequelize crea las tablas que falten a partir de los modelos (`sequ
 | Carpeta | Contenido |
 | --- | --- |
 | `src/config/` | Variables de entorno validadas y conexión de Sequelize |
-| `src/models/` | Modelos Sequelize (14 tablas), relaciones y reglas; las consultas siempre filtran por `tenantId` |
+| `src/models/` | Modelos Sequelize (32 tablas: plataforma, seguridad, agentes, logística y cuentas por cobrar), relaciones y reglas; las consultas siempre filtran por `tenantId` |
 | `src/controllers/` | Validan la entrada y responden |
 | `src/routes/` | Rutas y qué middleware protege cada una |
-| `src/middlewares/` | `verifyToken` (sesión), `requireRole`/`requireSuperAdmin`/`requireModule`, cabeceras, CORS, CSRF, bloqueo por IP, límites, errores |
-| `src/utils/` | JWT, cookies, sesión, flujo de ingreso, bitácora, validación, contraseñas |
-| `src/scripts/` | `admin.ts`: crear el primer super administrador y desbloqueos de emergencia |
+| `src/middlewares/` | `verifyToken` (sesión), `verifyAgentAuth` (sesión o token de agente), `requireRole`/`requireSuperAdmin`/`requireModule`, cabeceras, CORS, CSRF, bloqueo por IP, límites, errores |
+| `src/services/` | Cliente de IA, puerto de datos de los agentes (paquete `../agents`) y fuentes externas (tipo de cambio BCCR, clima) |
+| `src/utils/` | JWT, cookies, sesión, flujo de ingreso, bitácora, validación, contraseñas, tokens de agente |
+| `src/scripts/` | `admin.ts`: primer super administrador y desbloqueos de emergencia · `grantAgentLicense`: activa licencias de agentes (`npm run agents:license`) |
 
 ## Datos de prueba
 
@@ -84,6 +85,15 @@ y el navegador debe enviarlas con `credentials: 'include'` (la sesión viaja en 
 | GET/POST/PATCH/DELETE | `/admin/campaigns` | Promociones y campañas que se ven en las páginas de los clientes |
 | GET/PATCH · POST | `/admin/requests` · `/admin/requests/:id/notes` | Solicitudes (CRM): contactos y compras, estado, responsable y notas |
 | GET/POST/PATCH/DELETE | `/admin/ai-agents` | Agentes de inteligencia artificial |
+| GET | `/agents` | Sesión de empresa o token de agente: catálogo, licencias y qué puede ejecutar |
+| POST | `/agents/:slug/run` · `/agents/rag/ask` | Sesión (según rol) o token de agente (según alcance); licencia vigente; 20 por minuto por empresa |
+| GET | `/agent-runs` | Sesión: owner, admin y viewer ven la empresa; agent solo las suyas |
+| POST | `/agent-runs/:id/approve` | Sesión con rol owner o admin |
+| GET · POST · DELETE | `/agent-tokens` · `/agent-tokens/:id` | Sesión con rol owner o admin |
+
+Con token de agente (`Authorization: Bearer bva_agt_...`, para n8n o tareas autónomas) las rutas `/agents` no exigen
+`Origin`: esa credencial no viaja en la cookie, así que no hay riesgo de CSRF.
+Los agentes de IA viven en [`../agents`](../agents/README.md). `npm run dev`, `build`, `typecheck` y `test` compilan antes ese paquete.
 
 Los listados paginan con `?page=` y `?limit=` (máximo 100).
 

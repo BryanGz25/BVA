@@ -33,15 +33,23 @@ export const noStore: RequestHandler = (_req, res, next) => {
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 
+/** Token de agente en la cabecera: lo usan n8n y las tareas autónomas, que no envían Origin. */
+const AGENT_BEARER = /^Bearer bva_agt_\S+$/
+
 /**
  * Defensa contra CSRF para peticiones que cambian datos: el Origin debe ser uno de los permitidos
  * (el navegador lo envía siempre y la página de otro sitio no puede falsificarlo) y el cuerpo,
  * JSON. Se suma a la cookie SameSite=Strict.
+ * Excepción: las rutas de agentes con token `bva_agt_...`. Esa credencial va en una cabecera que
+ * otro sitio no puede añadir (CORS no permite Authorization) y no usa la cookie, así que no hay CSRF.
  */
 export const requireSameOrigin: RequestHandler = (req, _res, next) => {
   if (SAFE_METHODS.has(req.method)) return next()
+  const agentToken = req.originalUrl.startsWith('/api/agents/') && AGENT_BEARER.test(req.get('authorization') ?? '')
   const origin = req.get('origin')
-  if (!origin || !config.corsOrigins.includes(origin)) return next(new HttpError(403, 'Origen no permitido'))
+  if (!agentToken && (!origin || !config.corsOrigins.includes(origin))) {
+    return next(new HttpError(403, 'Origen no permitido'))
+  }
   const hasBody = Number(req.get('content-length') ?? 0) > 0 || Boolean(req.get('transfer-encoding'))
   if (hasBody && !req.is('application/json')) return next(new HttpError(415, 'El contenido debe ser JSON'))
   return next()

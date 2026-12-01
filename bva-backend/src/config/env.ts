@@ -44,6 +44,12 @@ if (n8nUrl && isProduction && !n8nUrl.startsWith('https://')) {
 const n8nSecret = process.env.N8N_WEBHOOK_SECRET?.trim() || null
 if (n8nUrl && n8nSecret && n8nSecret.length < 24) throw new Error('N8N_WEBHOOK_SECRET debe tener al menos 24 caracteres')
 
+function parseThinking(value: string | undefined): 'disabled' | 'enabled' | 'omit' | undefined {
+  if (value === undefined || value === '') return undefined
+  if (value === 'disabled' || value === 'enabled' || value === 'omit') return value
+  throw new Error('AGENTS_LLM_THINKING debe ser disabled, enabled u omit')
+}
+
 /** Configuración validada una sola vez al arrancar. */
 export const config = Object.freeze({
   automation: Object.freeze({ webhookUrl: n8nUrl, secret: n8nSecret, timeoutMs: 5000 }),
@@ -87,5 +93,15 @@ export const config = Object.freeze({
     admin: integer('RATE_LIMIT_ADMIN', 600, 10, 100_000),
     publicForm: integer('RATE_LIMIT_PUBLIC_FORM', 10, 1, 10_000),
     tracking: integer('RATE_LIMIT_TRACKING', 30, 1, 10_000),
+  }),
+  // Agentes de IA. Sin llave la API arranca igual y los agentes responden 503.
+  agents: Object.freeze({
+    apiKey: process.env.AGENTS_LLM_API_KEY ?? '',
+    baseUrl: process.env.AGENTS_LLM_BASE_URL ?? 'https://api.deepseek.com',
+    model: process.env.AGENTS_LLM_MODEL ?? 'deepseek-flash',
+    /** disabled (recomendado para agentes), enabled u omit (proveedores que no conocen el parámetro). */
+    thinking: parseThinking(process.env.AGENTS_LLM_THINKING),
+    /** Slug de la empresa de BVA: solo ella usa los agentes internos (seguimiento de clientes). */
+    platformTenantSlug: process.env.BVA_PLATFORM_TENANT_SLUG ?? 'bva',
   }),
 })

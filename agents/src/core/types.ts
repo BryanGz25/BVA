@@ -1,0 +1,266 @@
+/** Roles de la base de datos (ver bva-backend/src/models/User.ts). */
+export type Role = 'owner' | 'admin' | 'agent' | 'viewer'
+
+/** Resultado de una ejecución, igual que `ejecuciones_agente.resultado` en el modelo de datos. */
+export type RunResult = 'ok' | 'revisar' | 'error'
+
+/** Esquema JSON (subconjunto) para entradas de herramientas y salidas de agentes. */
+export type JsonSchema = {
+  type?: 'object' | 'array' | 'string' | 'number' | 'integer' | 'boolean' | 'null' | Array<'string' | 'number' | 'integer' | 'boolean' | 'null'>
+  description?: string
+  properties?: Record<string, JsonSchema>
+  required?: string[]
+  items?: JsonSchema
+  enum?: Array<string | number | boolean | null>
+  minItems?: number
+  maxItems?: number
+  additionalProperties?: boolean
+}
+
+/* ---------- Datos que el backend entrega a los agentes ---------- */
+
+export type CustomerInfo = {
+  id: string
+  fullName: string
+  email: string | null
+  phone: string | null
+  source: string
+}
+
+export type AppointmentInfo = {
+  id: string
+  startsAt: string
+  endsAt: string
+  status: string
+  service: string | null
+  staff: string | null
+}
+
+export type CatalogItem = {
+  kind: 'product' | 'service'
+  name: string
+  description: string | null
+  price: string
+  currency: string
+  /** Duración en minutos (servicios) o existencias (productos). */
+  detail: string | null
+}
+
+export type SalesSummary = {
+  from: string
+  to: string
+  orders: number
+  /** Suma de pedidos pagados, enviados o entregados. */
+  paidSubtotal: string
+  paidTax: string
+  paidTotal: string
+  byStatus: Record<string, number>
+  byPaymentMethod: Record<string, number>
+  /** true si había más pedidos de los que se pudieron sumar. */
+  truncated: boolean
+}
+
+export type CountSummary = { total: number; byStatus: Record<string, number> }
+
+export type StaffInfo = { fullName: string; specialty: string | null; isActive: boolean }
+
+export type NewLead = {
+  fullName: string
+  email?: string | null
+  phone?: string | null
+  source: 'web' | 'whatsapp' | 'facebook' | 'instagram' | 'referral' | 'other'
+  notes?: string | null
+}
+
+export type AgentRunStats = { total: number; byResult: Record<string, number>; byAgent: Record<string, number> }
+
+/** Cita con el contacto del cliente (para confirmarla). */
+export type AppointmentDetail = AppointmentInfo & { customer: string; phone: string | null }
+
+export type StaleLead = {
+  id: string
+  fullName: string
+  status: string
+  source: string
+  estimatedValue: string | null
+  daysIdle: number
+  notes: string | null
+  hasEmail: boolean
+  hasPhone: boolean
+}
+
+export type ProductMovement = {
+  sku: string
+  name: string
+  price: string
+  stock: number
+  /** Unidades vendidas en el periodo (pedidos pagados, enviados o entregados). */
+  unitsSold: number
+  lastSaleAt: string | null
+}
+
+export type PropertyOccupancy = {
+  name: string
+  type: string
+  nightsBooked: number
+  nightsAvailable: number
+  /** Porcentaje 0 a 100. */
+  occupancy: number
+  bookings: number
+  revenue: string
+  currency: string
+}
+
+export type DispatchInfo = {
+  id: string
+  reference: string
+  destination: string
+  zone: string | null
+  scheduledFor: string
+  windowEnd: string | null
+  weightKg: number | null
+  status: string
+  vehicle: string | null
+  driver: string | null
+}
+
+export type FleetInfo = {
+  vehicles: Array<{ id: string; plate: string; name: string; capacityKg: number | null; status: string }>
+  drivers: Array<{ id: string; fullName: string; status: string; licenseExpiresAt: string | null }>
+}
+
+export type ReceivableInfo = {
+  id: string
+  customer: string
+  number: string
+  issuedAt: string
+  dueDate: string
+  balance: string
+  currency: string
+  /** Negativo si todavía no vence. */
+  daysOverdue: number
+  hasPhone: boolean
+  hasEmail: boolean
+}
+
+export type ExchangeRate = { date: string; buy: number; sell: number; source: string }
+
+export type WeatherDay = { date: string; summary: string; tempMax: number; tempMin: number; rainProbability: number | null }
+export type WeatherReport = { place: string; region: string | null; days: WeatherDay[] }
+
+/** Salud de una empresa cliente de BVA. Solo cifras agregadas, nunca datos operativos. */
+export type ClientHealth = {
+  tenant: string
+  status: string
+  industry: string
+  plan: string | null
+  subscriptionStatus: string | null
+  periodEnd: string | null
+  daysToRenewal: number | null
+  users: number
+  licenses: number
+  runs: number
+  errors: number
+  lastRunAt: string | null
+}
+
+/**
+ * Puerto de datos: el backend lo implementa con Sequelize y SIEMPRE filtrado por la empresa
+ * de la ejecución. Los agentes nunca tocan la base de datos directamente.
+ */
+export interface AgentDataPort {
+  findCustomers(query: string, limit: number): Promise<CustomerInfo[]>
+  customerAppointments(customerId: string, from: Date, days: number): Promise<AppointmentInfo[]>
+  searchCatalog(query: string | null, limit: number): Promise<CatalogItem[]>
+  salesSummary(from: Date, to: Date): Promise<SalesSummary>
+  leadFunnel(from: Date, to: Date): Promise<CountSummary>
+  appointmentStats(from: Date, to: Date): Promise<CountSummary>
+  listStaff(): Promise<StaffInfo[]>
+  createLead(lead: NewLead): Promise<{ id: string }>
+  agentRunStats(from: Date, to: Date): Promise<AgentRunStats>
+  appointmentsBetween(from: Date, to: Date): Promise<AppointmentDetail[]>
+  staleLeads(idleSince: Date, limit: number): Promise<StaleLead[]>
+  productMovement(from: Date, to: Date): Promise<ProductMovement[]>
+  occupancy(from: Date, to: Date): Promise<PropertyOccupancy[]>
+  dispatchesBetween(from: Date, to: Date): Promise<DispatchInfo[]>
+  fleet(): Promise<FleetInfo>
+  /** Cuentas abiertas vencidas o que vencen dentro de `dueWithinDays`. */
+  receivables(asOf: Date, dueWithinDays: number, limit: number): Promise<ReceivableInfo[]>
+  /** Tipo de cambio de referencia del dólar (BCCR). Fuente externa, sin datos de la empresa. */
+  exchangeRate(): Promise<ExchangeRate>
+  /** Pronóstico por lugar de Costa Rica. Fuente externa, solo recibe el nombre del lugar. */
+  weather(place: string, days: number): Promise<WeatherReport>
+  /** Solo para la empresa de BVA (plataforma); en cualquier otra lanza error. */
+  clientsHealth(from: Date, to: Date): Promise<ClientHealth[]>
+}
+
+/** Contexto de una ejecución. La empresa sale del token, nunca de la entrada. */
+export type AgentContext = {
+  tenantId: string
+  tenantName: string
+  currency: string
+  timezone: string
+  now: Date
+  data: AgentDataPort
+}
+
+/* ---------- Definición de herramientas y agentes ---------- */
+
+export type ToolDefinition = {
+  name: string
+  description: string
+  parameters: JsonSchema
+  execute(args: Record<string, unknown>, ctx: AgentContext): Promise<unknown>
+}
+
+export type AgentInput = Record<string, unknown>
+export type AgentOutput = Record<string, unknown>
+
+export type AgentDefinition = {
+  /** Código del catálogo (tabla agentes.codigo): facturas, rag, multimedia... */
+  code: string
+  /** Segmento de la ruta del backend: /api/agents/:slug/run */
+  slug: string
+  name: string
+  area: string
+  description: string
+  /** Roles que pueden ejecutarlo con su sesión (matriz de permisos). */
+  roles: readonly Role[]
+  /** Ejemplo de entrada válida (documentación y pruebas). */
+  inputExample: AgentInput
+  /** Valida la entrada cruda; lanza AgentInputError si no sirve. `clock` sirve para fechas por defecto ("mañana"). */
+  parseInput(raw: unknown, clock?: InputClock): AgentInput
+  /** Resumen corto para la bitácora, sin datos personales completos. */
+  summarize(input: AgentInput): string
+  /** Instrucciones propias del agente (las reglas comunes se agregan solas). */
+  instructions: string
+  tools: ToolDefinition[]
+  /** Esquema de la salida que debe entregar con `entregar_resultado`. */
+  output: JsonSchema
+  /** Devuelve el motivo si la salida necesita revisión humana, o null si queda lista. */
+  review(output: AgentOutput, input: AgentInput): string | null
+  maxSteps?: number
+  /** Solo lo ejecuta la empresa de BVA (panel interno), nunca una empresa cliente. */
+  platformOnly?: boolean
+  /** Herramientas que la IA debe usar antes de entregar (no puede inventar sin consultar). */
+  requiredTools?: string[]
+  /**
+   * Revisión en código contra lo que devolvieron las herramientas: ids que existen, montos que
+   * cuadran, capacidades... Cada problema se le devuelve a la IA para que corrija.
+   */
+  verify?(output: AgentOutput, memory: RunMemory): string[]
+  /** Ajustes deterministas finales (recalcular cifras, normalizar formatos). Corre tras verify. */
+  finalize?(output: AgentOutput, memory: RunMemory): AgentOutput
+}
+
+/** Lo que pasó durante una ejecución, para que verify y finalize comparen con datos reales. */
+export type RunMemory = {
+  input: AgentInput
+  now: Date
+  calls: Array<{ tool: string; args: Record<string, unknown>; result: unknown }>
+  /** Resultados exitosos de una herramienta, en orden. */
+  results<T = unknown>(tool: string): T[]
+}
+
+/** Fecha y zona de la empresa al validar la entrada. */
+export type InputClock = { now: Date; timezone: string }

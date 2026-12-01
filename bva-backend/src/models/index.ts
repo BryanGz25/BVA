@@ -11,12 +11,17 @@ import { SuperAdmin, initSuperAdmin } from './SuperAdmin.js'
 import { Session, LoginAttempt, SecurityBlock, AuditLog, initSecurity } from './security.js'
 import { TenantModule, Campaign, ClientRequest, RequestNote, AiAgent, initPlatform } from './platform.js'
 import { DeletionRequest, initGovernance } from './governance.js'
+import { Agent, AgentLicense, AgentToken, AgentRun, initAgents } from './agents.js'
+import { Vehicle, Driver, Dispatch, initLogistics } from './logistics.js'
+import { Receivable, initReceivables } from './receivables.js'
 
 export { Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment }
 export { Property, Booking, Product, Order, OrderItem, InventoryLog }
 export { SuperAdmin, Session, LoginAttempt, SecurityBlock, AuditLog }
 export { TenantModule, Campaign, ClientRequest, RequestNote, AiAgent }
 export { DeletionRequest }
+export { Agent, AgentLicense, AgentToken, AgentRun }
+export { Vehicle, Driver, Dispatch, Receivable }
 export { ValidationError } from './User.js'
 
 /**
@@ -36,6 +41,9 @@ export function initModels(connection: Sequelize) {
   initSecurity(connection)
   initPlatform(connection)
   initGovernance(connection)
+  initAgents(connection)
+  initLogistics(connection)
+  initReceivables(connection)
 
   const restrict = { onDelete: 'RESTRICT', onUpdate: 'CASCADE' } as const
 
@@ -82,6 +90,32 @@ export function initModels(connection: Sequelize) {
   InventoryLog.belongsTo(User, { foreignKey: 'userId', ...restrict })
   Product.hasMany(InventoryLog, { foreignKey: 'productId', ...restrict })
 
+  // Agentes de IA: el catálogo es global; licencias, tokens y bitácora son de cada tenant.
+  ownedByTenant(AgentLicense)
+  ownedByTenant(AgentToken)
+  ownedByTenant(AgentRun)
+  AgentLicense.belongsTo(Agent, { foreignKey: 'agentId', ...restrict })
+  AgentRun.belongsTo(Agent, { as: 'agent', foreignKey: 'agentId', ...restrict })
+  AgentRun.belongsTo(User, { foreignKey: 'userId', ...restrict })
+  AgentRun.belongsTo(User, { as: 'approver', foreignKey: 'approvedBy', ...restrict })
+  AgentRun.belongsTo(AgentToken, { foreignKey: 'tokenId', ...restrict })
+  AgentToken.belongsTo(User, { as: 'creator', foreignKey: 'createdBy', ...restrict })
+
+  // Logística: camiones, conductores y despachos.
+  ownedByTenant(Vehicle)
+  ownedByTenant(Driver)
+  ownedByTenant(Dispatch)
+  Driver.belongsTo(User, { foreignKey: 'userId', ...restrict })
+  Dispatch.belongsTo(Customer, { foreignKey: 'customerId', ...restrict })
+  Dispatch.belongsTo(Order, { foreignKey: 'orderId', ...restrict })
+  Dispatch.belongsTo(Vehicle, { foreignKey: 'vehicleId', ...restrict })
+  Dispatch.belongsTo(Driver, { foreignKey: 'driverId', ...restrict })
+
+  // Cuentas por cobrar.
+  ownedByTenant(Receivable)
+  Receivable.belongsTo(Customer, { foreignKey: 'customerId', ...restrict })
+  Receivable.belongsTo(Order, { foreignKey: 'orderId', ...restrict })
+
   // Plataforma: lo que el super administrador gestiona sobre las empresas.
   ownedByTenant(TenantModule)
   const optionalTenant = <M extends Model>(model: ModelStatic<M>) => {
@@ -102,7 +136,11 @@ export function initModels(connection: Sequelize) {
   ownedByTenant(DeletionRequest)
   DeletionRequest.belongsTo(User, { foreignKey: 'userId', ...restrict })
 
-  return { Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment, Property, Booking, Product, Order, OrderItem, InventoryLog, SuperAdmin, Session, LoginAttempt, SecurityBlock, AuditLog, TenantModule, Campaign, ClientRequest, RequestNote, AiAgent, DeletionRequest }
+  return {
+    Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment, Property, Booking, Product, Order, OrderItem, InventoryLog,
+    SuperAdmin, Session, LoginAttempt, SecurityBlock, AuditLog, TenantModule, Campaign, ClientRequest, RequestNote, AiAgent,
+    DeletionRequest, Agent, AgentLicense, AgentToken, AgentRun, Vehicle, Driver, Dispatch, Receivable,
+  }
 }
 
 /** Modelos conectados a MySQL con la configuración del entorno. */

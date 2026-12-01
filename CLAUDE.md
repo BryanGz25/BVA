@@ -4,6 +4,7 @@ Dos proyectos independientes en esta carpeta. Textos en español.
 
 - `bva-frontend/`: sitio web. React 18 + TypeScript + Vite 7 + React Router 7 + Three.js + Tailwind CSS v4.
 - `bva-backend/`: API Node + Express + MySQL (JWT, bcrypt), arquitectura MVC en TypeScript.
+- `agents/`: paquete `bva-agents` con los 16 agentes de IA (DeepSeek por defecto) que usa el backend. No accede a la base de datos: recibe un puerto de datos filtrado por tenant. Ver `agents/README.md`.
 
 Todo el código es TypeScript (frontend con React/TSX, backend sin JS) y los estilos son solo Tailwind. No se añade JavaScript, JSX ni CSS propio.
 

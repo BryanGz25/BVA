@@ -1,6 +1,6 @@
 {
-  "version": "1.0",
-  "fecha": "2026-11-23",
+  "version": "1.1",
+  "fecha": "2026-11-24",
   "responsable": "Grupo BVA",
   "descripcion": "Matriz de permisos de BVA Business Solutions. Fuente única: el anteproyecto (Word) y el Excel se generan desde este archivo.",
   "roles": [
@@ -410,6 +410,132 @@
         "SA": "—",
         "AD": "Ejecutar",
         "CO": "Ejecutar (marketing)",
+        "CL": "—",
+        "AU": "—"
+      }
+    },
+    {
+      "grupo": "Agentes de IA",
+      "recurso": "Agente 10: confirmación de citas",
+      "pantalla": "M4",
+      "endpoint": "POST /agents/appointments/run",
+      "pago": "Módulo Agentes + licencia del agente",
+      "acciones": {
+        "SA": "—",
+        "AD": "Ejecutar",
+        "CO": "Ejecutar (atención)",
+        "CL": "—",
+        "AU": "—"
+      }
+    },
+    {
+      "grupo": "Agentes de IA",
+      "recurso": "Agente 11: seguimiento de prospectos",
+      "pantalla": "M7",
+      "endpoint": "POST /agents/sales/run",
+      "pago": "Módulo Agentes + licencia del agente",
+      "acciones": {
+        "SA": "—",
+        "AD": "Ejecutar",
+        "CO": "Ejecutar (ventas)",
+        "CL": "—",
+        "AU": "—"
+      }
+    },
+    {
+      "grupo": "Agentes de IA",
+      "recurso": "Agente 12: alertas de inventario",
+      "pantalla": "Sin pantalla",
+      "endpoint": "POST /agents/inventory/run",
+      "pago": "Módulo Agentes + licencia del agente",
+      "acciones": {
+        "SA": "—",
+        "AD": "Ejecutar",
+        "CO": "Ejecutar (operaciones)",
+        "CL": "—",
+        "AU": "—"
+      }
+    },
+    {
+      "grupo": "Agentes de IA",
+      "recurso": "Agente 13: ocupación y reservas",
+      "pantalla": "Sin pantalla",
+      "endpoint": "POST /agents/bookings/run",
+      "pago": "Módulo Agentes + licencia del agente",
+      "acciones": {
+        "SA": "—",
+        "AD": "Ejecutar",
+        "CO": "Ejecutar (turismo)",
+        "CL": "—",
+        "AU": "—"
+      }
+    },
+    {
+      "grupo": "Agentes de IA",
+      "recurso": "Agente 14: planificador de despachos",
+      "pantalla": "M1",
+      "endpoint": "POST /agents/logistics/run",
+      "pago": "Módulo Agentes + licencia del agente",
+      "acciones": {
+        "SA": "—",
+        "AD": "Ejecutar",
+        "CO": "Ejecutar (logística)",
+        "CL": "—",
+        "AU": "—"
+      }
+    },
+    {
+      "grupo": "Agentes de IA",
+      "recurso": "Agente 15: gestión de cobros",
+      "pantalla": "Sin pantalla",
+      "endpoint": "POST /agents/collections/run",
+      "pago": "Módulo Agentes + licencia del agente",
+      "acciones": {
+        "SA": "—",
+        "AD": "Ejecutar",
+        "CO": "Ejecutar (contabilidad)",
+        "CL": "—",
+        "AU": "—"
+      }
+    },
+    {
+      "grupo": "Agentes de IA",
+      "recurso": "Agente 16: seguimiento de clientes BVA",
+      "pantalla": "S6",
+      "endpoint": "POST /agents/clients/run",
+      "pago": "Interno de BVA (no se vende)",
+      "acciones": {
+        "SA": "Ejecutar (cifras agregadas)",
+        "AD": "—",
+        "CO": "—",
+        "CL": "—",
+        "AU": "—"
+      }
+    },
+    {
+      "grupo": "Agentes de IA",
+      "recurso": "Tokens de agente (ejecución autónoma)",
+      "pantalla": "R1",
+      "endpoint": "GET, POST /agent-tokens · DELETE /agent-tokens/:id",
+      "pago": "Módulo Agentes pagado",
+      "acciones": {
+        "SA": "—",
+        "AD": "Ver, crear, revocar",
+        "CO": "—",
+        "CL": "—",
+        "AU": "—"
+      }
+    },
+    {
+      "grupo": "Agentes de IA",
+      "recurso": "Aprobar salida de un agente",
+      "pantalla": "C6",
+      "endpoint": "POST /agent-runs/:id/approve",
+      "pago": "Módulo Agentes pagado",
+      "acciones": {
+        "SA": "—",
+        "AD": "Aprobar",
+        "CO": "—",
         "CL": "—",
         "AU": "—"
       }

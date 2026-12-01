@@ -3,11 +3,13 @@ import { pingDatabase, sequelize, syncDatabase } from './config/db.js'
 import { LoginAttempt } from './models/security.js'
 import './models/index.js'
 import { createApp } from './app.js'
+import { syncAgentCatalog } from './services/agentService.js'
 
 /** Arranque: verifica MySQL, levanta la API y cierra limpio al recibir SIGTERM/SIGINT. */
 async function start(): Promise<void> {
   await pingDatabase()
   await syncDatabase()
+  await syncAgentCatalog()
   const server = createApp().listen(config.port, () => {
     console.log(`API de BVA escuchando en http://localhost:${config.port}/api`)
   })
