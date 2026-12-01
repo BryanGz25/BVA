@@ -20,11 +20,14 @@ const PrivacyPage = lazyWithRetry(() => import('../pages/PrivacyPage'))
 const TermsPage = lazyWithRetry(() => import('../pages/TermsPage'))
 const CookiesPage = lazyWithRetry(() => import('../pages/CookiesPage'))
 const TrackingPage = lazyWithRetry(() => import('../pages/TrackingPage'))
+const TenantSitePage = lazyWithRetry(() => import('../pages/TenantSitePage'))
 const NotFoundPage = lazyWithRetry(() => import('../pages/NotFoundPage'))
 
 export default function AppRouter() {
   return (
     <Routes>
+      {/* Página de una empresa cliente: va sin el encabezado ni el pie de BVA. */}
+      <Route path={PATHS.tenantSite} element={<TenantSitePage />} />
       <Route element={<PublicLayout />}>
         <Route path={PATHS.home} element={<HomePage />} />
         <Route path={PATHS.services} element={<ServicesPage />} />

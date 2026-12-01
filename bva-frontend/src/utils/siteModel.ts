@@ -117,6 +117,42 @@ export function siteFromPlan(plan: { business: string | null; active: readonly s
   return { draft, kind: 'modular', modules: plan.active, layout: 'moderno', extras: extrasFor(template) }
 }
 
+/** Plantilla de contenido según el rubro que guarda la empresa en la API. */
+const INDUSTRY_TEMPLATE: Readonly<Record<string, string>> = Object.freeze({
+  services: 'profesional',
+  health: 'salud',
+  tourism: 'turismo',
+  ecommerce: 'cafeteria',
+  other: 'profesional',
+})
+
+/**
+ * Página real de una empresa a partir de lo que publica la API: su nombre, color, módulos y la
+ * promoción vigente (si tiene el módulo). Sin módulos es una página blanca con el plan Negocio.
+ */
+export function siteFromPublic(data: {
+  name: string
+  industry: string
+  primaryColor: string
+  modules: readonly string[]
+  promotions: readonly { title: string; description: string | null }[]
+}): SiteModel {
+  const template = INDUSTRY_TEMPLATE[data.industry] ?? 'profesional'
+  const base = draftFromTemplate(template)
+  const modular = data.modules.length > 0
+  const draft = { ...base, name: data.name, color: data.primaryColor, layout: 'moderno' }
+  const own = extrasFor(template)
+  const promo = data.promotions[0]
+  return {
+    draft,
+    kind: modular ? 'modular' : 'blanca',
+    // Sin una promoción vigente de verdad no se muestra la franja (nunca la de ejemplo del rubro).
+    modules: promo ? data.modules : data.modules.filter((m) => m !== 'campaigns'),
+    layout: 'moderno',
+    extras: promo ? { ...own, promo: { title: promo.title, text: promo.description ?? '' } } : own,
+  }
+}
+
 /** Página blanca a partir del borrador del asistente. */
 export const siteFromDraft = (draft: Draft): SiteModel => ({
   draft,

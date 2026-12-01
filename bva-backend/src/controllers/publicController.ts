@@ -22,6 +22,8 @@ export async function getSite(req: Request, res: Response): Promise<void> {
   res.json({
     slug: tenant.slug,
     name: tenant.name,
+    // Rubro (público): con él la página elige su plantilla de contenido.
+    industry: tenant.industry,
     primaryColor: tenant.primaryColor,
     logoUrl: tenant.logoUrl,
     modules,

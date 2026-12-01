@@ -12,6 +12,7 @@ export const PATHS = Object.freeze({
   login: '/ingresar',
   admin: '/admin',
   panel: '/panel',
+  tenantSite: '/sitio/:slug',
   privacy: '/privacidad',
   terms: '/terminos',
   cookies: '/cookies',
@@ -29,3 +30,6 @@ export const HOME_ANCHORS = Object.freeze({
 
 /** Ruta a una sección de la portada: toAnchor('proceso') -> "/#proceso" */
 export const toAnchor = (anchor: string) => `${PATHS.home}#${anchor}`
+
+/** Página pública de una empresa cliente: tenantSiteUrl('selva-verde') -> "/sitio/selva-verde" */
+export const tenantSiteUrl = (slug: string) => PATHS.tenantSite.replace(':slug', encodeURIComponent(slug))

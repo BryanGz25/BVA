@@ -322,6 +322,8 @@ test('campañas: se validan, se ven en la página del cliente solo con el módul
   const site = (await call('GET', `/tenants/${t.slug}/site`)).body
   assert.deepEqual(site.promotions.map((p: any) => p.title), ['20% en servicios']) // el borrador no sale
   assert.equal(site.modules.includes('campaigns'), true)
+  assert.equal(typeof site.industry, 'string') // la página elige su plantilla por rubro
+  assert.equal(JSON.stringify(site).includes('email'), false) // la ruta pública no expone datos privados
 
   await call('PATCH', `/admin/campaigns/${created.body.campaign.id}`, { cookie: admin, body: { endsAt: new Date(Date.now() - 1000).toISOString(), startsAt: new Date(Date.now() - day).toISOString() } })
   assert.deepEqual((await call('GET', `/tenants/${t.slug}/site`)).body.promotions, []) // venció

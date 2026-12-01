@@ -65,6 +65,7 @@ Dentro de `bva-frontend/`, copia `.env.example` como `.env` y completa:
 | `/servicios/pagina-blanca`  | Vista previa guiada de la página blanca, con recorrido «¿Cómo funciona?» |
 | `/servicios/pagina-modular` | Armado del plan modular, con recorrido y mensualidad en vivo |
 | `/contacto`   | Formulario. Si viene de un asistente es una contratación: pide aceptar los términos y entrega un código de seguimiento |
+| `/sitio/:slug` | Página pública real de una empresa cliente (datos de la API, sin el encabezado de BVA). Su formulario «¿Le ayudamos?» envía de verdad y la solicitud llega a su `/panel` |
 | `/panel` | Panel de la empresa cliente: inicio, solicitudes de sus clientes, módulos y agentes, equipo y «Mis datos y privacidad» (baja de cuenta). Cada rol ve lo suyo |
 | `/seguimiento` | Estado de una solicitud con su código y correo            |
 | `/terminos`   | Términos y condiciones (Ley 7472, encargo de datos, IA)   |
