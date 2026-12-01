@@ -94,6 +94,7 @@ export const products: CrmResource = {
 const owes = (r: CrmRow) => r.status === 'open' || r.status === 'partial'
 
 export const receivables: CrmResource = {
+  labels: crm.feminineValues,
   key: 'receivables',
   path: '/receivables',
   search: true,

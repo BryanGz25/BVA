@@ -484,6 +484,7 @@ test('la bitácora registra ingresos y cambios, no guarda secretos y no se puede
   const logs = (await call('GET', `/admin/audit-logs?tenantId=${t.id}`, { cookie: admin })).body.items
   const update = logs.find((l: any) => l.action === 'tenant.update')
   assert.equal(update.actorKind, 'super_admin')
+  assert.equal(update.tenantName, 'Nombre nuevo') // la pantalla muestra el nombre, no el número
   assert.equal(update.actorLabel, ADMIN.email)
   assert.equal(update.metadata.before.name, `Empresa ${t.slug}`)
   assert.equal(update.metadata.changes.name, 'Nombre nuevo')

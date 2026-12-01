@@ -19,10 +19,10 @@ function customerSections(data: unknown): DetailSection[] {
   const sections: DetailSection[] = [
     { title: d.contact, lines: [str(customer, 'email'), str(customer, 'phone'), str(customer, 'notes')].filter(Boolean) },
     { title: d.leads, lines: history.leads.map((l) => `${day(l.createdAt)} · ${valueLabel(str(l, 'status'))}`) },
-    { title: d.appointments, lines: history.appointments.map((c) => `${moment(c.startsAt)} · ${str(c, 'service')} · ${valueLabel(str(c, 'status'))}`) },
+    { title: d.appointments, lines: history.appointments.map((c) => `${moment(c.startsAt)} · ${str(c, 'service')} · ${valueLabel(str(c, 'status'), crm.feminineValues)}`) },
     { title: d.bookings, lines: history.bookings.map((b) => `${day(b.checkIn)} – ${day(b.checkOut)} · ${str(b, 'property')}`) },
     { title: d.orders, lines: history.orders.map((o) => `${str(o, 'orderNumber')} · ${money(o.total)} · ${valueLabel(str(o, 'status'))}`) },
-    { title: d.receivables, lines: history.receivables.map((r) => `${str(r, 'number')} · ${money(r.amount)} · ${valueLabel(str(r, 'status'))}`) },
+    { title: d.receivables, lines: history.receivables.map((r) => `${str(r, 'number')} · ${money(r.amount)} · ${valueLabel(str(r, 'status'), crm.feminineValues)}`) },
   ]
   return sections.filter((s) => s.lines.length > 0)
 }

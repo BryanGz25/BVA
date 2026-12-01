@@ -23,7 +23,7 @@ export default function LiveAudit() {
         {!a.logs.error && logs.length > 0 && (
           <Table
             head={[...text.head]}
-            rows={logs.map((l) => [formatMoment(l.createdAt), l.actorLabel ?? l.actorKind, l.action, l.tenantId ?? '—', l.ip ?? '—'])}
+            rows={logs.map((l) => [formatMoment(l.createdAt), l.actorLabel ?? l.actorKind, l.action, l.tenantName ?? l.tenantId ?? '—', l.ip ?? '—'])}
           />
         )}
         <Pager page={a.page} pages={a.pages} onPage={a.setPage} />

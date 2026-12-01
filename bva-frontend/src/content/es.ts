@@ -3324,6 +3324,8 @@ export const crm = {
     phone: 'Teléfono (opcional)',
   },
   lines: { label: 'Productos', product: 'Producto', quantity: 'Cantidad', add: '+ Agregar producto', remove: 'Quitar', stock: (n: number) => `quedan ${n}` },
+  /** Estados en femenino (citas, reservas y cuentas por cobrar). */
+  feminineValues: { cancelled: 'Anulada', paid: 'Pagada' } as Record<string, string>,
   values: {
     active: 'Activo', inactive: 'Inactivo', low: 'Stock bajo',
     new: 'Nuevo', contacted: 'Contactado', qualified: 'Calificado', won: 'Ganado', lost: 'Perdido',
@@ -3414,7 +3416,7 @@ export const crm = {
   lowStock: { title: (n: number) => (n === 1 ? '1 producto con poca existencia' : `${n} productos con poca existencia`), item: (name: string, n: number) => `${name}: ${n}` },
   availability: {
     title: 'Disponibilidad', lead: 'Elija llegada y salida para ver qué está libre.', search: 'Consultar', free: 'Libre', busy: 'Ocupada',
-    empty: 'No hay propiedades activas.', occupancy: (rate: number) => `Ocupación de los próximos 30 días: ${rate} %`,
+    empty: 'No hay propiedades activas.', occupancy: (rate: string) => `Ocupación de los próximos 30 días: ${rate}`,
   },
   plan: {
     title: 'Plan y facturación', lead: 'Su suscripción con BVA. Para cambiar de plan, escríbanos.', empty: 'Todavía no hay una suscripción registrada.',

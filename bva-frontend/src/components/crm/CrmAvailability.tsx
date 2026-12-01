@@ -4,7 +4,7 @@ import Field from '../ui/Field'
 import { FIELD_INPUT_CLASS } from '../ui/formClasses'
 import { useCrmAvailability } from '../../hooks/useCrmAvailability'
 import { crm } from '../../content/es'
-import { money } from '../../utils/crm'
+import { money, percent } from '../../utils/crm'
 import { BADGE_TONE, PRIMARY_BUTTON } from './crmClasses'
 
 const { availability: text } = crm
@@ -17,7 +17,7 @@ export default function CrmAvailability() {
   return (
     <AdminCard title={text.title} lead={text.lead}>
       <div className="grid gap-4 p-0.5">
-        {state.rate !== undefined && <p className="text-sm font-semibold">{text.occupancy(state.rate)}</p>}
+        {state.rate !== undefined && <p className="text-sm font-semibold">{text.occupancy(percent(state.rate))}</p>}
         <form
           onSubmit={(e) => {
             e.preventDefault()

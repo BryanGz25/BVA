@@ -243,7 +243,9 @@ test('cobros: abonos sin superar el saldo y filtro de vencidas', async () => {
   assert.equal((await pay(1, b.owner)).status, 404)
   assert.equal((await pay(-5)).status, 400)
   assert.equal((await pay(40.25)).body.receivable.balance, '59.75')
-  assert.equal((await pay(60)).status, 400)
+  const over = await pay(60)
+  assert.equal(over.status, 400)
+  assert.match(over.body.error, /59,75/) // el saldo se escribe como en el panel, no «59.75»
   assert.equal((await pay(59.75)).body.receivable.status, 'paid')
   assert.equal((await pay(1)).status, 409)
   assert.equal((await call('POST', `/receivables/${account.id}/cancel`, { cookie: a.agent })).status, 403)

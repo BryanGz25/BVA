@@ -4,6 +4,7 @@ import { Tenant } from '../models/index.js'
 import { AiAgent, Campaign, ClientRequest } from '../models/platform.js'
 import { AuditLog, LoginAttempt, SecurityBlock, Session } from '../models/security.js'
 import { config } from '../config/env.js'
+import { withTenantNames } from './adminAuditController.js'
 
 /** GET /api/admin/dashboard — resumen para la pantalla de inicio del panel. */
 export async function dashboard(_req: Request, res: Response): Promise<void> {
@@ -34,6 +35,6 @@ export async function dashboard(_req: Request, res: Response): Promise<void> {
     campaigns: { active: activeCampaigns },
     aiAgents: { active: activeAgents },
     security: { activeBlocks, openSessions, logins24h, failedLogins24h },
-    recentActivity: recent,
+    recentActivity: await withTenantNames(recent),
   })
 }

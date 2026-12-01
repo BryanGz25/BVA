@@ -12,7 +12,7 @@ export default function CrmRowItem({ resource, row, actions, onAction }: Props) 
     <li className="grid gap-2 rounded-md border border-line p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <p className="min-w-0 font-semibold break-words">{title}</p>
-        {badge && <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${BADGE_TONE[badge.tone]}`}>{valueLabel(badge.value)}</span>}
+        {badge && <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${BADGE_TONE[badge.tone]}`}>{valueLabel(badge.value, resource.labels)}</span>}
       </div>
       {details.length > 0 && <p className="text-sm break-words text-muted">{details.join(' · ')}</p>}
       {actions.length > 0 && (
