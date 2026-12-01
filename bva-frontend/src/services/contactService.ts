@@ -2,8 +2,6 @@ import { postJson } from './httpClient'
 import { API_URL } from './apiBase'
 import { LEGAL } from '../config/legal'
 
-const WEBHOOK_URL = import.meta.env.VITE_CONTACT_WEBHOOK_URL as string | undefined
-
 /** Lo que la persona armó antes de escribir (si vino de un asistente). */
 export type Offering = 'white_page' | 'modular' | 'custom' | 'agents'
 
@@ -25,7 +23,7 @@ export type ContactRequest = {
 
 /**
  * Envía la solicitud a la API de BVA, que la guarda en el CRM del panel y devuelve el código de
- * seguimiento. Si hay webhook de n8n configurado, también le avisa (sin bloquear si falla).
+ * seguimiento. La API avisa a n8n por su cuenta (N8N_WEBHOOK_URL del backend).
  */
 export async function sendContactRequest(data: ContactRequest): Promise<{ trackingCode: string | null }> {
   const purchase = isPurchase(data.offering)
@@ -49,10 +47,6 @@ export async function sendContactRequest(data: ContactRequest): Promise<{ tracki
     reply && typeof reply === 'object' && 'trackingCode' in reply && typeof reply.trackingCode === 'string'
       ? reply.trackingCode
       : null
-
-  if (WEBHOOK_URL) {
-    // Aviso a la automatización: la solicitud ya quedó guardada, así que un fallo aquí no se muestra.
-    postJson(WEBHOOK_URL, { ...payload, trackingCode, source: 'web-bva' }).catch(() => undefined)
-  }
+  // El aviso a n8n lo envía la API (firmado y con tiempo límite): su URL nunca llega al navegador.
   return { trackingCode }
 }

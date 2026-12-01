@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="Diente sano y brillante">
+  <rect width="800" height="800" fill="#ecfeff"/>
+  <circle cx="400" cy="400" r="290" fill="#bfe9e4"/>
+  <path d="M260 230c40-50 100-30 140 0 40-30 100-50 140 0 40 50 30 150 0 220-20 50-20 150-60 150-40 0-30-120-80-120s-40 120-80 120c-40 0-40-100-60-150-30-70-40-170 0-220z" fill="#fff" stroke="#0f766e" stroke-width="10"/>
+  <path d="M310 280c20-20 50-20 70 0" stroke="#5eead4" stroke-width="14" fill="none" stroke-linecap="round"/>
+  <g fill="#14b8a6"><path d="M600 180l12 30 30 12-30 12-12 30-12-30-30-12 30-12z"/><path d="M200 560l9 22 22 9-22 9-9 22-9-22-22-9 22-9z"/></g>
+</svg>

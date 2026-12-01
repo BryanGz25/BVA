@@ -53,7 +53,7 @@ export default function StepCover({ draft, actions, error, cover }: StepCoverPro
         className="grid grid-cols-3 gap-2.5 max-[420px]:grid-cols-2"
       >
         {options.map((option) => {
-          const src = option.id === 'propia' ? cover.url : coverImage(option.id)
+          const src = option.id === 'propia' ? cover.url : coverImage(option.id, draft.template)
           return (
             <ChoiceTile
               key={option.id}

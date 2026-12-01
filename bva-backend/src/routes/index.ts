@@ -11,6 +11,8 @@ import { createBlock, listBlocks, listSessions, releaseBlock, revokeSession } fr
 import { createCampaign, listCampaigns, pauseCampaign, updateCampaign } from '../controllers/adminCampaignController.js'
 import { addNote, getRequest, listRequests, updateRequest } from '../controllers/adminRequestController.js'
 import { createAgent, getAgent, listAgents, pauseAgent, updateAgent } from '../controllers/adminAgentController.js'
+import { createDeletionRequest, getMyTenant, listMyRequests, listUsers, myDeletionRequests } from '../controllers/tenantPanelController.js'
+import { listDeletionRequests, resolveDeletionRequest } from '../controllers/adminGovernanceController.js'
 import { verifyToken } from '../middlewares/verifyToken.js'
 import { requireRole, requireSuperAdmin } from '../middlewares/requireRole.js'
 import { blockedIpGuard, noStore } from '../middlewares/httpSecurity.js'
@@ -73,13 +75,21 @@ export function createRouter(limits: Partial<RateLimits> = {}) {
   admin.get('/ai-agents/:id', getAgent)
   admin.patch('/ai-agents/:id', updateAgent)
   admin.delete('/ai-agents/:id', pauseAgent)
+  admin.get('/deletion-requests', listDeletionRequests)
+  admin.patch('/deletion-requests/:id', resolveDeletionRequest)
   router.use('/admin', admin)
 
   // ── Empresas (usuarios con sesión) ──
   router.use(noStore, verifyToken)
   router.get('/auth/me', me)
+  router.get('/tenant', getMyTenant)
   router.get('/tenant/modules', myModules)
+  // Datos personales de los clientes de la empresa: el visor no los ve.
+  router.get('/tenant/requests', requireRole('owner', 'admin', 'agent'), listMyRequests)
+  router.get('/users', requireRole('owner', 'admin'), listUsers)
   router.post('/users', requireRole('owner', 'admin'), createUser)
+  router.get('/account/deletion-requests', myDeletionRequests)
+  router.post('/account/deletion-requests', limiters.publicForm, createDeletionRequest)
 
   return router
 }

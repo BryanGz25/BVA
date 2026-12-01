@@ -11,7 +11,7 @@ const TITLE = 'font-(family-name:--pv-font) leading-[1.06] font-bold tracking-[-
  * moderno (texto y foto lado a lado) y editorial (título grande centrado y foto ancha debajo).
  */
 export default function PreviewHero({ draft, coverUrl, layout = 'clasico' }: PreviewHeroProps) {
-  const src = draft.cover === 'propia' ? coverUrl : coverImage(draft.cover)
+  const src = draft.cover === 'propia' ? coverUrl : coverImage(draft.cover, draft.template)
   const style = SITE_STYLES[layout]
   const media = src ? (
     <img

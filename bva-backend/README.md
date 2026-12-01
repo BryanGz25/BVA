@@ -27,6 +27,17 @@ Al arrancar, Sequelize crea las tablas que falten a partir de los modelos (`sequ
 | `src/utils/` | JWT, cookies, sesión, flujo de ingreso, bitácora, validación, contraseñas |
 | `src/scripts/` | `admin.ts`: crear el primer super administrador y desbloqueos de emergencia |
 
+## Datos de prueba
+
+```bash
+# PowerShell:  $env:SEED_PASSWORD='una-clave-de-12-o-mas'; npm run seed
+SEED_PASSWORD='una-clave-de-12-o-mas' npm run seed
+```
+
+Crea 3 empresas (`selva-verde`, `sonria`, `cafe-la-esquina`) con un usuario por rol
+(`owner@<negocio>.demo.bva.cr`, `admin@…`, `agent@…`, `viewer@…`), sus módulos y solicitudes. Es idempotente y no corre
+en producción. La contraseña sale de `SEED_PASSWORD` y nunca se escribe en el repositorio.
+
 ## Primer super administrador
 
 ```bash
@@ -58,8 +69,11 @@ y el navegador debe enviarlas con `credentials: 'include'` (la sesión viaja en 
 | POST | `/requests` | Pública (10 cada 15 min por IP): contacto; exige consentimiento y trae campo trampa para bots. Con `intent: "purchase"` es una contratación y exige `termsAccepted`. Las versiones legales aceptadas quedan en la bitácora. Responde `trackingCode` |
 | POST | `/requests/track` | Pública (30 cada 15 min por IP): `{ code, email }` → estado y fechas de la solicitud, sin datos personales ni notas. Código o correo incorrecto: siempre 404 |
 | POST | `/auth/login` · `/auth/logout` | Ingreso y salida de una empresa |
-| GET | `/auth/me` · `/tenant/modules` | Usuario de empresa con sesión |
-| POST | `/users` | Sesión de empresa con rol owner o admin |
+| GET | `/auth/me` · `/tenant` · `/tenant/modules` | Usuario de empresa con sesión |
+| GET | `/tenant/requests` | owner, admin o agent: solicitudes que dejaron sus clientes (el visor no ve datos personales) |
+| GET · POST | `/users` | owner o admin: equipo de la empresa y alta (solo un owner crea otro owner); el alta queda en la bitácora |
+| GET · POST | `/account/deletion-requests` | Usuario de empresa: pedir la baja de su cuenta confirmando la contraseña (el único dueño no puede) |
+| GET · PATCH | `/admin/deletion-requests` | Super administrador: resolver bajas. Completar anonimiza la cuenta y cierra sus sesiones |
 | POST | `/admin/auth/login` | Ingreso del super administrador |
 | GET/POST/PATCH | `/admin/tenants`, `/admin/tenants/:id` | Super administrador: empresas (estado, marca, dueño inicial) |
 | GET · PUT | `/admin/modules` · `/admin/tenants/:id/modules` | Catálogo y checks de módulos por empresa |

@@ -6,9 +6,9 @@
  * Funciones puras: la usan la vista previa del asistente y el panel de administración.
  */
 import { clientSite, type SiteExtras } from '../content/es'
-import { PREVIEW_COVERS } from '../config/blankPreview'
+import { PREVIEW_COVERS, rubroImages } from '../config/blankPreview'
 import { mergeExtras, normalizeBlocks, visibleBlocks } from './blocks'
-import type { Draft } from './blankPreview'
+import { draftFromTemplate, type Draft } from './blankPreview'
 
 export type SiteLayout = 'clasico' | 'moderno' | 'editorial'
 export type SectionId =
@@ -87,9 +87,34 @@ export function extrasFor(template: string): SiteExtras {
 }
 
 /** Fotos de la galería: las de portada que hay, en orden, para cada leyenda. */
-export const galleryImages = (count: number): (string | null)[] => {
-  const photos = Object.values(PREVIEW_COVERS).filter((src): src is string => Boolean(src))
+export const galleryImages = (count: number, template = ''): (string | null)[] => {
+  // Primero las ilustraciones del rubro (cada ejemplo se ve distinto); después, las fotos generales.
+  const own = rubroImages(template)?.gallery ?? []
+  const photos = [...own, ...Object.values(PREVIEW_COVERS).filter((src): src is string => Boolean(src))]
   return Array.from({ length: count }, (_, i) => photos[i % photos.length] ?? null)
+}
+
+/** Plantilla de contenido para cada rubro de la página modular (los que no tienen, la profesional). */
+const MODULAR_TEMPLATE: Readonly<Record<string, string>> = Object.freeze({
+  restaurante: 'cafeteria',
+  belleza: 'belleza',
+  turismo: 'turismo',
+  taller: 'taller',
+  tienda: 'cafeteria',
+  profesional: 'profesional',
+  salud: 'salud',
+})
+
+/**
+ * Página pública de un plan modular mientras se arma: la marca y el color que eligió y una sección
+ * por cada módulo activo. Así ve cómo queda su sitio, no solo su panel.
+ */
+export function siteFromPlan(plan: { business: string | null; active: readonly string[]; brandName: string; color: string }): SiteModel {
+  const template = MODULAR_TEMPLATE[plan.business ?? ''] ?? 'profesional'
+  const base = draftFromTemplate(template)
+  // Sin nombre propio todavía, se ve el negocio de ejemplo del rubro (no el nombre del rubro).
+  const draft = { ...base, name: plan.brandName.trim() || base.name, color: plan.color, layout: 'moderno' }
+  return { draft, kind: 'modular', modules: plan.active, layout: 'moderno', extras: extrasFor(template) }
 }
 
 /** Página blanca a partir del borrador del asistente. */

@@ -58,8 +58,8 @@ export function SiteTestimonials({ extras, style }: SectionProps) {
 }
 
 /** Galería de fotos del negocio. */
-export function SiteGallery({ extras, style }: SectionProps) {
-  const images = galleryImages(extras.gallery.length)
+export function SiteGallery({ extras, style, template = '' }: SectionProps & { template?: string }) {
+  const images = galleryImages(extras.gallery.length, template)
   return (
     <div className={`flex flex-col gap-6 bg-white ${style.section}`}>
       <p className={style.title}>{clientSite.galleryTitle}</p>

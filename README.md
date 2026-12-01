@@ -43,7 +43,6 @@ Dentro de `bva-frontend/`, copia `.env.example` como `.env` y completa:
 
 | Variable                   | Para qué                                                                                                   |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `VITE_CONTACT_WEBHOOK_URL` | Webhook de n8n que recibe el formulario. Es pública: nunca pongas llaves secretas. Vacía = envío simulado. |
 | `VITE_CONTACT_EMAIL`       | Correo que se muestra en el sitio                                                                          |
 | `VITE_CONTACT_WHATSAPP`    | WhatsApp (solo dígitos, con código de país) para el enlace directo                                         |
 | `VITE_SITE_URL`            | URL pública del sitio, para enlaces canónicos y Open Graph                                                 |
@@ -62,6 +61,7 @@ Dentro de `bva-frontend/`, copia `.env.example` como `.env` y completa:
 | `/servicios/pagina-blanca`  | Vista previa guiada de la página blanca, con recorrido «¿Cómo funciona?» |
 | `/servicios/pagina-modular` | Armado del plan modular, con recorrido y mensualidad en vivo |
 | `/contacto`   | Formulario. Si viene de un asistente es una contratación: pide aceptar los términos y entrega un código de seguimiento |
+| `/panel` | Panel de la empresa cliente: inicio, solicitudes de sus clientes, módulos y agentes, equipo y «Mis datos y privacidad» (baja de cuenta). Cada rol ve lo suyo |
 | `/seguimiento` | Estado de una solicitud con su código y correo            |
 | `/terminos`   | Términos y condiciones (Ley 7472, encargo de datos, IA)   |
 | `/privacidad` | Política de privacidad (Ley 8968)                         |
@@ -111,5 +111,6 @@ Reglas: los componentes solo muestran; la lógica vive en `hooks/`; toda llamada
 - [ ] Configurar `VITE_CONTACT_EMAIL`, `VITE_CONTACT_WHATSAPP` y `VITE_SITE_URL`
 - [ ] Completar los datos entre corchetes de `src/config/legal.ts` (razón social, cédula, dirección, hosting) y pedir a un abogado que revise `/terminos`, `/privacidad` y `/cookies`. Al cambiar un documento, subir su versión en ese archivo
 - [ ] Si se agrega analítica o publicidad, pedir consentimiento antes de activarla y sumarla a `STORAGE_ITEMS`
-- [ ] El formulario envía a la API (`/api/requests`); `VITE_CONTACT_WEBHOOK_URL` (n8n) es opcional y solo recibe un aviso
+- [ ] El formulario envía a la API (`/api/requests`). El aviso a n8n lo hace el backend, firmado (`N8N_WEBHOOK_URL` y `N8N_WEBHOOK_SECRET`)
+- [ ] Ajustar `connect-src` en `public/_headers` si la API no se sirve en el mismo dominio
 - [ ] Probar en un celular de gama media

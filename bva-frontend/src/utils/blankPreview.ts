@@ -3,7 +3,7 @@
  * Todo es puro (sin React ni navegador) para poder probarlo y guardarlo en localStorage.
  */
 import { blankPreview, type BusinessTemplate, type PreviewItem } from '../content/es'
-import { PREVIEW_COVERS, PREVIEW_FONTS, PREVIEW_LIMITS } from '../config/blankPreview'
+import { PREVIEW_COVERS, PREVIEW_FONTS, PREVIEW_LIMITS, rubroImages } from '../config/blankPreview'
 import { contrastRatio, parseHex } from './accentColor'
 import { BLANK_PLAN_PRICES } from '../config/pricing'
 import { blankQuote, formatColones, isBilling, type Billing } from './pricing'
@@ -335,7 +335,9 @@ export function whatsappLink(whatsapp: string, name: string): string | null {
   return `https://wa.me/506${digits}?text=${text}`
 }
 
-export const coverImage = (cover: string): string | null => PREVIEW_COVERS[cover] ?? null
+/** Imagen de portada: la ilustración del rubro, una foto general o null (degradado con el color). */
+export const coverImage = (cover: string, template = ''): string | null =>
+  cover === 'rubro' ? (rubroImages(template)?.cover ?? PREVIEW_COVERS.local) : (PREVIEW_COVERS[cover] ?? null)
 export const fontFamily = (font: string): string => PREVIEW_FONTS[font] ?? PREVIEW_FONTS.moderna
 
 /** Resumen en texto para el mensaje de contacto. */

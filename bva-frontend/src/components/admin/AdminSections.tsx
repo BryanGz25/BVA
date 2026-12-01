@@ -2,6 +2,7 @@ import { useState } from 'react'
 import AdminOverview, { AdminIncome } from './AdminOverview'
 import { AdminAudit, AdminCampaigns, AdminRequests } from './AdminLists'
 import AdminAgents from './AdminAgents'
+import AdminDeletions from './AdminDeletions'
 import AdminSecurity from './AdminSecurity'
 import AdminCompanies from './AdminCompanies'
 import AdminCompanyDetail from './AdminCompanyDetail'
@@ -53,6 +54,8 @@ export default function AdminSections({ api }: { api: AdminPanelApi }) {
       return <AdminRequests />
     case 'agents':
       return <AdminAgents />
+    case 'deletions':
+      return <AdminDeletions />
     case 'security':
       return <AdminSecurity blocks={api.blocks} onRelease={api.release} />
     default:

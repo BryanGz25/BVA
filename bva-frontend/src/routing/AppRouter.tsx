@@ -15,6 +15,7 @@ const PlatformPage =lazyWithRetry(() => import('../pages/PlatformPage'))
 const ContactPage = lazyWithRetry(() => import('../pages/ContactPage'))
 const LoginPage = lazyWithRetry(() => import('../pages/LoginPage'))
 const AdminPage = lazyWithRetry(() => import('../pages/AdminPage'))
+const PanelPage = lazyWithRetry(() => import('../pages/PanelPage'))
 const PrivacyPage = lazyWithRetry(() => import('../pages/PrivacyPage'))
 const TermsPage = lazyWithRetry(() => import('../pages/TermsPage'))
 const CookiesPage = lazyWithRetry(() => import('../pages/CookiesPage'))
@@ -36,6 +37,7 @@ export default function AppRouter() {
         <Route path={PATHS.contact} element={<ContactPage />} />
         <Route path={PATHS.login} element={<LoginPage />} />
         <Route path={PATHS.admin} element={<AdminPage />} />
+        <Route path={PATHS.panel} element={<PanelPage />} />
         <Route path={PATHS.privacy} element={<PrivacyPage />} />
         <Route path={PATHS.terms} element={<TermsPage />} />
         <Route path={PATHS.cookies} element={<CookiesPage />} />

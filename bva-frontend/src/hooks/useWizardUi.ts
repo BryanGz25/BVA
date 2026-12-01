@@ -38,6 +38,13 @@ export function useConfirm(action: () => void) {
   return { asking, ask, cancel, confirm }
 }
 
+/** Qué muestra la vista del plan modular: el panel de administración o la página pública. */
+export type PlanView = 'panel' | 'pagina'
+export function usePlanView() {
+  const [view, setView] = useState<PlanView>('panel')
+  return { view, setView }
+}
+
 /** Un solo elemento abierto a la vez (por ejemplo, el editor de una sección). */
 export function useOpenOne<T extends string>() {
   const [open, setOpen] = useState<T | null>(null)

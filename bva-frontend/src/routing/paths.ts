@@ -11,6 +11,7 @@ export const PATHS = Object.freeze({
   contact: '/contacto',
   login: '/ingresar',
   admin: '/admin',
+  panel: '/panel',
   privacy: '/privacidad',
   terms: '/terminos',
   cookies: '/cookies',

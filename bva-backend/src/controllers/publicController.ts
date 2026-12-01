@@ -6,6 +6,7 @@ import { auditContext } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
 import { bodyOf, email, oneOf, optionalText, text } from '../utils/validate.js'
 import { idFromTrackingCode, trackingCodeFor } from '../utils/trackingCode.js'
+import { notifyAutomation } from '../utils/automation.js'
 
 /**
  * GET /api/tenants/:slug/site — lo que la página de un cliente necesita para dibujarse:
@@ -92,7 +93,10 @@ export async function createRequest(req: Request, res: Response): Promise<void> 
     entityId: request.id,
     metadata: { type, consent: true, privacyVersion, termsAccepted: type === 'purchase', termsVersion },
   })
-  res.status(201).json({ ok: true, trackingCode: trackingCodeFor(request.id) })
+  const trackingCode = trackingCodeFor(request.id)
+  // Sin await: n8n se entera después; la respuesta no espera a la automatización.
+  void notifyAutomation('request.created', { trackingCode, type, offering, tenantId, name, email: address, phone, businessType, message })
+  res.status(201).json({ ok: true, trackingCode })
 }
 
 /**

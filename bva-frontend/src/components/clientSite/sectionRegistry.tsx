@@ -50,7 +50,7 @@ const SECTIONS: Readonly<Record<SectionId, (c: SectionContext) => ReactNode>> = 
   ),
   about: (c) => <SiteAbout extras={c.site.extras} style={c.style} />,
   testimonials: (c) => <SiteTestimonials extras={c.site.extras} style={c.style} />,
-  gallery: (c) => <SiteGallery extras={c.site.extras} style={c.style} />,
+  gallery: (c) => <SiteGallery extras={c.site.extras} style={c.style} template={c.site.draft.template} />,
   faq: (c) => <SiteFaq extras={c.site.extras} style={c.style} />,
   news: (c) => <SiteNews extras={c.site.extras} style={c.style} />,
   booking: (c) => <SiteBooking style={c.style} demo={c.demo} draft={c.site.draft} />,

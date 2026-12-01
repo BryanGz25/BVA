@@ -2,8 +2,26 @@ import { describe, expect, it } from 'vitest'
 import { GALLERY_EXAMPLES } from '../config/gallery'
 import { blankPreview, modularPlan } from '../content/es'
 import { exampleSite, exampleTarget, filterExamples, galleryTemplates } from './gallery'
-import { sectionsFor } from './siteModel'
+import { galleryImages, sectionsFor, siteFromPlan } from './siteModel'
+import { coverImage } from './blankPreview'
 import { PATHS } from '../routing/paths'
+
+describe('imágenes por rubro y página del plan modular', () => {
+  it('cada rubro tiene su portada y su galería, distintas de las demás', () => {
+    const covers = blankPreview.templates.map((t) => coverImage('rubro', t.id))
+    expect(new Set(covers).size).toBe(covers.length)
+    expect(galleryImages(3, 'turismo')).toEqual(['/img/rubros/turismo/portada.svg', '/img/rubros/turismo/detalle-1.svg', '/img/rubros/turismo/detalle-2.svg'])
+    expect(coverImage('rubro', 'no-existe')).toBe('/video/services.jpg')
+  })
+
+  it('la página del plan modular usa el rubro, la marca y las secciones de sus módulos', () => {
+    const plan = { business: 'turismo', active: ['tourism', 'campaigns'], brandName: '', color: '#0f766e' }
+    const site = siteFromPlan(plan)
+    expect(site.draft.name).toBe('Cabinas Río Celeste')
+    expect(sectionsFor(site)).toEqual(expect.arrayContaining(['promo', 'rooms']))
+    expect(siteFromPlan({ ...plan, brandName: 'Hotel Selva' }).draft.name).toBe('Hotel Selva')
+  })
+})
 
 describe('galería de ejemplos', () => {
   it('cada ejemplo usa una plantilla, un rubro y módulos que existen', () => {

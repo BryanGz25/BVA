@@ -36,8 +36,17 @@ if (isProduction && corsOrigins.some((origin) => !origin.startsWith('https://'))
 /** La sesión caduca tras 5 minutos de inactividad como máximo; la cookie caduca a la vez. */
 const sessionIdleMinutes = integer('SESSION_IDLE_MINUTES', 5, 1, 5)
 
+// Automatización (n8n): la API avisa de cada solicitud nueva. Es opcional; la URL nunca va al navegador.
+const n8nUrl = process.env.N8N_WEBHOOK_URL?.trim() || null
+if (n8nUrl && isProduction && !n8nUrl.startsWith('https://')) {
+  throw new Error('En producción N8N_WEBHOOK_URL debe usar https')
+}
+const n8nSecret = process.env.N8N_WEBHOOK_SECRET?.trim() || null
+if (n8nUrl && n8nSecret && n8nSecret.length < 24) throw new Error('N8N_WEBHOOK_SECRET debe tener al menos 24 caracteres')
+
 /** Configuración validada una sola vez al arrancar. */
 export const config = Object.freeze({
+  automation: Object.freeze({ webhookUrl: n8nUrl, secret: n8nSecret, timeoutMs: 5000 }),
   port: Number(process.env.PORT ?? 4000),
   isProduction,
   corsOrigins: Object.freeze(corsOrigins),

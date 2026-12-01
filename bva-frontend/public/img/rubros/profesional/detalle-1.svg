@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="Tablero con gráfico de crecimiento">
+  <rect width="800" height="800" fill="#2f5bff"/>
+  <rect x="160" y="130" width="480" height="560" rx="30" fill="#fff"/>
+  <rect x="320" y="100" width="160" height="70" rx="20" fill="#1e293b"/>
+  <g fill="#93c5fd"><rect x="220" y="470" width="70" height="140" rx="10"/><rect x="320" y="400" width="70" height="210" rx="10"/><rect x="420" y="330" width="70" height="280" rx="10"/></g>
+  <rect x="520" y="250" width="70" height="360" rx="10" fill="#2f5bff"/>
+  <path d="M230 420 350 340 450 280 570 200" fill="none" stroke="#0f766e" stroke-width="14" stroke-linecap="round"/>
+  <path d="M545 190h40v40" fill="none" stroke="#0f766e" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

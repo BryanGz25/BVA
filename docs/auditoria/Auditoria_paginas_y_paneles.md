@@ -59,6 +59,31 @@
 - **Sesión**: el panel avisa el último minuto y cierra a los 5 minutos sin actividad, igual que el servidor. Mientras hay actividad renueva la sesión y, al cerrarla, `/ingresar` explica por qué (`hooks/useIdleSession.ts`).
 - **Recorridos guiados** también en la galería y en agentes. **Galería**: corregidas las miniaturas que salían en blanco.
 
+## 3 ter. Hecho en la tercera tanda (30/11)
+
+- **Panel de empresas `/panel`** (`pages/PanelPage.tsx`, `components/panel/`). Cada rol ve solo lo suyo y el servidor aplica los mismos permisos. Tiene estas pestañas:
+  - Inicio.
+  - Solicitudes de sus clientes, con datos reales y aisladas por empresa; el visor no las ve.
+  - Módulos y agentes.
+  - Equipo: lista de usuarios y alta, donde solo un dueño crea otro dueño.
+  - Mis datos y privacidad: descargar los datos y pedir la baja con contraseña.
+  También cierra la sesión a los 5 minutos sin actividad.
+- **Backend**:
+  - `GET /tenant`, `GET /tenant/requests`, `GET /users`, `GET/POST /account/deletion-requests` y `GET/PATCH /admin/deletion-requests`. Completar una baja anonimiza la cuenta y cierra sus sesiones.
+  - Modelo `DeletionRequest` (tabla nueva, que `sync()` crea sin tocar las existentes).
+  - `npm run seed` con 3 empresas y un usuario por rol.
+- **Seguridad**:
+  - el alta de usuarios queda en la bitácora;
+  - el guard de IP ya no se salta con mayúsculas ni con barra final;
+  - el aviso a n8n lo envía el backend, firmado con HMAC (antes salía del navegador);
+  - `public/_headers` con CSP y HSTS;
+  - los mensajes de error del servidor llegan a la pantalla.
+- **Panel de admin**: pestaña «Bajas de cuenta», con datos reales de la API.
+- **Página blanca y modular**:
+  - ilustraciones propias por rubro (portada y galería, en `public/img/rubros/`);
+  - vista «Mi página» en el armado modular.
+- **Arreglo general**: los mensajes de error de los formularios salían grises, porque la clase `text-muted` le ganaba a `text-error`.
+
 ## 4. Propuesta: página blanca por bloques (implementada en 3 bis; pendiente el backend)
 
 La idea es que **una página sea una lista de bloques tipados**: el mismo esquema sirve para la vista previa, la galería, el panel de admin y la página real del cliente (`GET /tenants/:slug/site`).
