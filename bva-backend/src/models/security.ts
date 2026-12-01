@@ -56,18 +56,17 @@ export class Session extends Model<InferAttributes<Session>, InferCreationAttrib
   /**
    * Marca actividad si la sesión sigue vigente (de forma atómica) y la devuelve; si venció
    * por inactividad o por su vida máxima, la revoca y devuelve null.
+   *
+   * La vigencia se decide leyendo la fila, no con las filas afectadas: Sequelize conecta a MySQL
+   * con `-FOUND_ROWS`, así que cuenta filas *cambiadas*. Dos peticiones en el mismo segundo
+   * (DATETIME no guarda milisegundos) dan 0 en la segunda aunque la sesión esté vigente.
    */
   static async touch(id: string, now = new Date()): Promise<Session | null> {
-    const idleCutoff = new Date(now.getTime() - config.session.idleMs)
-    const [affected] = await Session.update(
-      { lastActivityAt: now },
-      { where: { id, revokedAt: null, lastActivityAt: { [Op.gte]: idleCutoff }, expiresAt: { [Op.gt]: now } } },
-    )
-    if (!affected) {
-      await Session.revoke(id, 'expired')
-      return null
-    }
-    return Session.findByPk(id)
+    const where = { id, ...Session.activeWhere(now) }
+    await Session.update({ lastActivityAt: now }, { where })
+    const session = await Session.findOne({ where })
+    if (!session) await Session.revoke(id, 'expired')
+    return session
   }
 
   static async revoke(id: string, reason: string): Promise<void> {

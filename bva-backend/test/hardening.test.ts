@@ -420,3 +420,12 @@ test('requireModule exige el módulo habilitado en la empresa de la sesión', as
   assert.equal(await run(guard, { kind: 'super_admin', tenantId: null }), 403)
   assert.equal(await run(guard), 403)
 })
+
+test('sesión: si MySQL no cuenta filas cambiadas (dos peticiones en el mismo segundo) la sesión sigue viva', async (t) => {
+  const session = await m.Session.start({ kind: 'user', subjectId: 999_999, tenantId: 1, ip: '127.0.0.1', userAgent: 'test' })
+  // Sequelize usa `-FOUND_ROWS` en MySQL: un UPDATE que deja los mismos valores devuelve 0.
+  t.mock.method(m.Session, 'update', async () => [0])
+  const touched = await m.Session.touch(session.id)
+  assert.equal(touched?.id, session.id)
+  assert.equal(touched?.revokedAt ?? null, null)
+})
