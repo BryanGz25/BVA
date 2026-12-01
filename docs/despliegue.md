@@ -19,7 +19,7 @@ Sirve cualquier VPS con 2 GB de RAM (Hetzner, DigitalOcean, Contabo) y un domini
    - n8n, solo en `127.0.0.1:5678`.
    - El respaldo diario de MySQL, con 14 días de retención.
 4. Aplique las migraciones y cree el superadmin:
-   - `docker compose exec api node dist/scripts/migrate.js up` (si el script existe en esa versión; ver `bva-backend/README.md`).
+   - `docker compose run --rm api node dist/scripts/migrate.js` (la API no arranca si faltan migraciones).
    - `docker compose exec -e ADMIN_PASSWORD='…' api node dist/scripts/admin.js create correo@bva.cr "Nombre"`
 5. **HTTPS:** ponga delante un proxy con certificado. La forma más simple es Caddy:
    ```

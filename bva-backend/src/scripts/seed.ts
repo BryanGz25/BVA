@@ -9,7 +9,8 @@
  * La contraseña de todos los usuarios de prueba sale de SEED_PASSWORD (nunca se escribe en el repo).
  * Todo pasa por los modelos (sin SQL a mano) y queda en la bitácora como actor "system".
  */
-import { sequelize, syncDatabase } from '../config/db.js'
+import { sequelize } from '../config/db.js'
+import { migrate } from '../migrations/index.js'
 import { config } from '../config/env.js'
 import { AuditLog } from '../models/security.js'
 import { ClientRequest, TenantModule } from '../models/platform.js'
@@ -66,7 +67,7 @@ const TENANTS: SeedTenant[] = [
 async function main(): Promise<void> {
   if (config.isProduction) throw new Error('El seed es solo para desarrollo y demostraciones')
   const password = process.env.SEED_PASSWORD ?? ''
-  await syncDatabase()
+  await migrate(sequelize)
   // Se valida una vez con la política de contraseñas del sistema (12 caracteres o más).
   const passwordHash = await User.hashPassword(password)
   const summary: string[] = []

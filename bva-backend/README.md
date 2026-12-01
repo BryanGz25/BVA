@@ -229,3 +229,10 @@ se pide el correo. `TRACKING_SECRET` es obligatoria en producción; solo en desa
 Todo modelo de empresa lleva `tenantId` y las consultas lo filtran. Sequelize crea claves foráneas simples, no compuestas
 `(tenant_id, id)`, así que la base de datos no impide por sí sola mezclar datos de dos negocios: cada consulta nueva
 debe filtrar por tenant. Las validaciones de los modelos (slug, color, precios, fechas) reemplazan los CHECK de MySQL.
+
+## Migraciones
+
+`sequelize.sync()` no altera tablas existentes, así que cada cambio de columnas o índices es una migración en `src/migrations/` (con el ORM, sin SQL a mano).
+
+- Desarrollo: la API las aplica al arrancar. También con `npm run migrate`.
+- Producción: haga un respaldo, ejecute `node dist/scripts/migrate.js` y luego arranque. Si faltan migraciones, la API no levanta.

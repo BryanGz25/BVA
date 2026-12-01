@@ -6,7 +6,8 @@
  *   npm run agents:license -- clinica-vida todos
  */
 import { AGENTS } from 'bva-agents'
-import { sequelize, syncDatabase } from '../config/db.js'
+import { sequelize } from '../config/db.js'
+import { migrate } from '../migrations/index.js'
 import { Tenant } from '../models/index.js'
 import { syncAgentCatalog } from '../services/agentService.js'
 import { ensurePlatformTenant } from '../services/platformTenant.js'
@@ -18,7 +19,7 @@ async function main(): Promise<void> {
   const months = monthsArg === undefined ? null : Number(monthsArg)
   if (!isLicenseMonths(months)) throw new Error('Los meses deben ser un entero entre 1 y 36')
 
-  await syncDatabase()
+  await migrate(sequelize)
   await syncAgentCatalog()
   await ensurePlatformTenant()
   const tenant = await Tenant.findOne({ where: { slug } })

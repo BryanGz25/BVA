@@ -1,17 +1,31 @@
 import { config } from './config/env.js'
-import { pingDatabase, sequelize, syncDatabase } from './config/db.js'
+import { pingDatabase, sequelize } from './config/db.js'
 import './models/index.js'
 import { createApp } from './app.js'
 import { syncAgentCatalog } from './services/agentService.js'
+import { migrate, pendingMigrations } from './migrations/index.js'
 import { runMaintenance } from './services/maintenance.js'
 import { ensurePlatformTenant } from './services/platformTenant.js'
 import { logger } from './utils/logger.js'
 import { createShutdown } from './utils/shutdown.js'
 
+/**
+ * En desarrollo la base se pone al día sola. En producción no se altera al arrancar: si faltan
+ * migraciones, la API no levanta y pide ejecutarlas (con respaldo previo).
+ */
+async function prepareSchema(): Promise<void> {
+  if (!config.isProduction) {
+    await migrate(sequelize)
+    return
+  }
+  const pending = await pendingMigrations(sequelize)
+  if (pending.length) throw new Error(`Faltan migraciones (${pending.join(', ')}). Ejecute: node dist/scripts/migrate.js`)
+}
+
 /** Arranque: verifica MySQL, levanta la API y cierra limpio al recibir SIGTERM/SIGINT. */
 async function start(): Promise<void> {
   await pingDatabase()
-  await syncDatabase()
+  await prepareSchema()
   await syncAgentCatalog()
   await ensurePlatformTenant()
   const server = createApp().listen(config.port, () => {

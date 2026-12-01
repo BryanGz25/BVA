@@ -16,6 +16,7 @@
     "test": "node --import tsx --test \"test/**/*.test.ts\"",
     "admin": "tsx src/scripts/admin.ts",
     "seed": "tsx src/scripts/seed.ts",
+    "migrate": "tsx src/scripts/migrate.ts",
     "agents:build": "npm --prefix ../agents run build",
     "agents:license": "tsx src/scripts/grantAgentLicense.ts",
     "predev": "npm run agents:build",

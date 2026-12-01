@@ -10,7 +10,8 @@
  * propio super administrador queda bloqueado (solo otro super administrador puede desbloquear
  * desde el panel). Todo queda en la bitácora como actor "system".
  */
-import { sequelize, syncDatabase } from '../config/db.js'
+import { sequelize } from '../config/db.js'
+import { migrate } from '../migrations/index.js'
 import { config } from '../config/env.js'
 import { SuperAdmin } from '../models/SuperAdmin.js'
 import { AuditLog, SecurityBlock } from '../models/security.js'
@@ -21,7 +22,7 @@ const system = { actorKind: 'system', actorId: null, actorLabel: 'cli', ip: null
 
 async function main(): Promise<void> {
   const [command, first, second] = process.argv.slice(2)
-  await syncDatabase()
+  await migrate(sequelize)
 
   if (command === 'create' && first && second) {
     const admin = await SuperAdmin.createAdmin({ email: first, password: process.env.ADMIN_PASSWORD ?? '', fullName: second })
