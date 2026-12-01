@@ -82,7 +82,7 @@ export default function PanelPage() {
             {current === 'inicio' && <PanelHome session={session} tabs={tabs} onTab={setTab} />}
             {current === 'solicitudes' && <PanelRequests />}
             {current === 'modulos' && <PanelModules active={session.modules} company={tenant.name} />}
-            {current === 'agentes' && <PanelAgents />}
+            {current === 'agentes' && <PanelAgents role={user.role} modules={session.modules} company={tenant.name} />}
             {current === 'equipo' && <PanelTeam role={user.role} selfId={user.id} />}
             {current === 'perfil' && <PanelProfile user={user} onUserChange={session.updateUser} />}
             {current === 'privacidad' && <PanelPrivacy session={session} />}

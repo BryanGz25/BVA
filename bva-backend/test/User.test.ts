@@ -32,8 +32,8 @@ test('crea todas las tablas del esquema a partir de los modelos', async () => {
   assert.deepEqual(tables, [
     'agent_licenses', 'agent_runs', 'agent_tokens', 'agents', 'ai_agents', 'appointments', 'audit_logs', 'bookings',
     'campaigns', 'client_requests', 'consents', 'customers', 'deletion_requests', 'dispatches', 'drivers', 'inventory_logs', 'leads',
-    'login_attempts', 'order_items', 'orders', 'password_reset_tokens', 'products', 'properties', 'receivables', 'request_notes', 'security_blocks',
-    'services', 'sessions', 'staff', 'subscriptions', 'super_admins', 'tenant_modules', 'tenants', 'users', 'vehicles',
+    'login_attempts', 'order_items', 'orders', 'password_reset_tokens', 'products', 'properties', 'receivables', 'request_assignments', 'request_notes', 'security_blocks',
+    'services', 'sessions', 'staff', 'subscriptions', 'super_admins', 'tenant_modules', 'tenant_request_notes', 'tenants', 'users', 'vehicles',
   ])
 })
 

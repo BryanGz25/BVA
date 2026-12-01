@@ -1,7 +1,10 @@
 import AdminCard from '../admin/AdminCard'
 import PanelState from './PanelState'
+import PanelRequestFollowUp from './PanelRequestFollowUp'
+import { BTN_LINE } from '../admin/LiveUi'
 import { usePanelRequests } from '../../hooks/usePanelData'
-import { panel } from '../../content/es'
+import { useRequestList } from '../../hooks/useRequestFollowUp'
+import { panel, panelExtras } from '../../content/es'
 
 const DATE = new Intl.DateTimeFormat('es-CR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const { requests: text } = panel
@@ -17,7 +20,8 @@ const TONE: Record<string, string> = {
  */
 export default function PanelRequests() {
   const { data, loading, error, reload, page, pages, setPage } = usePanelRequests()
-  const items = data?.items ?? []
+  const follow = useRequestList()
+  const items = (data?.items ?? []).map((r) => ({ ...r, status: follow.statuses[String(r.id)] ?? r.status }))
   return (
     <AdminCard title={text.title} lead={text.lead}>
       <PanelState loading={loading} error={error} empty={!loading && !error && items.length === 0} emptyText={text.empty} onRetry={reload} />
@@ -36,7 +40,17 @@ export default function PanelRequests() {
                 <span className="flex flex-col items-start gap-1 md:items-end">
                   <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${TONE[r.status] ?? 'bg-mist text-muted'}`}>{text.statuses[r.status]}</span>
                   <span className="font-mono text-[0.7rem] text-muted">{r.code}</span>
+                  <button
+                    type="button"
+                    aria-expanded={follow.open === String(r.id)}
+                    aria-label={`${follow.open === String(r.id) ? panelExtras.requests.close : panelExtras.requests.manage} ${r.name}`}
+                    onClick={() => follow.toggle(String(r.id))}
+                    className={BTN_LINE}
+                  >
+                    {follow.open === String(r.id) ? panelExtras.requests.close : panelExtras.requests.manage}
+                  </button>
                 </span>
+                {follow.open === String(r.id) && <PanelRequestFollowUp id={r.id} onStatus={follow.setStatus} />}
               </li>
             ))}
           </ul>

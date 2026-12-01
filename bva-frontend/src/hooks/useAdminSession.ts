@@ -8,9 +8,10 @@ import {
   logoutAdmin,
   type AdminProfile,
 } from '../services/authService'
+import { fetchMe } from '../services/tenantPanelService'
 
-/** checking: preguntando · ok: con sesión · offline: sin servidor (modo demostración). */
-export type AdminSessionStatus = 'checking' | 'ok' | 'offline'
+/** checking: preguntando · ok: con sesión · forbidden: sesión de empresa · offline: sin servidor (demostración). */
+export type AdminSessionStatus = 'checking' | 'ok' | 'forbidden' | 'offline'
 
 /** Estado de navegación con que /ingresar avisa que la sesión se cerró por inactividad. */
 export type ExpiredNotice = { expired: true }
@@ -19,7 +20,8 @@ export type ExpiredNotice = { expired: true }
  * Protege el panel: pregunta al servidor si hay una sesión de super administrador.
  * - Con sesión: muestra el panel con el nombre de quien entró y vigila la inactividad
  *   (avisa el último minuto y cierra a los 5, igual que el servidor).
- * - Sin sesión (401/403): lleva a /ingresar.
+ * - Sin sesión (401): lleva a /ingresar.
+ * - Con sesión de empresa (403): muestra «Sin permiso» con el enlace a su panel.
  * - Sin servidor (error de red): deja ver la demostración con datos de ejemplo y lo avisa.
  */
 export function useAdminSession() {
@@ -36,8 +38,15 @@ export function useAdminSession() {
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return
-        if (error instanceof HttpError && (error.status === 401 || error.status === 403)) {
+        if (error instanceof HttpError && error.status === 401) {
           navigate(PATHS.login, { replace: true })
+          return
+        }
+        if (error instanceof HttpError && error.status === 403) {
+          // 403 con una sesión de empresa válida: se explica. Cualquier otro caso va a /ingresar.
+          fetchMe(controller.signal)
+            .then(() => setStatus('forbidden'))
+            .catch(() => !controller.signal.aborted && navigate(PATHS.login, { replace: true }))
           return
         }
         setStatus('offline')

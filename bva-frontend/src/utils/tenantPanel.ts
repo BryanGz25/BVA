@@ -30,6 +30,17 @@ export const creatableRoles = (role: TenantRole): TenantRole[] =>
 export const canManageMember = (role: TenantRole, memberRole: TenantRole): boolean =>
   role === 'owner' || (role === 'admin' && memberRole !== 'owner')
 
+/** Qué puede hacer cada rol con los agentes (el servidor aplica los mismos permisos). */
+export const panelRights = (role: TenantRole) => {
+  const manages = role === 'owner' || role === 'admin'
+  return { approve: manages, tokens: manages, seeOutput: role !== 'viewer' }
+}
+
+export type TokenState = 'active' | 'revoked' | 'expired'
+
+export const tokenState = (token: { revokedAt: string | null; expiresAt: string }, now = Date.now()): TokenState =>
+  token.revokedAt ? 'revoked' : new Date(token.expiresAt).getTime() <= now ? 'expired' : 'active'
+
 /** Archivo con los datos del propio usuario (derecho de acceso, Ley 8968). */
 export function myDataFile(data: Record<string, unknown>): { name: string; content: string } {
   return {

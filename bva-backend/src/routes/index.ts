@@ -20,6 +20,7 @@ import { createRateLimiters, type RateLimits, type RateLimitStoreFactory } from 
 import { createAgentRouter, agentRunRouter, agentTokenRouter } from './agents.js'
 import { ready } from '../controllers/healthController.js'
 import { createAccountRouter } from './account.js'
+import { adminAgentLicenseRouter, tenantExtrasRouter } from './panelExtras.js'
 
 /** Todas las rutas de la API. Cada grupo declara qué middleware lo protege. */
 export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimitStoreFactory) {
@@ -88,6 +89,7 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   admin.delete('/ai-agents/:id', pauseAgent)
   admin.get('/deletion-requests', listDeletionRequests)
   admin.patch('/deletion-requests/:id', resolveDeletionRequest)
+  admin.use(adminAgentLicenseRouter)
   router.use('/admin', admin)
 
   // ── Empresas (usuarios con sesión) ──
@@ -103,6 +105,7 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   router.post('/account/deletion-requests', limiters.publicForm, createDeletionRequest)
   router.use('/agent-runs', agentRunRouter)
   router.use('/agent-tokens', agentTokenRouter)
+  router.use(tenantExtrasRouter)
 
   return router
 }
