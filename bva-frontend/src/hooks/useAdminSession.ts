@@ -2,12 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { PATHS } from '../routing/paths'
 import { useIdleSession } from './useIdleSession'
-import {
-  HttpError,
-  fetchAdminSession,
-  logoutAdmin,
-  type AdminProfile,
-} from '../services/authService'
+import { fetchAdminSession, logoutAdmin, type AdminProfile } from '../services/authService'
+import { clearSession, isAuthError, markSession } from '../utils/sessionStore'
 
 /** checking: preguntando · ok: con sesión · offline: sin servidor (modo demostración). */
 export type AdminSessionStatus = 'checking' | 'ok' | 'offline'
@@ -32,11 +28,13 @@ export function useAdminSession() {
     fetchAdminSession(controller.signal)
       .then((admin) => {
         setProfile(admin)
+        markSession('admin')
         setStatus('ok')
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return
-        if (error instanceof HttpError && (error.status === 401 || error.status === 403)) {
+        if (isAuthError(error)) {
+          clearSession('admin')
           navigate(PATHS.login, { replace: true })
           return
         }
@@ -49,12 +47,14 @@ export function useAdminSession() {
     try {
       await logoutAdmin()
     } finally {
+      clearSession('admin')
       navigate(PATHS.login, { replace: true })
     }
   }, [navigate])
 
   const expire = useCallback(() => {
     const notice: ExpiredNotice = { expired: true }
+    clearSession('admin')
     logoutAdmin()
       .catch(() => undefined)
       .finally(() => navigate(PATHS.login, { replace: true, state: notice }))

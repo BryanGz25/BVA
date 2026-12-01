@@ -22,6 +22,17 @@ async function errorDetail(response: Response): Promise<string | null> {
   }
 }
 
+/** Cuerpo de una respuesta correcta: null si viene vacío, texto si no es JSON. */
+async function readBody(response: Response): Promise<unknown> {
+  const text = await response.text()
+  if (!text) return null
+  try {
+    return JSON.parse(text) as unknown
+  } catch {
+    return text
+  }
+}
+
 /**
  * Envía JSON por POST con tiempo límite.
  */
@@ -41,13 +52,7 @@ export async function postJson(
       signal: controller.signal,
     })
     if (!response.ok) throw new HttpError(`Error HTTP ${response.status}`, response.status, await errorDetail(response))
-    const text = await response.text()
-    if (!text) return null
-    try {
-      return JSON.parse(text) as unknown
-    } catch {
-      return text
-    }
+    return await readBody(response)
   } finally {
     clearTimeout(timer)
   }
@@ -70,8 +75,7 @@ export async function patchJson(
       signal: controller.signal,
     })
     if (!response.ok) throw new HttpError(`Error HTTP ${response.status}`, response.status, await errorDetail(response))
-    const text = await response.text()
-    return text ? (JSON.parse(text) as unknown) : null
+    return await readBody(response)
   } finally {
     clearTimeout(timer)
   }

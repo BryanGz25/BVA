@@ -11,6 +11,7 @@ import {
   type TenantRole,
   type TenantUser,
 } from '../services/tenantPanelService'
+import { reportUnauthorized } from '../utils/sessionStore'
 import { panel } from '../content/es'
 
 type Load<T> = { data: T | null; loading: boolean; error: boolean; reload: () => void }
@@ -28,7 +29,10 @@ function useResource<T>(fetcher: (signal: AbortSignal) => Promise<T>, enabled = 
     setError(false)
     fetcher(controller.signal)
       .then((value) => setData(value))
-      .catch(() => !controller.signal.aborted && setError(true))
+      .catch((e: unknown) => {
+        // 401 a mitad de sesión: la sesión abierta se cierra y lleva a /ingresar.
+        if (!controller.signal.aborted && !reportUnauthorized(e)) setError(true)
+      })
       .finally(() => !controller.signal.aborted && setLoading(false))
     return () => controller.abort()
   }, [fetcher, enabled, tick])
@@ -66,6 +70,7 @@ export function usePanelTeam(enabled: boolean) {
       setForm(EMPTY_MEMBER)
       users.reload()
     } catch (error) {
+      reportUnauthorized(error)
       setState({ status: 'error', message: (error instanceof HttpError && error.detail) || panel.team.failed })
     }
   }, [form, users])
@@ -95,6 +100,7 @@ export function usePanelPrivacy() {
       setConfirmed(false)
       history.reload()
     } catch (error) {
+      reportUnauthorized(error)
       setState({ status: 'error', message: (error instanceof HttpError && error.detail) || panel.privacy.failed })
     }
   }, [password, reason, confirmed, history])
@@ -109,5 +115,6 @@ export function downloadFile(name: string, content: string) {
   a.href = url
   a.download = name
   a.click()
-  URL.revokeObjectURL(url)
+  // Se revoca después: algunos navegadores empiezan la descarga de forma diferida.
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

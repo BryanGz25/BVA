@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { HttpError } from '../services/httpClient'
 import { fetchAgentRuns, fetchAgents, runAgent, type AgentRunView, type PanelAgent } from '../services/tenantPanelService'
+import { reportUnauthorized } from '../utils/sessionStore'
 import { panel } from '../content/es'
 
 /**
@@ -29,7 +30,9 @@ export function usePanelAgents() {
         setConfigured(catalog.configured)
         setRuns(list)
       })
-      .catch(() => !controller.signal.aborted && setError(true))
+      .catch((e: unknown) => {
+        if (!controller.signal.aborted && !reportUnauthorized(e)) setError(true)
+      })
       .finally(() => !controller.signal.aborted && setLoading(false))
     return () => controller.abort()
   }, [tick])
@@ -56,6 +59,7 @@ export function usePanelAgents() {
       setState({ status: 'ok', message: result ? panel.agents.results[result.result] : panel.agents.done })
       reload()
     } catch (e) {
+      reportUnauthorized(e)
       setState({ status: 'error', message: (e instanceof HttpError && e.detail) || panel.agents.failed })
       reload()
     }
