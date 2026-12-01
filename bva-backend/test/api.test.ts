@@ -498,6 +498,8 @@ test('la bitácora registra ingresos y cambios, no guarda secretos y no se puede
 
   const logins = (await call('GET', '/admin/logins?success=false', { cookie: admin })).body
   assert.ok(logins.total > 0 && logins.items.every((l: any) => l.success === false))
+  const sessions = (await call('GET', '/admin/security/sessions', { cookie: admin })).body.items
+  assert.ok(sessions.some((s: any) => s.kind === 'super_admin' && s.email === ADMIN.email)) // la lista dice quién es
   const dash = (await call('GET', '/admin/dashboard', { cookie: admin })).body
   assert.ok(dash.tenants.total >= 1 && dash.recentActivity.length > 0 && 'failedLogins24h' in dash.security)
 })

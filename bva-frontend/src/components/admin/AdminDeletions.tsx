@@ -31,7 +31,7 @@ export default function AdminDeletions() {
             return (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line p-3 text-sm">
                 <div className="flex min-w-0 flex-col gap-0.5">
-                  <span className="font-semibold">{text.row(String(r.tenantId), String(r.userId))}</span>
+                  <span className="font-semibold">{r.userEmail ? `${r.userEmail} · ${r.tenantName ?? r.tenantId}` : text.row(String(r.tenantId), String(r.userId))}</span>
                   <span className="text-xs text-muted">{DATE.format(new Date(r.createdAt))}{r.reason ? ` · «${r.reason}»` : ''}</span>
                 </div>
                 {r.status !== 'pending' ? (

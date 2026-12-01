@@ -3755,7 +3755,7 @@ export const adminLive = {
     addTitle: 'Nueva promoción',
     kind: 'Tipo',
     kinds: { promotion: 'Promoción', campaign: 'Campaña' },
-    fields: { title: 'Título', discount: 'Descuento (%)', starts: 'Desde', ends: 'Hasta', tenant: 'Número de empresa (vacío: todas)' },
+    fields: { title: 'Título', discount: 'Descuento (%)', starts: 'Desde', ends: 'Hasta', tenant: 'Empresa' },
     create: 'Crear como borrador',
     required: 'Complete el título y las dos fechas.',
     created: 'Promoción creada como borrador.',

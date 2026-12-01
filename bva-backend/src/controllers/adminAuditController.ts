@@ -1,17 +1,9 @@
 import type { Request, Response } from 'express'
 import { Op, type WhereOptions } from 'sequelize'
-import { Tenant } from '../models/Tenant.js'
 import { AuditLog, LoginAttempt } from '../models/security.js'
+import { withTenantNames } from '../utils/names.js'
 import { escapeLike } from '../utils/sanitize.js'
 import { dateValue, idParam, pageParams, queryText } from '../utils/validate.js'
-
-/** Movimientos con el nombre de su empresa: en pantalla un número no le dice nada a nadie. */
-export async function withTenantNames(rows: AuditLog[]) {
-  const ids = [...new Set(rows.flatMap((row) => (row.tenantId == null ? [] : [row.tenantId])))]
-  const tenants = ids.length ? await Tenant.findAll({ where: { id: ids }, attributes: ['id', 'name'] }) : []
-  const names = new Map(tenants.map((tenant) => [String(tenant.id), tenant.name]))
-  return rows.map((row) => ({ ...row.toJSON(), tenantName: names.get(String(row.tenantId)) ?? null }))
-}
 
 /**
  * GET /api/admin/audit-logs?action=&tenantId=&actor=&from=&to=&page=

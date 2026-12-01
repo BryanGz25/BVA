@@ -33,7 +33,7 @@ export default function LiveRequests() {
                     <span className="font-semibold">{item.name}</span>
                     <span className="break-all text-muted">{item.email}{item.phone ? ` · ${item.phone}` : ''}</span>
                     <span className="text-xs text-muted">
-                      {formatMoment(item.createdAt)} · {text.types[item.type]} · {item.tenantId ? text.tenant(String(item.tenantId)) : text.bva}
+                      {formatMoment(item.createdAt)} · {text.types[item.type]} · {item.tenantId ? (item.tenantName ?? text.tenant(String(item.tenantId))) : text.bva}
                     </span>
                   </span>
                   <span className="flex items-center gap-2">

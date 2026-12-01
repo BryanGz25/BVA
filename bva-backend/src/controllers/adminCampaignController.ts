@@ -5,6 +5,7 @@ import { Tenant } from '../models/index.js'
 import { audited } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
 import { toHttpError } from '../utils/dbErrors.js'
+import { withTenantNames } from '../utils/names.js'
 import { bodyOf, dateValue, idParam, integer, oneOf, optionalText, optionalUrl, pageParams, queryText, text } from '../utils/validate.js'
 
 type CampaignInput = Partial<
@@ -73,7 +74,7 @@ export async function listCampaigns(req: Request, res: Response): Promise<void> 
     ...(tenantId ? { [Op.or]: [{ tenantId: idParam(tenantId, 'Empresa') }, { tenantId: null }] } : {}),
   }
   const { rows, count } = await Campaign.findAndCountAll({ where, limit, offset, order: [['id', 'DESC']] })
-  res.json({ items: rows, total: count, page, limit })
+  res.json({ items: await withTenantNames(rows), total: count, page, limit })
 }
 
 /** POST /api/admin/campaigns */

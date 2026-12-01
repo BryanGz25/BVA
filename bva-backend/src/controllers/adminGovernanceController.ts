@@ -5,6 +5,7 @@ import { revokeUserAccess } from '../services/userAccess.js'
 import { DELETION_STATUSES, DeletionRequest } from '../models/governance.js'
 import { DELETION_NOTICE_SUBJECT, RETAINED_AFTER_DELETION, deletionNoticeText } from '../services/dataRetention.js'
 import { sendMail } from '../services/mailer.js'
+import { accountEmails, withTenantNames } from '../utils/names.js'
 import { audited } from '../utils/audit.js'
 import { notifyAutomation } from '../utils/automation.js'
 import { HttpError } from '../utils/httpError.js'
@@ -17,7 +18,8 @@ export async function listDeletionRequests(req: Request, res: Response): Promise
   const status = queryText(req.query.status, 12)
   const where = status ? { status: oneOf(status, DELETION_STATUSES, 'Estado') } : {}
   const { rows, count } = await DeletionRequest.findAndCountAll({ where, order: [['createdAt', 'DESC']], limit, offset })
-  res.json({ page, total: count, items: rows.map((r) => r.toJSON()) })
+  const [items, emails] = await Promise.all([withTenantNames(rows), accountEmails('user', rows.map((r) => r.userId))])
+  res.json({ page, total: count, items: items.map((item) => ({ ...item, userEmail: emails.get(String(item.userId)) ?? null })) })
 }
 
 /**

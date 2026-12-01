@@ -48,10 +48,10 @@ export default function LiveSecurity() {
           {sessions.map((x) => (
             <li key={x.id} className={ROW}>
               <span className="flex min-w-0 flex-col">
-                <span className="font-semibold">{text.sessionRow(text.sessionKinds[x.kind], String(x.subjectId))}</span>
-                <span className="text-xs text-muted">{x.ip} · {formatMoment(x.lastActivityAt)}</span>
+                <span className="font-semibold">{x.email ?? text.sessionRow(text.sessionKinds[x.kind], String(x.subjectId))}</span>
+                <span className="text-xs text-muted">{x.email ? `${x.tenantName ?? text.sessionKinds[x.kind]} · ` : ''}{x.ip} · {formatMoment(x.lastActivityAt)}</span>
               </span>
-              <button type="button" disabled={s.busy} onClick={() => void s.revoke(x.id)} aria-label={`${text.revoke} ${x.ip}`} className={BTN_LINE}>{text.revoke}</button>
+              <button type="button" disabled={s.busy} onClick={() => void s.revoke(x.id)} aria-label={`${text.revoke} ${x.email ?? x.ip}`} className={BTN_LINE}>{text.revoke}</button>
             </li>
           ))}
         </ul>

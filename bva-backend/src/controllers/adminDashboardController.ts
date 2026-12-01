@@ -4,7 +4,7 @@ import { Tenant } from '../models/index.js'
 import { AiAgent, Campaign, ClientRequest } from '../models/platform.js'
 import { AuditLog, LoginAttempt, SecurityBlock, Session } from '../models/security.js'
 import { config } from '../config/env.js'
-import { withTenantNames } from './adminAuditController.js'
+import { withTenantNames } from '../utils/names.js'
 
 /** GET /api/admin/dashboard — resumen para la pantalla de inicio del panel. */
 export async function dashboard(_req: Request, res: Response): Promise<void> {
