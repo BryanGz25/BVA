@@ -6,6 +6,7 @@ export const PATHS = Object.freeze({
   modularPlan: '/servicios/pagina-modular',
   customIdea: '/servicios/a-la-medida',
   gallery: '/servicios/ejemplos',
+  agents: '/servicios/agentes',
   platform: '/plataforma',
   contact: '/contacto',
   login: '/ingresar',

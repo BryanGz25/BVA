@@ -5,7 +5,7 @@ import { LEGAL } from '../config/legal'
 const WEBHOOK_URL = import.meta.env.VITE_CONTACT_WEBHOOK_URL as string | undefined
 
 /** Lo que la persona armó antes de escribir (si vino de un asistente). */
-export type Offering = 'white_page' | 'modular' | 'custom'
+export type Offering = 'white_page' | 'modular' | 'custom' | 'agents'
 
 /** Página blanca o modular: es una contratación y exige aceptar los términos. */
 export const isPurchase = (offering: Offering | null): offering is 'white_page' | 'modular' =>

@@ -10,6 +10,7 @@ const BlankPreviewPage = lazyWithRetry(() => import('../pages/BlankPreviewPage')
 const ModularPlanPage = lazyWithRetry(() => import('../pages/ModularPlanPage'))
 const CustomIdeaPage = lazyWithRetry(() => import('../pages/CustomIdeaPage'))
 const GalleryPage = lazyWithRetry(() => import('../pages/GalleryPage'))
+const AgentsPage = lazyWithRetry(() => import('../pages/AgentsPage'))
 const PlatformPage =lazyWithRetry(() => import('../pages/PlatformPage'))
 const ContactPage = lazyWithRetry(() => import('../pages/ContactPage'))
 const LoginPage = lazyWithRetry(() => import('../pages/LoginPage'))
@@ -30,6 +31,7 @@ export default function AppRouter() {
         <Route path={PATHS.modularPlan} element={<ModularPlanPage />} />
         <Route path={PATHS.customIdea} element={<CustomIdeaPage />} />
         <Route path={PATHS.gallery} element={<GalleryPage />} />
+        <Route path={PATHS.agents} element={<AgentsPage />} />
         <Route path={PATHS.platform} element={<PlatformPage />} />
         <Route path={PATHS.contact} element={<ContactPage />} />
         <Route path={PATHS.login} element={<LoginPage />} />

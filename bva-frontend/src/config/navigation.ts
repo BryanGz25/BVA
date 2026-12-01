@@ -5,6 +5,7 @@ export const MAIN_LINKS = Object.freeze([
   { to: PATHS.home, label: 'Inicio' },
   { to: PATHS.services, label: 'Servicios' },
   { to: PATHS.gallery, label: 'Ejemplos' },
+  { to: PATHS.agents, label: 'Agentes IA' },
 ])
 
 /** Enlaces del pie de página. */
@@ -13,6 +14,7 @@ export const FOOTER_LINKS = Object.freeze([
   { to: PATHS.services, label: 'Servicios' },
   { to: PATHS.gallery, label: 'Ejemplos' },
   { to: PATHS.customIdea, label: 'Construyamos su idea' },
+  { to: PATHS.agents, label: 'Agentes de IA' },
   { to: PATHS.platform, label: 'Plataforma' },
   { to: PATHS.contact, label: 'Contacto' },
   { to: PATHS.tracking, label: 'Seguimiento de solicitud' },

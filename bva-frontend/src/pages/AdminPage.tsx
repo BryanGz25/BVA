@@ -1,4 +1,5 @@
 import AdminSections from '../components/admin/AdminSections'
+import IdleWarning from '../components/admin/IdleWarning'
 import PageLoader from '../components/ui/PageLoader'
 import { admin } from '../content/es'
 import { useAdminPanel } from '../hooks/useAdminPanel'
@@ -33,6 +34,9 @@ export default function AdminPage() {
       className="bg-ink pt-[calc(var(--spacing-header)+2.5rem)] pb-20 text-white"
       aria-labelledby="admin-title"
     >
+      {session.idle.phase.phase === 'warning' && (
+        <IdleWarning secondsLeft={session.idle.phase.secondsLeft} onStay={session.idle.stayConnected} onLeave={session.logout} />
+      )}
       <div className="page-container">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h1 id="admin-title" className="font-display text-3xl font-semibold">

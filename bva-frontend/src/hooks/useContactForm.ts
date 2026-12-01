@@ -38,7 +38,7 @@ type Start = { values: ContactValues; offering: Offering | null }
 function initialState(state: unknown): Start {
   const prefill = (state as { prefill?: { message?: unknown; business?: unknown; offering?: unknown } } | null)?.prefill
   if (!prefill || typeof prefill.message !== 'string') return { values: EMPTY, offering: null }
-  const offering = prefill.offering === 'white_page' || prefill.offering === 'modular' || prefill.offering === 'custom' ? prefill.offering : null
+  const offering = (['white_page', 'modular', 'custom', 'agents'] as const).find((o) => o === prefill.offering) ?? null
   return {
     offering,
     values: {

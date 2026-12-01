@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import AdminOverview, { AdminIncome } from './AdminOverview'
-import { AdminAgents, AdminAudit, AdminCampaigns, AdminRequests } from './AdminLists'
+import { AdminAudit, AdminCampaigns, AdminRequests } from './AdminLists'
+import AdminAgents from './AdminAgents'
 import AdminSecurity from './AdminSecurity'
 import AdminCompanies from './AdminCompanies'
 import AdminCompanyDetail from './AdminCompanyDetail'

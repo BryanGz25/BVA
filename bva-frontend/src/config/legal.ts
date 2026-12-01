@@ -65,6 +65,13 @@ export const STORAGE_ITEMS: readonly StorageItem[] = Object.freeze([
     owner: 'BVA (propia)',
   },
   {
+    name: 'bva:idea-a-medida:v1',
+    kind: 'Almacenamiento local',
+    purpose: 'Recuerda las respuestas del asistente «Construyamos su idea» hasta que la envíe.',
+    duration: 'Hasta que pulse «Empezar de nuevo» o borre los datos del navegador',
+    owner: 'BVA (propia)',
+  },
+  {
     name: 'bva:tip:* · bva:tour:* · bva:aviso-cookies',
     kind: 'Almacenamiento local',
     purpose: 'Recuerda que ya cerró un aviso o que ya vio el recorrido guiado, para no mostrarlo otra vez.',

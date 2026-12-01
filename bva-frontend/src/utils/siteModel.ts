@@ -7,6 +7,7 @@
  */
 import { clientSite, type SiteExtras } from '../content/es'
 import { PREVIEW_COVERS } from '../config/blankPreview'
+import { mergeExtras, normalizeBlocks, visibleBlocks } from './blocks'
 import type { Draft } from './blankPreview'
 
 export type SiteLayout = 'clasico' | 'moderno' | 'editorial'
@@ -33,18 +34,14 @@ export type SiteModel = {
   extras: SiteExtras
 }
 
-/** Secciones de la página blanca según su plan (el encabezado y el pie van siempre). */
-const BLANK_SECTIONS: Readonly<Record<string, readonly SectionId[]>> = Object.freeze({
-  basica: ['hero', 'items', 'contact'],
-  negocio: ['hero', 'about', 'items', 'testimonials', 'contact'],
-  premium: ['hero', 'about', 'items', 'gallery', 'testimonials', 'faq', 'news', 'contact'],
-})
-
 const has = (m: SiteModel, key: string) => m.modules.includes(key)
 
-/** Secciones de la página, en orden. */
+/**
+ * Secciones de la página, en orden. En la página blanca salen de sus bloques: los que la persona
+ * dejó encendidos y que su plan incluye (ver config/blocks.ts). El encabezado y el pie van siempre.
+ */
 export function sectionsFor(m: SiteModel): SectionId[] {
-  if (m.kind === 'blanca') return [...(BLANK_SECTIONS[m.draft.plan] ?? BLANK_SECTIONS.negocio)]
+  if (m.kind === 'blanca') return visibleBlocks(normalizeBlocks(m.draft.blocks), m.draft.plan)
   const list: SectionId[] = []
   if (has(m, 'campaigns')) list.push('promo')
   list.push('hero', 'about')
@@ -101,5 +98,5 @@ export const siteFromDraft = (draft: Draft): SiteModel => ({
   kind: 'blanca',
   modules: [],
   layout: isSiteLayout(draft.layout) ? draft.layout : 'clasico',
-  extras: extrasFor(draft.template),
+  extras: mergeExtras(extrasFor(draft.template), draft.content ?? {}),
 })

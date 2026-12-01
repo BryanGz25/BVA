@@ -68,6 +68,18 @@ export default function PathChooser({ id }: { id?: string }) {
             )
           })}
         </ul>
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg bg-[linear-gradient(120deg,var(--color-ink),#1e2a78)] p-6 text-white">
+          <div className="flex max-w-[680px] items-start gap-4">
+            <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-md bg-[linear-gradient(135deg,var(--color-blue),#7c3aed)] font-bold">IA</span>
+            <div className="flex flex-col gap-1">
+              <p className="font-display text-[1.15rem] font-bold">{paths.agentsBand.title}</p>
+              <p className="text-[0.9rem] text-muted-on-dark">{paths.agentsBand.text}</p>
+            </div>
+          </div>
+          <Button to={PATHS.agents} variant="secondary" onDark>
+            {paths.agentsBand.cta} →
+          </Button>
+        </div>
       </div>
     </section>
   )

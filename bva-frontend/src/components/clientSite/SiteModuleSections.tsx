@@ -113,7 +113,7 @@ export function SiteRooms({ style, demo, extras }: ModuleProps & { extras: SiteE
 }
 
 /** Módulo CRM: formulario para que el visitante deje sus datos (queda como cliente potencial). */
-export function SiteLead({ style, demo }: ModuleProps) {
+export function SiteLead({ style, demo, businessName }: ModuleProps & { businessName: string }) {
   const text = clientSite.lead
   return (
     <div className={`grid items-center gap-5 bg-ink text-white @2xl:grid-cols-2 ${style.section}`}>
@@ -147,6 +147,26 @@ export function SiteLead({ style, demo }: ModuleProps) {
             inputMode="tel"
             className="min-h-11 rounded-md border border-line-dark bg-ink-soft px-3 text-white placeholder:text-muted-on-dark"
           />
+          <label className="flex items-start gap-2.5 text-[0.8rem] leading-snug text-[rgba(255,255,255,0.8)]">
+            <input
+              type="checkbox"
+              checked={demo.leadConsent}
+              onChange={demo.toggleLeadConsent}
+              aria-invalid={demo.leadError}
+              className="mt-0.5 size-4 shrink-0 accent-(--pv-accent)"
+            />
+            <span>
+              {text.consent(businessName)}{' '}
+              <button type="button" onClick={() => demo.openLegal('privacidad')} className="cursor-pointer text-white underline underline-offset-2">
+                {text.privacyLink}
+              </button>
+            </span>
+          </label>
+          {demo.leadError && (
+            <p role="alert" className="text-[0.8rem] font-semibold text-[#fca5a5]">
+              {text.consentError}
+            </p>
+          )}
           <button
             type="submit"
             className={`min-h-11 cursor-pointer px-5 font-semibold ${style.buttonOnDark}`}

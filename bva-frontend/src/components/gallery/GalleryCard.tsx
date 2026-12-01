@@ -14,15 +14,17 @@ const INERT = { inert: "" } as object
 /**
  * Tarjeta de un ejemplo: miniatura en vivo (la página real reducida, que se dibuja solo al
  * acercarse a la pantalla), qué es y dos acciones: verla en grande o empezar desde ella.
+ * `first`: la primera tarjeta lleva las marcas del recorrido guiado.
  */
-function GalleryCardBase({ example, onView }: { example: GalleryExample; onView: (id: string) => void }) {
+function GalleryCardBase({ example, onView, first = false }: { example: GalleryExample; onView: (id: string) => void; first?: boolean }) {
   const [ref, near] = useInView<HTMLDivElement>({ rootMargin: '300px', once: true })
   const t = exampleText(example)
   const target = exampleTarget(example)
   return (
-    <li className="flex flex-col overflow-hidden rounded-lg border border-line bg-white transition-[transform,box-shadow] duration-[220ms] ease-brand hover:-translate-y-1 hover:shadow-[0_24px_60px_-30px_rgba(10,10,11,0.35)]">
-      <div className="relative h-[240px] shrink-0 overflow-hidden border-b border-line bg-mist">
-        <div ref={ref} aria-hidden="true" {...INERT} className="pointer-events-none absolute top-0 left-0 w-[333.4%] origin-top-left scale-[0.3]">
+    <li data-tour={first ? 'ejemplo' : undefined} className="flex flex-col overflow-hidden rounded-lg border border-line bg-white transition-[transform,box-shadow] duration-[220ms] ease-brand hover:-translate-y-1 hover:shadow-[0_24px_60px_-30px_rgba(10,10,11,0.35)]">
+      {/* Se observa el recuadro (siempre mide 240 px), no la página reducida, que vacía mide 0. */}
+      <div ref={ref} className="relative h-[240px] shrink-0 overflow-hidden border-b border-line bg-mist">
+        <div aria-hidden="true" {...INERT} className="pointer-events-none absolute top-0 left-0 w-[333.4%] origin-top-left scale-[0.3]">
           {near && <PreviewSite site={exampleSite(example)} logoUrl={NOOP} coverUrl={NOOP} zone={NOOP} stepLabel="" />}
         </div>
         <button
@@ -46,7 +48,7 @@ function GalleryCardBase({ example, onView }: { example: GalleryExample; onView:
           {t.layout} · {t.detail}
         </p>
         <div className="mt-auto flex flex-wrap gap-2 pt-3">
-          <Button to={target.to} state={target.state} className="flex-1">
+          <Button to={target.to} state={target.state} data-tour={first ? 'usar' : undefined} className="flex-1">
             {gallery.use}
           </Button>
           <Button variant="secondary" onClick={() => onView(example.id)}>

@@ -47,7 +47,19 @@
 16. El frontend no tiene CSP ni `_headers`.
 17. La cookie `SameSite=Strict` exige que la API y el sitio estén en el mismo sitio al desplegar (dominio propio o proxy `/api`).
 
-## 4. Propuesta: página blanca por bloques (fase siguiente)
+## 3 bis. Hecho en la segunda tanda (30/11)
+
+- **Página blanca por bloques.** Registro en `config/blocks.ts` (plan mínimo, fijos, editor de cada bloque) y lógica pura en `utils/blocks.ts`. Paso nuevo **«Secciones»** en el asistente, con estas opciones:
+  - mostrar u ocultar, reordenar y editar los textos de cada sección;
+  - las secciones de un plan superior aparecen con candado y «Probar con el plan…».
+  El renderizador (`components/clientSite/sectionRegistry.tsx`) reemplaza el `switch` de `PreviewSite`. Los borradores guardados antes se abren con todas las secciones.
+- **El mismo editor en el panel**: el detalle de cada empresa con página blanca tiene «Secciones de la página» (`components/admin/AdminBlocks.tsx`).
+- **Agentes de IA**: página `/servicios/agentes` con el catálogo y los paquetes de la cartera de Víctor (`config/agents.ts`, precios de referencia) y una franja en los tres caminos. En el panel, licencias por empresa con su uso del mes y alerta al 80 % del cupo, más el catálogo con los mismos precios que ve el público.
+- **Legal en las páginas de los clientes**: en el pie hay avisos generados con el nombre del negocio (privacidad con el negocio como responsable y BVA como encargado, cookies y uso de IA si tiene chat). El formulario del sitio del cliente exige consentimiento.
+- **Sesión**: el panel avisa el último minuto y cierra a los 5 minutos sin actividad, igual que el servidor. Mientras hay actividad renueva la sesión y, al cerrarla, `/ingresar` explica por qué (`hooks/useIdleSession.ts`).
+- **Recorridos guiados** también en la galería y en agentes. **Galería**: corregidas las miniaturas que salían en blanco.
+
+## 4. Propuesta: página blanca por bloques (implementada en 3 bis; pendiente el backend)
 
 La idea es que **una página sea una lista de bloques tipados**: el mismo esquema sirve para la vista previa, la galería, el panel de admin y la página real del cliente (`GET /tenants/:slug/site`).
 

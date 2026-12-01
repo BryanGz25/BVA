@@ -185,8 +185,8 @@ export const contact = {
     eyebrow: 'Está a un paso',
     title: (offering: string) => `Solicitud de ${offering}`,
     text: 'Ya escribimos en el mensaje lo que armó. Complete sus datos y envíelo: le contactamos para confirmar y le enviamos una propuesta escrita, sin compromiso.',
-    offerings: { white_page: 'página blanca', modular: 'página modular', custom: 'solución a la medida' },
-    back: { white_page: 'Volver a mi página', modular: 'Volver a mi plan', custom: 'Volver a mi idea' },
+    offerings: { white_page: 'página blanca', modular: 'página modular', custom: 'solución a la medida', agents: 'agentes de IA' },
+    back: { white_page: 'Volver a mi página', modular: 'Volver a mi plan', custom: 'Volver a mi idea', agents: 'Volver a los agentes' },
   },
   /** Pantalla que reemplaza al formulario cuando la solicitud llegó. */
   success: {
@@ -291,7 +291,7 @@ export const tour = {
   blank: [
     {
       target: 'pasos',
-      title: 'Siete pasos cortos',
+      title: 'Ocho pasos cortos',
       text: 'Aquí ve en qué paso va. Puede volver a cualquier paso que ya visitó con un toque.',
     },
     {
@@ -352,6 +352,55 @@ export const tour = {
       text: 'En el último paso ve el detalle de su mensualidad. Si le gusta, nos lo pide y le damos un código para seguir su solicitud.',
     },
   ] satisfies TourStep[],
+  gallery: [
+    {
+      target: 'filtros',
+      title: 'Filtre por lo que busca',
+      text: 'Elija página blanca o modular y su tipo de negocio. Los ejemplos cambian al instante.',
+    },
+    {
+      target: 'ejemplo',
+      title: 'Cada ejemplo es una página real',
+      text: 'Toque la miniatura o «Ver en grande» para recorrerla completa, en computadora o en celular.',
+    },
+    {
+      target: 'usar',
+      title: 'Empiece desde el que le guste',
+      text: '«Usar este ejemplo» abre el asistente con ese diseño ya armado: solo cambia su marca, textos y fotos.',
+    },
+    {
+      target: 'idea',
+      title: '¿Necesita algo distinto?',
+      text: 'Si ningún ejemplo encaja, cuéntenos su idea y la diseñamos con usted.',
+    },
+  ] satisfies TourStep[],
+  agents: [
+    {
+      target: 'membresia',
+      title: 'Una membresía aparte',
+      text: 'Los agentes se pagan por mes, por agente o en paquete, y se suman a cualquier página o sistema.',
+    },
+    {
+      target: 'sectores',
+      title: 'Vea los de su sector',
+      text: 'Elija su tipo de negocio para ver los agentes que más le sirven.',
+    },
+    {
+      target: 'catalogo',
+      title: 'Qué hace cada uno',
+      text: 'Cada tarjeta dice qué tarea resuelve, cuánto cuesta y cuántas ejecuciones incluye al mes.',
+    },
+    {
+      target: 'paquetes',
+      title: 'Ahorre con un paquete',
+      text: 'Varios agentes de su sector juntos, con descuento.',
+    },
+    {
+      target: 'responsable',
+      title: 'Siempre con una persona al mando',
+      text: 'Usted decide qué hace cada agente, y lo importante siempre lo revisa alguien de su negocio.',
+    },
+  ] satisfies TourStep[],
 }
 
 export const login = {
@@ -371,6 +420,16 @@ export const login = {
     network: 'No se pudo conectar con el servidor. Revise su conexión e inténtelo de nuevo.',
     required: 'Escriba su correo y su contraseña.',
   },
+}
+
+/** Sesión: cierre por inactividad (5 minutos, igual que el servidor). */
+export const session = {
+  warnTitle: '¿Sigue ahí?',
+  warnText: (s: number) =>
+    `Por seguridad, su sesión se cerrará en ${s} ${s === 1 ? 'segundo' : 'segundos'} por inactividad.`,
+  stay: 'Seguir conectado',
+  leave: 'Cerrar sesión',
+  expired: 'Su sesión se cerró por inactividad. Ingrese de nuevo para continuar.',
 }
 
 export const cta = {
@@ -425,6 +484,11 @@ export const pages = {
   cookies: {
     title: 'Política de cookies',
     description: 'Qué guarda este sitio en su navegador, para qué y cómo borrarlo.',
+  },
+  agents: {
+    title: 'Agentes de inteligencia artificial',
+    description:
+      'Agentes de IA para pymes de Costa Rica: atención por WhatsApp, citas, cobros, inventario, reservas y reportes. Membresía mensual por agente o en paquetes por sector.',
   },
   gallery: {
     title: 'Galería de ejemplos',
@@ -919,7 +983,7 @@ export const blankPreview = {
     eyebrow: 'Página blanca · vista previa',
     title: 'Arme su página en dos minutos',
     lead: 'Elija su tipo de negocio y personalícela paso a paso. Lo que cambie aquí se ve al instante, tal como lo verían sus clientes.',
-    badges: ['Sin registro', 'Siete pasos guiados', 'Nada se envía hasta que usted lo decida'],
+    badges: ['Sin registro', 'Ocho pasos guiados', 'Nada se envía hasta que usted lo decida'],
   },
   guide: {
     progress: (current: number, total: number) => `Paso ${current} de ${total}`,
@@ -972,6 +1036,13 @@ export const blankPreview = {
       short: 'Productos',
       help: 'Agregue lo que vende con su precio. Puede tener hasta seis.',
       tip: 'En la página real puede tener todos los que quiera, con foto.',
+    },
+    {
+      id: 'secciones',
+      title: 'Elija las secciones de su página',
+      short: 'Secciones',
+      help: 'Muestre u oculte cada sección, cambie el orden con las flechas y escriba sus propios textos. Lo que no cambie usa un ejemplo de su rubro.',
+      tip: 'Las secciones con candado vienen en un plan superior: puede probarlas cambiando de plan aquí mismo.',
     },
     {
       id: 'contacto',
@@ -1054,7 +1125,7 @@ export const blankPreview = {
     addressLabel: 'Dirección',
     whatsappLabel: 'WhatsApp',
     writeUs: 'Escríbanos por WhatsApp',
-    noWhatsapp: 'Agregue su WhatsApp en el paso 6',
+    noWhatsapp: 'Agregue su WhatsApp en el paso «Contacto»',
     footer: (name: string) => `© 2026 ${name}. Hecho con BVA.`,
   },
   publish: {
@@ -1065,6 +1136,7 @@ export const blankPreview = {
       brand: 'Marca',
       color: 'Color',
       items: 'Productos',
+      sections: 'Secciones',
       contact: 'WhatsApp',
       plan: 'Plan',
       billing: 'Forma de pago',
@@ -1209,6 +1281,9 @@ export const blankPreview = {
 /* ------------------------------------------------------------------ Páginas de los clientes (completas) */
 
 /** Contenido de las secciones extra de la página de un cliente, según su tipo de negocio. */
+/** Datos del negocio para generar sus avisos legales. */
+export type LegalCtx = { name: string; contact: string }
+
 export type SiteExtras = {
   about: { title: string; text: string; highlights: readonly string[] }
   testimonials: readonly { name: string; text: string }[]
@@ -1294,6 +1369,43 @@ export const clientSite = {
     phone: 'Su teléfono',
     send: 'Quiero que me contacten',
     sent: '¡Gracias! Le contactaremos muy pronto.',
+    consent: (name: string) => `Acepto que ${name} use mis datos solo para contactarme.`,
+    consentError: 'Marque la casilla para que podamos contactarle.',
+    privacyLink: 'Ver aviso de privacidad',
+  },
+  /**
+   * Avisos legales de la página de cada cliente, generados con su nombre. El negocio es el
+   * responsable de los datos de sus clientes y BVA el encargado (Ley 8968): ver /terminos §10.
+   */
+  legal: {
+    nav: { privacidad: 'Privacidad', cookies: 'Cookies', ia: 'Uso de IA' },
+    close: 'Cerrar',
+    poweredBy: 'Sitio y datos protegidos por BVA Business Solutions',
+    docs: {
+      privacidad: {
+        title: 'Aviso de privacidad',
+        body: ({ name, contact }: LegalCtx) => [
+          `${name} es responsable de los datos que usted deja en este sitio (formularios, citas, reservas y pedidos) y los usa solo para atender su solicitud.`,
+          `El sitio lo administra BVA Business Solutions, que trata esos datos por cuenta de ${name} como encargado, con medidas de seguridad y sin usarlos para fines propios, según la Ley 8968 de Costa Rica.`,
+          `Puede pedir ver, corregir o borrar sus datos, o retirar su autorización, escribiendo a ${name}${contact ? ` (${contact})` : ''}.`,
+        ],
+      },
+      cookies: {
+        title: 'Cookies',
+        body: (_: LegalCtx) => [
+          'Este sitio solo usa el almacenamiento necesario para funcionar (por ejemplo, recordar su carrito o su reserva mientras navega).',
+          'No usa cookies de publicidad ni de seguimiento. Si eso cambia, se le pedirá permiso antes.',
+        ],
+      },
+      ia: {
+        title: 'Uso de inteligencia artificial',
+        body: ({ name }: LegalCtx) => [
+          `El chat de este sitio es un asistente automático de ${name}: responde con la información del negocio y puede equivocarse.`,
+          'Los temas importantes (precios finales, pagos, salud o asuntos legales) los confirma siempre una persona del negocio.',
+          'Las conversaciones se procesan con un proveedor de IA que puede estar fuera de Costa Rica.',
+        ],
+      },
+    },
   },
   chat: {
     open: 'Abrir chat',
@@ -2193,7 +2305,14 @@ export const admin = {
   requests: { title: 'Solicitudes (CRM)', lead: 'Clientes que contactaron o compraron.' },
   agents: {
     title: 'Agentes de inteligencia artificial',
-    lead: 'Asistentes asignados a cada empresa.',
+    lead: 'Licencias de cada empresa y su uso del mes. La membresía de agentes se cobra aparte de la página.',
+    active: 'Licencias activas',
+    income: 'Ingreso mensual por agentes',
+    near: 'Cerca del límite',
+    offerExtra: (price: string) => `Ofrecer extras: ${price} por 100 ejecuciones`,
+    catalogTitle: 'Catálogo y precios',
+    catalogLead: 'Los mismos precios que ve el público en /servicios/agentes (config/agents.ts).',
+    cols: { tenant: 'Empresa', agent: 'Agente', license: 'Licencia / mes', usage: 'Uso del mes', status: 'Estado', included: 'Ejecuciones incluidas' },
   },
   security: {
     title: 'Bloqueos activos',
@@ -2221,6 +2340,8 @@ export const admin = {
     layout: 'Estilo',
     color: 'Color',
     font: 'Letra',
+    blocksTitle: 'Secciones de la página',
+    blocksLead: 'El mismo editor que usa el cliente: ordene, muestre u oculte secciones y edite sus textos. Lo que su plan no incluye aparece con candado.',
   },
   sessionCheck: 'Verificando su sesión…',
   offlineNotice:
@@ -2429,6 +2550,11 @@ export const paths = {
   eyebrow: 'Elija por dónde empezar',
   title: '¿Qué necesita su negocio?',
   lead: 'Las tres opciones incluyen acompañamiento y se pueden combinar después.',
+  agentsBand: {
+    title: 'Súmele agentes de IA a cualquier opción',
+    text: 'Asistentes que responden clientes, confirman citas, cobran y cuidan su inventario todos los días. Membresía aparte, por agente o en paquete.',
+    cta: 'Ver agentes de IA',
+  },
   bestFor: 'Ideal para',
   items: [
     {
@@ -2459,6 +2585,137 @@ export const paths = {
       cta: 'Contar mi idea',
     },
   ] satisfies PathCard[],
+}
+
+/* ------------------------------------------------------------------ Bloques de la página blanca */
+
+/** Textos de cada bloque (ver config/blocks.ts). `fields` nombra los campos de su editor. */
+export const blocks = {
+  heading: 'Secciones de su página',
+  count: (shown: number, total: number) => `${shown} de ${total} secciones visibles`,
+  fixed: 'Siempre visible',
+  locked: (plan: string) => `Viene en el plan ${plan}`,
+  upgrade: (plan: string) => `Probar con el plan ${plan}`,
+  show: 'Mostrar',
+  hide: 'Ocultar',
+  up: (name: string) => `Subir ${name}`,
+  down: (name: string) => `Bajar ${name}`,
+  edit: 'Editar textos',
+  done: 'Listo',
+  editInStep: 'Se edita en su paso',
+  goToStep: 'Ir al paso',
+  reset: 'Volver al ejemplo del rubro',
+  own: 'Con sus textos',
+  add: 'Agregar',
+  remove: (n: number) => `Quitar el elemento ${n}`,
+  item: (n: number) => `Elemento ${n}`,
+  limit: (n: number, max: number) => `${n}/${max}`,
+  items: {
+    hero: { name: 'Portada', text: 'Su frase principal, una descripción y el botón.' },
+    about: {
+      name: 'Nosotros',
+      text: 'Su historia y tres o cuatro puntos fuertes.',
+      fields: { title: 'Título', text: 'Su historia', highlights: 'Puntos fuertes' },
+    },
+    items: { name: 'Productos o servicios', text: 'Lo que vende, con su precio.' },
+    gallery: { name: 'Galería', text: 'Fotos de su negocio con una leyenda.', fields: { caption: 'Leyenda de la foto' } },
+    testimonials: {
+      name: 'Opiniones',
+      text: 'Lo que dicen sus clientes.',
+      fields: { name: 'Nombre del cliente', text: 'Su opinión' },
+    },
+    faq: {
+      name: 'Preguntas frecuentes',
+      text: 'Las dudas que más le hacen, respondidas.',
+      fields: { q: 'Pregunta', a: 'Respuesta' },
+    },
+    news: {
+      name: 'Novedades',
+      text: 'Anuncios, eventos o noticias de su negocio.',
+      fields: { title: 'Título', date: 'Fecha', text: 'Detalle' },
+    },
+    contact: { name: 'Contacto', text: 'WhatsApp, horario, dirección y mapa.' },
+  },
+}
+
+/* ------------------------------------------------------------------ Agentes de IA (membresía) */
+
+export const agents = {
+  hero: {
+    eyebrow: 'Agentes de IA · membresía',
+    lead: 'Asistentes que trabajan todos los días por usted: responden clientes, confirman citas, cobran, cuidan el inventario y le preparan reportes. Se suman a cualquier página o sistema.',
+    badges: ['Membresía aparte, por agente', 'Funciona con su página blanca, modular o a la medida', 'Una persona revisa lo importante'],
+  },
+  membership: {
+    title: 'Cómo funciona la membresía',
+    items: [
+      { title: 'Una licencia por agente', text: 'Paga cada mes solo los agentes que usa. También hay paquetes por sector con descuento.' },
+      { title: 'Ejecuciones incluidas', text: 'Cada licencia trae un número de tareas al mes (respuestas, reportes, recordatorios).' },
+      { title: 'Si necesita más', text: (price: string) => `Cada 100 ejecuciones extra cuestan ${price}, en cualquier agente.` },
+      { title: 'Con cualquier opción', text: 'Funcionan con la página blanca, la modular o un sistema a la medida, y por WhatsApp.' },
+    ],
+  },
+  filter: 'Sector',
+  sectors: {
+    todos: 'Todos',
+    salud: 'Salud',
+    comercio: 'Comercio',
+    logistica: 'Distribución',
+    turismo: 'Turismo',
+    servicios: 'Servicios profesionales',
+    administracion: 'Administración',
+  },
+  perMonth: '/ mes',
+  runs: (n: string) => `${n} ejecuciones al mes`,
+  count: (n: number) => (n === 1 ? '1 agente' : `${n} agentes`),
+  catalogTitle: 'Agentes disponibles',
+  packsTitle: 'Paquetes por sector',
+  packsLead: 'Varios agentes juntos, con descuento.',
+  packSeparate: (amount: string) => `Por separado: ${amount}`,
+  packSave: (n: number) => `Ahorra ${n} %`,
+  packIncludes: 'Incluye',
+  want: 'Quiero este agente',
+  wantPack: 'Quiero este paquete',
+  priceNote: 'Precios de referencia en colones, IVA no incluido. Se confirman en la propuesta escrita.',
+  contactMessage: (what: string) =>
+    `Hola BVA, me interesa la membresía de agentes de IA: ${what}.\n\n¿Me pueden enviar una propuesta para mi negocio?`,
+  responsible: {
+    title: 'IA responsable',
+    points: [
+      'Usted decide qué puede hacer cada agente. Precios, citas, pagos y temas legales o de salud siempre pasan por una persona.',
+      'Los agentes usan solo los datos de su negocio que necesitan. Nunca guardamos claves de su cuenta en el agente.',
+      'La IA la procesa un proveedor fuera de Costa Rica (DeepSeek). Lo indicamos en la política de privacidad y en los términos.',
+      'Cada ejecución queda registrada: qué hizo, cuándo y cuánto consumió.',
+    ],
+    privacy: 'Ver política de privacidad',
+    terms: 'Ver términos (sección de IA)',
+  },
+  items: {
+    atencion: { name: 'Atención al cliente', text: 'Responde por WhatsApp e Instagram con sus precios y horarios reales, y pasa a una persona lo delicado.' },
+    rag: { name: 'Asistente de preguntas frecuentes', text: 'Contesta dudas comunes (servicios, duración, precios) con la información de su negocio.' },
+    citas: { name: 'Confirmación de citas', text: 'Cada tarde prepara el WhatsApp de confirmación de las citas de mañana y avisa las que no tienen teléfono.' },
+    reservas: { name: 'Ocupación y reservas', text: 'Mide la ocupación, encuentra las semanas flojas y propone promociones según la temporada.' },
+    ventas: { name: 'Seguimiento de prospectos', text: 'Detecta los clientes interesados que se están enfriando y redacta el seguimiento.' },
+    cobros: { name: 'Gestión de cobros', text: 'Prepara recordatorios de pago amables o firmes según el atraso, y suma lo vencido.' },
+    inventario: { name: 'Alertas de inventario', text: 'Calcula cuántos días le quedan a cada producto, cuánto reponer y qué está quieto.' },
+    logistica: { name: 'Planificador de despachos', text: 'Arma las rutas del día por zona, según la capacidad de cada vehículo y el clima.' },
+    facturas: { name: 'Lector de facturas', text: 'Lee las facturas electrónicas de proveedores que llegan al correo y revisa que cuadren.' },
+    contable: { name: 'Asistente contable', text: 'Cierre del mes: ingresos, IVA, pedidos y alertas para su contador.' },
+    analista: { name: 'Analista de datos', text: 'Compara meses de ventas, prospectos y citas, y le da recomendaciones con cifras.' },
+    rrhh: { name: 'Recursos humanos', text: 'Aguinaldo, vacaciones y jornadas según el Código de Trabajo. En casos delicados recomienda abogado.' },
+    cumplimiento: { name: 'Cumplimiento y datos', text: 'Orienta sobre la Ley 8968 para manejar datos de sus clientes, siempre con revisión legal.' },
+    redes: { name: 'Redes sociales', text: 'Prepara publicaciones de temporada listas para que usted las apruebe.' },
+    multimedia: { name: 'Contenido multimedia', text: 'Guiones e ideas de videos cortos y fotos para promocionar su negocio.' },
+  },
+  packs: {
+    salud: 'Salud y citas',
+    comercio: 'Comercio',
+    logistica: 'Distribución y logística',
+    turismo: 'Turismo',
+    servicios: 'Servicios profesionales',
+    administracion: 'Administración pyme',
+    todo: 'Todo incluido',
+  },
 }
 
 /* ------------------------------------------------------------------ Galería de ejemplos */

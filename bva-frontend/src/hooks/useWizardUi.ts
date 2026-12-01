@@ -38,6 +38,14 @@ export function useConfirm(action: () => void) {
   return { asking, ask, cancel, confirm }
 }
 
+/** Un solo elemento abierto a la vez (por ejemplo, el editor de una sección). */
+export function useOpenOne<T extends string>() {
+  const [open, setOpen] = useState<T | null>(null)
+  const toggle = useCallback((id: T) => setOpen((current) => (current === id ? null : id)), [])
+  const close = useCallback(() => setOpen(null), [])
+  return { open, toggle, close }
+}
+
 /** Tamaño de la vista previa en celular: compacta deja más lugar al asistente; amplia, a la página. */
 export function usePreviewSize() {
   const [large, setLarge] = useState(false)

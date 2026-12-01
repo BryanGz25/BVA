@@ -130,7 +130,7 @@ export default function ContactForm() {
 
       <div className="flex flex-wrap items-center gap-4">
         <Button type="submit" disabled={sending}>
-          {sending ? text.sending : isPurchase(offering) ? text.submitPurchase : offering ? text.submitIdea : text.submit}
+          {sending ? text.sending : offering === 'custom' ? text.submitIdea : offering ? text.submitPurchase : text.submit}
         </Button>
         <StatusMessage tone={status === 'error' ? 'error' : 'neutral'}>
           {status === 'error' ? `${text.error} También puede escribirnos a ${SITE.email}.` : ''}
