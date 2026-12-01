@@ -21,6 +21,7 @@ import { createAgentRouter, agentRunRouter, agentTokenRouter } from './agents.js
 import { ready } from '../controllers/healthController.js'
 import { createAccountRouter } from './account.js'
 import { adminAgentLicenseRouter, tenantExtrasRouter } from './panelExtras.js'
+import { crmRouter } from './crm.js'
 
 /** Todas las rutas de la API. Cada grupo declara qué middleware lo protege. */
 export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimitStoreFactory) {
@@ -106,6 +107,7 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   router.use('/agent-runs', agentRunRouter)
   router.use('/agent-tokens', agentTokenRouter)
   router.use(tenantExtrasRouter)
+  router.use(crmRouter)
 
   return router
 }

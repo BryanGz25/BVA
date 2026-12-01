@@ -1,5 +1,6 @@
 import AdminCard from '../admin/AdminCard'
 import PanelState from './PanelState'
+import CrmRequestActions from '../crm/CrmRequestActions'
 import PanelRequestFollowUp from './PanelRequestFollowUp'
 import { BTN_LINE } from '../admin/LiveUi'
 import { usePanelRequests } from '../../hooks/usePanelData'
@@ -18,7 +19,7 @@ const TONE: Record<string, string> = {
  * Solicitudes que dejaron los clientes en la página de la empresa. En computadora es una tabla;
  * en celular, una tarjeta por solicitud (sin desplazarse de lado).
  */
-export default function PanelRequests() {
+export default function PanelRequests({ canConvert = false }: { canConvert?: boolean }) {
   const { data, loading, error, reload, page, pages, setPage } = usePanelRequests()
   const follow = useRequestList()
   const items = (data?.items ?? []).map((r) => ({ ...r, status: follow.statuses[String(r.id)] ?? r.status }))
@@ -51,6 +52,11 @@ export default function PanelRequests() {
                   </button>
                 </span>
                 {follow.open === String(r.id) && <PanelRequestFollowUp id={r.id} onStatus={follow.setStatus} />}
+                {canConvert && (
+                  <div className="md:col-span-4">
+                    <CrmRequestActions id={r.id} />
+                  </div>
+                )}
               </li>
             ))}
           </ul>

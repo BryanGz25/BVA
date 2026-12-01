@@ -3,11 +3,14 @@
  * permisos (requireRole); aquí solo se ocultan las opciones que no le servirían.
  */
 import type { TenantRole } from '../services/tenantPanelService'
+import { CRM_TABS, crmTabsFor } from './crmTabs'
 
-export const PANEL_TABS = ['inicio', 'solicitudes', 'modulos', 'agentes', 'equipo', 'perfil', 'privacidad'] as const
+export const PANEL_TABS = ['inicio', 'solicitudes', ...CRM_TABS, 'modulos', 'agentes', 'equipo', 'perfil', 'privacidad'] as const
 export type PanelTab = (typeof PANEL_TABS)[number]
 
-const ACCESS: Record<PanelTab, readonly TenantRole[]> = {
+type BaseTab = Exclude<PanelTab, (typeof CRM_TABS)[number]>
+
+const ACCESS: Record<BaseTab, readonly TenantRole[]> = {
   inicio: ['owner', 'admin', 'agent', 'viewer'],
   // Datos personales de los clientes de la empresa: el visor no los ve (GET /tenant/requests).
   solicitudes: ['owner', 'admin', 'agent'],
@@ -20,7 +23,10 @@ const ACCESS: Record<PanelTab, readonly TenantRole[]> = {
   privacidad: ['owner', 'admin', 'agent', 'viewer'],
 }
 
-export const tabsFor = (role: TenantRole): PanelTab[] => PANEL_TABS.filter((t) => ACCESS[t].includes(role))
+export function tabsFor(role: TenantRole, modules: readonly string[] = []): PanelTab[] {
+  const operational: readonly PanelTab[] = crmTabsFor(role, modules)
+  return PANEL_TABS.filter((t) => (t in ACCESS ? ACCESS[t as BaseTab].includes(role) : operational.includes(t)))
+}
 
 /** Roles que puede crear cada rol: solo un dueño crea otro dueño (igual que el servidor). */
 export const creatableRoles = (role: TenantRole): TenantRole[] =>
