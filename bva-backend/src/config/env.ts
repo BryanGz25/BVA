@@ -1,4 +1,6 @@
 import 'dotenv/config'
+import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { parseWaha } from './waha.js'
 
 /** Lee una variable obligatoria o detiene el arranque con un mensaje claro. */
@@ -67,6 +69,10 @@ const waha = parseWaha(
   isProduction,
 )
 
+// Archivos de las empresas: carpeta fuera del código y del sitio web. En el servidor debe ser un
+// volumen persistente y con respaldo.
+const filesDir = resolve(process.env.FILES_DIR?.trim() || fileURLToPath(new URL('../../storage/files', import.meta.url)))
+
 function parseThinking(value: string | undefined): 'disabled' | 'enabled' | 'omit' | undefined {
   if (value === undefined || value === '') return undefined
   if (value === 'disabled' || value === 'enabled' || value === 'omit') return value
@@ -77,6 +83,7 @@ function parseThinking(value: string | undefined): 'disabled' | 'enabled' | 'omi
 export const config = Object.freeze({
   /** null = WhatsApp (WAHA) apagado. */
   waha,
+  files: Object.freeze({ dir: filesDir }),
   automation: Object.freeze({ webhookUrl: n8nUrl, secret: n8nSecret, timeoutMs: 5000 }),
   /** Llave HMAC de los códigos de seguimiento (`utils/trackingCode.ts`). */
   trackingSecret,

@@ -19,6 +19,8 @@ export type AppOptions = {
   wahaSender?: WahaSender
 }
 
+const FILE_UPLOAD = /^\/api\/files\/?$/i
+
 /** Aplicación Express sin arrancar el servidor (así se puede probar). */
 export function createApp({ rateLimits, rateLimitStore, waha = config.waha, wahaSender }: AppOptions = {}) {
   const app = express()
@@ -33,7 +35,9 @@ export function createApp({ rateLimits, rateLimitStore, waha = config.waha, waha
   if (waha) app.use(createWebhookRouter(waha, { rateLimits, rateLimitStore, sender: wahaSender }))
   app.use(corsPolicy())
   app.use(requireSameOrigin)
-  app.use(express.json({ limit: '100kb', strict: true }))
+  const json = express.json({ limit: '100kb', strict: true })
+  // La subida de archivos lee su propio cuerpo, más grande, ya con sesión (routes/matrix.ts).
+  app.use((req, res, next) => (req.method === 'POST' && FILE_UPLOAD.test(req.path) ? next() : json(req, res, next)))
 
   app.use('/api', createRouter(rateLimits, rateLimitStore))
   app.use(notFound)
