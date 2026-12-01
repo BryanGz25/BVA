@@ -53,7 +53,7 @@ export default function PanelHome({ session, tabs, onTab }: { session: TenantSes
       <AdminCard title={text.shortcuts} lead={text.help}>
         <div className="flex flex-wrap gap-3">
           {tabs.includes('solicitudes') && <Button onClick={() => onTab('solicitudes')}>{text.seeRequests}</Button>}
-          <Button variant="secondary" onClick={() => onTab('modulos')}>{text.addModules}</Button>
+          {tabs.includes('modulos') && <Button variant="secondary" onClick={() => onTab('modulos')}>{text.addModules}</Button>}
           <Button variant="secondary" onClick={() => onTab('privacidad')}>{text.myData}</Button>
           <Button variant="ghost" href={whatsappUrl(`Hola BVA, soy de ${tenant.name} y necesito ayuda con mi panel.`)}>
             {text.support} ↗
