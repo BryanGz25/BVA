@@ -3,16 +3,17 @@ import { config } from '../config/env.js'
 
 /**
  * Código de seguimiento de una solicitud: "BVA-<id>-<firma>". La firma es un HMAC del id con
- * una llave derivada de JWT_SECRET, así que no se guarda en la base (no cambia el esquema) y
- * nadie puede inventar un código válido para el id de otra persona. Además de este código,
- * la consulta pide el correo con que se hizo la solicitud.
- * Si se rota JWT_SECRET, los códigos anteriores dejan de servir.
+ * la llave TRACKING_SECRET, así que no se guarda en la base (no cambia el esquema) y nadie puede
+ * inventar un código válido para el id de otra persona. Además de este código, la consulta pide
+ * el correo con que se hizo la solicitud.
+ * En desarrollo, sin TRACKING_SECRET, la llave es `tracking:<JWT_SECRET>` (la que se usaba antes);
+ * en producción TRACKING_SECRET es obligatoria. Si se cambia la llave, los códigos anteriores dejan de servir.
  */
 const SIGNATURE_LENGTH = 8
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' // sin 0/O ni 1/I, que se confunden al dictarlos
 
 function signature(id: string): string {
-  const digest = createHmac('sha256', `tracking:${config.jwt.secret}`).update(`client_request:${id}`).digest()
+  const digest = createHmac('sha256', config.trackingSecret).update(`client_request:${id}`).digest()
   let out = ''
   for (let i = 0; i < SIGNATURE_LENGTH; i += 1) out += ALPHABET[(digest[i] ?? 0) % ALPHABET.length]
   return out

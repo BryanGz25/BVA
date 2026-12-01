@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express'
 import { randomBytes } from 'node:crypto'
-import { Session, User } from '../models/index.js'
+import { User } from '../models/index.js'
+import { revokeUserAccess } from '../services/userAccess.js'
 import { DELETION_STATUSES, DeletionRequest } from '../models/governance.js'
 import { audited } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
@@ -33,18 +34,32 @@ export async function resolveDeletionRequest(req: Request, res: Response): Promi
   const unusable = status === 'completed' ? await hashPassword(randomBytes(24).toString('base64url')) : null
 
   const updated = await audited(req, async (transaction) => {
+    // UPDATE condicional: si otro super administrador la resolvió a la vez, aquí no cambia nada.
+    const [affected] = await DeletionRequest.update(
+      { status, resolvedBy: adminId, resolvedAt: new Date(), pendingUserId: null },
+      { where: { id: request.id, status: 'pending' }, transaction },
+    )
+    if (!affected) throw new HttpError(409, 'La solicitud ya fue resuelta')
+    let revoked: Awaited<ReturnType<typeof revokeUserAccess>> | null = null
     if (status === 'completed' && unusable) {
       await User.update(
         { email: `eliminado-${request.userId}@anonimo.invalid`, fullName: 'Usuario eliminado', status: 'disabled', passwordHash: unusable },
         { where: { id: request.userId, tenantId: request.tenantId }, transaction },
       )
+      // Sesiones y tokens de agente del usuario se cortan en la misma transacción.
+      revoked = await revokeUserAccess(request.userId, { transaction, reason: 'account_deleted' })
     }
-    await request.update({ status, resolvedBy: adminId, resolvedAt: new Date() }, { transaction })
+    await request.reload({ transaction })
     return {
       result: request,
-      entry: { action: `account.deletion_${status}`, tenantId: request.tenantId, entityType: 'deletion_request', entityId: request.id },
+      entry: {
+        action: `account.deletion_${status}`,
+        tenantId: request.tenantId,
+        entityType: 'deletion_request',
+        entityId: request.id,
+        ...(revoked ? { metadata: { revokedSessions: revoked.sessions, revokedAgentTokens: revoked.agentTokens } } : {}),
+      },
     }
   })
-  if (status === 'completed') await Session.revokeAllFor('user', request.userId, 'account_deleted')
   res.json({ request: updated.toJSON() })
 }

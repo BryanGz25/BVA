@@ -1,24 +1,15 @@
 import type { Request, Response } from 'express'
 import { Op, type WhereOptions } from 'sequelize'
-import { AGENTS, AgentInputError, findAgent, runAgent, type AgentDefinition, type Role } from 'bva-agents'
-import { config } from '../config/env.js'
+import { AgentInputError, findAgent, runAgent } from 'bva-agents'
 import { Agent, AgentLicense, AgentRun, Tenant } from '../models/index.js'
 import { AGENT_RUN_RESULTS } from '../models/agents.js'
+import { agentsForTenant, callerCanRun, isPlatformTenant } from '../services/agentAccess.js'
 import { createAgentDataPort } from '../services/agentDataPort.js'
 import { getLlmClient } from '../services/agentService.js'
+import { audited } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
 import { companyUser } from '../utils/companyUser.js'
-import type { AgentCaller } from '../types/express.js'
-
-/** ¿Puede esta credencial ejecutar el agente? Usuario: por rol (matriz de permisos). Token: por alcance. */
-export const callerCanRun = (caller: AgentCaller, agent: AgentDefinition) =>
-  caller.kind === 'user' ? agent.roles.includes(caller.role as Role) : caller.scopes.includes(agent.code)
-
-/** ¿Es la empresa de BVA? Solo ella ve y ejecuta los agentes internos (platformOnly). */
-export const isPlatformTenant = (tenant: { slug: string } | null) => tenant?.slug === config.agents.platformTenantSlug
-
-/** Agentes que existen para esta empresa: los internos de BVA no aparecen para los clientes. */
-export const agentsForTenant = (platform: boolean) => AGENTS.filter((agent) => platform || !agent.platformOnly)
+import { logger } from '../utils/logger.js'
 
 /** Códigos de agente con licencia vigente para la empresa. */
 async function licensedCodes(tenantId: string, now = new Date()): Promise<Set<string>> {
@@ -48,6 +39,12 @@ export async function listAgents(req: Request, res: Response): Promise<void> {
     canRun: licensed.has(agent.code) && callerCanRun(caller, agent),
   }))
   res.json({ agents, configured: getLlmClient() !== null })
+}
+
+/** POST /api/agents/rag/ask — la ruta de la matriz de permisos para el agente `rag`. */
+export async function askRag(req: Request, res: Response): Promise<void> {
+  req.params.slug = 'rag'
+  await runAgentHandler(req, res)
 }
 
 /**
@@ -98,7 +95,9 @@ export async function runAgentHandler(req: Request, res: Response): Promise<void
     },
     llm,
   )
-  if (outcome.internalError) console.error(`[agente ${agent.code}]`, outcome.internalError)
+  if (outcome.internalError) {
+    logger.error('fallo interno de un agente', { agent: agent.code, tenantId: String(tenant.id), error: outcome.internalError })
+  }
 
   const run = await AgentRun.create({
     tenantId: tenant.id,
@@ -161,6 +160,26 @@ export async function approveRun(req: Request, res: Response): Promise<void> {
   if (!run) throw new HttpError(404, 'Ejecución no encontrada')
   if (run.result !== 'revisar') throw new HttpError(409, 'Solo se aprueban ejecuciones que quedaron en revisión')
   if (run.approvedBy) throw new HttpError(409, 'Esta ejecución ya fue aprobada')
-  await run.update({ approvedBy: user.id, approvedAt: new Date() })
+
+  // UPDATE condicional (solo si nadie la aprobó): de dos aprobaciones simultáneas gana una y la
+  // otra recibe 409. La aprobación y su registro en la bitácora van en la misma transacción.
+  await audited(req, async (transaction) => {
+    const [affected] = await AgentRun.update(
+      { approvedBy: user.id, approvedAt: new Date() },
+      { where: { id: run.id, tenantId: user.tenantId, result: 'revisar', approvedBy: null }, transaction },
+    )
+    if (!affected) throw new HttpError(409, 'Esta ejecución ya fue aprobada')
+    return {
+      result: null,
+      entry: {
+        action: 'agent_run.approve',
+        tenantId: user.tenantId,
+        entityType: 'agent_run',
+        entityId: run.id,
+        metadata: { agent: run.agent?.code ?? null, reviewReason: run.reviewReason },
+      },
+    }
+  })
+  await run.reload()
   res.json({ run: run.toPublic() })
 }

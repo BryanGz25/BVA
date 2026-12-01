@@ -16,14 +16,17 @@ import { listDeletionRequests, resolveDeletionRequest } from '../controllers/adm
 import { verifyToken } from '../middlewares/verifyToken.js'
 import { requireRole, requireSuperAdmin } from '../middlewares/requireRole.js'
 import { blockedIpGuard, noStore } from '../middlewares/httpSecurity.js'
-import { createRateLimiters, type RateLimits } from '../middlewares/rateLimiters.js'
-import { agentRouter, agentRunRouter, agentTokenRouter } from './agents.js'
+import { createRateLimiters, type RateLimits, type RateLimitStoreFactory } from '../middlewares/rateLimiters.js'
+import { createAgentRouter, agentRunRouter, agentTokenRouter } from './agents.js'
+import { ready } from '../controllers/healthController.js'
 
 /** Todas las rutas de la API. Cada grupo declara qué middleware lo protege. */
-export function createRouter(limits: Partial<RateLimits> = {}) {
-  const limiters = createRateLimiters(limits)
+export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimitStoreFactory) {
+  const limiters = createRateLimiters(limits, store)
   const router = Router()
 
+  // Antes de límites y bloqueos: el orquestador consulta la disponibilidad aunque la base falle.
+  router.get('/health/ready', noStore, ready)
   router.use(limiters.global)
   router.use(blockedIpGuard)
 
@@ -38,7 +41,7 @@ export function createRouter(limits: Partial<RateLimits> = {}) {
   router.post('/requests/track', noStore, limiters.tracking, trackRequest)
 
   // ── Agentes de IA: aceptan la sesión de un usuario o un token de agente (bva_agt_...) ──
-  router.use('/agents', noStore, agentRouter)
+  router.use('/agents', noStore, createAgentRouter(store))
 
   // ── Ingreso de empresas ──
   router.post('/auth/login', noStore, limiters.login, login)

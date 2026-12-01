@@ -4,7 +4,7 @@ import { Campaign, CAMPAIGN_KINDS, CAMPAIGN_STATUSES } from '../models/platform.
 import { Tenant } from '../models/index.js'
 import { audited } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
-import { ValidationError } from '../utils/validationError.js'
+import { toHttpError } from '../utils/dbErrors.js'
 import { bodyOf, dateValue, idParam, integer, oneOf, optionalText, optionalUrl, pageParams, queryText, text } from '../utils/validate.js'
 
 type CampaignInput = Partial<
@@ -44,12 +44,22 @@ async function findCampaign(idValue: unknown): Promise<Campaign> {
   return campaign
 }
 
-const toHttp = (error: unknown): never => {
-  if (error instanceof ValidationError) throw new HttpError(400, error.message)
-  const name = (error as { name?: string }).name
-  if (name === 'SequelizeValidationError') throw new HttpError(400, (error as Error).message.replace(/^Validation error: /, ''))
-  throw error
-}
+const CAMPAIGN_LABELS = {
+  kind: 'Tipo',
+  title: 'Título',
+  description: 'Descripción',
+  discountPercent: 'Descuento',
+  imageUrl: 'Imagen',
+  ctaLabel: 'Texto del botón',
+  ctaUrl: 'Enlace del botón',
+  startsAt: 'Inicio',
+  endsAt: 'Fin',
+  status: 'Estado',
+  tenantId: 'Empresa',
+} as const
+
+/** Errores del ORM → mensajes en español (nunca el texto crudo de Sequelize). */
+const toHttp = (error: unknown): never => toHttpError(error, CAMPAIGN_LABELS)
 
 /** GET /api/admin/campaigns?kind=&status=&tenantId=&page= */
 export async function listCampaigns(req: Request, res: Response): Promise<void> {

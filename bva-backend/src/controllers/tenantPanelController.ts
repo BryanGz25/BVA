@@ -87,14 +87,22 @@ export async function createDeletionRequest(req: Request, res: Response): Promis
   if (await DeletionRequest.findOne({ where: { tenantId: me.tenantId, userId: me.id, status: 'pending' } })) {
     throw new HttpError(409, 'Ya tiene una solicitud de baja en revisión')
   }
-  const created = await audited(req, async (transaction) => {
-    const row = await DeletionRequest.create({ tenantId: me.tenantId, userId: me.id, reason }, { transaction })
-    return {
-      result: row,
-      entry: { action: 'account.deletion_request', tenantId: me.tenantId, entityType: 'deletion_request', entityId: row.id },
+  try {
+    const created = await audited(req, async (transaction) => {
+      // `pendingUserId` es único: de dos envíos simultáneos solo uno crea la solicitud.
+      const row = await DeletionRequest.create({ tenantId: me.tenantId, userId: me.id, reason, pendingUserId: me.id }, { transaction })
+      return {
+        result: row,
+        entry: { action: 'account.deletion_request', tenantId: me.tenantId, entityType: 'deletion_request', entityId: row.id },
+      }
+    })
+    res.status(201).json({ request: publicDeletion(created) })
+  } catch (error) {
+    if ((error as { name?: string }).name === 'SequelizeUniqueConstraintError') {
+      throw new HttpError(409, 'Ya tiene una solicitud de baja en revisión')
     }
-  })
-  res.status(201).json({ request: publicDeletion(created) })
+    throw error
+  }
 }
 
 /** GET /api/account/deletion-requests — las solicitudes de baja del propio usuario. */
