@@ -75,7 +75,8 @@ export function useCrmResource(resource: CrmResource) {
       const name = crm.resources[resource.key].title.toLowerCase().replace(/\s+/g, '-')
       link.download = `${name}-${new Date().toISOString().slice(0, 10)}.csv`
       link.click()
-      URL.revokeObjectURL(url)
+      // Revocar al instante puede cancelar la descarga en algunos navegadores.
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
     } catch (error) {
       setNotice({ tone: 'error', message: messageOf(error, crm.exportFailed) })
     } finally {

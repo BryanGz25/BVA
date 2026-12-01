@@ -69,7 +69,7 @@ export async function runAgentHandler(req: Request, res: Response): Promise<void
   const caller = req.agentCaller!
   const agent = findAgent(String(req.params.slug ?? ''))
   if (!agent) throw new HttpError(404, 'Ese agente no existe')
-  if (!callerCanRun(caller, agent)) throw new HttpError(403, 'No tienes permiso para ejecutar este agente')
+  if (!callerCanRun(caller, agent)) throw new HttpError(403, 'No tiene permiso para ejecutar este agente')
   if (!inCallerArea(caller, await callerArea(caller), agent)) throw new HttpError(403, 'Este agente no corresponde a su área')
 
   const [tenant, catalogEntry, licensed] = await Promise.all([

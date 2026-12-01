@@ -17,7 +17,7 @@ Sirve cualquier VPS con 2 GB de RAM (Hetzner, DigitalOcean, Contabo) y un domini
    - La API.
    - El sitio con Nginx en `:8080`, que reenvía `/api` a la API.
    - n8n, solo en `127.0.0.1:5678`.
-   - El respaldo diario de MySQL, con 14 días de retención.
+   - El respaldo diario de MySQL, con 14 días de retención. Los archivos subidos viven en el volumen `files-data`, que ese respaldo **no** incluye: cópielo aparte.
 4. Aplique las migraciones y cree el superadmin:
    - `docker compose run --rm api node dist/scripts/migrate.js` (la API no arranca si faltan migraciones).
    - `docker compose exec -e ADMIN_PASSWORD='…' api node dist/scripts/admin.js create correo@bva.cr "Nombre"`
@@ -53,4 +53,5 @@ Sirve cualquier VPS con 2 GB de RAM (Hetzner, DigitalOcean, Contabo) y un domini
 - [ ] SMTP configurado (recuperación de contraseña y avisos).
 - [ ] Superadmin creado y usuarios de prueba por rol (`npm run seed` con `SEED_PASSWORD`), anotados para el evaluador fuera del repositorio.
 - [ ] Capturas de: login por rol, panel, admin, agentes, flujos de n8n en ejecución y pruebas (`npm test`).
+- [ ] Respaldo del volumen `files-data` (archivos de las empresas).
 - [ ] Probar el respaldo: restaurar un `.sql.gz` en una base de pruebas.

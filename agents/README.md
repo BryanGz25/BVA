@@ -147,3 +147,7 @@ npm run build   # genera dist/, que es lo que importa el backend
 2. Agregarlo a `AGENTS` en `src/catalog/index.ts` y su fila en `docs/anteproyecto/matriz_permisos.json`.
 3. Si necesita datos nuevos, agregar el método a `AgentDataPort` (`src/core/types.ts`) e implementarlo en `bva-backend/src/services/agentDataPort.ts`, siempre filtrando por `tenantId`.
 4. Probar con `npm test`. Al arrancar, el backend lo agrega solo a la tabla `agents`.
+
+## Contacto verificado desde la API
+
+`contactoVerificado` en `POST /api/agents/support/run` solo debe enviarlo una integración del servidor que haya comprobado el canal. El webhook de WhatsApp del backend lo arma con el número firmado por WAHA (ver `WAHA.md`).
