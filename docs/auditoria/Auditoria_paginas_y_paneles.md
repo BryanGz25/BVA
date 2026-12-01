@@ -1,0 +1,89 @@
+# Auditoría: página blanca, página modular y paneles
+
+30 de noviembre de 2026 · rama `Angel` · para Ángel, Bryan y Víctor
+
+## 1. Qué hay hoy
+
+| Pieza | Estado | Dónde |
+| --- | --- | --- |
+| Asistente de página blanca | 7 pasos, vista previa en vivo, 6 rubros, 3 diseños, planes | `components/blankPreview/`, `utils/blankPreview.ts` |
+| Asistente de página modular | 5 pasos, panel de prueba, módulos que se prueban, mensualidad con tope | `components/modularPlan/`, `utils/modularPlan.ts` |
+| Página pública del cliente | Un solo renderizador para la blanca, la modular y el panel de admin | `components/clientSite/PreviewSite.tsx`, `utils/siteModel.ts` |
+| Panel `/admin` | Interfaz completa, pero con **datos de ejemplo** (`config/adminDemo.ts`) | `pages/AdminPage.tsx`, `hooks/useAdminPanel.ts` |
+| Backend | Rutas reales para empresas, módulos, solicitudes, bitácora, seguridad, campañas y agentes | `bva-backend/src/routes/index.ts` |
+
+## 2. Lo que se agregó en esta rama
+
+- **Recorrido «Cómo funciona»** en `/servicios`, con efecto scroll y botón «Continuar» en cada capítulo: qué es BVA, la página blanca, la modular, la solución a la medida y el acompañamiento. Termina en **los tres caminos** (también en la portada): `components/story/`.
+- **«Construyamos su idea»** (`/servicios/a-la-medida`): asistente de 5 preguntas para sistemas, apps, automatización, IA o integraciones. Arma «Su idea en una hoja» en vivo y **sugiere el camino más simple** (blanca, modular o a la medida). Si la página modular ya resuelve la idea, lo dice. Envía al formulario con el resumen y entrega un código de seguimiento. Archivos: `utils/customIdea.ts`, `components/customIdea/`.
+- **Galería de ejemplos** (`/servicios/ejemplos`): 8 páginas en vivo (4 blancas y 4 modulares) con filtros por tipo y rubro, visor en grande para computadora y celular, y «Usar este ejemplo», que abre el asistente ya armado. Para agregar un ejemplo basta con una fila en `config/gallery.ts`.
+- **«Estamos para servirle»**: WhatsApp, formulario, correo y seguimiento en una sola franja (`components/contact/ReachUs.tsx`).
+- Antes: recorrido guiado en los asistentes, seguimiento de solicitudes con código y documentos legales.
+
+## 3. Hallazgos
+
+### Página blanca: escalabilidad
+1. **El borrador es «plano».** `Draft` tiene campos fijos (`headline`, `lead`, una lista `items`, `hours`, `address`). Para sumar una sección editable (galería, opiniones, preguntas, equipo, mapa) hay que tocar el tipo, el reductor, los pasos, la validación y el renderizador.
+2. **Las secciones dependen solo del plan.** `BLANK_SECTIONS` en `siteModel.ts` decide qué se muestra. El cliente no puede ocultar, reordenar ni elegir secciones.
+3. **El contenido de «Nosotros», las opiniones, la galería y las preguntas no se edita.** Sale de `clientSite.extras[rubro]`.
+4. **Los rubros son 6, fijos en `es.ts`.** «Otro tipo de negocio» no tiene una plantilla genérica real.
+5. **El `switch` de `PreviewSite.render`** obliga a editar el componente por cada sección nueva.
+
+### Página modular
+6. Los módulos agregan secciones bien (`sectionsFor`). Pero en el panel de prueba (`PanelPreview`) **no se ve la página pública**: la persona no ve cómo queda su sitio con los módulos que activa. El panel de admin sí lo hace, con `AdminSitePreview`.
+7. No se puede comparar el plan actual con otro. Por ejemplo: «con 1 módulo más ahorra X».
+
+### Paneles
+8. `/admin` funciona en modo demostración aunque haya una sesión real. Solo el login y el logout usan la API.
+9. `httpClient` no tiene PATCH, PUT ni DELETE.
+10. Varias rutas no tienen interfaz: historial de ingresos, sesiones activas, notas de solicitudes, ejecuciones de agentes (rama `victor`).
+11. No existe un panel para los usuarios de empresa (`/panel`). Después del login de un cliente no se navega a ninguna parte.
+
+### Seguridad (verificado en el código)
+12. El webhook de n8n se llama desde el navegador (`services/contactService.ts`). Debe llamarlo el backend, con un secreto.
+13. `POST /users` no queda en la bitácora (`userController.ts`).
+14. Bloquear, liberar y cerrar sesiones no pasan la transacción de la bitácora (`adminSecurityController.ts`).
+15. El guard de IP bloqueada compara `/admin/auth/login` en forma literal. Con mayúsculas o barra final se salta (`httpSecurity.ts`).
+16. El frontend no tiene CSP ni `_headers`.
+17. La cookie `SameSite=Strict` exige que la API y el sitio estén en el mismo sitio al desplegar (dominio propio o proxy `/api`).
+
+## 4. Propuesta: página blanca por bloques (fase siguiente)
+
+La idea es que **una página sea una lista de bloques tipados**: el mismo esquema sirve para la vista previa, la galería, el panel de admin y la página real del cliente (`GET /tenants/:slug/site`).
+
+```ts
+type Block =
+  | { id: string; type: 'hero'; headline: string; lead: string; cta: string; cover: string }
+  | { id: string; type: 'items'; title: string; items: { name: string; price: string; photo?: string }[] }
+  | { id: string; type: 'about'; title: string; text: string }
+  | { id: string; type: 'testimonials'; items: { name: string; text: string }[] }
+  | { id: string; type: 'gallery'; photos: string[] }
+  | { id: string; type: 'faq'; items: { q: string; a: string }[] }
+  | { id: string; type: 'contact'; whatsapp: string; hours: string; address: string }
+  | { id: string; type: 'module'; module: ModuleKey } // secciones de la modular
+
+type SiteSchema = { version: 2; brand: Brand; theme: Theme; blocks: Block[] }
+```
+
+- **Registro de bloques** (`config/blocks.ts`): por cada tipo, su renderizador, su editor, su contenido por defecto, su validación y los planes en que está disponible. Agregar un bloque nuevo es agregar una entrada al registro, sin tocar el reductor ni `PreviewSite`.
+- **Rubros como datos**: una plantilla es un `SiteSchema` inicial. «Otro negocio» parte de una plantilla genérica con textos guía. Más rubros = más archivos de datos.
+- **Paso «Secciones» en el asistente**: encender, apagar y reordenar bloques (con botones subir y bajar, accesibles por teclado). El plan solo limita cuáles se ofrecen.
+- **Migración**: `restoreState` convierte el borrador v1 a v2, para que nadie pierda lo que tenía guardado.
+- **Backend (Bryan)**: guardar el `SiteSchema` como JSON validado en `tenants` o en una tabla `tenant_sites`, servirlo en `/tenants/:slug/site` y agregar `custom` al ENUM `OFFERINGS` (hoy la idea a la medida llega como consulta).
+
+## 5. Propuesta: paneles
+
+1. **Conectar `/admin` a la API** con `services/adminService.ts` y un hook por recurso (estados carga, error, vacío y datos). Si llega un 401, ir a `/ingresar`.
+2. **Bandeja de solicitudes** como pantalla principal: filtros, detalle lateral, estado, responsable, notas y código de seguimiento. Es lo que conecta los asistentes con el trabajo diario.
+3. **Seguridad**: bloqueos, sesiones activas e historial de ingresos, cada acción con confirmación.
+4. **Visual**: barra lateral fija, resumen con cifras reales y un minigráfico, tablas que en celular pasan a tarjetas, y estados vacíos con una acción.
+5. **Panel modular de prueba**: un botón «Ver mi página» que muestre `PreviewSite` con los módulos activos, igual que en el panel de admin.
+
+## 6. Orden sugerido
+
+| Para | Qué | Quién |
+| --- | --- | --- |
+| 3/12 | Integrar `victor` y `Angel` a `main` por PR; bandeja de solicitudes real; seed de datos | Bryan, con Ángel en las vistas |
+| 3/12 | Arreglos de seguridad 12 a 16 | Bryan; CSP: Ángel |
+| 9/12 | Página blanca por bloques (sección 4) y panel de empresa `/panel` | Ángel (frontend), Bryan (API) |
+| 9/12 | 3 workflows de n8n exportados; despliegue en el mismo dominio | Víctor, Bryan |

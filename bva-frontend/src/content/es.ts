@@ -178,14 +178,15 @@ export const contact = {
     termsHelp: 'Enviar esta solicitud no le cobra nada: el contrato empieza solo cuando acepte la propuesta escrita.',
     termsLink: 'Ver términos y condiciones',
     submitPurchase: 'Enviar mi solicitud',
+    submitIdea: 'Enviar mi idea',
   },
   /** Aviso arriba del formulario cuando la persona viene de armar una página. */
   purchase: {
     eyebrow: 'Está a un paso',
     title: (offering: string) => `Solicitud de ${offering}`,
     text: 'Ya escribimos en el mensaje lo que armó. Complete sus datos y envíelo: le contactamos para confirmar y le enviamos una propuesta escrita, sin compromiso.',
-    offerings: { white_page: 'página blanca', modular: 'página modular' },
-    back: { white_page: 'Volver a mi página', modular: 'Volver a mi plan' },
+    offerings: { white_page: 'página blanca', modular: 'página modular', custom: 'solución a la medida' },
+    back: { white_page: 'Volver a mi página', modular: 'Volver a mi plan', custom: 'Volver a mi idea' },
   },
   /** Pantalla que reemplaza al formulario cuando la solicitud llegó. */
   success: {
@@ -396,7 +397,7 @@ export const pages = {
       'Páginas web, automatización, asistentes con inteligencia artificial y CRM a la medida para pymes de Costa Rica.',
     heroTitle: 'Servicios que trabajan por usted',
     heroLead:
-      'Elija entre una página blanca lista para personalizar o una solución modular a la medida de su negocio.',
+      'Una página blanca lista para personalizar, una página modular con su panel o una solución hecha desde cero para su idea.',
   },
   platform: {
     title: 'Plataforma',
@@ -424,6 +425,16 @@ export const pages = {
   cookies: {
     title: 'Política de cookies',
     description: 'Qué guarda este sitio en su navegador, para qué y cómo borrarlo.',
+  },
+  gallery: {
+    title: 'Galería de ejemplos',
+    description:
+      'Vea en vivo páginas blancas y modulares para cafeterías, salones, clínicas, talleres, turismo y profesionales, y empiece desde la que más le guste.',
+  },
+  customIdea: {
+    title: 'Construyamos su idea',
+    description:
+      'Cuéntenos en cinco pasos qué quiere resolver: un sistema, una aplicación, una automatización o un asistente con IA. Le enviamos una propuesta sin compromiso.',
   },
   tracking: {
     title: 'Seguimiento de su solicitud',
@@ -2307,3 +2318,361 @@ export const admin = {
     pending: 'Pagos pendientes',
   },
 } as const
+
+/* ------------------------------------------------------------------ Recorrido de servicios (scroll) */
+
+/** Un capítulo del recorrido: texto a un lado y su ilustración en vivo al otro. */
+export type StoryChapter = {
+  id: 'bva' | 'blanca' | 'modular' | 'medida' | 'acompanamiento'
+  eyebrow: string
+  title: string
+  text: string
+  points: readonly string[]
+  /** Enlace opcional para probarlo ya. */
+  try?: { label: string; path: 'blankPreview' | 'modularPlan' | 'customIdea' }
+}
+
+export const story = {
+  eyebrow: 'Cómo funciona',
+  title: 'Le explicamos todo en un minuto',
+  lead: 'Baje con calma o use «Continuar». Al final elige por dónde empezar: no hay respuestas incorrectas.',
+  next: 'Continuar',
+  toChoices: 'Ver mis opciones',
+  progress: (current: number, total: number) => `${current} de ${total}`,
+  navLabel: 'Capítulos del recorrido',
+  chapters: [
+    {
+      id: 'bva',
+      eyebrow: 'Somos BVA',
+      title: 'Soluciones empresariales, no solo páginas',
+      text: 'Ayudamos a pymes de Costa Rica a vender más y trabajar menos: con su página, con automatizaciones, con agentes de inteligencia artificial o con un sistema hecho para su negocio.',
+      points: [
+        'Le hablamos claro: sin tecnicismos y con el precio desde el inicio.',
+        'Empezamos por lo que más tiempo le quita hoy.',
+        'Crece con usted: puede sumar funciones cuando las necesite.',
+      ],
+    },
+    {
+      id: 'blanca',
+      eyebrow: 'Opción 1 · Página blanca',
+      title: 'Una página lista, con su marca, en pocos días',
+      text: 'Parte de un diseño probado para su tipo de negocio. Usted pone su logo, colores, fotos, textos y productos, y queda en línea con WhatsApp, horario y ubicación.',
+      points: [
+        'Sin escribir código: la arma en minutos y la ve en vivo.',
+        'Se ve bien en celular y Google la encuentra.',
+        'Ideal si quiere presencia en línea rápido y a bajo costo.',
+      ],
+      try: { label: 'Probar la página blanca', path: 'blankPreview' },
+    },
+    {
+      id: 'modular',
+      eyebrow: 'Opción 2 · Página modular',
+      title: 'Su página más un panel para administrar el negocio',
+      text: 'Elige solo los módulos que usa: citas, reservas, tienda, clientes, promociones o un agente de IA. Paga por lo que activa y lo administra todo desde su panel.',
+      points: [
+        'Pruebe cada módulo aquí mismo, antes de pagar nada.',
+        'Su mensualidad se calcula al instante y tiene un tope.',
+        'Encienda o apague módulos cuando su negocio cambie.',
+      ],
+      try: { label: 'Armar mi plan modular', path: 'modularPlan' },
+    },
+    {
+      id: 'medida',
+      eyebrow: 'Opción 3 · A su medida',
+      title: '¿Necesita algo distinto? Construyamos su idea',
+      text: 'Un sistema interno, una aplicación, una plataforma para sus clientes, automatizar un proceso o conectar los programas que ya usa. Usted nos cuenta el problema y diseñamos la solución.',
+      points: [
+        'Le ayudamos a aterrizar la idea, aunque no sepa de tecnología.',
+        'Recibe una propuesta escrita con alcance, plazos y precio.',
+        'Si ya existe algo más simple que lo resuelva, se lo decimos.',
+      ],
+      try: { label: 'Contar mi idea', path: 'customIdea' },
+    },
+    {
+      id: 'acompanamiento',
+      eyebrow: 'Siempre con usted',
+      title: 'De la idea a su negocio funcionando',
+      text: 'Elija la opción que elija, el camino es el mismo: le contactamos, armamos su solución con usted, la publicamos y le acompañamos cada mes. Con su código de seguimiento ve en qué va.',
+      points: [
+        'Respuesta en 1 día hábil.',
+        '14 días de prueba gratis en las páginas.',
+        'Soporte por WhatsApp y respaldos diarios.',
+      ],
+    },
+  ] satisfies StoryChapter[],
+  visual: {
+    services: ['Páginas web', 'Automatización', 'Inteligencia artificial', 'Sistemas a la medida'],
+    blankBrand: 'Su negocio',
+    blankHeadline: 'Su frase principal aquí',
+    blankCta: 'Escríbanos',
+    blankItems: ['Producto', 'Servicio', 'Promoción'],
+    panelTitle: 'Panel de su negocio',
+    panelModules: ['Citas', 'Clientes', 'Tienda', 'Agente de IA'],
+    panelStat: 'Citas de hoy',
+    ideaNodes: ['Su idea', 'Diseño', 'Su solución'],
+    ideaKinds: ['Sistema', 'App', 'Automatización', 'IA'],
+  },
+}
+
+/** Los tres caminos para empezar: al final del recorrido y en la portada. */
+export type PathCard = {
+  id: 'blanca' | 'modular' | 'medida'
+  tag: string
+  title: string
+  text: string
+  bestFor: string
+  price: string
+  cta: string
+}
+
+export const paths = {
+  eyebrow: 'Elija por dónde empezar',
+  title: '¿Qué necesita su negocio?',
+  lead: 'Las tres opciones incluyen acompañamiento y se pueden combinar después.',
+  bestFor: 'Ideal para',
+  items: [
+    {
+      id: 'blanca',
+      tag: 'La más rápida',
+      title: 'Página blanca',
+      text: 'Un sitio listo para su negocio, con su marca, en pocos días.',
+      bestFor: 'mostrar lo que vende y recibir clientes por WhatsApp.',
+      price: 'Desde una mensualidad accesible',
+      cta: 'Armar mi página blanca',
+    },
+    {
+      id: 'modular',
+      tag: 'La más elegida',
+      title: 'Página modular',
+      text: 'Su sitio y un panel con los módulos que su negocio usa.',
+      bestFor: 'citas, reservas, ventas, clientes o un agente de IA.',
+      price: 'Pague solo los módulos que activa',
+      cta: 'Armar mi plan',
+    },
+    {
+      id: 'medida',
+      tag: 'Para lo que no existe',
+      title: 'Construyamos su idea',
+      text: 'Un sistema, una aplicación o una automatización hecha para usted.',
+      bestFor: 'procesos propios o ideas que no caben en una plantilla.',
+      price: 'Propuesta a la medida, sin compromiso',
+      cta: 'Contar mi idea',
+    },
+  ] satisfies PathCard[],
+}
+
+/* ------------------------------------------------------------------ Galería de ejemplos */
+
+export const gallery = {
+  eyebrow: 'Ejemplos',
+  lead: 'Páginas reales hechas con nuestras plantillas, en vivo: tóquelas, ábralas en grande y, si le gusta una, empiece desde ahí con su marca.',
+  heroBadges: ['Páginas en vivo, no capturas', 'Véalas en computadora y celular', 'Empiece desde cualquiera'],
+  kinds: { todos: 'Todos', blanca: 'Página blanca', modular: 'Página modular' },
+  kindHint: {
+    blanca: 'Un estándar probado: usted cambia marca, textos y fotos.',
+    modular: 'Sitio y panel con los módulos que elija.',
+  },
+  kindFilter: 'Tipo de página',
+  templateFilter: 'Rubro',
+  allTemplates: 'Todos los rubros',
+  layout: (name: string) => `Diseño ${name.toLowerCase()}`,
+  modules: (names: string) => `Módulos: ${names}`,
+  plan: (name: string) => `Plan ${name}`,
+  count: (n: number) => (n === 1 ? '1 ejemplo' : `${n} ejemplos`),
+  view: 'Ver en grande',
+  use: 'Usar este ejemplo',
+  close: 'Cerrar',
+  desktop: 'Computadora',
+  mobile: 'Celular',
+  device: 'Ver en',
+  empty: 'No hay ejemplos con esos filtros. Pruebe con otro rubro o cuéntenos su idea.',
+  previewOf: (name: string) => `Vista previa de ${name}`,
+  custom: {
+    title: '¿No ve lo que busca?',
+    text: 'Las plantillas son el punto de partida. Si su negocio necesita algo distinto, lo diseñamos con usted desde cero.',
+    cta: 'Construyamos su idea',
+  },
+}
+
+/** Franja de «estamos para servirle»: todas las formas de hablar con BVA. */
+export const reachUs = {
+  eyebrow: 'Estamos para servirle',
+  title: 'Hable con una persona, cuando quiera',
+  lead: 'Le ayudamos a elegir, resolvemos sus dudas y le acompañamos después de publicar. Escoja cómo prefiere hablar con nosotros.',
+  whatsapp: { title: 'WhatsApp', text: 'La forma más rápida. Respondemos en horario laboral.', cta: 'Escribir por WhatsApp' },
+  form: { title: 'Formulario', text: 'Cuéntenos su caso y le enviamos una propuesta en 1 día hábil.', cta: 'Ir al formulario' },
+  email: { title: 'Correo', text: 'Para enviarnos documentos o detalles largos.' },
+  tracking: { title: '¿Ya nos escribió?', text: 'Vea en qué va su solicitud con su código.', cta: 'Ver mi solicitud' },
+  whatsappMessage: 'Hola BVA, quiero información sobre sus servicios.',
+}
+
+/* ------------------------------------------------------------------ Asistente: Construyamos su idea */
+
+/** Una opción de respuesta del asistente de ideas. */
+export type IdeaOption = { id: string; label: string; hint?: string }
+
+export const customIdea = {
+  hero: {
+    eyebrow: 'Solución a la medida',
+    title: 'Construyamos su idea',
+    lead: 'Cuéntenos en cinco pasos qué quiere resolver. No necesita saber de tecnología: nosotros lo traducimos a una solución y le enviamos una propuesta.',
+    badges: ['Sin compromiso', 'Cinco preguntas simples', 'Propuesta escrita en 1 día hábil'],
+  },
+  guide: {
+    progress: (current: number, total: number) => `Paso ${current} de ${total}`,
+    back: 'Atrás',
+    next: 'Siguiente',
+    restart: 'Empezar de nuevo',
+    saved: 'Su idea se guarda en este navegador.',
+    stepsNav: 'Pasos de su idea',
+  },
+  steps: [
+    {
+      id: 'tipo',
+      short: 'Qué necesita',
+      title: '¿Qué le gustaría tener?',
+      help: 'Marque todo lo que se parezca a su idea. Si no está seguro, elija «Aún no lo sé».',
+      tip: 'No se preocupe por el nombre técnico: con lo que marque ya entendemos la idea.',
+    },
+    {
+      id: 'problema',
+      short: 'El problema',
+      title: '¿Qué quiere resolver?',
+      help: 'Cuéntelo con sus palabras, como se lo contaría a un amigo. Y díganos cómo lo hace hoy.',
+      tip: 'Un buen ejemplo: «Anoto los pedidos en un cuaderno y se me pierden; quiero verlos en el celular».',
+    },
+    {
+      id: 'personas',
+      short: 'Quién lo usa',
+      title: '¿Quién lo va a usar?',
+      help: 'Así sabemos si necesita cuentas para su equipo, para sus clientes o para ambos.',
+      tip: 'Si sus clientes lo usan, pensamos en que sea muy fácil desde el celular.',
+    },
+    {
+      id: 'plan',
+      short: 'Plazo y presupuesto',
+      title: '¿Para cuándo y con qué presupuesto?',
+      help: 'Es solo una referencia para proponerle algo realista. Puede elegir «Aún no lo sé».',
+      tip: 'Muchas ideas se pueden hacer por etapas: empezar con lo esencial y crecer después.',
+    },
+    {
+      id: 'resumen',
+      short: 'Enviar',
+      title: 'Revise su idea y envíela',
+      help: 'Así entendimos su idea. Si todo está bien, envíela y le contactamos con una propuesta.',
+      tip: 'Enviar su idea no tiene costo ni lo compromete a nada.',
+    },
+  ],
+  kinds: [
+    { id: 'sistema', label: 'Un sistema para mi negocio', hint: 'Inventario, pedidos, citas, clientes, reportes' },
+    { id: 'app', label: 'Una aplicación para celular', hint: 'Para mis clientes o mi equipo' },
+    { id: 'plataforma', label: 'Una plataforma para mis clientes', hint: 'Que se registren, compren o reserven' },
+    { id: 'automatizar', label: 'Automatizar tareas', hint: 'Recordatorios, cotizaciones, facturas' },
+    { id: 'ia', label: 'Un asistente con IA', hint: 'Que responda o atienda por mí' },
+    { id: 'integrar', label: 'Conectar mis programas', hint: 'WhatsApp, correo, Excel, facturación' },
+    { id: 'web', label: 'Solo una página para mostrar mi negocio', hint: 'Presencia en internet' },
+    { id: 'nose', label: 'Aún no lo sé', hint: 'Le ayudamos a definirlo' },
+  ] satisfies IdeaOption[],
+  today: [
+    { id: 'mano', label: 'A mano o en cuaderno' },
+    { id: 'excel', label: 'En Excel u hojas de cálculo' },
+    { id: 'whatsapp', label: 'Por WhatsApp' },
+    { id: 'sistema', label: 'Con otro sistema que no me sirve' },
+    { id: 'nada', label: 'Todavía no lo hago' },
+  ] satisfies IdeaOption[],
+  users: [
+    { id: 'yo', label: 'Solo yo' },
+    { id: 'equipo', label: 'Mi equipo' },
+    { id: 'clientes', label: 'Mis clientes' },
+    { id: 'proveedores', label: 'Proveedores o socios' },
+  ] satisfies IdeaOption[],
+  sizes: [
+    { id: 'pocos', label: '1 a 5 personas' },
+    { id: 'medio', label: '6 a 20 personas' },
+    { id: 'muchos', label: '21 a 100 personas' },
+    { id: 'masivo', label: 'Más de 100' },
+  ] satisfies IdeaOption[],
+  timelines: [
+    { id: 'urgente', label: 'Lo antes posible' },
+    { id: 'mes', label: 'En 1 a 3 meses' },
+    { id: 'flexible', label: 'Sin prisa' },
+    { id: 'nose', label: 'Aún no lo sé' },
+  ] satisfies IdeaOption[],
+  budgets: [
+    { id: 'bajo', label: 'Menos de ₡500 000' },
+    { id: 'medio', label: '₡500 000 a ₡2 000 000' },
+    { id: 'alto', label: 'Más de ₡2 000 000' },
+    { id: 'mensual', label: 'Prefiero una mensualidad' },
+    { id: 'nose', label: 'Aún no lo sé' },
+  ] satisfies IdeaOption[],
+  fields: {
+    problem: 'Su idea o problema, con sus palabras',
+    problemPlaceholder: 'Ej.: Tengo una ferretería y quiero que mis clientes vean si hay un producto antes de venir.',
+    today: '¿Cómo lo hace hoy?',
+    users: '¿Quiénes lo van a usar?',
+    size: '¿Cuántas personas, más o menos?',
+    timeline: '¿Para cuándo lo necesita?',
+    budget: '¿Con qué presupuesto cuenta?',
+    business: 'Nombre de su negocio (opcional)',
+  },
+  errors: {
+    kinds: 'Marque al menos una opción (o «Aún no lo sé»).',
+    problem: 'Cuéntenos su idea en al menos 15 caracteres.',
+    users: 'Elija quién lo va a usar.',
+    plan: 'Elija un plazo y un presupuesto (puede ser «Aún no lo sé»).',
+  },
+  brief: {
+    title: 'Su idea en una hoja',
+    empty: 'Aquí se arma el resumen de su idea mientras responde.',
+    kinds: 'Quiere',
+    problem: 'Para resolver',
+    today: 'Hoy lo hace',
+    users: 'Lo usarán',
+    plan: 'Plazo y presupuesto',
+    pending: 'Pendiente',
+  },
+  suggestion: {
+    blanca: {
+      title: 'Quizá le basta una página blanca',
+      text: 'Para mostrar su negocio y recibir clientes, la página blanca lo resuelve más rápido y por menos. Igual puede enviarnos su idea.',
+      cta: 'Ver la página blanca',
+    },
+    modular: {
+      title: 'La página modular ya hace parte de esto',
+      text: 'Citas, reservas, tienda, clientes, promociones y agentes de IA ya existen como módulos. Podemos empezar con ellos y construir solo lo que falte.',
+      cta: 'Ver la página modular',
+    },
+    medida: {
+      title: 'Esto es para una solución a la medida',
+      text: 'Su idea necesita algo propio. Le enviaremos una propuesta con las etapas, el plazo y el precio.',
+    },
+  },
+  summary: {
+    send: 'Enviar mi idea',
+    edit: 'Cambiar algo',
+    contactMessage: (summary: string) =>
+      `Hola BVA, quiero construir una solución a la medida.\n\n${summary}\n\n¿Me pueden enviar una propuesta?`,
+  },
+  tour: [
+    {
+      target: 'pasos',
+      title: 'Cinco preguntas simples',
+      text: 'Aquí ve en qué paso va. Puede volver a cualquiera para cambiar su respuesta.',
+    },
+    {
+      target: 'paso',
+      title: 'Responda con sus palabras',
+      text: 'Marque opciones o escriba como le salga. No hay respuestas incorrectas.',
+    },
+    {
+      target: 'vista',
+      title: 'Su idea, en una hoja',
+      text: 'Mientras responde, armamos el resumen que recibiremos. Si algo más simple resuelve su idea, se lo sugerimos aquí.',
+    },
+    {
+      target: 'acciones',
+      title: 'Al final, envíela',
+      text: 'En el último paso revisa todo y nos la envía. Le damos un código para seguir su solicitud.',
+    },
+  ] satisfies TourStep[],
+}

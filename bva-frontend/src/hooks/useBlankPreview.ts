@@ -24,7 +24,7 @@ import type { PreviewItem } from '../content/es'
  * `offering` indica qué página armó: convierte la solicitud en una contratación.
  */
 export type ContactPrefill = {
-  prefill: { message: string; business: string; offering: 'white_page' | 'modular' }
+  prefill: { message: string; business: string; offering: 'white_page' | 'modular' | 'custom' }
 }
 
 const STAGE_MS = 900

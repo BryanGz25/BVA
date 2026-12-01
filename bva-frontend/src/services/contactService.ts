@@ -4,8 +4,12 @@ import { LEGAL } from '../config/legal'
 
 const WEBHOOK_URL = import.meta.env.VITE_CONTACT_WEBHOOK_URL as string | undefined
 
-/** Página que la persona armó antes de escribir (si vino de un asistente). */
-export type Offering = 'white_page' | 'modular'
+/** Lo que la persona armó antes de escribir (si vino de un asistente). */
+export type Offering = 'white_page' | 'modular' | 'custom'
+
+/** Página blanca o modular: es una contratación y exige aceptar los términos. */
+export const isPurchase = (offering: Offering | null): offering is 'white_page' | 'modular' =>
+  offering === 'white_page' || offering === 'modular'
 
 /** Datos del formulario de contacto tal como los escribe la persona. */
 export type ContactRequest = {
@@ -24,14 +28,15 @@ export type ContactRequest = {
  * seguimiento. Si hay webhook de n8n configurado, también le avisa (sin bloquear si falla).
  */
 export async function sendContactRequest(data: ContactRequest): Promise<{ trackingCode: string | null }> {
-  const purchase = data.offering !== null
+  const purchase = isPurchase(data.offering)
   const payload = {
     name: data.name.trim(),
     email: data.email.trim(),
     phone: data.whatsapp.trim() || null,
     businessType: data.business.trim() || null,
     message: data.message.trim(),
-    offering: data.offering,
+    // La API aún no tiene el tipo «a la medida»: llega como consulta y el mensaje lo describe.
+    offering: purchase ? data.offering : null,
     intent: purchase ? 'purchase' : 'contact',
     consent: true,
     privacyVersion: LEGAL.privacyVersion,

@@ -55,6 +55,9 @@ Dentro de `bva-frontend/`, copia `.env.example` como `.env` y completa:
 | `/`           | Portada con todas las secciones (`/#proceso`, `/#negocios`) |
 | `/servicios`  | Detalle de cada servicio y proceso de trabajo             |
 | `/plataforma` | Plataforma BVA (CRM)                                      |
+| `/servicios`  | Recorrido «Cómo funciona» con efecto scroll y los tres caminos (blanca, modular, a la medida) |
+| `/servicios/ejemplos` | Galería de páginas en vivo, con visor y «Usar este ejemplo» (`config/gallery.ts`) |
+| `/servicios/a-la-medida` | «Construyamos su idea»: 5 preguntas, resumen en vivo y sugerencia del camino más simple |
 | `/servicios/pagina-blanca`  | Vista previa guiada de la página blanca, con recorrido «¿Cómo funciona?» |
 | `/servicios/pagina-modular` | Armado del plan modular, con recorrido y mensualidad en vivo |
 | `/contacto`   | Formulario. Si viene de un asistente es una contratación: pide aceptar los términos y entrega un código de seguimiento |

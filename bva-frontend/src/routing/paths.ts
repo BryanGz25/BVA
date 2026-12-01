@@ -4,6 +4,8 @@ export const PATHS = Object.freeze({
   services: '/servicios',
   blankPreview: '/servicios/pagina-blanca',
   modularPlan: '/servicios/pagina-modular',
+  customIdea: '/servicios/a-la-medida',
+  gallery: '/servicios/ejemplos',
   platform: '/plataforma',
   contact: '/contacto',
   login: '/ingresar',

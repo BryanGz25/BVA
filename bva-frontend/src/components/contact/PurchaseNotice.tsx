@@ -4,7 +4,7 @@ import { contact } from '../../content/es'
 import type { Offering } from '../../services/contactService'
 
 const { purchase: text } = contact
-const BACK_TO: Record<Offering, string> = { white_page: PATHS.blankPreview, modular: PATHS.modularPlan }
+const BACK_TO: Record<Offering, string> = { white_page: PATHS.blankPreview, modular: PATHS.modularPlan, custom: PATHS.customIdea }
 
 /**
  * Aviso arriba del formulario cuando la persona viene de armar una página: qué está pidiendo,

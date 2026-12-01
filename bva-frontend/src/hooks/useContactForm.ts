@@ -1,7 +1,7 @@
 import { useCallback, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useLocation } from 'react-router-dom'
 import { validateContact, type ContactErrors } from '../utils/validateContact'
-import { sendContactRequest, type Offering } from '../services/contactService'
+import { isPurchase, sendContactRequest, type Offering } from '../services/contactService'
 
 export type ContactValues = {
   name: string
@@ -38,7 +38,7 @@ type Start = { values: ContactValues; offering: Offering | null }
 function initialState(state: unknown): Start {
   const prefill = (state as { prefill?: { message?: unknown; business?: unknown; offering?: unknown } } | null)?.prefill
   if (!prefill || typeof prefill.message !== 'string') return { values: EMPTY, offering: null }
-  const offering = prefill.offering === 'white_page' || prefill.offering === 'modular' ? prefill.offering : null
+  const offering = prefill.offering === 'white_page' || prefill.offering === 'modular' || prefill.offering === 'custom' ? prefill.offering : null
   return {
     offering,
     values: {
@@ -77,7 +77,7 @@ export function useContactForm() {
         setStatus('sent')
         return
       }
-      const found = validateContact(values, { requireTerms: offering !== null })
+      const found = validateContact(values, { requireTerms: isPurchase(offering) })
       setErrors(found)
       const firstField = Object.keys(found)[0]
       if (firstField) {

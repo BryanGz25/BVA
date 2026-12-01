@@ -7,6 +7,7 @@ import StatusMessage from '../ui/StatusMessage'
 import ContactSuccess from './ContactSuccess'
 import PurchaseNotice from './PurchaseNotice'
 import { useContactForm } from '../../hooks/useContactForm'
+import { isPurchase } from '../../services/contactService'
 import { PATHS } from '../../routing/paths'
 import { SITE } from '../../config/site'
 import { contact } from '../../content/es'
@@ -111,7 +112,7 @@ export default function ContactForm() {
         </Link>
       </Checkbox>
 
-      {offering && (
+      {isPurchase(offering) && (
         <Checkbox
           id="contacto-terms"
           name="termsAccepted"
@@ -129,7 +130,7 @@ export default function ContactForm() {
 
       <div className="flex flex-wrap items-center gap-4">
         <Button type="submit" disabled={sending}>
-          {sending ? text.sending : offering ? text.submitPurchase : text.submit}
+          {sending ? text.sending : isPurchase(offering) ? text.submitPurchase : offering ? text.submitIdea : text.submit}
         </Button>
         <StatusMessage tone={status === 'error' ? 'error' : 'neutral'}>
           {status === 'error' ? `${text.error} También puede escribirnos a ${SITE.email}.` : ''}
