@@ -21,3 +21,13 @@ El backend ya existe y funciona; solo faltan las pantallas. **No toque `bva-back
 - Tokens del tema (claro y oscuro) y textos en `es.ts`.
 - Pruebas de Vitest de los hooks.
 - Al terminar, tache C6 en `docs/tareas/README.md`.
+
+## Cierre
+
+~~C6: pantallas de /admin para API existentes~~: hecho por Codex, rama feat/codex-pantallas-admin.
+
+- Notas: lista por empresa con paginación, creación y edición. El controlador no ofrece un campo de estado.
+- Consentimientos: totales por documento y aceptación. El endpoint no ofrece versiones.
+- Agente 16: resumen y acciones por empresa, bloqueo de ejecuciones duplicadas y explicación del 503.
+- Verificaciones: agentes 69 pruebas; backend typecheck, 161 pruebas y build; frontend lint, 251 pruebas y build.
+- Sin cambios de backend, sin push ni PR por instrucción del usuario.
