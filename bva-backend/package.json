@@ -23,7 +23,8 @@
     "predev": "npm run agents:build",
     "prebuild": "npm run agents:build",
     "pretypecheck": "npm run agents:build",
-    "pretest": "npm run agents:build"
+    "pretest": "npm run agents:build",
+    "test:mysql": "node --import tsx --test --test-concurrency=1 \"test/mysql/*.test.ts\""
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
