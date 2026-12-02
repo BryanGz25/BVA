@@ -21,7 +21,7 @@ export default function PanelAgentRuns({ agents: a, role }: { agents: ReturnType
   const pending = a.runs.filter((r) => r.result === 'revisar' && !r.approvedAt).length
   return (
     <AdminCard title={text.runsTitle} lead={text.runsLead}>
-      {!a.loading && a.runs.length === 0 && <p className="text-sm text-muted">{text.noRuns}</p>}
+      {!a.loading && a.runs.length === 0 && <p className="text-sm text-dim">{text.noRuns}</p>}
       {rights.approve && pending > 0 && <p className="mb-3 text-sm font-semibold text-[#92400e]">{extra.pending(pending)}</p>}
       {a.approveError && <p role="alert" className="mb-3 text-sm text-error">{a.approveError}</p>}
       <ul className="m-0 grid list-none gap-2 p-0">
@@ -29,8 +29,8 @@ export default function PanelAgentRuns({ agents: a, role }: { agents: ReturnType
           const name = a.agents.find((x) => x.code === r.agent)?.name ?? r.agent
           const canSee = rights.seeOutput && r.output !== undefined && r.output !== null
           return (
-            <li key={r.id} className="grid gap-1 rounded-md border border-line p-3 text-sm sm:grid-cols-[9rem_1fr_auto] sm:items-center sm:gap-3">
-              <span className="text-xs text-muted">{formatMoment(r.executedAt)}</span>
+            <li key={r.id} className="grid gap-1 rounded-md border border-edge p-3 text-sm sm:grid-cols-[9rem_1fr_auto] sm:items-center sm:gap-3">
+              <span className="text-xs text-dim">{formatMoment(r.executedAt)}</span>
               <span className="min-w-0 break-words">
                 <span className="font-semibold">{name}</span> · {r.inputSummary}
                 {r.reviewReason && <span className="block text-xs text-[#92400e]">{r.reviewReason}</span>}
@@ -50,7 +50,7 @@ export default function PanelAgentRuns({ agents: a, role }: { agents: ReturnType
                 )}
               </span>
               {canSee && shown === r.id && (
-                <pre className="m-0 max-h-72 overflow-auto rounded-md bg-mist p-3 text-xs break-words whitespace-pre-wrap sm:col-span-3">
+                <pre className="m-0 max-h-72 overflow-auto rounded-md bg-subtle p-3 text-xs break-words whitespace-pre-wrap sm:col-span-3">
                   {JSON.stringify(r.output, null, 2)}
                 </pre>
               )}

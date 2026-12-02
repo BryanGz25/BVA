@@ -14,6 +14,7 @@ export const PATHS = Object.freeze({
   forgotPassword: '/recuperar',
   resetPassword: '/restablecer',
   admin: '/admin',
+  /** Dirección anterior del panel de la empresa: redirige a /panel. */
   client: '/mi-negocio',
   panel: '/panel',
   tenantSite: '/sitio/:slug',

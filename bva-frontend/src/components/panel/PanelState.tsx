@@ -15,12 +15,12 @@ export default function PanelState({ loading, error, empty, emptyText, onRetry }
     return (
       <div role="alert" className="flex flex-wrap items-center gap-3 rounded-md bg-[rgba(196,35,31,0.06)] p-4 text-sm text-error">
         {panel.error}
-        <button type="button" onClick={onRetry} className="cursor-pointer rounded-md border border-error px-3 py-1.5 font-semibold hover:bg-white">
+        <button type="button" onClick={onRetry} className="cursor-pointer rounded-md border border-error px-3 py-1.5 font-semibold hover:bg-surface">
           {panel.retry}
         </button>
       </div>
     )
   }
-  if (empty) return <p className="rounded-md border border-dashed border-line p-6 text-center text-sm text-muted">{emptyText}</p>
+  if (empty) return <p className="rounded-md border border-dashed border-edge p-6 text-center text-sm text-dim">{emptyText}</p>
   return null
 }

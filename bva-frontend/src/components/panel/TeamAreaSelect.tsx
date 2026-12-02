@@ -13,7 +13,7 @@ export default function TeamAreaSelect({ id, value, onChange }: { id: string; va
   return (
     <div className="flex flex-col gap-2">
       <SelectInput id={id} label={text.area} value={value} options={OPTIONS} onChange={onChange} />
-      <p className="text-[0.85rem] text-muted">{text.areaHelp}</p>
+      <p className="text-[0.85rem] text-dim">{text.areaHelp}</p>
     </div>
   )
 }

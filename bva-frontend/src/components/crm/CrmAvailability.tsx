@@ -39,7 +39,7 @@ export default function CrmAvailability() {
             {!loading && !error && (
               <ul className="m-0 grid list-none gap-2 p-0">
                 {items.map((p) => (
-                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line p-3 text-sm">
+                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-edge p-3 text-sm">
                     <span className="min-w-0 break-words">
                       <strong>{String(p.name)}</strong> · {crm.row.capacity(Number(p.capacity))} · {crm.row.perNight(money(p.basePrice))}
                     </span>

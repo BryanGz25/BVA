@@ -9,12 +9,12 @@ export default function CrmRowItem({ resource, row, actions, onAction }: Props) 
   const title = resource.title(row)
   const details = resource.details(row).filter(Boolean)
   return (
-    <li className="grid gap-2 rounded-md border border-line p-4">
+    <li className="grid gap-2 rounded-md border border-edge p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <p className="min-w-0 font-semibold break-words">{title}</p>
         {badge && <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${BADGE_TONE[badge.tone]}`}>{valueLabel(badge.value, resource.labels)}</span>}
       </div>
-      {details.length > 0 && <p className="text-sm break-words text-muted">{details.join(' · ')}</p>}
+      {details.length > 0 && <p className="text-sm break-words text-dim">{details.join(' · ')}</p>}
       {actions.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {actions.map((action) => (

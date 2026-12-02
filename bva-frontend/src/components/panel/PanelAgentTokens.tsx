@@ -18,7 +18,7 @@ export default function PanelAgentTokens({ agents }: { agents: readonly PanelAge
       {t.secret && (
         <div role="alert" className="mb-4 grid gap-2 rounded-md border border-blue bg-[rgba(47,91,255,0.06)] p-4 text-sm">
           <p className="font-semibold">{text.once}</p>
-          <input readOnly aria-label={text.value} value={t.secret} onFocus={(e) => e.target.select()} className="min-h-10 w-full rounded-md border border-line bg-white px-3 font-mono text-xs" />
+          <input readOnly aria-label={text.value} value={t.secret} onFocus={(e) => e.target.select()} className="min-h-10 w-full rounded-md border border-edge bg-surface px-3 font-mono text-xs" />
           <div className="flex gap-2">
             <button type="button" onClick={() => void t.copy()} className={BTN_MAIN}>{t.copied ? text.copied : text.copy}</button>
             <button type="button" onClick={t.dismiss} className={BTN_LINE}>{text.dismiss}</button>
@@ -28,7 +28,7 @@ export default function PanelAgentTokens({ agents }: { agents: readonly PanelAge
       <PanelState loading={t.tokens.loading && !t.tokens.data} error={t.tokens.error} empty={!t.tokens.loading && !t.tokens.error && list.length === 0} emptyText={text.empty} onRetry={t.tokens.reload} />
       <PanelTokenList tokens={list} busy={t.busy} onRevoke={t.revoke} />
       {usable.length === 0 ? (
-        <p className="mt-4 text-sm text-muted">{text.noAgents}</p>
+        <p className="mt-4 text-sm text-dim">{text.noAgents}</p>
       ) : (
         <form
           noValidate
@@ -36,7 +36,7 @@ export default function PanelAgentTokens({ agents }: { agents: readonly PanelAge
             e.preventDefault()
             void t.create()
           }}
-          className="mt-4 grid gap-3 border-t border-line pt-4"
+          className="mt-4 grid gap-3 border-t border-edge pt-4"
         >
           <div className="grid gap-3 sm:grid-cols-[1fr_10rem]">
             <InputField label={text.name} value={t.form.name} onChange={(v) => t.change('name', v)} />

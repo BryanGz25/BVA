@@ -14,11 +14,11 @@ export default function ProfileNameCard({ user, onSaved }: { user: TenantUser; o
     <AdminCard title={text.title} lead={text.lead}>
       <dl className="mb-4 grid gap-3 text-sm sm:grid-cols-2">
         <div>
-          <dt className="text-muted">{text.email}</dt>
+          <dt className="text-dim">{text.email}</dt>
           <dd className="m-0 font-semibold break-all">{user.email}</dd>
         </div>
         <div>
-          <dt className="text-muted">{text.role}</dt>
+          <dt className="text-dim">{text.role}</dt>
           <dd className="m-0 font-semibold">{panel.roles[user.role]}</dd>
         </div>
       </dl>

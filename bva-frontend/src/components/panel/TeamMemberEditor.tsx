@@ -17,7 +17,7 @@ export default function TeamMemberEditor({ member, role, isSelf, form }: Props) 
   const roles = creatableRoles(role).map((value) => ({ value, label: panel.roles[value] }))
   const sending = form.state.status === 'sending'
   return (
-    <div className="grid gap-4 border-t border-line pt-3">
+    <div className="grid gap-4 border-t border-edge pt-3">
       <form
         noValidate
         className="grid gap-4 sm:grid-cols-3"
@@ -31,7 +31,7 @@ export default function TeamMemberEditor({ member, role, isSelf, form }: Props) 
         <TeamAreaSelect id={`member-area-${member.id}`} value={form.area} onChange={form.setArea} />
         <Button type="submit" disabled={sending} className="justify-self-start sm:col-span-3">{text.save}</Button>
       </form>
-      {isSelf ? <p className="text-muted">{text.selfNote}</p> : <TeamMemberActions member={member} form={form} />}
+      {isSelf ? <p className="text-dim">{text.selfNote}</p> : <TeamMemberActions member={member} form={form} />}
     </div>
   )
 }

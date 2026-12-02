@@ -21,7 +21,7 @@ export default function CrmResourceView({ resource, role, children }: { resource
   return (
     <AdminCard title={text.title} lead={text.lead}>
       <div className="grid gap-4 p-0.5">
-        {role === 'viewer' && <p className="rounded-md bg-mist p-3 text-sm text-muted">{crm.readOnly}</p>}
+        {role === 'viewer' && <p className="rounded-md bg-subtle p-3 text-sm text-dim">{crm.readOnly}</p>}
         <Fragment key={state.version}>{children}</Fragment>
         <CrmToolbar resource={resource} state={state} canCreate={Boolean(resource.create && canDo(role, resource.create.access))} />
         <StatusMessage tone={state.notice?.tone ?? 'neutral'}>{state.notice?.message}</StatusMessage>
@@ -29,7 +29,7 @@ export default function CrmResourceView({ resource, role, children }: { resource
         <PanelState loading={loading} error={error} empty={!loading && !error && items.length === 0} emptyText={text.empty} onRetry={reload} />
         {!loading && !error && items.length > 0 && (
           <>
-            {data?.total !== undefined && <p className="text-xs text-muted">{crm.count(data.total)}</p>}
+            {data?.total !== undefined && <p className="text-xs text-dim">{crm.count(data.total)}</p>}
             <ul className="m-0 grid list-none gap-3 p-0">
               {items.map((row) => (
                 <CrmRowItem key={row.id} resource={resource} row={row} actions={actionsFor(resource, role, row)} onAction={state.run} />

@@ -20,7 +20,7 @@ export default function PanelHome({ session, tabs, onTab }: { session: TenantSes
   return (
     <div className="grid gap-6">
       <AdminCard title={text.greeting(user.fullName)} lead={text.lead}>
-        <div className="grid grid-cols-[auto_1fr] items-center gap-4 rounded-md bg-mist p-4">
+        <div className="grid grid-cols-[auto_1fr] items-center gap-4 rounded-md bg-subtle p-4">
           <span
             aria-hidden="true"
             className="grid size-14 place-items-center rounded-md font-display text-xl font-bold text-white"
@@ -29,10 +29,10 @@ export default function PanelHome({ session, tabs, onTab }: { session: TenantSes
             {initials(tenant.name)}
           </span>
           <div className="flex min-w-0 flex-col gap-1">
-            <span className="text-xs font-semibold tracking-wide text-muted uppercase">{text.company}</span>
+            <span className="text-xs font-semibold tracking-wide text-dim uppercase">{text.company}</span>
             <p className="font-display text-xl font-bold break-words">{tenant.name}</p>
-            <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
-              <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-ink">{panel.status[tenant.status]}</span>
+            <p className="flex flex-wrap items-center gap-2 text-sm text-dim">
+              <span className="rounded-full bg-surface px-2.5 py-0.5 text-xs font-semibold text-fg">{panel.status[tenant.status]}</span>
               {text.since(DATE.format(new Date(tenant.createdAt)))}
             </p>
           </div>
@@ -47,13 +47,13 @@ export default function PanelHome({ session, tabs, onTab }: { session: TenantSes
         {modules.length ? (
           <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
             {modules.map((m) => (
-              <li key={m} className="rounded-full bg-[rgba(47,91,255,0.1)] px-3 py-1.5 text-sm font-semibold text-blue-strong">
+              <li key={m} className="rounded-full bg-[rgba(47,91,255,0.1)] px-3 py-1.5 text-sm font-semibold text-blue-strong dark:text-blue-soft">
                 ✓ {MODULE_LABELS[m as ModuleKey] ?? m}
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted">{text.noModules}</p>
+          <p className="text-sm text-dim">{text.noModules}</p>
         )}
       </AdminCard>
 
