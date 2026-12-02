@@ -3650,6 +3650,7 @@ export const adminLive = {
     { id: 'agentSales', label: 'Venta de agentes' },
     { id: 'requests', label: 'Solicitudes' },
     { id: 'campaigns', label: 'Promociones' },
+    { id: 'agentRuns', label: 'Bitácora de agentes' },
     { id: 'audit', label: 'Bitácora' },
     { id: 'deletions', label: 'Bajas de cuenta' },
     { id: 'security', label: 'Seguridad' },
@@ -4094,4 +4095,22 @@ export const auditActions: Record<string, string> = {
   'security.session.revoke': 'Revocó una sesión',
   'platform.note.create': 'Creó una nota',
   'platform.note.update': 'Editó una nota',
+}
+
+/** Soporte de superadmin: textos compartidos por bitácora y usuarios. */
+export const adminSupport = {
+  runsTitle: 'Bitácora de agentes',
+  runsLead: 'Consulte las ejecuciones de todas las empresas. La salida del agente se omite para proteger los datos personales.',
+  tenantFilter: 'ID de empresa', agentFilter: 'Código del agente', resultFilter: 'Resultado', all: 'Todos',
+  results: { ok: 'Correcto', revisar: 'Por revisar', error: 'Error' },
+  runHead: ['Fecha', 'Empresa', 'Agente', 'Resultado', 'Duración (ms)'], noRuns: 'No hay ejecuciones con estos filtros.',
+  usersTitle: 'Usuarios', usersLead: 'Envíe un enlace de restablecimiento o cambie el estado de acceso de un usuario de esta empresa.',
+  userHead: ['Nombre', 'Correo', 'Rol', 'Estado', 'Último ingreso', 'Acciones'], noUsers: 'Esta empresa no tiene usuarios.',
+  roles: { owner: 'Dueño', admin: 'Administrador', agent: 'Colaborador', viewer: 'Auditor' },
+  statuses: { active: 'Activo', disabled: 'Desactivado', invited: 'Invitado' }, never: 'Sin ingresos',
+  sendLink: 'Enviar enlace', activate: 'Activar', disable: 'Desactivar', confirmTitle: 'Confirmar', cancel: 'Cancelar',
+  confirm: (email: string, action: 'link' | 'active' | 'disabled') => action === 'link'
+    ? `¿Desea enviar un enlace de restablecimiento a ${email}?`
+    : action === 'disabled' ? `¿Desea desactivar a ${email}? Se cerrarán sus sesiones y se revocará su acceso.` : `¿Desea activar a ${email}?`,
+  linkSent: 'Se envió el enlace de restablecimiento por correo.', saved: 'Se actualizó el estado del usuario.', error: 'No se pudo completar la acción. Inténtelo de nuevo.',
 }
