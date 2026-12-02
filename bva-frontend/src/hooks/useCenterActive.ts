@@ -12,7 +12,9 @@ export function useCenterActive<T extends HTMLElement>(key: unknown) {
     const row = ref.current
     const active = row?.querySelector<HTMLElement>('[aria-current]')
     if (!row || !active) return
-    const left = active.offsetLeft - (row.clientWidth - active.offsetWidth) / 2
+    // Posición medida contra la propia fila: `offsetLeft` se mide contra otro ancestro y corría la fila.
+    const offset = active.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft
+    const left = offset - (row.clientWidth - active.offsetWidth) / 2
     row.scrollTo?.({ left: Math.max(left, 0), behavior: reduced ? 'auto' : 'smooth' })
   }, [key, reduced])
   return ref

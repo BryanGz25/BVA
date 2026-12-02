@@ -31,10 +31,12 @@ export default function PlanGuidePanel({ api, logo }: { api: ModularPlanApi; log
   useFocusOnChange(titleRef, state.step)
   const shownError = state.blocked ? error : null
   const guided = useGuidedTour(tour.modular, 'bva:tour:pagina-modular')
+  // La invitación solo tiene sentido al empezar; después queda el botón pequeño «¿Cómo funciona?».
+  const offer = guided.offerVisible && state.step === 0
 
   return (
     <div className="flex flex-col gap-6 rounded-lg border border-line bg-white p-6 shadow-[0_24px_60px_-30px_rgba(10,10,11,0.25)] max-[520px]:p-5">
-      <TourOffer api={guided} inlineReplay />
+      {offer && <TourOffer api={guided} inlineReplay />}
       <GuidedTour api={guided} />
       <div data-tour="pasos">
         <StepTrack
@@ -45,7 +47,7 @@ export default function PlanGuidePanel({ api, logo }: { api: ModularPlanApi; log
           canOpen={(i) => canReachPlan(i, state)}
           progressLabel={guide.progress(state.step + 1, steps.length)}
           navLabel={guide.stepsNav}
-          aside={guided.offerVisible ? null : <TourReplay api={guided} compact />}
+          aside={offer ? null : <TourReplay api={guided} compact />}
         />
       </div>
 
