@@ -140,3 +140,37 @@ type SiteSchema = { version: 2; brand: Brand; theme: Theme; blocks: Block[] }
 | 3/12 | Arreglos de seguridad 12 a 16 | Bryan; CSP: Ángel |
 | 9/12 | Página blanca por bloques (sección 4) y panel de empresa `/panel` | Ángel (frontend), Bryan (API) |
 | 9/12 | 3 workflows de n8n exportados; despliegue en el mismo dominio | Víctor, Bryan |
+
+## 7. Pruebas en el navegador (1/12/2026, rama `fix/qa-navegador`)
+
+Recorrido con Playwright sobre la web (`:5173`), la API (`:4000`) y la base MySQL local, creando y editando datos con el prefijo «Prueba QA». Capturas en [`capturas-2026-12-01/`](capturas-2026-12-01/).
+
+### Lo probado
+
+- **Sitio público** (1366 y 390 px): inicio con precios y preguntas frecuentes, servicios y asistentes, galería, plataforma, agentes y calculadora, contacto y seguimiento con código, documentos legales, 404, registro de `qa-empresa`, recuperar y restablecer (con enlace inválido). Sin errores de consola, peticiones fallidas inesperadas, imágenes rotas ni desbordes.
+- **`/panel`** con dueño, administrador, colaborador y solo lectura: clientes, prospectos, solicitudes (estado, responsable, nota, convertir), reservas y propiedades, agenda, pedidos e inventario, cobros, logística, redes sociales, plan, marca, equipo, tokens de agente, perfil, privacidad, exportar CSV y Atrás/recargar con `?tab=`.
+- **Permisos**: cada rol ve solo sus pestañas; la API responde 403 a las llamadas directas sin permiso; el solo lectura recibe los datos personales ocultos también en el CSV.
+- **`/admin`**: resumen, empresas (alta, datos, módulos, suspender), licencias (verificadas en el panel de `selva-verde`), suscripciones, pagos e ingresos, solicitudes, promociones (visibles en `/tenants/:slug/site`), bitácora, baja de cuenta completa y seguridad (bloquear, liberar, cerrar sesión).
+- **390 px**: panel (todos los roles y las tres empresas de ejemplo) y admin.
+
+### Hallazgos corregidos
+
+| Gravedad | Hallazgo | Corrección |
+| --- | --- | --- |
+| Crítica | En MySQL la sesión se cerraba sola cuando dos peticiones llegaban en el mismo segundo (por ejemplo al abrir «Agentes de IA»). Sequelize cuenta filas cambiadas (`-FOUND_ROWS`) y `Session.touch` tomaba 0 como sesión vencida. Las pruebas en SQLite no lo detectaban. | La vigencia se decide leyendo la fila (`models/security.ts`), con prueba. |
+| Media | `/admin` desbordaba 239 px en celular en las secciones con tablas. | `min-w-0` en `AdminCard`. |
+| Media | El admin mostraba números en vez de nombres (bitácora, solicitudes, promociones, sesiones y bajas) y la promoción pedía el «número de empresa». | La API entrega nombre y correo (`utils/names.ts`); la promoción usa una lista de empresas. |
+| Baja | El error de abono mostraba el saldo como `40000.00`. | Se escribe en colones. |
+| Baja | «Anulado» y «Pagado» en citas, reservas y cuentas (femenino). | Nombres propios por recurso. |
+| Baja | La ocupación usaba punto decimal (`8.3 %`). | `8,3 %`. |
+
+### Pendiente u observado (sin cambiar)
+
+- Con el límite global (600 peticiones por IP cada 15 minutos) el admin muestra «Revise su conexión» ante un 429; conviene un mensaje propio y revisar el límite si varias personas comparten IP.
+- Los CSV exportan los valores internos (`web`, `in_route`) y las fechas en ISO.
+- «Cancelar» una suscripción no pide confirmación (se puede reactivar).
+- La calculadora de ahorro limita el cálculo, pero deja escrito un valor fuera de rango (999 horas, costo negativo).
+- La bitácora muestra los códigos de acción (`tenant.update`).
+- Los documentos legales conservan `[RAZÓN SOCIAL]`, `[CÉDULA JURÍDICA]` y `[DIRECCIÓN]` (ya anotado).
+- Sin probar: ejecutar un agente (no hay llave del proveedor de IA), el correo y un enlace real de restablecimiento, WhatsApp/WAHA, n8n, subida de archivos (sin pantalla) y el bloqueo por intentos fallidos.
+- Quedaron datos de prueba en la base local: «Prueba QA…», las empresas `qa-empresa` y `qa-admin-sa` (suspendida), dos licencias nuevas en `selva-verde` y una promoción pausada.

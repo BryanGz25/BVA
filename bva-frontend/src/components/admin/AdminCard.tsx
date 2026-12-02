@@ -5,7 +5,7 @@ type Props = { title: string; lead?: string; children: ReactNode }
 /** Tarjeta blanca con título, base de todas las secciones del panel. */
 export default function AdminCard({ title, lead, children }: Props) {
   return (
-    <section className="rounded-lg border border-line bg-white p-6 text-ink">
+    <section className="min-w-0 rounded-lg border border-line bg-white p-6 text-ink">
       <h2 className="font-display text-xl font-semibold">{title}</h2>
       {lead && <p className="mt-1 text-sm text-muted">{lead}</p>}
       <div className="mt-5 overflow-x-auto">{children}</div>
