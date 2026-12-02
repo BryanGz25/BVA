@@ -6,23 +6,25 @@ export const UNAUTHORIZED_EVENT = 'bva:sesion-no-autorizada'
 export class HttpError extends Error {
   readonly status: number
   /** Mensaje que explica el servidor (`{ error }`), apto para mostrar; null si no envió uno. */
+  readonly code: string | null
   readonly detail: string | null
 
-  constructor(message: string, status: number, detail: string | null = null) {
+  constructor(message: string, status: number, detail: string | null = null, code: string | null = null) {
     super(message)
     this.name = 'HttpError'
     this.status = status
     this.detail = detail
+    this.code = code
   }
 }
 
 /** Lee el `{ error }` de una respuesta fallida, sin romper si no es JSON. */
-async function errorDetail(response: Response): Promise<string | null> {
+async function errorDetail(response: Response): Promise<{ detail: string | null; code: string | null }> {
   try {
-    const body = (await response.json()) as { error?: unknown }
-    return typeof body.error === 'string' ? body.error.slice(0, 300) : null
+    const body = (await response.json()) as { error?: unknown; code?: unknown }
+    return { detail: typeof body.error === 'string' ? body.error.slice(0, 300) : null, code: typeof body.code === 'string' ? body.code : null }
   } catch {
-    return null
+    return { detail: null, code: null }
   }
 }
 
@@ -40,7 +42,8 @@ async function readBody(response: Response): Promise<unknown> {
 /** Error de una respuesta fallida. Un 401 avisa aquí, en un solo lugar, a la sesión abierta. */
 async function failure(response: Response): Promise<HttpError> {
   if (response.status === 401 && typeof window !== 'undefined') window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
-  return new HttpError(`Error HTTP ${response.status}`, response.status, await errorDetail(response))
+  const { detail, code } = await errorDetail(response)
+  return new HttpError(`Error HTTP ${response.status}`, response.status, detail, code)
 }
 
 /**
