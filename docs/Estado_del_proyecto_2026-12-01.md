@@ -108,11 +108,11 @@ Pedido: administrar los agentes desde el panel, y que el cliente elija, pague y 
 | Prueba de 14 días | 1 agente a elegir, con tope de 50 ejecuciones |
 
 ### Lo que se está construyendo
-- Tienda en `/panel` → Agentes de IA: precio con IVA (13 %), pago, estado, consumo, extras, cancelación e historial.
+- ~~Tienda en `/panel` → Agentes de IA: precio con IVA (13 %), pago, estado, consumo, extras, cancelación e historial.~~ (hecho por Codex, rama `feat/codex-pagos-frontend`; commits locales, sin PR).
 - Activación solo con el aviso firmado de ONVO (nunca por la redirección del navegador).
 - Cobro mensual automático, gracia, pausa y reactivación.
 - Cupo mensual aplicado en el servidor.
-- Sección en `/admin`: precios, cupos, compras, consumo, ingresos contra costo de IA, pausar y regalar.
+- ~~Sección en `/admin`: precios, cupos, compras, consumo, ingresos contra costo de IA, pausar y regalar.~~ (hecho por Codex, rama `feat/codex-pagos-frontend`; commits locales, sin PR).
 - Pago **simulado** solo en desarrollo para probar sin llaves.
 - `docs/pagos.md` con los pasos para activar ONVO.
 
