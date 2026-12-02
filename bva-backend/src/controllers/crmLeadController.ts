@@ -4,7 +4,7 @@ import { Customer, Lead } from '../models/crm.js'
 import { ClientRequest } from '../models/platform.js'
 import { User } from '../models/User.js'
 import { findOwned } from '../services/ownedRecords.js'
-import { sendCsv } from '../utils/csv.js'
+import { csvLabel, sendCsv } from '../utils/csv.js'
 import { HttpError } from '../utils/httpError.js'
 import {
   decimal, auditedWrite, entry, listParams, maskName, moneyValue, optionalEmail, optionalRefId, paged, personal, phoneValue, rangeWhere,
@@ -85,8 +85,8 @@ export async function listLeads(req: Request, res: Response): Promise<void> {
       { label: 'Nombre', value: (l) => l.fullName },
       { label: 'Correo', value: (l) => l.email },
       { label: 'Teléfono', value: (l) => l.phone },
-      { label: 'Origen', value: (l) => l.source },
-      { label: 'Estado', value: (l) => l.status },
+      { label: 'Origen', value: (l) => csvLabel(l.source) },
+      { label: 'Estado', value: (l) => csvLabel(l.status) },
       { label: 'Valor estimado', value: (l) => l.estimatedValue },
       { label: 'Alta', value: (l) => l.createdAt },
     ], items)

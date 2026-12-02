@@ -4,7 +4,7 @@ import { Customer } from '../models/crm.js'
 import { Order } from '../models/commerce.js'
 import { Dispatch, Driver, Vehicle, DISPATCH_STATUSES, DRIVER_STATUSES, VEHICLE_STATUSES } from '../models/logistics.js'
 import { findOwned } from '../services/ownedRecords.js'
-import { sendCsv } from '../utils/csv.js'
+import { csvLabel, sendCsv } from '../utils/csv.js'
 import { HttpError } from '../utils/httpError.js'
 import {
   auditedWrite, dayValue, entry, listParams, optionalRefId, paged, personal, phoneValue, rangeWhere, searchWhere, tenantActor, type TenantActor,
@@ -167,7 +167,7 @@ export async function listDispatches(req: Request, res: Response): Promise<void>
       { label: 'Destino', value: (d) => d.destination },
       { label: 'Zona', value: (d) => d.zone },
       { label: 'Programado', value: (d) => d.scheduledFor },
-      { label: 'Estado', value: (d) => d.status },
+      { label: 'Estado', value: (d) => csvLabel(d.status) },
       { label: 'Vehículo', value: (d) => d.vehicle },
       { label: 'Conductor', value: (d) => d.driver },
       { label: 'Peso (kg)', value: (d) => d.weightKg },

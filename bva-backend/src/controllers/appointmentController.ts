@@ -3,7 +3,7 @@ import { Op, type Transaction } from 'sequelize'
 import { Customer } from '../models/crm.js'
 import { Appointment, Service, Staff } from '../models/serviceModule.js'
 import { findOwned, resolveCustomer } from '../services/ownedRecords.js'
-import { sendCsv } from '../utils/csv.js'
+import { csvLabel, sendCsv } from '../utils/csv.js'
 import { HttpError } from '../utils/httpError.js'
 import { escapeLike } from '../utils/sanitize.js'
 import { decimal, auditedWrite, entry, listParams, maskName, optionalRefId, paged, personal, refId, tenantActor, type TenantActor } from '../utils/tenantData.js'
@@ -95,7 +95,7 @@ export async function listAppointments(req: Request, res: Response): Promise<voi
       { label: 'Cliente', value: (a) => a.customer },
       { label: 'Servicio', value: (a) => a.service },
       { label: 'Profesional', value: (a) => a.staff },
-      { label: 'Estado', value: (a) => a.status },
+      { label: 'Estado', value: (a) => csvLabel(a.status) },
       { label: 'Precio', value: (a) => a.price },
     ], items)
   }

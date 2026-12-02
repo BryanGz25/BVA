@@ -4,7 +4,7 @@ import { Customer } from '../models/crm.js'
 import { Booking, Property } from '../models/tourism.js'
 import { Tenant } from '../models/Tenant.js'
 import { findOwned, resolveCustomer } from '../services/ownedRecords.js'
-import { sendCsv } from '../utils/csv.js'
+import { csvLabel, sendCsv } from '../utils/csv.js'
 import { HttpError } from '../utils/httpError.js'
 import {
   decimal, addDays, auditedWrite, dayValue, entry, listParams, maskName, moneyValue, nightsBetween, paged, personal, refId, tenantActor, todayIn,
@@ -132,8 +132,8 @@ export async function listBookings(req: Request, res: Response): Promise<void> {
       { label: 'Llegada', value: (b) => b.checkIn },
       { label: 'Salida', value: (b) => b.checkOut },
       { label: 'Huéspedes', value: (b) => b.guests },
-      { label: 'Estado', value: (b) => b.status },
-      { label: 'Canal', value: (b) => b.channel },
+      { label: 'Estado', value: (b) => csvLabel(b.status) },
+      { label: 'Canal', value: (b) => csvLabel(b.channel) },
       { label: 'Total', value: (b) => b.totalAmount },
     ], items)
   }

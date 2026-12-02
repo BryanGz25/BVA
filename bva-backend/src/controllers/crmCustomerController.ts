@@ -6,7 +6,7 @@ import { Order } from '../models/commerce.js'
 import { Receivable } from '../models/receivables.js'
 import { TenantModule } from '../models/platform.js'
 import { findOwned } from '../services/ownedRecords.js'
-import { sendCsv } from '../utils/csv.js'
+import { csvLabel, sendCsv } from '../utils/csv.js'
 import { HttpError } from '../utils/httpError.js'
 import {
   decimal, auditedWrite, entry, listParams, maskName, optionalEmail, paged, personal, phoneValue, rangeWhere, searchWhere, tenantActor,
@@ -62,7 +62,7 @@ export async function listCustomers(req: Request, res: Response): Promise<void> 
       { label: 'Nombre', value: (c) => c.fullName },
       { label: 'Correo', value: (c) => c.email },
       { label: 'Teléfono', value: (c) => c.phone },
-      { label: 'Origen', value: (c) => c.source },
+      { label: 'Origen', value: (c) => csvLabel(c.source) },
       { label: 'Activo', value: (c) => (c.isActive ? 'sí' : 'no') },
       { label: 'Alta', value: (c) => c.createdAt },
     ], items)
