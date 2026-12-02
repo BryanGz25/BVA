@@ -138,12 +138,11 @@ test('MySQL: el mismo aviso de pago dos veces a la vez activa y cobra una sola v
   assert.equal(await m.AgentLicense.count({ where: { tenantId: tenant.id, source: 'paid' } }), 1)
 })
 
-test('MySQL: dos compras simultáneas de lo mismo dejan una sola abierta', { skip }, async () => {
+test('MySQL: dos compras simultáneas de lo mismo (doble clic) devuelven la misma compra', { skip }, async () => {
   const { tenant, owner } = await tenantWithOwner()
   const request = { tenantId: tenant.id, userId: owner.id, kind: 'agent' as const, code: 'redes', termsVersion: AGENT_TERMS_VERSION, returnUrl: 'http://localhost:5173/panel' }
-  const results = await Promise.allSettled([createOrder(request), createOrder(request), createOrder(request)])
-  const ids = new Set(results.filter((r) => r.status === 'fulfilled').map((r) => String((r as PromiseFulfilledResult<{ id: unknown }>).value.id)))
-  for (const r of results) if (r.status === 'rejected') assert.equal((r.reason as { status?: number }).status, 409)
-  assert.equal(await m.AgentOrder.count({ where: { tenantId: tenant.id, status: 'pending' } }), 1)
-  assert.ok(ids.size <= 1)
+  const orders = await Promise.all([createOrder(request), createOrder(request), createOrder(request)])
+  assert.equal(new Set(orders.map((o) => String(o.id))).size, 1)
+  assert.ok(orders.every((o) => o.checkoutUrl))
+  assert.equal(await m.AgentOrder.count({ where: { tenantId: tenant.id } }), 1)
 })

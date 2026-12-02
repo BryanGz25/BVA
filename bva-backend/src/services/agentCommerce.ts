@@ -81,36 +81,34 @@ export async function createOrder(request: OrderRequest, now = new Date()): Prom
 
   const openKey = `${request.tenantId}:${request.kind}:${request.code}:${agentCodes.join(',')}`.slice(0, 100)
   const open = await AgentOrder.findOne({ where: { openKey, status: 'pending', expiresAt: { [Op.gt]: now } } })
-  if (open) return open
+  if (open) return withCheckout(open)
+  // Una compra abierta ya vencida libera su llave. Va aparte de la creación: hacer ambas en la misma
+  // transacción provoca interbloqueos en MySQL cuando llegan dos compras a la vez (doble clic).
+  await AgentOrder.update({ status: 'expired', openKey: null }, { where: { openKey, status: 'pending', expiresAt: { [Op.lte]: now } } })
 
-  const sequelize = AgentOrder.sequelize!
   let order: AgentOrder
   try {
-    order = await sequelize.transaction(async (transaction) => {
-      // Una compra abierta vencida libera su llave antes de crear la nueva.
-      await AgentOrder.update({ status: 'expired', openKey: null }, { where: { openKey, status: 'pending' }, transaction })
-      return AgentOrder.create(
-        {
-          tenantId: request.tenantId,
-          userId: request.userId,
-          kind: request.kind,
-          productCode: product.code,
-          agentCodes,
-          quantity,
-          extraRuns,
-          ...amounts(product.price, quantity),
-          provider: gateway.name,
-          mode: gateway.mode,
-          openKey,
-          termsVersion: request.termsVersion,
-          expiresAt: new Date(now.getTime() + config.payments.orderTtlHours * 3_600_000),
-        },
-        { transaction },
-      )
+    order = await AgentOrder.create({
+      tenantId: request.tenantId,
+      userId: request.userId,
+      kind: request.kind,
+      productCode: product.code,
+      agentCodes,
+      quantity,
+      extraRuns,
+      ...amounts(product.price, quantity),
+      provider: gateway.name,
+      mode: gateway.mode,
+      openKey,
+      termsVersion: request.termsVersion,
+      expiresAt: new Date(now.getTime() + config.payments.orderTtlHours * 3_600_000),
     })
   } catch (error) {
-    if (error instanceof UniqueConstraintError) throw new HttpError(409, 'Ya hay una compra en curso de este producto')
-    throw error
+    if (!(error instanceof UniqueConstraintError)) throw error
+    // Otra petición igual se adelantó: se devuelve esa misma compra.
+    const winner = await AgentOrder.findOne({ where: { openKey, status: 'pending' } })
+    if (!winner) throw new HttpError(409, 'Ya hay una compra en curso de este producto')
+    return withCheckout(winner)
   }
 
   try {
@@ -120,6 +118,19 @@ export async function createOrder(request: OrderRequest, now = new Date()): Prom
     await order.update({ status: 'failed', openKey: null })
     throw error
   }
+}
+
+/**
+ * Una compra abierta que otra petición todavía está registrando en la pasarela puede no tener
+ * enlace de pago aún: se espera un momento (máximo unos 3 s) antes de devolverla.
+ */
+async function withCheckout(order: AgentOrder): Promise<AgentOrder> {
+  for (let i = 0; i < 15 && !order.checkoutUrl && order.status === 'pending'; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    await order.reload()
+  }
+  if (!order.checkoutUrl) throw new HttpError(409, 'Ya hay una compra en curso de este producto. Inténtelo de nuevo en unos segundos.')
+  return order
 }
 
 /* ───────────── Prueba gratuita ───────────── */
