@@ -11,6 +11,7 @@ import { panel, panelExtras } from '../content/es'
  */
 export function usePanelAgents() {
   const [agents, setAgents] = useState<PanelAgent[]>([])
+  const [quotaExhausted, setQuotaExhausted] = useState(false)
   const [configured, setConfigured] = useState(false)
   const [runs, setRuns] = useState<AgentRunView[]>([])
   const [loading, setLoading] = useState(true)
@@ -54,6 +55,7 @@ export function usePanelAgents() {
       setState({ status: 'error', message: panel.agents.badJson })
       return
     }
+    setQuotaExhausted(false)
     setState({ status: 'sending', message: '' })
     try {
       const result = await runAgent(open, body)
@@ -61,6 +63,7 @@ export function usePanelAgents() {
       reload()
     } catch (e) {
       reportUnauthorized(e)
+      setQuotaExhausted(e instanceof HttpError && e.code === 'quota_exhausted')
       setState({ status: 'error', message: (e instanceof HttpError && e.detail) || panel.agents.failed })
       reload()
     }
@@ -83,5 +86,5 @@ export function usePanelAgents() {
     }
   }, [])
 
-  return { agents, configured, runs, loading, error, reload, open, openTry, input, setInput, run, state, approve, approving, approveError }
+  return { quotaExhausted, agents, configured, runs, loading, error, reload, open, openTry, input, setInput, run, state, approve, approving, approveError }
 }

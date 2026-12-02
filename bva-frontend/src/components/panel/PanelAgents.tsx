@@ -10,7 +10,7 @@ import { usePanelAgents } from '../../hooks/usePanelAgents'
 import { PATHS } from '../../routing/paths'
 import type { TenantRole } from '../../services/tenantPanelService'
 import { panelRights } from '../../utils/tenantPanel'
-import { panel } from '../../content/es'
+import { agentStore, panel } from '../../content/es'
 
 const { agents: text } = panel
 
@@ -71,6 +71,7 @@ export default function PanelAgents({ role, modules, company }: { role: TenantRo
         )}
       </AdminCard>
 
+      {a.quotaExhausted && <Button to="#agent-store">{agentStore.extra}</Button>}
       <PanelAgentRuns agents={a} role={role} />
       {panelRights(role).tokens && a.agents.length > 0 && <PanelAgentTokens agents={a.agents} />}
     </div>

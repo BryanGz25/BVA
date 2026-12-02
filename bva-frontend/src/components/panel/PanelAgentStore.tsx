@@ -1,3 +1,4 @@
+import PanelAgentStoreAccount from './PanelAgentStoreAccount'
 import AdminCard from '../admin/AdminCard'
 import Button from '../ui/Button'
 import PanelState from './PanelState'
@@ -23,5 +24,6 @@ export default function PanelAgentStore({ role, company, onChange }: { role: Ten
  </div>}
  </>}
  </AdminCard>
+ {a.data && !a.loading && !a.error && <PanelAgentStoreAccount a={a} manage={manage} />}
  </div>
 }
