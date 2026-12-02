@@ -1,7 +1,9 @@
 import type { Request, Response } from 'express'
-import { clearIpBlockCache, SecurityBlock, Session } from '../models/security.js'
+import { clearIpBlockCache, SecurityBlock, Session, type SubjectKind } from '../models/security.js'
+import type { Id } from '../models/shared.js'
 import { audited } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
+import { accountEmails, withTenantNames } from '../utils/names.js'
 import { bodyOf, idParam, oneOf, pageParams, queryText, text } from '../utils/validate.js'
 
 const IPV4 = /^(\d{1,3}\.){3}\d{1,3}$/
@@ -64,7 +66,10 @@ export async function releaseBlock(req: Request, res: Response): Promise<void> {
 export async function listSessions(req: Request, res: Response): Promise<void> {
   const { limit, offset, page } = pageParams(req.query)
   const { rows, count } = await Session.findAndCountAll({ where: Session.activeWhere(), limit, offset, order: [['lastActivityAt', 'DESC']] })
-  res.json({ items: rows, total: count, page, limit })
+  const idsOf = (kind: SubjectKind) => rows.filter((row) => row.kind === kind).map((row) => row.subjectId)
+  const [items, users, admins] = await Promise.all([withTenantNames(rows), accountEmails('user', idsOf('user')), accountEmails('super_admin', idsOf('super_admin'))])
+  const email = (row: { kind: SubjectKind; subjectId: Id }) => (row.kind === 'user' ? users : admins).get(String(row.subjectId)) ?? null
+  res.json({ items: items.map((item) => ({ ...item, email: email(item) })), total: count, page, limit })
 }
 
 /** DELETE /api/admin/security/sessions/:id — cierra una sesión a la fuerza. */

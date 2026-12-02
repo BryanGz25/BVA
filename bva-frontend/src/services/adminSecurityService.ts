@@ -10,7 +10,7 @@ type Page<T> = { items: T[]; total: number; page: number }
 
 export type LoginRecord = { id: Id; identifier: string; success: boolean; ip: string; createdAt: string }
 export type SecurityBlockView = { id: Id; kind: 'ip' | 'user'; label: string; reason: string; createdAt: string }
-export type SessionView = { id: string; kind: 'user' | 'super_admin'; subjectId: Id; ip: string; lastActivityAt: string }
+export type SessionView = { id: string; kind: 'user' | 'super_admin'; subjectId: Id; email?: string | null; tenantName?: string | null; ip: string; lastActivityAt: string }
 
 export function fetchAuditLogs({ action, page }: { action: string; page: number }, signal?: AbortSignal) {
   const query = new URLSearchParams({ page: String(page), limit: '25', ...(action ? { action } : {}) })

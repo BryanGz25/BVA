@@ -29,17 +29,17 @@ export default function PanelPrivacy({ session }: { session: TenantSession }) {
     <div className="grid gap-6">
       <AdminCard title={text.title} lead={text.lead}>
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-2 rounded-md bg-mist p-4">
+          <div className="flex flex-col gap-2 rounded-md bg-subtle p-4">
             <p className="font-semibold">{text.mine}</p>
-            <p className="text-sm text-muted">{text.downloadHelp}</p>
+            <p className="text-sm text-dim">{text.downloadHelp}</p>
             <Button variant="secondary" onClick={download} className="self-start">{text.download}</Button>
-            <p className="text-xs text-muted">{text.correct}</p>
+            <p className="text-xs text-dim">{text.correct}</p>
           </div>
-          <div className="flex flex-col gap-2 rounded-md bg-mist p-4">
+          <div className="flex flex-col gap-2 rounded-md bg-subtle p-4">
             <p className="font-semibold">{text.docs}</p>
             <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm">
               {LEGAL_LINKS.map((l) => (
-                <li key={l.to}><Link to={l.to} className="text-blue-strong underline-offset-4 hover:underline">{l.label}</Link></li>
+                <li key={l.to}><Link to={l.to} className="text-blue-strong dark:text-blue-soft underline-offset-4 hover:underline">{l.label}</Link></li>
               ))}
             </ul>
           </div>
@@ -71,9 +71,9 @@ export default function PanelPrivacy({ session }: { session: TenantSession }) {
             <p className="text-sm font-semibold">{text.history}</p>
             <ul className="m-0 grid list-none gap-2 p-0">
               {history.map((h) => (
-                <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line p-3 text-sm">
+                <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-edge p-3 text-sm">
                   <span>{DATE.format(new Date(h.createdAt))}{h.reason ? ` · ${h.reason}` : ''}</span>
-                  <span className="rounded-full bg-mist px-2.5 py-0.5 text-xs font-semibold">{text.statuses[h.status]}</span>
+                  <span className="rounded-full bg-subtle px-2.5 py-0.5 text-xs font-semibold">{text.statuses[h.status]}</span>
                 </li>
               ))}
             </ul>

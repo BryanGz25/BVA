@@ -431,6 +431,17 @@ export const login = {
   },
 }
 
+/* ------------------------------------------------------------------ Página pública de una empresa (/sitio/:slug) */
+
+export const tenantSite = {
+  loadingTitle: 'Cargando…',
+  description: (name: string) => `${name}: conozca sus servicios y escríbales directamente.`,
+  notFound: 'Esta página no existe o no está disponible',
+  error: 'No pudimos cargar esta página',
+  help: 'Revise la dirección o inténtelo de nuevo en unos minutos.',
+  back: 'Ir a BVA Business Solutions',
+}
+
 /* ------------------------------------------------------------------ Panel de empresas (/panel) */
 
 export const panel = {
@@ -490,6 +501,7 @@ export const panel = {
     noModules: 'Aún no tiene módulos activos. Su página funciona igual; puede sumar módulos cuando quiera.',
     shortcuts: 'Accesos rápidos',
     seeRequests: 'Ver solicitudes de clientes',
+    seeSite: 'Ver mi página pública',
     addModules: 'Sumar módulos o agentes',
     support: 'Escribir a soporte',
     myData: 'Mis datos y privacidad',
@@ -498,7 +510,7 @@ export const panel = {
   requests: {
     title: 'Solicitudes de sus clientes',
     lead: 'Lo que le escriben desde su página. Son datos personales: úselos solo para responder (Ley 8968).',
-    empty: 'Todavía no hay solicitudes. Cuando un cliente le escriba desde su página, aparecerá aquí.',
+    empty: 'Todavía no hay solicitudes. Cuando un cliente le escriba desde su página pública (formulario «¿Le ayudamos?»), aparecerá aquí.',
     cols: { date: 'Fecha', client: 'Cliente', message: 'Mensaje', status: 'Estado', code: 'Código' },
     statuses: { new: 'Nueva', in_progress: 'En proceso', won: 'Ganada', lost: 'Perdida', closed: 'Cerrada' },
     prev: 'Anterior',
@@ -1695,9 +1707,14 @@ export const clientSite = {
     title: '¿Le ayudamos?',
     text: 'Déjenos sus datos y le contactamos hoy mismo.',
     name: 'Su nombre',
-    phone: 'Su teléfono',
+    phone: 'Su teléfono (opcional)',
     send: 'Quiero que me contacten',
     sent: '¡Gracias! Le contactaremos muy pronto.',
+    email: 'Su correo',
+    message: '¿En qué le podemos ayudar?',
+    sending: 'Enviando…',
+    error: 'No se pudo enviar. Inténtelo de nuevo en un momento.',
+    code: (code: string) => `Su código de solicitud: ${code}. Guárdelo por si necesita consultarla.`,
     consent: (name: string) => `Acepto que ${name} use mis datos solo para contactarme.`,
     consentError: 'Marque la casilla para que podamos contactarle.',
     privacyLink: 'Ver aviso de privacidad',
@@ -2609,6 +2626,15 @@ export const admin = {
   title: 'Panel de super administrador',
   description: 'Gestión de empresas, módulos, campañas, solicitudes y agentes de IA.',
   session: 'Sesión: 5 min de inactividad',
+  theme: { label: 'Modo oscuro', light: 'Claro', dark: 'Oscuro' },
+  sectionsLabel: 'Secciones del panel',
+  pagination: {
+    label: 'Paginación',
+    previous: 'Anterior',
+    next: 'Siguiente',
+    range: (from: number, to: number, total: number) => `${from}–${to} de ${total}`,
+    page: (n: number) => `Página ${n}`,
+  },
   tabs: [
     { id: 'overview', label: 'Resumen' },
     { id: 'tenants', label: 'Empresas' },
@@ -2788,6 +2814,30 @@ export const admin = {
     trial: 'En prueba',
     pending: 'Pagos pendientes',
   },
+} as const
+
+/** Panel del cliente (/mi-negocio): lo que ve una empresa al iniciar sesión. */
+/** Desglose de la mensualidad y propuesta de mejora, en la pestaña «Plan» de /panel. */
+export const planProposal = {
+  title: 'Su mensualidad, en detalle',
+  lead: 'Calculada con los mismos precios de nuestra página.',
+  base: 'Página y panel de administración',
+  modulesTitle: 'Módulos activos',
+  bundle: (pct: number) => `Descuento por paquete (${pct} %)`,
+  cap: 'Tope mensual: nunca paga más que esto',
+  monthly: 'Su mensualidad',
+  billing: { mensual: 'Pago mensual', anual: 'Pago anual (2 meses gratis)' } as Record<string, string>,
+  proposalTitle: 'Nuestra propuesta para usted',
+  annualTitle: 'Pase a pago anual',
+  annualBody: (perYear: string, savings: string) =>
+    `Con un solo pago de ${perYear} al año ahorra ${savings}: dos meses sin costo, con los mismos módulos.`,
+  annualDone: 'Ya paga de forma anual: tiene sus dos meses gratis.',
+  addTitle: 'Módulos que puede sumar',
+  addBody: 'Lo que subiría su mensualidad con cada uno, ya con el descuento por paquete.',
+  allIn: 'Ya tiene todos los módulos: su plan está completo y pagando el tope.',
+  perMonth: 'al mes',
+  contact: 'Quiero este cambio',
+  contactMessage: (company: string) => `Hola BVA, soy de ${company} y quiero revisar mi plan.`,
 } as const
 
 /* ------------------------------------------------------------------ Recorrido de servicios (scroll) */
@@ -3324,6 +3374,8 @@ export const crm = {
     phone: 'Teléfono (opcional)',
   },
   lines: { label: 'Productos', product: 'Producto', quantity: 'Cantidad', add: '+ Agregar producto', remove: 'Quitar', stock: (n: number) => `quedan ${n}` },
+  /** Estados en femenino (citas, reservas y cuentas por cobrar). */
+  feminineValues: { cancelled: 'Anulada', paid: 'Pagada' } as Record<string, string>,
   values: {
     active: 'Activo', inactive: 'Inactivo', low: 'Stock bajo',
     new: 'Nuevo', contacted: 'Contactado', qualified: 'Calificado', won: 'Ganado', lost: 'Perdido',
@@ -3414,7 +3466,7 @@ export const crm = {
   lowStock: { title: (n: number) => (n === 1 ? '1 producto con poca existencia' : `${n} productos con poca existencia`), item: (name: string, n: number) => `${name}: ${n}` },
   availability: {
     title: 'Disponibilidad', lead: 'Elija llegada y salida para ver qué está libre.', search: 'Consultar', free: 'Libre', busy: 'Ocupada',
-    empty: 'No hay propiedades activas.', occupancy: (rate: number) => `Ocupación de los próximos 30 días: ${rate} %`,
+    empty: 'No hay propiedades activas.', occupancy: (rate: string) => `Ocupación de los próximos 30 días: ${rate}`,
   },
   plan: {
     title: 'Plan y facturación', lead: 'Su suscripción con BVA. Para cambiar de plan, escríbanos.', empty: 'Todavía no hay una suscripción registrada.',
@@ -3753,7 +3805,7 @@ export const adminLive = {
     addTitle: 'Nueva promoción',
     kind: 'Tipo',
     kinds: { promotion: 'Promoción', campaign: 'Campaña' },
-    fields: { title: 'Título', discount: 'Descuento (%)', starts: 'Desde', ends: 'Hasta', tenant: 'Número de empresa (vacío: todas)' },
+    fields: { title: 'Título', discount: 'Descuento (%)', starts: 'Desde', ends: 'Hasta', tenant: 'Empresa' },
     create: 'Crear como borrador',
     required: 'Complete el título y las dos fechas.',
     created: 'Promoción creada como borrador.',

@@ -10,8 +10,8 @@ export default function AdminOverview({ stats = DEMO_STATS }: OverviewProps) {
     <div className="grid gap-6">
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((s) => (
-          <li key={s.label} className="rounded-lg border border-line bg-white p-5 text-ink">
-            <p className="text-sm text-muted">{s.label}</p>
+          <li key={s.label} className="rounded-lg border border-edge bg-surface p-5 text-fg">
+            <p className="text-sm text-dim">{s.label}</p>
             <p className="mt-2 font-display text-3xl font-semibold">{s.value}</p>
           </li>
         ))}
@@ -39,7 +39,7 @@ export function AdminIncome() {
               className="w-full rounded-t-sm bg-blue"
               style={{ height: `${(i.value / max) * 100}%` }}
             />
-            <span className="text-xs text-muted">{i.month}</span>
+            <span className="text-xs text-dim">{i.month}</span>
           </div>
         ))}
       </div>

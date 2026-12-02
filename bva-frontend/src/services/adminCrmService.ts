@@ -13,6 +13,7 @@ type Page<T> = { items: T[]; total: number; page: number }
 export type AdminRequest = {
   id: Id
   tenantId: Id | null
+  tenantName?: string | null
   type: 'contact' | 'purchase'
   status: RequestStatus
   name: string
@@ -27,6 +28,7 @@ export type CampaignStatus = 'draft' | 'active' | 'paused'
 export type AdminCampaign = {
   id: Id
   tenantId: Id | null
+  tenantName?: string | null
   kind: 'promotion' | 'campaign'
   title: string
   discountPercent: number | null

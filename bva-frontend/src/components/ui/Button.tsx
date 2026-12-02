@@ -22,7 +22,9 @@ const VARIANTS: Record<Variant | 'secondaryOnDark', string> = {
   primary: 'border-transparent bg-accent text-accent-contrast hover:bg-accent-strong',
   // Borde brillante con el acento del cliente, para fondos oscuros.
   glow: 'border-accent bg-[rgba(var(--accent-rgb),0.08)] text-accent-soft shadow-[0_0_0_1px_rgba(var(--accent-rgb),0.25),0_0_24px_rgba(var(--accent-rgb),0.35)] hover:bg-accent hover:text-accent-contrast hover:shadow-[0_0_32px_rgba(var(--accent-rgb),0.55)]',
-  secondary: 'border-ink bg-transparent text-ink hover:bg-ink hover:text-white',
+  // dark: solo dentro de un panel en modo oscuro (data-panel-theme), nunca en el sitio público.
+  secondary:
+    'border-ink bg-transparent text-ink hover:bg-ink hover:text-white dark:border-fg dark:text-fg dark:hover:bg-fg dark:hover:text-canvas',
   secondaryOnDark:
     'border-muted-on-dark bg-transparent text-white hover:border-white hover:bg-white hover:text-ink',
   ghost: 'border-transparent bg-transparent px-3 text-inherit hover:bg-[rgba(127,127,127,0.12)]',

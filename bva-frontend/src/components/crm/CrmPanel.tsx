@@ -42,7 +42,7 @@ function CrmSection({ views, role }: { views: View[]; role: TenantRole }) {
               type="button"
               aria-pressed={v.id === current.id}
               onClick={() => setActive(v.id)}
-              className={`min-h-10 shrink-0 cursor-pointer rounded-full border px-4 text-sm font-semibold ${v.id === current.id ? 'border-ink bg-ink text-white' : 'border-line bg-white text-muted hover:text-ink'}`}
+              className={`min-h-10 shrink-0 cursor-pointer rounded-full border px-4 text-sm font-semibold ${v.id === current.id ? 'border-fg bg-fg text-canvas' : 'border-edge bg-surface text-dim hover:text-fg'}`}
             >
               {v.label}
             </button>
@@ -59,7 +59,7 @@ function CrmSection({ views, role }: { views: View[]; role: TenantRole }) {
 }
 
 /** Contenido de una pestaña de los módulos operativos. */
-export default function CrmPanel({ tab, role, company }: { tab: CrmTab; role: TenantRole; company: string }) {
-  if (tab === 'plan') return <CrmPlan company={company} />
+export default function CrmPanel({ tab, role, company, modules }: { tab: CrmTab; role: TenantRole; company: string; modules: readonly string[] }) {
+  if (tab === 'plan') return <CrmPlan company={company} modules={modules} />
   return <CrmSection key={tab} views={VIEWS[tab]} role={role} />
 }

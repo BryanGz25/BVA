@@ -322,6 +322,8 @@ test('campañas: se validan, se ven en la página del cliente solo con el módul
   const site = (await call('GET', `/tenants/${t.slug}/site`)).body
   assert.deepEqual(site.promotions.map((p: any) => p.title), ['20% en servicios']) // el borrador no sale
   assert.equal(site.modules.includes('campaigns'), true)
+  assert.equal(typeof site.industry, 'string') // la página elige su plantilla por rubro
+  assert.equal(JSON.stringify(site).includes('email'), false) // la ruta pública no expone datos privados
 
   await call('PATCH', `/admin/campaigns/${created.body.campaign.id}`, { cookie: admin, body: { endsAt: new Date(Date.now() - 1000).toISOString(), startsAt: new Date(Date.now() - day).toISOString() } })
   assert.deepEqual((await call('GET', `/tenants/${t.slug}/site`)).body.promotions, []) // venció
@@ -484,6 +486,7 @@ test('la bitácora registra ingresos y cambios, no guarda secretos y no se puede
   const logs = (await call('GET', `/admin/audit-logs?tenantId=${t.id}`, { cookie: admin })).body.items
   const update = logs.find((l: any) => l.action === 'tenant.update')
   assert.equal(update.actorKind, 'super_admin')
+  assert.equal(update.tenantName, 'Nombre nuevo') // la pantalla muestra el nombre, no el número
   assert.equal(update.actorLabel, ADMIN.email)
   assert.equal(update.metadata.before.name, `Empresa ${t.slug}`)
   assert.equal(update.metadata.changes.name, 'Nombre nuevo')
@@ -497,6 +500,8 @@ test('la bitácora registra ingresos y cambios, no guarda secretos y no se puede
 
   const logins = (await call('GET', '/admin/logins?success=false', { cookie: admin })).body
   assert.ok(logins.total > 0 && logins.items.every((l: any) => l.success === false))
+  const sessions = (await call('GET', '/admin/security/sessions', { cookie: admin })).body.items
+  assert.ok(sessions.some((s: any) => s.kind === 'super_admin' && s.email === ADMIN.email)) // la lista dice quién es
   const dash = (await call('GET', '/admin/dashboard', { cookie: admin })).body
   assert.ok(dash.tenants.total >= 1 && dash.recentActivity.length > 0 && 'failedLogins24h' in dash.security)
 })

@@ -35,7 +35,7 @@ export default function CrmOpenPanel({ resource, state }: { resource: CrmResourc
     )
   }
   return (
-    <div role="alertdialog" aria-label={title} className="grid gap-3 rounded-md border border-error bg-white p-4">
+    <div role="alertdialog" aria-label={title} className="grid gap-3 rounded-md border border-error bg-surface p-4">
       <p className="font-semibold break-words">{title}</p>
       <p className="text-sm">{action.confirm}</p>
       <div className="flex flex-wrap gap-2">

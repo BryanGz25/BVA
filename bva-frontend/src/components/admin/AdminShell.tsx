@@ -1,7 +1,11 @@
 import type { ReactNode } from 'react'
+import AdminSidebar from './AdminSidebar'
 import { adminLive } from '../../content/es'
 
-/** Menú de secciones del panel y el contenido de la sección activa (demostración y datos reales). */
+/**
+ * Menú lateral fijo del panel y el contenido de la sección activa (demostración y datos reales).
+ * Cada cambio de sección entra con una transición suave.
+ */
 export default function AdminShell({
   tabs,
   current,
@@ -14,23 +18,11 @@ export default function AdminShell({
   children: ReactNode
 }) {
   return (
-    <div className="mt-6 grid gap-6 lg:grid-cols-[14rem_1fr]">
-      <nav aria-label={adminLive.nav} className="flex gap-2 overflow-x-auto lg:flex-col">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            aria-current={current === t.id ? 'page' : undefined}
-            onClick={() => onTab(t.id)}
-            className={`min-h-11 shrink-0 cursor-pointer rounded-md px-4 text-left text-sm font-semibold transition-colors ${
-              current === t.id ? 'bg-blue text-white' : 'text-muted-on-dark hover:bg-ink-soft hover:text-white'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </nav>
-      <div className="min-w-0">{children}</div>
+    <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
+      <AdminSidebar tabs={tabs} active={current} onSelect={onTab} label={adminLive.nav} />
+      <div key={current} className="min-w-0 animate-panel-in">
+        {children}
+      </div>
     </div>
   )
 }

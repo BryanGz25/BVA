@@ -17,7 +17,7 @@ export default function AdminTenants({ tenant, onToggle }: Props) {
           return (
             <label
               key={key}
-              className={`flex cursor-pointer items-center justify-between gap-3 rounded-md border px-3 py-2.5 text-sm transition-colors ${on ? 'border-blue bg-blue/5' : 'border-line hover:border-muted'}`}
+              className={`flex cursor-pointer items-center justify-between gap-3 rounded-md border px-3 py-2.5 text-sm transition-colors ${on ? 'border-blue bg-blue/5' : 'border-edge hover:border-dim'}`}
             >
               <span className="flex items-center gap-2">
                 <input
@@ -28,7 +28,7 @@ export default function AdminTenants({ tenant, onToggle }: Props) {
                 />
                 {nameOf(key)}
               </span>
-              <span className="text-xs whitespace-nowrap text-muted">
+              <span className="text-xs whitespace-nowrap text-dim">
                 {formatColones(modulePrice(key))} {pricing.perMonth}
               </span>
             </label>

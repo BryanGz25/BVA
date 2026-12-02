@@ -18,18 +18,18 @@ export default function TeamMemberRow({ member, role, isSelf, onChanged }: Props
   const last = role === 'viewer' ? null : member.lastLoginAt ? DATE.format(new Date(member.lastLoginAt)) : text.never
   const { status, message } = form.state
   return (
-    <li className="grid gap-2 rounded-md border border-line p-3 text-sm">
+    <li className="grid gap-2 rounded-md border border-edge p-3 text-sm">
       <div className="grid gap-1 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-center sm:gap-4">
         <span className="font-semibold break-words">
           {member.fullName}
-          {isSelf && <span className="ml-2 text-xs text-muted">({account.team.you})</span>}
+          {isSelf && <span className="ml-2 text-xs text-dim">({account.team.you})</span>}
         </span>
-        <span className="break-all text-muted">{member.email}</span>
-        <span className="justify-self-start rounded-full bg-mist px-2.5 py-0.5 text-xs font-semibold">
+        <span className="break-all text-dim">{member.email}</span>
+        <span className="justify-self-start rounded-full bg-subtle px-2.5 py-0.5 text-xs font-semibold">
           {panel.roles[member.role]}
           {member.area ? ` · ${account.team.areas[member.area]}` : ''}
         </span>
-        <span className="text-xs text-muted">
+        <span className="text-xs text-dim">
           {text.userStatus[member.status]}
           {last ? ` · ${last}` : ''}
         </span>
@@ -40,7 +40,7 @@ export default function TeamMemberRow({ member, role, isSelf, onChanged }: Props
           onClick={form.toggle}
           aria-expanded={form.open}
           aria-label={form.open ? undefined : account.team.editLabel(member.fullName)}
-          className="min-h-9 cursor-pointer justify-self-start rounded-md border border-line px-3 font-semibold hover:border-ink"
+          className="min-h-9 cursor-pointer justify-self-start rounded-md border border-edge px-3 font-semibold hover:border-fg"
         >
           {form.open ? account.team.close : account.team.edit}
         </button>

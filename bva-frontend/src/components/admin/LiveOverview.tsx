@@ -37,7 +37,7 @@ export default function LiveOverview() {
             formatMoment(a.createdAt),
             a.actorLabel ?? a.actorKind,
             a.action,
-            a.tenantId ?? '—',
+            a.tenantName ?? a.tenantId ?? '—',
             a.ip ?? '—',
           ])}
         />

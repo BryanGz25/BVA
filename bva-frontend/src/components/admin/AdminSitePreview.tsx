@@ -49,7 +49,7 @@ export default function AdminSitePreview({ tenant }: { tenant: DemoTenant }) {
       <button
         type="button"
         onClick={c.full ? c.closeFull : c.openFull}
-        className={`${BUTTON} border-ink hover:bg-ink hover:text-white`}
+        className={`${BUTTON} border-fg hover:bg-fg hover:text-surface`}
       >
         {c.full ? text.close : `⛶ ${text.full}`}
       </button>
@@ -61,7 +61,7 @@ export default function AdminSitePreview({ tenant }: { tenant: DemoTenant }) {
       {toolbar}
       <AdminSiteBody tenant={tenant} view={c.view} device={c.device} className="h-[34rem]" />
       <div className="flex flex-col gap-2">
-        <p className="text-xs font-semibold tracking-wide text-muted uppercase">
+        <p className="text-xs font-semibold tracking-wide text-dim uppercase">
           {text.sections} · {tenant.kind === 'blanca' ? text.byPlan(planName) : text.byModules}
         </p>
         <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
@@ -70,7 +70,7 @@ export default function AdminSitePreview({ tenant }: { tenant: DemoTenant }) {
             return (
               <li
                 key={id}
-                className={`rounded-full px-2.5 py-1 text-xs ${module ? 'bg-blue/10 font-semibold text-blue-strong' : 'bg-mist text-muted'}`}
+                className={`rounded-full px-2.5 py-1 text-xs ${module ? 'bg-blue/10 font-semibold text-blue-strong' : 'bg-subtle text-dim'}`}
               >
                 {clientSite.sectionLabels[id]}
                 {module && ` · ${text.fromModule} ${moduleName(module)}`}
@@ -91,7 +91,7 @@ export default function AdminSitePreview({ tenant }: { tenant: DemoTenant }) {
           aria-label={text.label(tenant.name)}
           className="fixed inset-0 z-[90] flex flex-col gap-4 bg-[rgba(10,10,11,0.92)] p-4 backdrop-blur-sm animate-[fade-in_200ms_ease-out_both] sm:p-6"
         >
-          <div className="rounded-lg bg-white p-3 text-ink">{toolbar}</div>
+          <div className="rounded-lg bg-surface p-3 text-fg">{toolbar}</div>
           <AdminSiteBody
             tenant={tenant}
             view={c.view}

@@ -17,11 +17,11 @@ export default function LiveCampaigns() {
         <PanelState loading={c.loading && !c.data} error={c.error} empty={!c.loading && !c.error && items.length === 0} emptyText={text.empty} onRetry={c.reload} />
         <Feedback state={c.state} />
         {!c.error && items.length > 0 && (
-          <Table
+          <Table paginate={false}
             head={[...text.head]}
             rows={items.map((p) => [
               <span key="t" className="font-semibold">{p.title}</span>,
-              p.tenantId ? adminLive.requests.tenant(String(p.tenantId)) : text.everyone,
+              p.tenantId ? (p.tenantName ?? adminLive.requests.tenant(String(p.tenantId))) : text.everyone,
               p.discountPercent ? `${p.discountPercent} %` : '—',
               `${formatDay(p.startsAt)} – ${formatDay(p.endsAt)}`,
               <Badge key="s">{text.statuses[p.status]}</Badge>,

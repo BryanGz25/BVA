@@ -12,14 +12,14 @@ export default function PanelRequestFollowUp({ id, onStatus }: { id: number | st
   const data = f.followUp
   if (!data || f.error) {
     return (
-      <div className="border-t border-line pt-3 md:col-span-4">
-        {f.error ? <p role="alert" className="mb-2 text-sm text-error">{text.loadFailed}</p> : <p className="mb-2 text-sm text-muted">{text.loading}</p>}
+      <div className="border-t border-edge pt-3 md:col-span-4">
+        {f.error ? <p role="alert" className="mb-2 text-sm text-error">{text.loadFailed}</p> : <p className="mb-2 text-sm text-dim">{text.loading}</p>}
         <PanelState loading={f.loading} error={f.error} empty={false} emptyText="" onRetry={f.reload} />
       </div>
     )
   }
   return (
-    <div className="grid gap-3 border-t border-line pt-3 text-sm md:col-span-4">
+    <div className="grid gap-3 border-t border-edge pt-3 text-sm md:col-span-4">
       <div className="grid gap-3 sm:grid-cols-2">
         <SelectField label={text.status} value={data.request.status} disabled={f.busy} onChange={(s) => void f.update({ status: s as RequestStatus })}>
           {Object.entries(panel.requests.statuses).map(([key, label]) => (
@@ -35,14 +35,14 @@ export default function PanelRequestFollowUp({ id, onStatus }: { id: number | st
       </div>
       <div>
         <h3 className="font-semibold">{text.notes}</h3>
-        <p className="text-xs text-muted">{text.notesHelp}</p>
+        <p className="text-xs text-dim">{text.notesHelp}</p>
       </div>
-      {data.notes.length === 0 && <p className="text-muted">{text.noNotes}</p>}
+      {data.notes.length === 0 && <p className="text-dim">{text.noNotes}</p>}
       <ul className="m-0 grid list-none gap-2 p-0">
         {data.notes.map((n) => (
-          <li key={n.id} className="rounded-md bg-mist p-3">
+          <li key={n.id} className="rounded-md bg-subtle p-3">
             <p className="break-words whitespace-pre-wrap">{n.body}</p>
-            <span className="text-xs text-muted">{n.author ? `${n.author} · ` : ''}{formatMoment(n.createdAt)}</span>
+            <span className="text-xs text-dim">{n.author ? `${n.author} · ` : ''}{formatMoment(n.createdAt)}</span>
           </li>
         ))}
       </ul>

@@ -167,13 +167,13 @@ export async function setTenantModules(req: Request, res: Response): Promise<voi
   }
 
   const modules = await audited(req, async (transaction) => {
-    const before = await TenantModule.enabledKeys(tenant.id)
+    const before = await TenantModule.enabledKeys(tenant.id, transaction)
     for (const [key, value] of wanted) {
       const row = await TenantModule.findOne({ where: { tenantId: tenant.id, moduleKey: key }, transaction })
       if (row) await row.update({ enabled: value as boolean, updatedBy: req.user!.id }, { transaction })
       else await TenantModule.create({ tenantId: tenant.id, moduleKey: key, enabled: value as boolean, updatedBy: req.user!.id }, { transaction })
     }
-    const after = await TenantModule.enabledKeys(tenant.id)
+    const after = await TenantModule.enabledKeys(tenant.id, transaction)
     return {
       result: after,
       entry: { action: 'tenant.modules.update', tenantId: tenant.id, entityType: 'tenant', entityId: tenant.id, metadata: { before, after } },

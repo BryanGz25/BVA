@@ -25,7 +25,7 @@ export default function LiveSubscriptions() {
         <PanelState loading={s.loading && !s.data} error={s.error} empty={!s.loading && !s.error && items.length === 0} emptyText={text.noSubscriptions} onRetry={s.reload} />
         <Feedback state={s.state} />
         {!s.error && items.length > 0 && (
-          <Table
+          <Table paginate={false}
             head={[...text.subscriptionHead]}
             rows={items.map((row) => [
               <span key="t" className="font-semibold">{row.tenant}</span>,

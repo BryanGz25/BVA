@@ -15,7 +15,7 @@ export default function LiveCompanyDetail({ id, notice, onBack }: { id: Id; noti
   const data = t.detail.data
   return (
     <div className="grid gap-6">
-      <button type="button" onClick={onBack} className="w-fit cursor-pointer text-sm font-semibold text-muted-on-dark hover:text-white">
+      <button type="button" onClick={onBack} className="w-fit cursor-pointer text-sm font-semibold text-dim hover:text-fg">
         ← {text.back}
       </button>
       {notice && <p role="status" className="rounded-md bg-success px-4 py-2 text-sm font-semibold text-white">{notice}</p>}
@@ -34,7 +34,7 @@ export default function LiveCompanyDetail({ id, notice, onBack }: { id: Id; noti
                 ))}
               </SelectField>
             </div>
-            <p className="mt-2 text-xs text-muted">{text.statusHelp}</p>
+            <p className="mt-2 text-xs text-dim">{text.statusHelp}</p>
             <div className="mt-3"><Feedback state={t.state} /></div>
           </AdminCard>
           <AdminCard title={text.edit}>
