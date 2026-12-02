@@ -1,9 +1,11 @@
 import { Op, UniqueConstraintError } from 'sequelize'
 import { createWahaClient, runWahaAutomation, type WahaAgentAccess, type WahaAutomationStore, type WahaInbox, type WahaIncomingMessage } from 'bva-agents'
 import type { WahaConfig } from '../config/waha.js'
-import { Agent, AgentLicense, Tenant } from '../models/index.js'
+import { Agent, AgentLicense, AgentRun, Tenant } from '../models/index.js'
 import { TenantModule } from '../models/platform.js'
-import { WahaMessage } from '../models/waha.js'
+import { WahaMessage, WahaRule } from '../models/waha.js'
+import { reserveRun, releaseRun, type RunReservation } from './agentQuota.js'
+import { HttpError } from '../utils/httpError.js'
 import { logger } from '../utils/logger.js'
 import { createAgentDataPort } from './agentDataPort.js'
 import { getLlmClient } from './agentService.js'
@@ -78,10 +80,38 @@ async function authorize(config: WahaConfig, tenantId: string, session: string):
 const keyOf = ({ tenantId, session, messageId }: WahaIncomingMessage) => ({ tenantId, session, messageId })
 
 export function createWahaStore(config: WahaConfig): WahaAutomationStore {
+  let reservation: RunReservation = null
   return {
     authorize: (tenantId, session) => authorize(config, tenantId, session),
-    // Todavía no hay pantalla de reglas fijas: responde el agente.
-    listRules: async () => [],
+    listRules: async (tenantId) => (await WahaRule.findAll({ where: { tenantId }, order: [['id', 'ASC']] })).map((r) => ({ id: String(r.id), contains: r.contains, reply: r.reply })),
+    async beginRun(message) {
+      const recent = await AgentRun.count({ where: { tenantId: message.tenantId, trigger: 'token', executedAt: { [Op.gt]: new Date(Date.now() - 60_000) } } })
+      if (recent >= WAHA_RUNS_PER_MINUTE) return false
+      const license = await AgentLicense.findOne({ where: { tenantId: message.tenantId, ...AgentLicense.activeAt(new Date()) }, include: [{ model: Agent, where: { code: AGENT_CODE, isActive: true } }] })
+      if (!license) return false
+      try {
+        reservation = await reserveRun(message.tenantId, AGENT_CODE, license.source)
+        return true
+      } catch (error) {
+        if (error instanceof HttpError && error.status === 402) return false
+        throw error
+      }
+    },
+    async recordRun(message, result, durationMs) {
+      try {
+        const agent = await Agent.findOne({ where: { code: AGENT_CODE } })
+        await AgentRun.create({ tenantId: message.tenantId, agentId: agent!.id, trigger: 'token',
+          inputSummary: 'Consulta recibida por WhatsApp', result: result?.result ?? 'error',
+          steps: result?.steps ?? 0, promptTokens: result?.usage.promptTokens ?? 0,
+          completionTokens: result?.usage.completionTokens ?? 0, cacheHitTokens: result?.usage.cacheHitTokens ?? 0, durationMs,
+          output: null, error: result?.result === 'error' || !result ? 'No se pudo generar la respuesta de WhatsApp' : null,
+        })
+      } catch (error) {
+        await releaseRun(reservation)
+        throw error
+      }
+      if (!result || result.result === 'error') await releaseRun(reservation)
+    },
     async claim(message) {
       // UPDATE condicional: de dos procesos a la vez, solo uno toma el mensaje.
       const [affected] = await WahaMessage.update({ status: 'processing' }, { where: { ...keyOf(message), status: 'pending' } })
@@ -94,20 +124,13 @@ export function createWahaStore(config: WahaConfig): WahaAutomationStore {
 }
 
 /**
- * Responde un mensaje de la bandeja. Sin API de WAHA o sin llave de IA el mensaje queda
- * `pending`; si la empresa pasó el tope por minuto, queda en `review` para una persona.
+ * Sin API de WAHA queda pendiente. Las reglas no necesitan IA; sin proveedor o cupo,
+ * la consulta que necesita IA queda en review para una persona.
  */
 export async function processWahaMessage(config: WahaConfig, message: WahaIncomingMessage, sender?: WahaSender): Promise<void> {
   const client = sender ?? (config.api ? createWahaClient(config.api) : null)
   const llm = getLlmClient()
-  if (!client || !llm) return
-  const recent = await WahaMessage.count({
-    where: { tenantId: message.tenantId, status: { [Op.ne]: 'pending' }, updatedAt: { [Op.gt]: new Date(Date.now() - 60_000) } },
-  })
-  if (recent >= WAHA_RUNS_PER_MINUTE) {
-    await WahaMessage.update({ status: 'review' }, { where: { ...keyOf(message), status: 'pending' } })
-    return
-  }
+  if (!client) return
   const outcome = await runWahaAutomation(message, createWahaStore(config), client, llm)
   logger.info('mensaje de WhatsApp atendido', { tenantId: message.tenantId, status: outcome.status })
 }
@@ -115,3 +138,12 @@ export async function processWahaMessage(config: WahaConfig, message: WahaIncomi
 /** Borra los mensajes más viejos que el plazo de conservación. */
 export const pruneWahaMessages = (days = WAHA_MESSAGE_DAYS) =>
   WahaMessage.destroy({ where: { createdAt: { [Op.lt]: new Date(Date.now() - days * 86_400_000) } } })
+
+/** Solo al arrancar: ningún trabajador del proceso anterior sigue activo. */
+export async function recoverWahaMessages(config: WahaConfig, sender?: WahaSender): Promise<void> {
+  const cutoff = new Date(Date.now() - 600_000)
+  await WahaMessage.update({ status: 'uncertain' }, { where: { status: 'processing', updatedAt: { [Op.lt]: cutoff } } })
+  await WahaMessage.update({ status: 'pending' }, { where: { status: 'processing', updatedAt: { [Op.gte]: cutoff } } })
+  const messages = await WahaMessage.findAll({ where: { status: 'pending' }, order: [['id', 'ASC']] })
+  for (const message of messages) await processWahaMessage(config, { tenantId: String(message.tenantId), session: message.session, messageId: message.messageId, chatId: message.chatId, text: message.text }, sender)
+}

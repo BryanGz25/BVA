@@ -1,3 +1,4 @@
+import { wahaRouter } from './waha.js'
 import { Router } from 'express'
 import { listAdminRuns, listTenantUsers, updateTenantUser, sendTenantUserPasswordLink } from '../controllers/adminSupportController.js'
 import { login, logout, me, myModules } from '../controllers/authController.js'
@@ -126,6 +127,7 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   router.use('/agent-tokens', agentTokenRouter)
   router.use(agentStoreRouter)
   router.use(tenantExtrasRouter)
+  router.use(wahaRouter)
   router.use(crmRouter)
   router.use(createCompanyMatrixRouter(store))
 

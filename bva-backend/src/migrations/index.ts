@@ -1,6 +1,7 @@
 import { DataTypes, Model, type QueryInterface, type Sequelize } from 'sequelize'
 import { DeletionRequest, SecurityBlock } from '../models/index.js'
 import { USER_AREAS } from '../models/User.js'
+import { WahaRule } from '../models/waha.js'
 import { LICENSE_SOURCES } from '../models/agents.js'
 
 /**
@@ -83,6 +84,10 @@ export const MIGRATIONS: readonly Migration[] = [
         await addColumn(q, table, 'assigned_to', { type: DataTypes.BIGINT.UNSIGNED, allowNull: true })
       }
     },
+  },
+  {
+    id: '2026-12-02-02-waha-reglas',
+    up: async () => { await WahaRule.sync() },
   },
 ]
 
