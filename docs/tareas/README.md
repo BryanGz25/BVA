@@ -11,7 +11,7 @@ Cada tarea tiene una sola persona o agente a cargo. Para que nadie repita trabaj
 | Compra de agentes con ONVO Pay (pago simulado en desarrollo) | Claude | `feat/pagos-agentes` | `bva-backend/src/{config,models,controllers,routes}/*agent*`, `*payment*`, migraciones; `components/panel/PanelAgents*`; sección de agentes en `/admin` | En curso |
 | [C1. Detalles de las pruebas en navegador](codex-1-detalles-qa.md) | Codex | `fix/codex-detalles-qa` | servicios HTTP del frontend, `LiveAudit`, `LiveSubscriptions`, calculadora, exportación CSV | Pendiente |
 | [C2. El colaborador ve solo sus clientes y oportunidades](codex-2-colaborador-sus-clientes.md) | Codex | `feat/codex-colaborador-asignados` | controladores y pruebas del CRM | Pendiente |
-| [C3. Flujo de n8n de facturas por correo](codex-3-n8n-facturas.md) | Codex | `feat/codex-n8n-facturas` | `n8n/workflows/`, `docs/automatizaciones.md` | Pendiente |
+| ~~[C3. Flujo de n8n de facturas por correo](codex-3-n8n-facturas.md)~~ | Codex | `feat/codex-n8n-facturas` | `n8n/workflows/`, `docs/automatizaciones.md` | hecho por Codex, rama feat/codex-n8n-facturas |
 
 Archivos que **nadie más** debe tocar mientras la compra de agentes esté en curso:
 

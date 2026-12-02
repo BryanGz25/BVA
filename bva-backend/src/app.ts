@@ -1,4 +1,5 @@
 import express from 'express'
+import { createInvoiceWebhookRouter } from './routes/invoiceWebhook.js'
 import { config } from './config/env.js'
 import type { WahaConfig } from './config/waha.js'
 import { createWebhookRouter } from './routes/webhooks.js'
@@ -31,6 +32,7 @@ export function createApp({ rateLimits, rateLimitStore, waha = config.waha, waha
 
   app.use(requestId)
   app.use(securityHeaders())
+  if (config.automation.secret) app.use(createInvoiceWebhookRouter(config.automation.secret, rateLimitStore))
   // El webhook firmado va antes de CORS, CSRF y del lector de JSON (necesita el cuerpo en crudo).
   if (waha) app.use(createWebhookRouter(waha, { rateLimits, rateLimitStore, sender: wahaSender }))
   app.use(corsPolicy())

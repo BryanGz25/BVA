@@ -1,0 +1,319 @@
+{
+  "name": "[BVA] facturas - recibir por correo",
+  "nodes": [
+    {
+      "parameters": {
+        "mailbox": "INBOX",
+        "postProcessAction": "read",
+        "downloadAttachments": true,
+        "format": "simple",
+        "options": {}
+      },
+      "id": "185076bc-d7a6-4f4f-9c4b-9dfaec8887d8",
+      "name": "Recibir facturas",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "imap": {
+          "id": "CAMBIAR",
+          "name": "IMAP BVA"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = [];\nfor (const [i, item] of $input.all().entries()) {\n  for (const file of Object.values(item.binary || {})) {\n    const name = String(file.fileName || '').toLowerCase();\n    const format = name.endsWith('.xml') ? 'xml' : name.endsWith('.pdf') ? 'pdf' : null;\n    if (format) out.push({ json: { format }, binary: { data: file }, pairedItem: { item: i } });\n  }\n}\nreturn out;"
+      },
+      "id": "e203077e-e3b9-4a4a-be21-42e5e6fbdd48",
+      "name": "Separar adjuntos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7268568b-8ea9-4c33-bfe2-5f698335723e",
+              "leftValue": "={{ $json.format }}",
+              "rightValue": "xml",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "aeaa569c-ee24-4172-99cc-1fbd8d8af018",
+      "name": "Es XML",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = [];\nfor (let i = 0; i < $input.all().length; i++) {\n  const buffer = await this.helpers.getBinaryDataBuffer(i, 'data');\n  if (buffer.length > 1000000) throw new Error('XML excede el límite de tamaño');\n  const xml = buffer.toString('utf8');\n  if (/<!DOCTYPE|<!ENTITY/i.test(xml)) throw new Error('XML con entidades no permitido');\n  out.push({ json: { xml }, pairedItem: { item: i } });\n}\nreturn out;"
+      },
+      "id": "1f4ff97f-3b35-47ab-8724-c223f33d60f0",
+      "name": "Leer XML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "xmlToJson",
+        "dataPropertyName": "xml",
+        "options": {
+          "explicitArray": false,
+          "ignoreAttrs": true
+        }
+      },
+      "id": "15c2cb2f-a0a4-42aa-b14e-3cd7c3cff9f6",
+      "name": "Convertir XML",
+      "type": "n8n-nodes-base.xml",
+      "typeVersion": 1,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "function clean(value) {\n  if (Array.isArray(value)) return value.map(clean);\n  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k,v]) => [k.split(':').pop(), clean(v)]));\n  return value;\n}\nreturn $input.all().map((item, i) => {\n  const doc = clean(item.json);\n  const invoice = doc.FacturaElectronica || doc.TiqueteElectronico || doc.FacturaElectronicaCompra || doc.FacturaElectronicaExportacion;\n  const summary = invoice?.ResumenFactura;\n  const data = { format: 'xml', issuer: invoice?.Emisor?.Nombre, taxId: invoice?.Emisor?.Identificacion?.Numero,\n    number: invoice?.NumeroConsecutivo, date: invoice?.FechaEmision, total: summary?.TotalComprobante,\n    currency: summary?.CodigoTipoMoneda?.CodigoMoneda || summary?.CodigoMoneda || 'CRC' };\n  if (Object.values(data).some(v => typeof v !== 'string' || !v.trim())) throw new Error('XML de factura incompleto');\n  return { json: data, pairedItem: { item: i } };\n});"
+      },
+      "id": "4cfc1d36-4621-428a-b34e-0b116e625337",
+      "name": "Datos de Hacienda",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "data",
+        "options": {}
+      },
+      "id": "9dc9e931-4484-4f07-94a7-17412841b4c6",
+      "name": "Extraer texto PDF",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map((item, i) => {\n  const text = String(item.json.text || '').trim();\n  if (!text || text.length > 50000) throw new Error('PDF sin texto o demasiado extenso; revise el documento u OCR');\n  return { json: { format: 'pdf', issuer: null, taxId: null, number: null, date: null, total: null, currency: null, text }, pairedItem: { item: i } };\n});"
+      },
+      "id": "071720d5-853e-4fce-8693-65f83bc1eb69",
+      "name": "Datos del PDF",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst secret = $env.BVA_WEBHOOK_SECRET;\nif (!secret) throw new Error('Falta BVA_WEBHOOK_SECRET');\nreturn $input.all().map((item, i) => {\n  const timestamp = String(Math.floor(Date.now() / 1000));\n  const body = JSON.stringify({ id: crypto.randomUUID(), event: 'invoice.received', at: new Date().toISOString(), data: item.json });\n  const signature = 'sha256=' + crypto.createHmac('sha256', secret).update(timestamp + '.' + body).digest('hex');\n  return { json: { body, timestamp, signature }, pairedItem: { item: i } };\n});"
+      },
+      "id": "7325a93d-e29a-4858-a92a-05995ef22075",
+      "name": "Firmar evento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.BVA_API_URL + '/api/webhooks/n8n/facturas' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-BVA-Timestamp",
+              "value": "={{ $json.timestamp }}"
+            },
+            {
+              "name": "X-BVA-Signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "6431f358-23c2-481a-8c1e-7dd9ed45ef74",
+      "name": "Enviar a BVA",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Recibir facturas": {
+      "main": [
+        [
+          {
+            "node": "Separar adjuntos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Separar adjuntos": {
+      "main": [
+        [
+          {
+            "node": "Es XML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Es XML": {
+      "main": [
+        [
+          {
+            "node": "Leer XML",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extraer texto PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer XML": {
+      "main": [
+        [
+          {
+            "node": "Convertir XML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convertir XML": {
+      "main": [
+        [
+          {
+            "node": "Datos de Hacienda",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos de Hacienda": {
+      "main": [
+        [
+          {
+            "node": "Firmar evento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraer texto PDF": {
+      "main": [
+        [
+          {
+            "node": "Datos del PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos del PDF": {
+      "main": [
+        [
+          {
+            "node": "Firmar evento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Firmar evento": {
+      "main": [
+        [
+          {
+            "node": "Enviar a BVA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "CAMBIAR_ID_DEL_FLUJO_DE_ERRORES",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "timezone": "America/Costa_Rica"
+  },
+  "pinData": {},
+  "tags": [
+    {
+      "name": "BVA"
+    }
+  ],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
