@@ -1,3 +1,4 @@
+import PanelAgentStore from './PanelAgentStore'
 import AdminCard from '../admin/AdminCard'
 import Button from '../ui/Button'
 import StatusMessage from '../ui/StatusMessage'
@@ -23,6 +24,7 @@ export default function PanelAgents({ role, modules, company }: { role: TenantRo
   const licensed = a.agents.filter((x) => x.licensed)
   return (
     <div className="grid gap-6">
+      <PanelAgentStore role={role} company={company} onChange={a.reload} />
       <AdminCard title={text.title} lead={a.configured ? text.lead : text.notConfigured}>
         <PanelState loading={a.loading} error={a.error} empty={!a.loading && !a.error && a.agents.length === 0} emptyText={text.empty} onRetry={a.reload} />
         {!a.loading && !a.error && (
