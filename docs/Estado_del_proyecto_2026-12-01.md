@@ -1,16 +1,48 @@
-# Estado del proyecto BVA · 1 de diciembre de 2026
+# Estado del proyecto BVA · 1 de diciembre de 2026 (actualizado el 2 de diciembre)
 
 Documento para retomar el trabajo si se corta la sesión.
 
 ## 0. Cómo retomar (léalo primero)
 
-> **Actualización 02/12/2026.** Lo tachado (~~así~~) ya está hecho; no lo repita. Quién hace qué está en [`tareas/README.md`](tareas/README.md), y las reglas para agentes en [`../AGENTS.md`](../AGENTS.md).
+> **Actualización 02/12/2026 (léala primero).** Lo tachado (~~así~~) ya está hecho; no lo repita. Quién hace qué: [`tareas/README.md`](tareas/README.md). Reglas para agentes (Codex y otros): [`../AGENTS.md`](../AGENTS.md).
 >
-> - Todo lo local quedó integrado y subido: QA, la página pública de Angel y el panel/admin de Bryan.
->   - PR #2: `fix/qa-navegador` → `develop`.
->   - PR #3: `develop` → `main`.
->   - PR #4: `/panel` y `/mi-negocio` unificados en `/panel`.
-> - Desde ahora se trabaja con PR hacia `develop`.
+> **Estado de Git:**
+> - `develop` tiene todo lo de hoy. `main` quedó igual a `develop` con el PR #3 y después recibió C8–C10 por `develop`; para llevarlos a `main` falta un PR `develop` → `main`.
+> - No quedan PR abiertos salvo ese.
+> - **Compañeros:** antes de seguir, `git checkout develop && git pull`, y creen sus ramas desde `develop` (no desde `main`).
+>
+> **Base de datos:** donde ya exista una base, corra `npm run migrate` (con respaldo previo). Hay migraciones nuevas: licencias pagadas, responsables del CRM, reglas de WhatsApp y paradas de reparto.
+>
+> **Hecho el 02/12 (70 commits en `develop`: 19 de Claude, 34 de Codex y 17 merges):**
+> - QA en navegador, la página pública de Angel (`/sitio/:slug`) y el panel/admin de Bryan, con modo claro y oscuro.
+> - Un solo panel de empresa, `/panel`; `/mi-negocio` redirige ahí.
+> - **Compra de agentes de IA** (`docs/pagos.md`): tienda en `/panel`, cobro mensual, gracia, cupo por agente, prueba gratuita y «Venta de agentes» en `/admin`. Funciona con la pasarela simulada; **ONVO sigue pendiente** de una cuenta de pruebas.
+> - C1 (Codex): mensaje para el error 429, CSV legibles, confirmar cancelación, calculadora y bitácora legible.
+> - C2: el colaborador ve solo sus clientes y oportunidades.
+> - C3: flujo de n8n de facturas.
+> - C6: `/admin` con notas de seguimiento, consentimientos y agente 16.
+> - C7: bitácora de agentes de todas las empresas y soporte a usuarios.
+> - C8: WhatsApp con reproceso seguro, consumo en la bitácora y en el cupo, y respuestas fijas.
+> - C9: logística con bajas que conservan el historial y rutas de reparto.
+> - C10: suscripción vigente en las escrituras, con **5 días de gracia**, y pruebas del script `admin`.
+> - **Pruebas contra MySQL real:** `npm run test:mysql` (ver `bva-backend/README.md`). Encontraron y se corrigió un interbloqueo en compras simultáneas.
+>
+> **Sigue sin hacer (código), en este orden y una a la vez:**
+> 1. Validación de entradas en middleware en el resto de las rutas.
+> 2. Separar `es.ts` por página (ya pasa de 4 100 líneas).
+>
+> **Necesita decisión del equipo:**
+> - `POST /pages`: la matriz no aclara qué son las «páginas en blanco de módulo».
+> - Mapa de flota: falta una fuente de GPS.
+> - Expediente de pacientes: son datos de salud, que la ley trata con reglas especiales.
+>
+> **Necesita cuentas o datos externos** (ver la sección 3): ONVO, `AGENTS_LLM_API_KEY`, SMTP, dominio y servidor, WhatsApp real, datos legales y revisión del abogado, precios confirmados y factura electrónica.
+>
+> **Cómo trabajar con Codex:**
+> - Lanzarlo con `codex exec -C <carpeta> --approve-for-me "<instrucción>" < /dev/null`. Sin `< /dev/null` se queda esperando entrada.
+> - Cada tarea va en su propio worktree, en `C:\Users\prueba1\Desktop\bva-codex\cN`, con `node_modules` como enlace (junction).
+> - Al terminar: quitar los enlaces con `cmd /c rmdir` **antes** de `git worktree remove`.
+> - Revisar y verificar cada tarea antes de abrir su PR.
 
 ### Arrancar el proyecto después de apagar la PC
 
