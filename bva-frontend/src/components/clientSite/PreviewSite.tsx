@@ -3,6 +3,7 @@ import PreviewHeader from './PreviewHeader'
 import { SiteChat, SiteFooter } from './SiteExtrasUi'
 import { SITE_STYLES } from './siteStyles'
 import { renderSection, type SectionContext } from './sectionRegistry'
+import type { SendLead } from '../../hooks/useSiteLead'
 import { blankPreview, clientSite } from '../../content/es'
 import { useSiteDemo } from '../../hooks/useSiteDemo'
 import { whatsappLink, type PreviewZoneId } from '../../utils/blankPreview'
@@ -19,6 +20,8 @@ type PreviewSiteProps = {
   stepLabel: string
   /** Al tocar "Editar …" en una zona, el asistente salta al paso que la cambia. */
   onEditZone?: (zone: PreviewZoneId) => void
+  /** Sitio real de una empresa: el formulario de contacto envía de verdad (si no, se simula). */
+  sendLead?: SendLead
 }
 
 /**
@@ -33,6 +36,7 @@ export default function PreviewSite({
   zone,
   stepLabel,
   onEditZone,
+  sendLead,
 }: PreviewSiteProps) {
   const { draft } = site
   const demo = useSiteDemo(clientSite.chat.greeting)
@@ -48,7 +52,7 @@ export default function PreviewSite({
     onEdit: onEditZone ? () => onEditZone(id) : undefined,
   })
 
-  const context: SectionContext = { site, style, demo, coverUrl, whatsappHref, zone: zoneProps }
+  const context: SectionContext = { site, style, demo, coverUrl, whatsappHref, zone: zoneProps, sendLead }
 
   return (
     <div className="@container relative min-h-full bg-white font-body text-ink select-text">

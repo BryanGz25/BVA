@@ -6,6 +6,7 @@ import { MODULE_LABELS, type ModuleKey } from '../../config/adminDemo'
 import { hasWhatsapp, whatsappUrl } from '../../config/site'
 import { panel } from '../../content/es'
 import { initials } from '../../utils/blankPreview'
+import { tenantSiteUrl } from '../../routing/paths'
 import type { PanelTab } from '../../utils/tenantPanel'
 import type { TenantSession } from '../../hooks/useTenantSession'
 
@@ -59,6 +60,7 @@ export default function PanelHome({ session, tabs, onTab }: { session: TenantSes
       <AdminCard title={text.shortcuts} lead={text.help}>
         <div className="flex flex-wrap gap-3">
           {tabs.includes('solicitudes') && <Button onClick={() => onTab('solicitudes')}>{text.seeRequests}</Button>}
+          <Button variant="secondary" href={tenantSiteUrl(tenant.slug)}>{text.seeSite} ↗</Button>
           {tabs.includes('modulos') && <Button variant="secondary" onClick={() => onTab('modulos')}>{text.addModules}</Button>}
           <Button variant="secondary" onClick={() => onTab('privacidad')}>{text.myData}</Button>
           {hasWhatsapp && (

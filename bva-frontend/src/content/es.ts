@@ -431,6 +431,17 @@ export const login = {
   },
 }
 
+/* ------------------------------------------------------------------ Página pública de una empresa (/sitio/:slug) */
+
+export const tenantSite = {
+  loadingTitle: 'Cargando…',
+  description: (name: string) => `${name}: conozca sus servicios y escríbales directamente.`,
+  notFound: 'Esta página no existe o no está disponible',
+  error: 'No pudimos cargar esta página',
+  help: 'Revise la dirección o inténtelo de nuevo en unos minutos.',
+  back: 'Ir a BVA Business Solutions',
+}
+
 /* ------------------------------------------------------------------ Panel de empresas (/panel) */
 
 export const panel = {
@@ -490,6 +501,7 @@ export const panel = {
     noModules: 'Aún no tiene módulos activos. Su página funciona igual; puede sumar módulos cuando quiera.',
     shortcuts: 'Accesos rápidos',
     seeRequests: 'Ver solicitudes de clientes',
+    seeSite: 'Ver mi página pública',
     addModules: 'Sumar módulos o agentes',
     support: 'Escribir a soporte',
     myData: 'Mis datos y privacidad',
@@ -498,7 +510,7 @@ export const panel = {
   requests: {
     title: 'Solicitudes de sus clientes',
     lead: 'Lo que le escriben desde su página. Son datos personales: úselos solo para responder (Ley 8968).',
-    empty: 'Todavía no hay solicitudes. Cuando un cliente le escriba desde su página, aparecerá aquí.',
+    empty: 'Todavía no hay solicitudes. Cuando un cliente le escriba desde su página pública (formulario «¿Le ayudamos?»), aparecerá aquí.',
     cols: { date: 'Fecha', client: 'Cliente', message: 'Mensaje', status: 'Estado', code: 'Código' },
     statuses: { new: 'Nueva', in_progress: 'En proceso', won: 'Ganada', lost: 'Perdida', closed: 'Cerrada' },
     prev: 'Anterior',
@@ -1695,9 +1707,14 @@ export const clientSite = {
     title: '¿Le ayudamos?',
     text: 'Déjenos sus datos y le contactamos hoy mismo.',
     name: 'Su nombre',
-    phone: 'Su teléfono',
+    phone: 'Su teléfono (opcional)',
     send: 'Quiero que me contacten',
     sent: '¡Gracias! Le contactaremos muy pronto.',
+    email: 'Su correo',
+    message: '¿En qué le podemos ayudar?',
+    sending: 'Enviando…',
+    error: 'No se pudo enviar. Inténtelo de nuevo en un momento.',
+    code: (code: string) => `Su código de solicitud: ${code}. Guárdelo por si necesita consultarla.`,
     consent: (name: string) => `Acepto que ${name} use mis datos solo para contactarme.`,
     consentError: 'Marque la casilla para que podamos contactarle.',
     privacyLink: 'Ver aviso de privacidad',

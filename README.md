@@ -141,6 +141,7 @@ rutas sin archivo propio, así recargar `/panel` no da 404.
 | `/servicios/pagina-blanca`  | Vista previa guiada de la página blanca, con recorrido «¿Cómo funciona?» |
 | `/servicios/pagina-modular` | Armado del plan modular, con recorrido y mensualidad en vivo |
 | `/contacto`   | Formulario. Si viene de un asistente es una contratación: pide aceptar los términos y entrega un código de seguimiento |
+| `/sitio/:slug` | Página pública real de una empresa cliente (datos de la API, sin el encabezado de BVA). Su formulario «¿Le ayudamos?» envía de verdad y la solicitud llega a su `/panel` |
 | `/panel` | Panel de la empresa cliente: inicio, solicitudes, módulos operativos (incluidas redes sociales), agentes, equipo, marca, perfil y «Mis datos y privacidad». Cada rol ve lo suyo. La pestaña va en la URL (`?tab=`) |
 | `/seguimiento` | Estado de una solicitud con su código y correo            |
 | `/terminos`   | Términos y condiciones (Ley 7472, encargo de datos, IA)   |
