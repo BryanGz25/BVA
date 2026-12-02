@@ -3952,6 +3952,7 @@ export const agentStore = {
   failed: 'No se pudo completar. Inténtelo de nuevo.',
   saved: 'Listo. Los datos se actualizarán.',
   buy: 'Comprar',
+  owned: 'Ya lo tiene contratado',
   terms:
     'Acepto el cobro mensual recurrente, que puedo cancelar cuando quiera; el agente sigue hasta el fin del periodo pagado',
   extraTerms: 'Acepto el cobro único de las ejecuciones extra seleccionadas.',

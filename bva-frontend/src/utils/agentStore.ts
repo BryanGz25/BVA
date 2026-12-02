@@ -12,6 +12,14 @@ export function packSavings(pack: Product, products: Product[]) {
     ? 0
     : Math.max(0, singles.reduce((sum, p) => sum + Number(p!.total), 0) - Number(pack.total))
 }
+/**
+ * ¿Ya está contratado todo lo que trae el producto? Misma regla que el servidor: lo cubren las
+ * suscripciones que no están canceladas (incluidas las que terminan al fin del periodo).
+ */
+export function alreadyOwned(product: Pick<Product, 'agents'>, subscriptions: Pick<Subscription, 'status' | 'agents'>[]) {
+  const covered = new Set(subscriptions.filter((s) => s.status !== 'cancelled').flatMap((s) => s.agents.map((a) => a.code)))
+  return product.agents.length > 0 && product.agents.every((a) => covered.has(a.code))
+}
 export const usagePercent = (used: number, included: number, extra: number) =>
   Math.min(100, Math.max(0, included + extra > 0 ? (used / (included + extra)) * 100 : 0))
 export const subscriptionLabel = (sub: Pick<Subscription, 'status' | 'graceUntil'>) =>

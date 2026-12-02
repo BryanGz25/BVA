@@ -1,6 +1,6 @@
 import { agentStore as text } from '../content/es'
 import { describe, expect, it } from 'vitest'
-import { packSavings, subscriptionLabel, usagePercent } from './agentStore'
+import { alreadyOwned, packSavings, subscriptionLabel, usagePercent } from './agentStore'
 import type { Product } from '../services/agentStoreService'
 const product = (code: string, total: string): Product => ({
   id: code,
@@ -52,5 +52,20 @@ describe('tienda de agentes', () => {
     expect(usagePercent(300, 100, 100)).toBe(100)
     expect(usagePercent(1, 0, 0)).toBe(0)
     expect(usagePercent(-1, 100, 0)).toBe(0)
+  })
+})
+
+describe('alreadyOwned', () => {
+  const sub = (status: 'active' | 'grace' | 'paused' | 'cancelled', codes: string[]) => ({ status, agents: codes.map((code) => ({ code, name: code })) })
+  const agents = (...codes: string[]) => ({ agents: codes.map((code) => ({ code, name: code, runs: 10 })) })
+  it('lo contratado en una suscripción vigente, en gracia o pausada ya no se vende', () => {
+    expect(alreadyOwned(agents('rrhh'), [sub('active', ['rrhh'])])).toBe(true)
+    expect(alreadyOwned(agents('rrhh'), [sub('paused', ['rrhh'])])).toBe(true)
+    expect(alreadyOwned(agents('rrhh', 'redes'), [sub('grace', ['rrhh']), sub('active', ['redes'])])).toBe(true)
+  })
+  it('una suscripción cancelada o un paquete con algo nuevo sí se pueden comprar', () => {
+    expect(alreadyOwned(agents('rrhh'), [sub('cancelled', ['rrhh'])])).toBe(false)
+    expect(alreadyOwned(agents('rrhh', 'redes'), [sub('active', ['rrhh'])])).toBe(false)
+    expect(alreadyOwned(agents(), [])).toBe(false)
   })
 })

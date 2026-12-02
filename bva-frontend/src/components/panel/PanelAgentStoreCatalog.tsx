@@ -2,7 +2,7 @@ import AdminCard from '../admin/AdminCard'
 import Button from '../ui/Button'
 import type { AgentStoreState } from '../../hooks/useAgentStore'
 import { agentStore as text } from '../../content/es'
-import { money, packSavings } from '../../utils/agentStore'
+import { alreadyOwned, money, packSavings } from '../../utils/agentStore'
 export default function PanelAgentStoreCatalog({
   a,
   manage,
@@ -75,10 +75,16 @@ export default function PanelAgentStoreCatalog({
               {p.kind === 'pack' && packSavings(p, data.products) > 0 && (
                 <p>{text.savings(money(packSavings(p, data.products)))}</p>
               )}
-              {manage && data.purchase.enabled && !a.gatewayOff && (
-                <Button disabled={a.busy} onClick={() => a.choose(p)}>
-                  {text.buy}
-                </Button>
+              {alreadyOwned(p, data.subscriptions) ? (
+                <p className="font-semibold text-dim">{text.owned}</p>
+              ) : (
+                manage &&
+                data.purchase.enabled &&
+                !a.gatewayOff && (
+                  <Button disabled={a.busy} onClick={() => a.choose(p)}>
+                    {text.buy}
+                  </Button>
+                )
               )}
             </article>
           ))}
