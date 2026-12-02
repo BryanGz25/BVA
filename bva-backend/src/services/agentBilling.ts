@@ -227,7 +227,8 @@ export async function runBillingSweep(now = new Date()): Promise<{ expired: numb
   let closed = 0
   const ending = await AgentSubscription.findAll({ where: { cancelAtPeriodEnd: true, status: { [Op.ne]: 'cancelled' }, currentPeriodEnd: { [Op.lte]: now } } })
   for (const sub of ending) {
-    await sequelize.transaction((t) => closeSubscription(sub, t, now))
+    // El cliente pagó hasta el fin del periodo: la licencia termina justo ahí.
+    await sequelize.transaction((t) => closeSubscription(sub, t, sub.currentPeriodEnd))
     closed++
   }
 

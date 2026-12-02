@@ -56,7 +56,7 @@ export async function getAgentSales(_req: Request, res: Response): Promise<void>
   ])
   const names = await tenantNames([...subs, ...orders, ...quotas].map((r) => r.tenantId))
   const live = subs.filter((s) => s.status === 'active' || s.status === 'grace')
-  const withTenant = <T extends object>(tenantId: Id, view: T) => ({ ...view, tenantId, tenantName: names.get(String(tenantId)) ?? '—' })
+  const withTenant = <T extends object>(tenantId: Id, view: T) => ({ ...view, tenantId: String(tenantId), tenantName: names.get(String(tenantId)) ?? '—' })
   res.json({
     purchaseProvider: config.payments.gateway?.provider ?? null,
     summary: {
