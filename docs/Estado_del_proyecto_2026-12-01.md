@@ -169,7 +169,7 @@ Su documentación no muestra los campos de cliente, algunas rutas de consulta ni
 - Separar `es.ts` por página; blog de SEO local; agente de demostración en el sitio.
 - ~~Trabajar con pull requests en lugar de merges locales.~~ (02/12: PR #2, #3 y #4)
 
-- Detalles de las pruebas en navegador (429, CSV, confirmar cancelación, calculadora, bitácora legible). **Asignado a Codex ([C1](tareas/codex-1-detalles-qa.md)).**
+- ~~Detalles de las pruebas en navegador (429, CSV, confirmar cancelación, calculadora, bitácora legible). **Asignado a Codex ([C1](tareas/codex-1-detalles-qa.md)).**~~ hecho por Codex, rama fix/codex-detalles-qa (sin PR; commits locales).
 - ~~Unificar `/panel` y `/mi-negocio`.~~ (02/12: PR #4)
 
 Decisiones por revisar del CRM: cobros y logística quedaron bajo el módulo `commerce`; el auditor ve el CRM con datos personales ocultos aunque la matriz no se lo da; cualquier colaborador puede editar clientes.

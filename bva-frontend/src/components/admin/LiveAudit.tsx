@@ -1,3 +1,4 @@
+import { auditActionLabel } from '../../utils/auditActions'
 import AdminCard, { Badge, FilterChips, Table } from './AdminCard'
 import PanelState from '../panel/PanelState'
 import { INPUT, Pager, formatMoment } from './LiveUi'
@@ -23,7 +24,7 @@ export default function LiveAudit() {
         {!a.logs.error && logs.length > 0 && (
           <Table paginate={false}
             head={[...text.head]}
-            rows={logs.map((l) => [formatMoment(l.createdAt), l.actorLabel ?? l.actorKind, l.action, l.tenantName ?? l.tenantId ?? '—', l.ip ?? '—'])}
+            rows={logs.map((l) => [formatMoment(l.createdAt), l.actorLabel ?? l.actorKind, auditActionLabel(l.action), l.tenantName ?? l.tenantId ?? '—', l.ip ?? '—'])}
           />
         )}
         <Pager page={a.page} pages={a.pages} onPage={a.setPage} />

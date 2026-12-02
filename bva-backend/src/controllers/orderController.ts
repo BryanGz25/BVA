@@ -3,7 +3,7 @@ import { Op, type Transaction } from 'sequelize'
 import { Customer } from '../models/crm.js'
 import { InventoryLog, Order, OrderItem, Product } from '../models/commerce.js'
 import { findOwned, resolveCustomer } from '../services/ownedRecords.js'
-import { sendCsv } from '../utils/csv.js'
+import { csvLabel, sendCsv } from '../utils/csv.js'
 import { HttpError } from '../utils/httpError.js'
 import { decimal, auditedWrite, entry, listParams, maskName, paged, rangeWhere, refId, searchWhere, tenantActor, type TenantActor } from '../utils/tenantData.js'
 import { bodyOf, integer, oneOf, type Body } from '../utils/validate.js'
@@ -94,11 +94,11 @@ export async function listOrders(req: Request, res: Response): Promise<void> {
     return sendCsv(req, res, 'pedidos', [
       { label: 'Número', value: (o) => o.orderNumber },
       { label: 'Cliente', value: (o) => o.customer },
-      { label: 'Estado', value: (o) => o.status },
+      { label: 'Estado', value: (o) => csvLabel(o.status) },
       { label: 'Subtotal', value: (o) => o.subtotal },
       { label: 'IVA', value: (o) => o.tax },
       { label: 'Total', value: (o) => o.total },
-      { label: 'Pago', value: (o) => o.paymentMethod },
+      { label: 'Pago', value: (o) => csvLabel(o.paymentMethod) },
       { label: 'Fecha', value: (o) => o.createdAt },
     ], items)
   }

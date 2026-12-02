@@ -1,3 +1,5 @@
+import { httpErrors } from '../content/es'
+
 /** Cliente HTTP base: todas las llamadas de red del sitio pasan por aquí. */
 
 /** El servidor respondió 401: la sesión abierta (si la hay) debe cerrarse. */
@@ -18,7 +20,7 @@ export class HttpError extends Error {
     super(message)
     this.name = 'HttpError'
     this.status = status
-    this.detail = detail
+    this.detail = status === 429 ? httpErrors.tooMany : detail
     this.code = code
   }
 }

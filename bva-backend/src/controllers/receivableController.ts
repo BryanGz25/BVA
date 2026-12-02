@@ -5,7 +5,7 @@ import { Order } from '../models/commerce.js'
 import { Receivable, RECEIVABLE_STATUSES } from '../models/receivables.js'
 import { Tenant } from '../models/Tenant.js'
 import { findOwned, resolveCustomer } from '../services/ownedRecords.js'
-import { sendCsv } from '../utils/csv.js'
+import { csvLabel, sendCsv } from '../utils/csv.js'
 import { HttpError } from '../utils/httpError.js'
 import {
   decimal, auditedWrite, dayValue, entry, listParams, maskName, moneyValue, optionalRefId, paged, rangeWhere, searchWhere, tenantActor, todayIn,
@@ -62,7 +62,7 @@ export async function listReceivables(req: Request, res: Response): Promise<void
       { label: 'Monto', value: (r) => r.amount },
       { label: 'Pagado', value: (r) => r.paidAmount },
       { label: 'Saldo', value: (r) => r.balance },
-      { label: 'Estado', value: (r) => (r.overdue ? 'vencida' : r.status) },
+      { label: 'Estado', value: (r) => csvLabel(r.overdue ? 'overdue' : r.status) },
     ], items)
   }
   res.json(paged(items, count, p.page, p.limit))
