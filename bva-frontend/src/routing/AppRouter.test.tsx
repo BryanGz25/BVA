@@ -25,6 +25,7 @@ const CASES: [string, RegExp][] = [
   [PATHS.modularPlan, /Pague solo por lo que usa/],
   [PATHS.platform, /Su negocio en una sola pantalla/],
   [PATHS.contact, /Qué tarea quiere dejar de hacer/],
+  [PATHS.login, /Iniciar sesión/],
   [PATHS.privacy, /Política de privacidad/],
   [PATHS.register, /Crear la cuenta de su empresa/],
   [PATHS.forgotPassword, /Recuperar su contraseña/],
@@ -35,7 +36,9 @@ const CASES: [string, RegExp][] = [
 describe('rutas del sitio', () => {
   it.each(CASES)('%s muestra su título principal', async (path, title) => {
     renderAt(path)
-    expect(await screen.findByRole('heading', { level: 1, name: title }, { timeout: 5000 })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: title }, { timeout: 5000 }),
+    ).toBeInTheDocument()
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
   })
 

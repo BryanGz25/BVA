@@ -24,7 +24,7 @@ export default function AdminChoiceGroup<T extends string>({
             type="button"
             aria-pressed={isOn(o.id)}
             onClick={() => onPick(o.id)}
-            className={`${CHIP} ${isOn(o.id) ? 'border-blue bg-blue text-white' : 'border-line hover:border-ink'}`}
+            className={`${CHIP} ${isOn(o.id) ? 'border-blue bg-blue text-white' : 'border-edge hover:border-fg'}`}
           >
             {o.label}
           </button>

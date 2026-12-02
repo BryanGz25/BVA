@@ -18,6 +18,7 @@ const RegisterPage = lazyWithRetry(() => import('../pages/RegisterPage'))
 const ForgotPasswordPage = lazyWithRetry(() => import('../pages/ForgotPasswordPage'))
 const ResetPasswordPage = lazyWithRetry(() => import('../pages/ResetPasswordPage'))
 const AdminPage = lazyWithRetry(() => import('../pages/AdminPage'))
+const ClientPage = lazyWithRetry(() => import('../pages/ClientPage'))
 const PanelPage = lazyWithRetry(() => import('../pages/PanelPage'))
 const PrivacyPage = lazyWithRetry(() => import('../pages/PrivacyPage'))
 const TermsPage = lazyWithRetry(() => import('../pages/TermsPage'))
@@ -46,6 +47,7 @@ export default function AppRouter() {
         <Route path={PATHS.forgotPassword} element={<ForgotPasswordPage />} />
         <Route path={PATHS.resetPassword} element={<ResetPasswordPage />} />
         <Route path={PATHS.admin} element={<AdminPage />} />
+        <Route path={PATHS.client} element={<ClientPage />} />
         <Route path={PATHS.panel} element={<PanelPage />} />
         <Route path={PATHS.privacy} element={<PrivacyPage />} />
         <Route path={PATHS.terms} element={<TermsPage />} />

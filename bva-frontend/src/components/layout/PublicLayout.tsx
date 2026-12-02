@@ -10,8 +10,12 @@ import SiteBackground from '../three/SiteBackground'
 import { useHashScroll } from '../../hooks/useHashScroll'
 import { showsScene } from '../../config/routes'
 import { layout } from '../../content/es'
+import { isPrivatePath } from '../../routing/paths'
 
-/** Encabezado, contenido de la ruta y pie de página. Si una página falla, el resto sigue visible. */
+/**
+ * Encabezado, contenido de la ruta y pie de página. Si una página falla, el resto sigue visible.
+ * Las zonas con sesión (panel de administración) no llevan el pie de página público.
+ */
 export default function PublicLayout() {
   const { pathname } = useLocation()
   useHashScroll() // enlaces con ancla (/#proceso): desplazamiento al destino
@@ -33,7 +37,7 @@ export default function PublicLayout() {
           </Suspense>
         </ErrorBoundary>
       </main>
-      <SiteFooter />
+      {!isPrivatePath(pathname) && <SiteFooter />}
       <WhatsAppButton />
       <CookieNotice />
     </div>

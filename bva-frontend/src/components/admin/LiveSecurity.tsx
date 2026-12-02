@@ -5,7 +5,7 @@ import { useAdminSecurity } from '../../hooks/useAdminSecurity'
 import { adminLive } from '../../content/es'
 
 const { security: text } = adminLive
-const ROW = 'flex flex-wrap items-center justify-between gap-3 rounded-md border border-line p-3 text-sm'
+const ROW = 'flex flex-wrap items-center justify-between gap-3 rounded-md border border-edge p-3 text-sm'
 
 /** Bloqueos (liberar o bloquear una IP) y sesiones abiertas (cerrarlas). */
 export default function LiveSecurity() {
@@ -22,7 +22,7 @@ export default function LiveSecurity() {
             <li key={b.id} className={ROW}>
               <span className="flex min-w-0 flex-col">
                 <span className="font-semibold break-all">{b.label}</span>
-                <span className="text-xs text-muted">{b.reason} · {formatMoment(b.createdAt)}</span>
+                <span className="text-xs text-dim">{b.reason} · {formatMoment(b.createdAt)}</span>
               </span>
               <button type="button" disabled={s.busy} onClick={() => void s.release(b.id)} aria-label={`${text.release} ${b.label}`} className={BTN_LINE}>{text.release}</button>
             </li>
@@ -34,7 +34,7 @@ export default function LiveSecurity() {
             e.preventDefault()
             void s.block()
           }}
-          className="mt-5 grid items-end gap-3 border-t border-line pt-4 sm:grid-cols-[12rem_1fr_auto]"
+          className="mt-5 grid items-end gap-3 border-t border-edge pt-4 sm:grid-cols-[12rem_1fr_auto]"
         >
           <h3 className="text-sm font-semibold sm:col-span-3">{text.manualTitle}</h3>
           <InputField label={text.ip} value={s.ip} onChange={s.setIp} />
@@ -49,7 +49,7 @@ export default function LiveSecurity() {
             <li key={x.id} className={ROW}>
               <span className="flex min-w-0 flex-col">
                 <span className="font-semibold">{x.email ?? text.sessionRow(text.sessionKinds[x.kind], String(x.subjectId))}</span>
-                <span className="text-xs text-muted">{x.email ? `${x.tenantName ?? text.sessionKinds[x.kind]} · ` : ''}{x.ip} · {formatMoment(x.lastActivityAt)}</span>
+                <span className="text-xs text-dim">{x.email ? `${x.tenantName ?? text.sessionKinds[x.kind]} · ` : ''}{x.ip} · {formatMoment(x.lastActivityAt)}</span>
               </span>
               <button type="button" disabled={s.busy} onClick={() => void s.revoke(x.id)} aria-label={`${text.revoke} ${x.email ?? x.ip}`} className={BTN_LINE}>{text.revoke}</button>
             </li>

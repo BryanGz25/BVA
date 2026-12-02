@@ -297,6 +297,33 @@ test('módulos por checks: nacen apagados, se activan por empresa y la empresa s
   assert.deepEqual(log.metadata.after, ['campaigns', 'crm'])
 })
 
+test('panel del cliente: resumen solo de sus módulos y cada listado exige su módulo', async () => {
+  const admin = await adminCookie()
+  const t = await makeTenant(admin, 'panel-cliente')
+  const other = await makeTenant(admin, 'otra-empresa')
+  await call('PUT', `/admin/tenants/${t.id}/modules`, { cookie: admin, body: { modules: { crm: true } } })
+  await m.Customer.create({ tenantId: t.id, fullName: 'Cliente propio' })
+  await m.Customer.create({ tenantId: other.id, fullName: 'Cliente ajeno' })
+  await m.Lead.create({ tenantId: t.id, fullName: 'Oportunidad', status: 'qualified', estimatedValue: '150000' })
+
+  assert.equal((await call('GET', '/tenant/overview')).status, 401)
+  const user = await tenantLogin(t, t.ownerPassword, '10.8.9.1')
+  const view = await call('GET', '/tenant/overview', { cookie: user.cookie })
+  assert.equal(view.status, 200)
+  assert.equal(view.body.tenant.slug, 'panel-cliente')
+  assert.deepEqual(view.body.modules, ['crm'])
+  assert.deepEqual(Object.keys(view.body.summary), ['crm'])
+  assert.equal(view.body.summary.crm.customers, 1)
+  assert.equal(view.body.summary.crm.pipeline, 150000)
+
+  const crm = await call('GET', '/tenant/crm', { cookie: user.cookie })
+  assert.deepEqual(crm.body.customers.map((c: { fullName: string }) => c.fullName), ['Cliente propio'])
+  assert.equal((await call('GET', '/tenant/commerce', { cookie: user.cookie })).status, 403)
+  assert.equal((await call('GET', '/tenant/ai-agents', { cookie: user.cookie })).status, 403)
+  // El super administrador no entra al panel de un cliente.
+  assert.equal((await call('GET', '/tenant/overview', { cookie: admin })).status, 401)
+})
+
 test('campañas: se validan, se ven en la página del cliente solo con el módulo y dentro de sus fechas', async () => {
   const admin = await adminCookie()
   const t = await makeTenant(admin, 'promos')

@@ -36,7 +36,7 @@ export default function AdminCompanies({ tenants, today, onOpen, onAdd }: Props)
             placeholder={text.search}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="min-h-10 w-56 rounded-md border border-line px-3 text-sm focus-visible:border-blue"
+            className="min-h-10 w-56 rounded-md border border-edge px-3 text-sm focus-visible:border-blue"
           />
           <FilterChips options={kinds} value={kind} onChange={setKind} label={text.title} />
         </div>
@@ -49,14 +49,14 @@ export default function AdminCompanies({ tenants, today, onOpen, onAdd }: Props)
         </button>
       </div>
       {list.length === 0 ? (
-        <p className="rounded-md bg-mist p-6 text-center text-sm text-muted">{text.empty}</p>
+        <p className="rounded-md bg-subtle p-6 text-center text-sm text-dim">{text.empty}</p>
       ) : (
         <Table
           head={[...text.head]}
           rows={list.map((t) => [
             <div key="n" className="flex flex-col">
               <span className="font-semibold">{t.name}</span>
-              <span className="text-xs text-muted">{t.email}</span>
+              <span className="text-xs text-dim">{t.email}</span>
             </div>,
             planLabel(t),
             t.billing === 'anual' ? 'Anual' : 'Mensual',
@@ -72,14 +72,14 @@ export default function AdminCompanies({ tenants, today, onOpen, onAdd }: Props)
               type="button"
               onClick={() => onOpen(t.id)}
               aria-label={`${text.view} ${t.name}`}
-              className="min-h-9 cursor-pointer rounded-md border border-ink px-3 text-xs font-semibold transition-colors hover:bg-ink hover:text-white"
+              className="min-h-9 cursor-pointer rounded-md border border-fg px-3 text-xs font-semibold transition-colors hover:bg-fg hover:text-surface"
             >
               {text.view}
             </button>,
           ])}
         />
       )}
-      <p className="mt-3 text-xs text-muted">{text.count(list.length)}</p>
+      <p className="mt-3 text-xs text-dim">{text.count(list.length)}</p>
     </AdminCard>
   )
 }

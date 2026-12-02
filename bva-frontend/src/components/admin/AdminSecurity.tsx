@@ -19,7 +19,7 @@ export default function AdminSecurity({ blocks, onRelease }: Props) {
             key="r"
             type="button"
             onClick={() => onRelease(b.id)}
-            className="min-h-9 cursor-pointer rounded-md border border-ink px-3 text-xs font-semibold transition-colors hover:bg-ink hover:text-white"
+            className="min-h-9 cursor-pointer rounded-md border border-fg px-3 text-xs font-semibold transition-colors hover:bg-fg hover:text-surface"
           >
             {admin.security.release}
           </button>,

@@ -29,23 +29,23 @@ export default function AdminDeletions() {
           {d.items.map((r) => {
             const asking = d.asking?.id === r.id ? d.asking.action : null
             return (
-              <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line p-3 text-sm">
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-edge p-3 text-sm">
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <span className="font-semibold">{r.userEmail ? `${r.userEmail} · ${r.tenantName ?? r.tenantId}` : text.row(String(r.tenantId), String(r.userId))}</span>
-                  <span className="text-xs text-muted">{DATE.format(new Date(r.createdAt))}{r.reason ? ` · «${r.reason}»` : ''}</span>
+                  <span className="text-xs text-dim">{DATE.format(new Date(r.createdAt))}{r.reason ? ` · «${r.reason}»` : ''}</span>
                 </div>
                 {r.status !== 'pending' ? (
-                  <span className="rounded-full bg-mist px-2.5 py-0.5 text-xs font-semibold">{text.statuses[r.status]}</span>
+                  <span className="rounded-full bg-subtle px-2.5 py-0.5 text-xs font-semibold">{text.statuses[r.status]}</span>
                 ) : asking ? (
                   <div role="alertdialog" aria-label={text.confirm[asking]} className="flex flex-wrap items-center gap-2">
                     <span className="text-xs font-semibold">{text.confirm[asking]}</span>
                     <button type="button" onClick={() => void d.confirm()} className={`${BTN} border-error bg-error text-white`}>{text.yes}</button>
-                    <button type="button" onClick={d.cancel} className={`${BTN} border-line`}>{text.no}</button>
+                    <button type="button" onClick={d.cancel} className={`${BTN} border-edge`}>{text.no}</button>
                   </div>
                 ) : (
                   <div className="flex gap-2">
-                    <button type="button" onClick={() => d.ask(r.id, 'completed')} className={`${BTN} border-ink hover:bg-ink hover:text-white`}>{text.complete}</button>
-                    <button type="button" onClick={() => d.ask(r.id, 'rejected')} className={`${BTN} border-line hover:border-ink`}>{text.reject}</button>
+                    <button type="button" onClick={() => d.ask(r.id, 'completed')} className={`${BTN} border-fg hover:bg-fg hover:text-canvas`}>{text.complete}</button>
+                    <button type="button" onClick={() => d.ask(r.id, 'rejected')} className={`${BTN} border-edge hover:border-fg`}>{text.reject}</button>
                   </div>
                 )}
               </li>

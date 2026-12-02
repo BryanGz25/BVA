@@ -9,7 +9,7 @@ type Props = {
 const CHIP =
   'min-h-10 cursor-pointer rounded-md border px-3 text-sm font-semibold transition-colors'
 const chip = (on: boolean) =>
-  `${CHIP} ${on ? 'border-blue bg-blue text-white' : 'border-line hover:border-ink'}`
+  `${CHIP} ${on ? 'border-blue bg-blue text-white' : 'border-edge hover:border-fg'}`
 const { design: text } = admin
 
 /** Diseño de la página de la empresa: estilo, color de marca y letra de los títulos. */
@@ -32,7 +32,7 @@ export default function AdminDesign({ tenant, onChange }: Props) {
             >
               {l.label}
               <span
-                className={`text-xs font-normal ${layout === l.id ? 'text-white/80' : 'text-muted'}`}
+                className={`text-xs font-normal ${layout === l.id ? 'text-white/80' : 'text-dim'}`}
               >
                 {l.hint}
               </span>
@@ -50,16 +50,16 @@ export default function AdminDesign({ tenant, onChange }: Props) {
               aria-label={c.label}
               aria-pressed={site.color === c.value}
               onClick={() => onChange(tenant.id, { color: c.value })}
-              className={`size-9 cursor-pointer rounded-full border-2 transition-transform hover:scale-110 ${site.color === c.value ? 'border-ink ring-2 ring-blue ring-offset-2' : 'border-white shadow'}`}
+              className={`size-9 cursor-pointer rounded-full border-2 transition-transform hover:scale-110 ${site.color === c.value ? 'border-fg ring-2 ring-blue ring-offset-2' : 'border-white shadow'}`}
               style={{ background: c.value }}
             />
           ))}
-          <label className="flex items-center gap-2 text-xs text-muted">
+          <label className="flex items-center gap-2 text-xs text-dim">
             <input
               type="color"
               value={site.color}
               onChange={(e) => onChange(tenant.id, { color: e.target.value })}
-              className="size-9 cursor-pointer rounded-md border border-line"
+              className="size-9 cursor-pointer rounded-md border border-edge"
             />
             {blankPreview.fields.customColor}
           </label>
