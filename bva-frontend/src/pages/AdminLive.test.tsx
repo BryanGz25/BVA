@@ -35,6 +35,7 @@ function server() {
     if (path === '/admin/dashboard') return json(dashboard)
     if (path.startsWith('/admin/tenants?')) return json({ items: [tenant], total: 1, page: 1 })
     if (path === '/admin/modules') return json({ modules: [{ key: 'ai_agents', label: 'Agentes de inteligencia artificial' }] })
+    if (path === '/admin/tenants/7/users') return json({ users: [] })
     if (path === '/admin/tenants/7/agent-licenses') {
       if (method === 'PUT') licensed = true
       return json({ moduleEnabled: true, licenses: [{ code: 'facturas', name: 'Facturas', area: 'contable', licensed, activeFrom: null, activeUntil: null }] })
