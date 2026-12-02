@@ -50,7 +50,7 @@ export default function LiveCompanies() {
       <PanelState loading={t.loading} error={t.error} empty={!t.loading && !t.error && items.length === 0} emptyText={text.empty} onRetry={t.reload} />
       {!t.loading && !t.error && items.length > 0 && (
         <>
-          <Table
+          <Table paginate={false}
             head={[...text.head]}
             rows={items.map((c) => [
               <div key="n" className="flex flex-col">

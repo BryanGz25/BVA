@@ -22,7 +22,7 @@ export default function LivePayments() {
       <PanelState loading={p.loading && !p.data} error={p.error} empty={!p.loading && !p.error && items.length === 0} emptyText={text.noPayments} onRetry={p.reload} />
       <Feedback state={p.state} />
       {!p.error && items.length > 0 && (
-        <Table
+        <Table paginate={false}
           head={[...text.paymentHead]}
           rows={items.map((row) => [
             <span key="t" className="font-semibold">{row.tenant}</span>,

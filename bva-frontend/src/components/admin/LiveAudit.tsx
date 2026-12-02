@@ -21,7 +21,7 @@ export default function LiveAudit() {
         <input type="search" aria-label={text.filter} placeholder={text.filter} value={a.action} onChange={(e) => a.filterAction(e.target.value)} className={`${INPUT} mb-4 w-full max-w-sm`} />
         <PanelState loading={a.logs.loading && !a.logs.data} error={a.logs.error} empty={!a.logs.loading && !a.logs.error && logs.length === 0} emptyText={text.empty} onRetry={a.logs.reload} />
         {!a.logs.error && logs.length > 0 && (
-          <Table
+          <Table paginate={false}
             head={[...text.head]}
             rows={logs.map((l) => [formatMoment(l.createdAt), l.actorLabel ?? l.actorKind, l.action, l.tenantName ?? l.tenantId ?? '—', l.ip ?? '—'])}
           />
@@ -34,7 +34,7 @@ export default function LiveAudit() {
         </div>
         <PanelState loading={a.logins.loading && !a.logins.data} error={a.logins.error} empty={!a.logins.loading && !a.logins.error && logins.length === 0} emptyText={text.noLogins} onRetry={a.logins.reload} />
         {!a.logins.error && logins.length > 0 && (
-          <Table
+          <Table paginate={false}
             head={[...text.loginsHead]}
             rows={logins.map((l) => [formatMoment(l.createdAt), l.identifier, <Badge key="r">{l.success ? text.ok : text.failed}</Badge>, l.ip])}
           />

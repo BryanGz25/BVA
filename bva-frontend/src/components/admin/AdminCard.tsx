@@ -66,9 +66,22 @@ export function Badge({ children }: { children: string }) {
   )
 }
 
-/** Tabla con encabezados; si hay muchas filas, las divide en páginas. */
-export function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
-  const { page, pages, setPage, visible, from, to, total } = usePagination(rows)
+/**
+ * Tabla con encabezados; si hay muchas filas, las divide en páginas. Con `paginate={false}` muestra
+ * todas las filas recibidas: para las secciones que ya paginan en el servidor (con su `Pager`).
+ */
+export function Table({
+  head,
+  rows,
+  paginate = true,
+}: {
+  head: string[]
+  rows: ReactNode[][]
+  paginate?: boolean
+}) {
+  const paged = usePagination(rows)
+  const { page, pages, setPage, from, to, total } = paged
+  const visible = paginate ? paged.visible : rows
   return (
     <>
       <div className="overflow-x-auto">
@@ -98,7 +111,7 @@ export function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
           </tbody>
         </table>
       </div>
-      {pages > 1 && (
+      {paginate && pages > 1 && (
         <AdminPagination
           page={page}
           pages={pages}

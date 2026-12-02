@@ -18,7 +18,7 @@ export default function AdminShell({
   children: ReactNode
 }) {
   return (
-    <div className="mt-6 grid items-start gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
+    <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
       <AdminSidebar tabs={tabs} active={current} onSelect={onTab} label={adminLive.nav} />
       <div key={current} className="min-w-0 animate-panel-in">
         {children}
