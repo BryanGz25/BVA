@@ -34,6 +34,7 @@ export class Order extends Model<InferAttributes<Order>, InferCreationAttributes
   declare items?: NonAttribute<OrderItem[]>
   declare createdAt: CreationOptional<Date>
   declare updatedAt: CreationOptional<Date>
+  declare assignedTo: CreationOptional<Id | null>
 }
 
 /** Líneas del pedido: se borran junto con su pedido. */
@@ -96,6 +97,7 @@ export function initCommerce(sequelize: Sequelize): void {
     {
       id: primaryKey,
       tenantId: foreignKey(),
+      assignedTo: foreignKey(true),
       customerId: foreignKey(),
       orderNumber: { type: DataTypes.STRING(30), allowNull: false },
       status: {

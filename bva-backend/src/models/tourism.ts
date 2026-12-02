@@ -36,6 +36,7 @@ export class Booking extends Model<InferAttributes<Booking>, InferCreationAttrib
   declare notes: CreationOptional<string | null>
   declare createdAt: CreationOptional<Date>
   declare updatedAt: CreationOptional<Date>
+  declare assignedTo: CreationOptional<Id | null>
 }
 
 export function initTourism(sequelize: Sequelize): void {
@@ -64,6 +65,7 @@ export function initTourism(sequelize: Sequelize): void {
     {
       id: primaryKey,
       tenantId: foreignKey(),
+      assignedTo: foreignKey(true),
       propertyId: foreignKey(),
       customerId: foreignKey(),
       checkIn: { type: DataTypes.DATEONLY, allowNull: false },
