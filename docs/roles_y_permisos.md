@@ -59,8 +59,8 @@ Todas las rutas cuelgan de `/api`. Estados: **Hecho** (misma ruta), **Equivalent
 | Citas | `/appointments` | Equivalente | `/agenda/appointments` |
 | Borradores de redes | `/social-posts` | Hecho | Módulo `campaigns` (no hay un módulo «Redes sociales» aparte). El colaborador solo ve y edita los suyos |
 | Aprobación y programación | `POST /social-posts/:id/approve` | Hecho | El colaborador envía con `/submit`. No publica en la red social |
-| Clientes (CRM) | `/crm/customers` | Parcial | El colaborador edita todos, no solo «propios». Eliminar es desactivar |
-| Oportunidades (CRM) | `/crm/leads` | Parcial | El colaborador edita todas, no solo «propias» |
+| Clientes (CRM) | `/crm/customers` | Hecho | El colaborador lista, consulta, edita y exporta solo los que creó o tienen una oportunidad, cita, reserva o pedido asignado a él (incluye citas como profesional vinculado). Los registros anteriores sin creador requieren un vínculo asignado. IDs ajenos responden 404. Eliminar es desactivar y sigue reservado a owner/admin |
+| Oportunidades (CRM) | `/crm/leads` | Hecho | El colaborador lista, edita, convierte y exporta solo las asignadas a él; las que crea quedan asignadas a él. El embudo aplica el mismo filtro y los IDs ajenos responden 404. Owner, admin y viewer conservan su alcance anterior |
 | Tipo de cambio BCCR | `GET /fx/bccr` | Hecho | Cualquier rol de empresa |
 | Clima | `GET /weather` | Parcial | Cualquier rol de empresa, incluido el auditor |
 | Webhooks de n8n | `POST /webhooks/n8n/:flujo` | No aplica | Ver abajo |

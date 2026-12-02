@@ -74,6 +74,16 @@ export const MIGRATIONS: readonly Migration[] = [
       await addIndex(q, 'agent_licenses', 'ix_agent_license_subscription', ['subscription_id'])
     },
   },
+  {
+    id: '2026-12-02-01-crm-responsables',
+    up: async (q) => {
+      await addColumn(q, 'customers', 'created_by', { type: DataTypes.BIGINT.UNSIGNED, allowNull: true, defaultValue: null })
+      await addIndex(q, 'customers', 'ix_customers_creator', ['tenant_id', 'created_by'])
+      for (const table of ['appointments', 'bookings', 'orders']) {
+        await addColumn(q, table, 'assigned_to', { type: DataTypes.BIGINT.UNSIGNED, allowNull: true })
+      }
+    },
+  },
 ]
 
 class SchemaMigration extends Model {

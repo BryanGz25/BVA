@@ -45,6 +45,7 @@ export class Appointment extends Model<InferAttributes<Appointment>, InferCreati
   declare notes: CreationOptional<string | null>
   declare createdAt: CreationOptional<Date>
   declare updatedAt: CreationOptional<Date>
+  declare assignedTo: CreationOptional<Id | null>
 }
 
 export function initServiceModule(sequelize: Sequelize): void {
@@ -84,6 +85,7 @@ export function initServiceModule(sequelize: Sequelize): void {
     {
       id: primaryKey,
       tenantId: foreignKey(),
+      assignedTo: foreignKey(true),
       customerId: foreignKey(),
       serviceId: foreignKey(),
       staffId: foreignKey(true),
