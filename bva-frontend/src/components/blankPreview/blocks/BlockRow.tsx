@@ -34,7 +34,7 @@ export default function BlockRow(p: BlockRowProps) {
   const visible = p.on && p.allowed
   return (
     <li
-      className={`flex flex-col gap-3 rounded-md border p-3.5 transition-[border-color,background-color,opacity] duration-[200ms] ${p.editing ? 'border-blue bg-[rgba(47,91,255,0.04)]' : 'border-line bg-white'} ${visible ? '' : 'opacity-75'}`}
+      className={`flex flex-col gap-3 rounded-md border p-3.5 transition-[border-color,background-color,opacity] duration-200 ${p.editing ? 'border-blue bg-[rgba(47,91,255,0.04)]' : 'border-line bg-white'} ${visible ? '' : 'opacity-75'}`}
     >
       <div className="flex items-start gap-3">
         <div className="flex shrink-0 flex-col gap-1">
@@ -67,16 +67,16 @@ export default function BlockRow(p: BlockRowProps) {
             )}
           </div>
         </div>
-        {!fixed && p.allowed && (
+        {fixed! && p.allowed && (
           <button
             type="button"
             role="switch"
             aria-checked={p.on}
             aria-label={`${p.on ? text.hide : text.show}: ${name}`}
             onClick={p.onToggle}
-            className={`relative mt-1 h-7 w-12 shrink-0 cursor-pointer rounded-full transition-colors duration-[200ms] ${p.on ? 'bg-blue' : 'bg-[#a1a1aa]'}`}
+            className={`relative mt-1 h-7 w-12 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ${p.on ? 'bg-blue' : 'bg-muted-on-dark'}`}
           >
-            <span aria-hidden="true" className={`absolute top-1 size-5 rounded-full bg-white shadow transition-[left] duration-[200ms] ease-brand ${p.on ? 'left-6' : 'left-1'}`} />
+            <span aria-hidden="true" className={`absolute top-1 size-5 rounded-full bg-white shadow transition-[left] duration-200 ease-brand ${p.on ? 'left-6' : 'left-1'}`} />
           </button>
         )}
       </div>

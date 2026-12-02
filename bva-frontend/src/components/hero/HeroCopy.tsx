@@ -6,7 +6,7 @@ import { hero } from '../../content/es'
 export default function HeroCopy() {
   const [first, middle, accent] = hero.title
   return (
-    <div className="relative z-[1] col-[1/span_7] max-[960px]:col-[1/-1]">
+    <div className="relative z-1 col-[1/span_7] max-[960px]:col-span-full">
       <h1
         id="hero-title"
         className="text-[clamp(3rem,7.4vw,6.25rem)] leading-[0.98] tracking-[-0.045em] max-[520px]:text-[clamp(2.6rem,13vw,3.4rem)]"
@@ -16,7 +16,7 @@ export default function HeroCopy() {
           {middle} <span className="text-accent">{accent}</span>
         </span>
       </h1>
-      <p className="mt-8 max-w-[34rem] animate-[rise_700ms_var(--ease-brand)_200ms_both] text-[clamp(1.0625rem,1.4vw,1.25rem)] leading-[1.55] text-muted-on-dark max-[520px]:mt-6 max-[520px]:text-base">
+      <p className="mt-8 max-w-136 animate-[rise_700ms_var(--ease-brand)_200ms_both] text-[clamp(1.0625rem,1.4vw,1.25rem)] leading-[1.55] text-muted-on-dark max-[520px]:mt-6 max-[520px]:text-base">
         {hero.lead}
       </p>
       <div className="mt-12 flex animate-[rise_700ms_var(--ease-brand)_300ms_both] flex-wrap gap-3 max-[520px]:mt-8 max-[520px]:[&>*]:flex-[1_1_100%]">

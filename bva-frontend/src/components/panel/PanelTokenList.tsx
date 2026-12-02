@@ -14,7 +14,7 @@ export default function PanelTokenList({ tokens, busy, onRevoke }: { tokens: rea
         return (
           <li key={token.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-edge p-3 text-sm">
             <span className="flex min-w-0 flex-col">
-              <span className="font-semibold break-words">{token.name}</span>
+              <span className="font-semibold wrap-break-word">{token.name}</span>
               <span className="font-mono text-xs text-dim">bva_agt_{token.prefix}_…</span>
               <span className="text-xs text-dim">
                 {token.agents.join(', ')} · {text.expires(formatDay(token.expiresAt))} ·{' '}

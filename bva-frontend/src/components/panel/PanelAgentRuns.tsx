@@ -31,7 +31,7 @@ export default function PanelAgentRuns({ agents: a, role }: { agents: ReturnType
           return (
             <li key={r.id} className="grid gap-1 rounded-md border border-edge p-3 text-sm sm:grid-cols-[9rem_1fr_auto] sm:items-center sm:gap-3">
               <span className="text-xs text-dim">{formatMoment(r.executedAt)}</span>
-              <span className="min-w-0 break-words">
+              <span className="min-w-0 wrap-break-word">
                 <span className="font-semibold">{name}</span> · {r.inputSummary}
                 {r.reviewReason && <span className="block text-xs text-[#92400e]">{r.reviewReason}</span>}
               </span>
@@ -50,7 +50,7 @@ export default function PanelAgentRuns({ agents: a, role }: { agents: ReturnType
                 )}
               </span>
               {canSee && shown === r.id && (
-                <pre className="m-0 max-h-72 overflow-auto rounded-md bg-subtle p-3 text-xs break-words whitespace-pre-wrap sm:col-span-3">
+                <pre className="m-0 max-h-72 overflow-auto rounded-md bg-subtle p-3 text-xs wrap-break-word whitespace-pre-wrap sm:col-span-3">
                   {JSON.stringify(r.output, null, 2)}
                 </pre>
               )}

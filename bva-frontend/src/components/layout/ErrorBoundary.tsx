@@ -46,7 +46,7 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
     const chunk = isChunkError(error)
     return (
       <div role="alert" className="page-container grid min-h-[60vh] place-items-center bg-white py-24 text-center shadow-[0_0_0_100vmax_var(--color-white)] [clip-path:inset(0_-100vmax)]">
-        <div className="flex max-w-[28rem] flex-col items-center gap-4">
+        <div className="flex max-w-md flex-col items-center gap-4">
           <h1 className="text-[1.75rem]">{chunk ? text.chunkTitle : text.title}</h1>
           <p className="text-[1.0625rem] text-muted">{chunk ? text.chunkText : text.text}</p>
           <div className="flex flex-wrap justify-center gap-3">

@@ -15,13 +15,13 @@ export default function NotFoundPage() {
     >
       <div className="page-container flex animate-[rise_600ms_var(--ease-brand)_both] flex-col items-center gap-4 text-center">
         <Logo size={96} tone="light" />
-        <p className="font-display text-[clamp(3rem,10vw,6rem)] leading-none font-extrabold tracking-[-0.05em] text-blue" aria-hidden="true">
+        <p className="font-display text-[clamp(3rem,10vw,6rem)] leading-none font-extrabold tracking-tighter text-blue" aria-hidden="true">
           404
         </p>
         <h1 id="notfound-title" className="text-title-lg">
           {text.heading}
         </h1>
-        <p className="max-w-[34rem] text-[1.0625rem] text-muted-on-dark">{text.text}</p>
+        <p className="max-w-136 text-[1.0625rem] text-muted-on-dark">{text.text}</p>
         <div className="mt-4 flex flex-wrap justify-center gap-3">
           <Button to={PATHS.home}>{text.home}</Button>
           <Button to={PATHS.contact} variant="secondary" onDark>

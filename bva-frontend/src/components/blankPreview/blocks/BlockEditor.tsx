@@ -105,7 +105,7 @@ export default function BlockEditor({ id, value, onChange }: BlockEditorProps) {
         type="button"
         onClick={() => onChange([...rows, blankListItem(id)])}
         disabled={rows.length >= editor.maxItems}
-        className="min-h-11 cursor-pointer rounded-md border border-dashed border-[#a1a1aa] text-[0.9rem] font-semibold hover:border-ink hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
+        className="min-h-11 cursor-pointer rounded-md border border-dashed border-muted-on-dark text-[0.9rem] font-semibold hover:border-ink hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
       >
         + {text.add} ({text.limit(rows.length, editor.maxItems)})
       </button>

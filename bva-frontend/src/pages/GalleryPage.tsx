@@ -31,7 +31,7 @@ export default function GalleryPage() {
       <WizardHero eyebrow={gallery.eyebrow} title={pages.gallery.title} lead={gallery.lead} badges={gallery.heroBadges} />
       <section className="bg-mist py-12 pb-24" aria-label={pages.gallery.title}>
         <div className="page-container flex flex-col gap-8">
-          <div className="max-w-[560px]">
+          <div className="max-w-140">
             <TourOffer api={guided} />
           </div>
           <GuidedTour api={guided} />
@@ -59,7 +59,7 @@ export default function GalleryPage() {
           )}
 
           <div data-tour="idea" className="flex flex-wrap items-center justify-between gap-4 rounded-lg border-2 border-dashed border-blue/40 bg-white p-6">
-            <div className="flex max-w-[640px] flex-col gap-1">
+            <div className="flex max-w-160 flex-col gap-1">
               <p className="font-display text-[1.2rem] font-bold">{gallery.custom.title}</p>
               <p className="text-muted">{gallery.custom.text}</p>
             </div>

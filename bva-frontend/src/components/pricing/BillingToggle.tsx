@@ -31,7 +31,7 @@ export default function BillingToggle({ value, onChange, onDark = false, classNa
             role="radio"
             aria-checked={on}
             onClick={() => onChange(option)}
-            className={`flex min-h-10 cursor-pointer items-center gap-2 rounded-full px-4 text-[0.875rem] font-semibold transition-colors duration-[200ms] ease-brand ${tone}`}
+            className={`flex min-h-10 cursor-pointer items-center gap-2 rounded-full px-4 text-[0.875rem] font-semibold transition-colors duration-200 ease-brand ${tone}`}
           >
             {pricing.billing[option]}
             {option === 'anual' && (

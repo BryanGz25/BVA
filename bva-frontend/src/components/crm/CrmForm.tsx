@@ -33,7 +33,7 @@ export default function CrmForm({ title, onCancel, ...options }: Props) {
       }}
       className="grid gap-4 rounded-md border border-fg bg-subtle p-4 sm:grid-cols-2"
     >
-      <h3 ref={ref} tabIndex={-1} id={`${id}-title`} className="scroll-mt-28 font-display text-lg font-semibold break-words sm:col-span-2">{title}</h3>
+      <h3 ref={ref} tabIndex={-1} id={`${id}-title`} className="scroll-mt-28 font-display text-lg font-semibold wrap-break-word sm:col-span-2">{title}</h3>
       {options.fields.map((field) => (
         <CrmFieldControl key={field.name} id={`${id}-${field.name}`} field={field} values={values} onChange={change} />
       ))}

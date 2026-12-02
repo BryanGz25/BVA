@@ -36,7 +36,7 @@ export default function ModularPlanBuilder() {
       </div>
       <div
         data-tour="vista"
-        className={`sticky top-[calc(var(--spacing-header)+1rem)] h-[calc(100svh-var(--spacing-header)-2rem)] min-h-[520px] transition-[height] duration-[520ms] ease-brand max-[1023px]:top-[calc(var(--spacing-header)+0.5rem)] max-[1023px]:z-30 max-[1023px]:order-1 max-[1023px]:min-h-[260px] max-[1023px]:w-full ${mobileHeight}`}
+        className={`sticky top-[calc(var(--spacing-header)+1rem)] h-[calc(100svh-var(--spacing-header)-2rem)] min-h-130 transition-[height] duration-520 ease-brand max-[1023px]:top-[calc(var(--spacing-header)+0.5rem)] max-[1023px]:z-30 max-[1023px]:order-1 max-[1023px]:min-h-65 max-[1023px]:w-full ${mobileHeight}`}
       >
         <div className="flex h-full min-h-0 flex-col gap-3">
           <PlanViewToggle view={planView.view} onChange={planView.setView} />

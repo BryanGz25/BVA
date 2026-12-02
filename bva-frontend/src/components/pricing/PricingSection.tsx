@@ -17,7 +17,7 @@ const { section } = pricing
 export default function PricingSection() {
   const { billing, setBilling, blankPlans, modular, benefits, tryPlan } = usePricingTable()
   return (
-    <section id="planes" className="scroll-mt-[var(--spacing-header)] bg-mist py-28 max-[860px]:py-20" aria-labelledby="planes-title">
+    <section id="planes" className="scroll-mt-header bg-mist py-28 max-[860px]:py-20" aria-labelledby="planes-title">
       <div className="page-container flex flex-col gap-10">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <SectionHeading id="planes-title" eyebrow={section.eyebrow} title={section.title} lead={section.lead} />
@@ -58,7 +58,7 @@ export default function PricingSection() {
 
         <div className="grid grid-cols-[1fr_auto] items-start gap-6 rounded-lg border border-line bg-white p-6 max-[860px]:grid-cols-1">
           <BenefitList benefits={benefits} />
-          <p className="max-w-[26rem] text-[0.85rem] text-muted">{pricing.note}</p>
+          <p className="max-w-104 text-[0.85rem] text-muted">{pricing.note}</p>
         </div>
       </div>
     </section>

@@ -13,12 +13,12 @@ export default function CtaBanner() {
       aria-labelledby="cta-title"
     >
       <VideoBackdrop video={VIDEOS.cta} veil="center" />
-      <div className="page-container relative z-[1] flex flex-wrap items-center justify-between gap-6">
+      <div className="page-container relative z-1 flex flex-wrap items-center justify-between gap-6">
         <div>
           <h2 id="cta-title" className="text-[clamp(1.75rem,3.2vw,2.5rem)]">
             {cta.title}
           </h2>
-          <p className="mt-2 max-w-[34rem] text-muted-on-dark">{cta.lead}</p>
+          <p className="mt-2 max-w-136 text-muted-on-dark">{cta.lead}</p>
         </div>
         <div className="flex flex-wrap gap-3">
           <Button to={PATHS.contact}>{cta.button}</Button>

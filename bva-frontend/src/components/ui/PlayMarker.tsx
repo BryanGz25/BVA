@@ -6,9 +6,9 @@ type PlayMarkerProps = {
 }
 
 const SIZE_CLASS = {
-  sm: 'border-y-[5px] border-l-[8px]',
-  md: 'border-y-[7px] border-l-[11px]',
-  lg: 'border-y-[10px] border-l-[16px]',
+  sm: 'border-y-[5px] border-l-8',
+  md: 'border-y-[7px] border-l-11',
+  lg: 'border-y-10 border-l-16',
 } as const
 
 const TONE_CLASS = {
@@ -21,7 +21,7 @@ const TONE_CLASS = {
 export default function PlayMarker({ tone = 'blue', size = 'md', className = '' }: PlayMarkerProps) {
   return (
     <span
-      className={`inline-block h-0 w-0 border-y-transparent border-l-current transition-[transform,color] duration-[160ms] ease-brand ${SIZE_CLASS[size]} ${TONE_CLASS[tone]} ${className}`.trim()}
+      className={`inline-block h-0 w-0 border-y-transparent border-l-current transition-[transform,color] duration-160 ease-brand ${SIZE_CLASS[size]} ${TONE_CLASS[tone]} ${className}`.trim()}
       aria-hidden="true"
     />
   )

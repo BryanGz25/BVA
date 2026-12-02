@@ -13,7 +13,7 @@ type ImagePickerProps = {
 }
 
 const UPLOAD_CLASS =
-  'inline-flex min-h-11 cursor-pointer items-center rounded-md border border-ink px-4 text-[0.9rem] font-semibold transition-colors duration-[160ms] ease-brand hover:bg-ink hover:text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-blue has-[:focus-visible]:outline-offset-2'
+  'inline-flex min-h-11 cursor-pointer items-center rounded-md border border-ink px-4 text-[0.9rem] font-semibold transition-colors duration-160 ease-brand hover:bg-ink hover:text-white has-focus-visible:outline-2 has-focus-visible:outline-blue has-focus-visible:outline-offset-2'
 
 /** Botón para elegir una imagen local, con su vista previa, opción de quitarla y aviso de errores. */
 export default function ImagePicker({ image, label, uploadLabel, replaceLabel, removeLabel, preview }: ImagePickerProps) {

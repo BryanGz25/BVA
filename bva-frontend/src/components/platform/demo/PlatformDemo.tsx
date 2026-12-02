@@ -24,12 +24,12 @@ export default function PlatformDemo({ label }: { label: string }) {
   return (
     <div
       ref={ref}
-      className="pointer-events-none absolute inset-0 grid place-items-center [perspective:1800px]"
+      className="pointer-events-none absolute inset-0 grid place-items-center perspective-[1800px]"
       role="img"
       aria-label={label}
     >
       <div
-        className="relative w-[min(1180px,94vw)] overflow-hidden rounded-[1.4em] bg-[#0d0d10] text-[clamp(9px,0.95vw,13px)] text-white [box-shadow:0_60px_120px_-40px_rgba(47,91,255,0.45),0_0_0_1px_var(--color-line-dark)] [transform:rotateX(14deg)_scale(1.02)] [transform-origin:50%_40%] max-[760px]:text-[8px] max-[760px]:[transform:rotateX(8deg)]"
+        className="relative w-[min(1180px,94vw)] overflow-hidden rounded-[1.4em] bg-[#0d0d10] text-[clamp(9px,0.95vw,13px)] text-white [box-shadow:0_60px_120px_-40px_rgba(47,91,255,0.45),0_0_0_1px_var(--color-line-dark)] transform-[rotateX(14deg)_scale(1.02)] origin-[50%_40%] max-[760px]:text-[8px] max-[760px]:transform-[rotateX(8deg)]"
         aria-hidden="true"
       >
         <DemoTopbar pressed={frame.click} />

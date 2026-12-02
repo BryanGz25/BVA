@@ -20,7 +20,7 @@ export function SiteRooms({ style, demo, extras }: RoomsProps) {
             <li key={r.name} className={`flex flex-col overflow-hidden ${style.card}`}>
               <span
                 aria-hidden="true"
-                className="block aspect-[16/10] bg-[linear-gradient(135deg,var(--pv-accent),#0a0a0b_140%)] opacity-90"
+                className="block aspect-16/10 bg-[linear-gradient(135deg,var(--pv-accent),#0a0a0b_140%)] opacity-90"
                 style={{ filter: `hue-rotate(${i * 18}deg)` }}
               />
               <div className="flex flex-1 flex-col gap-2 p-4">

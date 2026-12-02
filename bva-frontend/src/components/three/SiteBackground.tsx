@@ -25,7 +25,7 @@ export default function SiteBackground({ scene }: { scene: boolean }) {
 
   return (
     <div
-      className="fixed inset-0 -z-[1] pointer-events-none bg-ink bg-[radial-gradient(60rem_40rem_at_80%_10%,rgba(47,91,255,0.18),transparent_70%),radial-gradient(50rem_40rem_at_0%_100%,rgba(47,91,255,0.12),transparent_70%)] [&_canvas]:animate-[fade-in_1.4s_ease-out_both]"
+      className="fixed inset-0 z-[-1] pointer-events-none bg-ink bg-[radial-gradient(60rem_40rem_at_80%_10%,rgba(47,91,255,0.18),transparent_70%),radial-gradient(50rem_40rem_at_0%_100%,rgba(47,91,255,0.12),transparent_70%)] [&_canvas]:animate-[fade-in_1.4s_ease-out_both]"
       aria-hidden="true"
     >
       {scene && ready && (

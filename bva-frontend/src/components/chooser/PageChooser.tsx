@@ -5,7 +5,7 @@ import { useChooser } from '../../hooks/useChooser'
 import { chooser, modularPlan } from '../../content/es'
 
 const OPTION =
-  'flex cursor-pointer flex-col gap-0.5 rounded-md border px-4 py-3 text-left transition-[border-color,background-color,transform] duration-[160ms] ease-brand active:scale-[0.98]'
+  'flex cursor-pointer flex-col gap-0.5 rounded-md border px-4 py-3 text-left transition-[border-color,background-color,transform] duration-160 ease-brand active:scale-[0.98]'
 const on = 'border-blue bg-[rgba(47,91,255,0.16)] text-white'
 const off =
   'border-line-dark bg-transparent text-muted-on-dark hover:border-muted-on-dark hover:text-white'
@@ -21,7 +21,7 @@ export default function PageChooser() {
   return (
     <section
       id="elegir"
-      className="scroll-mt-[var(--spacing-header)] bg-ink py-24 text-white max-[860px]:py-16"
+      className="scroll-mt-header bg-ink py-24 text-white max-[860px]:py-16"
       aria-labelledby="elegir-title"
     >
       <div className="page-container flex flex-col gap-10">
@@ -83,7 +83,7 @@ export default function PageChooser() {
                     role="radio"
                     aria-checked={business === b.id}
                     onClick={() => setBusiness(b.id)}
-                    className={`min-h-10 cursor-pointer rounded-full border px-4 text-[0.85rem] font-semibold transition-colors duration-[160ms] ${business === b.id ? on : off}`}
+                    className={`min-h-10 cursor-pointer rounded-full border px-4 text-[0.85rem] font-semibold transition-colors duration-160 ${business === b.id ? on : off}`}
                   >
                     {b.label}
                   </button>

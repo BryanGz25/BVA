@@ -41,7 +41,7 @@ export default function SectionHeading({
       </Tag>
       {lead && (
         <p
-          className={`max-w-[34rem] text-[1.0625rem] ${onDark ? 'text-muted-on-dark' : 'text-muted'}`}
+          className={`max-w-136 text-[1.0625rem] ${onDark ? 'text-muted-on-dark' : 'text-muted'}`}
         >
           {lead}
         </p>

@@ -32,7 +32,7 @@ export default function AgentsPage() {
       <WizardHero eyebrow={text.hero.eyebrow} title={pages.agents.title} lead={text.hero.lead} badges={text.hero.badges} />
       <section className="bg-mist py-12 pb-20" aria-label={pages.agents.title}>
         <div className="page-container flex flex-col gap-10">
-          <div className="max-w-[560px]">
+          <div className="max-w-140">
             <TourOffer api={guided} />
           </div>
           <GuidedTour api={guided} />
@@ -59,7 +59,7 @@ export default function AgentsPage() {
               <span aria-live="polite" className="text-[0.8rem] text-muted">{text.count(list.length)}</span>
             </div>
             <h2 className="text-[1.5rem]">{text.catalogTitle}</h2>
-            <ul data-tour="catalogo" className="m-0 grid list-none grid-cols-3 gap-grid p-0 max-[1100px]:grid-cols-2 max-[640px]:grid-cols-1">
+            <ul data-tour="catalogo" className="m-0 grid list-none grid-cols-3 gap-grid p-0 max-[1100px]:grid-cols-2 max-sm:grid-cols-1">
               {list.map((agent) => (
                 <AgentCard key={agent.id} agent={agent} onWant={want} />
               ))}

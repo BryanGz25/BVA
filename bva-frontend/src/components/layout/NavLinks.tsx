@@ -3,7 +3,7 @@ import { Link, NavLink } from 'react-router-dom'
 import { MAIN_LINKS } from '../../config/navigation'
 
 const LINK =
-  'inline-flex min-h-11 items-center text-[0.95rem] font-medium text-muted-on-dark no-underline transition-colors duration-[160ms] ease-brand hover:text-white max-[860px]:w-full max-[860px]:text-[1.125rem] max-[860px]:text-white'
+  'inline-flex min-h-11 items-center text-[0.95rem] font-medium text-muted-on-dark no-underline transition-colors duration-160 ease-brand hover:text-white max-[860px]:w-full max-[860px]:text-[1.125rem] max-[860px]:text-white'
 
 const isAnchor = (to: string) => to.includes('#')
 

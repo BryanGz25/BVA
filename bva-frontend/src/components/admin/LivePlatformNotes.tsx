@@ -71,7 +71,7 @@ export default function LivePlatformNotes() {
               {note.tenant ?? text.unknown} ? {note.tenantId} ? {note.author ?? text.unknown} ?{' '}
               {formatMoment(note.updatedAt)}
             </p>
-            <p className="whitespace-pre-wrap break-words">{note.body}</p>
+            <p className="whitespace-pre-wrap wrap-break-word">{note.body}</p>
             <button
               type="button"
               className={`${BTN_LINE} justify-self-start`}

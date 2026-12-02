@@ -15,7 +15,7 @@ export default function CrmFunnel() {
           <li key={stage.status} className="rounded-md bg-subtle p-3">
             <p className="text-xs font-semibold tracking-wide text-dim uppercase">{valueLabel(stage.status)}</p>
             <p className="font-display text-xl font-semibold">{stage.count}</p>
-            <p className="text-xs break-words text-dim">{money(stage.value)}</p>
+            <p className="text-xs wrap-break-word text-dim">{money(stage.value)}</p>
           </li>
         ))}
       </ul>

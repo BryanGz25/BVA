@@ -16,7 +16,7 @@ type ButtonProps = ButtonHTMLAttributes<HTMLElement> & {
 }
 
 const BASE =
-  'inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-md border px-6 text-[0.975rem] font-semibold no-underline transition-[background-color,color,border-color,transform] duration-[160ms] ease-brand active:scale-[0.97] disabled:cursor-progress disabled:opacity-70'
+  'inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-md border px-6 text-[0.975rem] font-semibold no-underline transition-[background-color,color,border-color,transform] duration-160 ease-brand active:scale-[0.97] disabled:cursor-progress disabled:opacity-70'
 
 const VARIANTS: Record<Variant | 'secondaryOnDark', string> = {
   primary: 'border-transparent bg-accent text-accent-contrast hover:bg-accent-strong',

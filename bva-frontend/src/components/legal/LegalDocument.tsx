@@ -13,7 +13,7 @@ type LegalDocumentProps = {
 }
 
 const TAB =
-  'inline-flex min-h-10 items-center rounded-full border px-4 text-[0.875rem] font-semibold no-underline transition-colors duration-[160ms] ease-brand'
+  'inline-flex min-h-10 items-center rounded-full border px-4 text-[0.875rem] font-semibold no-underline transition-colors duration-160 ease-brand'
 
 /**
  * Página de un documento legal: pestañas entre documentos, resumen en palabras simples,
@@ -24,7 +24,7 @@ export default function LegalDocument({ title, doc, after }: LegalDocumentProps)
     <>
       <PageHero compact eyebrow={doc.eyebrow} title={title} lead={legal.updatedAt} />
       <div className="bg-white shadow-[0_0_0_100vmax_var(--color-white)] [clip-path:inset(0_-100vmax)]">
-        <article className="mx-auto flex w-full max-w-[820px] flex-col gap-10 px-gutter pt-12 pb-32 leading-[1.7] [&_a]:text-blue-strong">
+        <article className="mx-auto flex w-full max-w-205 flex-col gap-10 px-gutter pt-12 pb-32 leading-[1.7] [&_a]:text-blue-strong">
           <nav aria-label={legal.navLabel}>
             <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
               {LEGAL_LINKS.map((item) => (
@@ -32,7 +32,7 @@ export default function LegalDocument({ title, doc, after }: LegalDocumentProps)
                   <NavLink
                     to={item.to}
                     className={({ isActive }) =>
-                      `${TAB} ${isActive ? 'border-ink bg-ink !text-white' : 'border-line !text-ink hover:bg-mist'}`
+                      `${TAB} ${isActive ? 'border-ink bg-ink text-white!' : 'border-line text-ink! hover:bg-mist'}`
                     }
                   >
                     {item.label}
@@ -65,7 +65,7 @@ export default function LegalDocument({ title, doc, after }: LegalDocumentProps)
             <h2 className="mb-3 text-[0.8rem] font-semibold tracking-[0.12em] text-muted uppercase">
               {legal.contents}
             </h2>
-            <ol className="m-0 grid list-none grid-cols-2 gap-x-6 gap-y-1 p-0 text-[0.925rem] max-[640px]:grid-cols-1">
+            <ol className="m-0 grid list-none grid-cols-2 gap-x-6 gap-y-1 p-0 text-[0.925rem] max-sm:grid-cols-1">
               {doc.sections.map((section) => (
                 <li key={section.id}>
                   <a href={`#${section.id}`} className="underline-offset-[3px]">

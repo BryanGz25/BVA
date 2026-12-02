@@ -46,7 +46,7 @@ export default function CrmPlan({ company, modules }: { company: string; modules
               ].map(([term, value]) => (
                 <div key={term}>
                   <dt className="text-xs font-semibold tracking-wide text-dim uppercase">{term}</dt>
-                  <dd className="m-0 font-display text-lg font-semibold break-words">{value}</dd>
+                  <dd className="m-0 font-display text-lg font-semibold wrap-break-word">{value}</dd>
                 </div>
               ))}
             </dl>

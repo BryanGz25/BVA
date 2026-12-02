@@ -61,7 +61,7 @@ export default function PanelPreview({
       >
         <div
           style={panelPalette(state.panelStyle) as CSSProperties}
-          className="@container flex min-h-full bg-(--panel-bg) text-(--panel-text) transition-colors duration-[520ms] select-text"
+          className="@container flex min-h-full bg-(--panel-bg) text-(--panel-text) transition-colors duration-520 select-text"
         >
           <PanelSidebar name={name} logoUrl={logoUrl} modules={modules} />
           <div className="flex min-w-0 flex-1 flex-col gap-4 p-4 @2xl:p-6">
@@ -118,7 +118,7 @@ export default function PanelPreview({
                 <button
                   type="button"
                   onClick={() => onGoTo(PLAN_STEP_INDEX.modulos)}
-                  className="flex min-h-40 cursor-pointer flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-(--panel-line) p-4 text-center text-(--panel-muted) transition-colors duration-[160ms] hover:border-(--pv-accent) hover:text-(--panel-text)"
+                  className="flex min-h-40 cursor-pointer flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-(--panel-line) p-4 text-center text-(--panel-muted) transition-colors duration-160 hover:border-(--pv-accent) hover:text-(--panel-text)"
                 >
                   <span
                     aria-hidden="true"

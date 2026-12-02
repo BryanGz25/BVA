@@ -15,7 +15,7 @@ export default function BenefitList({ benefits, title = pricing.benefitsTitle, o
         {benefits.map((b) => (
           <li
             key={`${b.id}-${b.unlocked}`}
-            className={`flex items-start gap-2.5 text-[0.9rem] leading-snug ${b.unlocked ? 'animate-[fade-in_400ms_ease-out_both]' : 'opacity-55'}`}
+            className={`flex items-start gap-2.5 text-[0.9rem] leading-snug ${b.unlocked ? 'animate-fade-in' : 'opacity-55'}`}
           >
             <span
               aria-hidden="true"

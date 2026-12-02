@@ -23,18 +23,18 @@ export default function GuidedTour({ api }: { api: GuidedTourApi }) {
   const cardPosition =
     place.kind === 'sheet'
       ? 'right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] left-4'
-      : 'w-[360px] transition-[top,left] duration-[320ms] ease-brand'
+      : 'w-90 transition-[top,left] duration-320 ease-brand'
 
   // En el body: así ningún contenedor del asistente lo deja debajo de otros elementos fijos.
   return createPortal(
-    <div className="fixed inset-0 z-[90]">
+    <div className="fixed inset-0 z-90">
       {/* Clic fuera de la tarjeta: cierra el recorrido. */}
       <div className="absolute inset-0" onClick={close} aria-hidden="true" />
       {/* Hueco iluminado: la sombra enorme oscurece todo lo demás (va en style porque el anillo
           de Tailwind también usa box-shadow y se pisarían). */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none fixed rounded-lg outline-2 outline-offset-0 outline-blue transition-[top,left,width,height] duration-[320ms] ease-brand ${box ? '' : 'inset-0 bg-[rgba(10,10,11,0.62)] outline-0'}`}
+        className={`pointer-events-none fixed rounded-lg outline-2 outline-offset-0 outline-blue transition-[top,left,width,height] duration-320 ease-brand ${box ? '' : 'inset-0 bg-[rgba(10,10,11,0.62)] outline-0'}`}
         style={
           box
             ? {
@@ -80,7 +80,7 @@ export default function GuidedTour({ api }: { api: GuidedTourApi }) {
             {Array.from({ length: total }, (_, i) => (
               <li
                 key={i}
-                className={`h-1.5 rounded-full transition-[width,background-color] duration-[240ms] ${i === index ? 'w-5 bg-blue' : 'w-1.5 bg-line'}`}
+                className={`h-1.5 rounded-full transition-[width,background-color] duration-240 ${i === index ? 'w-5 bg-blue' : 'w-1.5 bg-line'}`}
               />
             ))}
           </ol>

@@ -32,7 +32,7 @@ export default function AdminSiteBody({ tenant, view, device, className = '' }: 
     return (
       <div
         style={vars}
-        className={`mx-auto flex transition-[width] duration-[520ms] ${width} ${className}`}
+        className={`mx-auto flex transition-[width] duration-520 ${width} ${className}`}
       >
         <PanelPreview
           state={state}
@@ -51,7 +51,7 @@ export default function AdminSiteBody({ tenant, view, device, className = '' }: 
         url={siteAddress(site.draft.name, tenant.kind === 'blanca' ? site.draft.plan : 'negocio')}
         label={admin.preview.label(tenant.name)}
         live={tenant.status !== 'Suspendida'}
-        className={`transition-[width] duration-[520ms] ${width}`}
+        className={`transition-[width] duration-520 ${width}`}
       >
         <PreviewSite
           key={`${tenant.id}-${tenant.modules.join()}-${site.draft.plan}`}

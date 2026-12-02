@@ -8,7 +8,7 @@ export default function ShortcutCallout({ hint, label, onClick }: ShortcutCallou
       <button
         type="button"
         onClick={onClick}
-        className="min-h-10 shrink-0 cursor-pointer rounded-md bg-success px-4 text-[0.85rem] font-semibold text-white transition-[filter,transform] duration-[160ms] hover:brightness-110 active:scale-[0.97]"
+        className="min-h-10 shrink-0 cursor-pointer rounded-md bg-success px-4 text-[0.85rem] font-semibold text-white transition-[filter,transform] duration-160 hover:brightness-110 active:scale-[0.97]"
       >
         {label} →
       </button>

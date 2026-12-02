@@ -34,7 +34,7 @@ export default function StepColors({ draft, actions }: StepProps) {
             </ChoiceTile>
           ))}
           <label
-            className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-md border p-2 pb-1.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-blue ${custom ? 'border-blue shadow-[0_0_0_3px_rgba(47,91,255,0.18)]' : 'border-line hover:border-ink'}`}
+            className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-md border p-2 pb-1.5 has-focus-visible:outline-2 has-focus-visible:outline-blue ${custom ? 'border-blue shadow-[0_0_0_3px_rgba(47,91,255,0.18)]' : 'border-line hover:border-ink'}`}
           >
             <span
               aria-hidden="true"

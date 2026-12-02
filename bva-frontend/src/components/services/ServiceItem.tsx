@@ -14,10 +14,10 @@ function ServiceItemBase({ item, detailed }: ServiceItemProps) {
       {/* Pequeño play de marca que se adelanta al pasar el cursor */}
       <PlayMarker
         tone="line"
-        className="absolute top-[calc(2rem+0.55rem)] left-0 group-hover:translate-x-1.5 group-hover:text-blue"
+        className="absolute top-[2.55rem] left-0 group-hover:translate-x-1.5 group-hover:text-blue"
       />
       <h3 className="text-[clamp(1.75rem,3.2vw,2.5rem)] font-bold">{item.name}</h3>
-      <p className="max-w-[36rem] text-[1.0625rem]">{item.text}</p>
+      <p className="max-w-xl text-[1.0625rem]">{item.text}</p>
       <p className="text-[0.9375rem] text-muted">{item.examples}</p>
       {detailed && item.details && item.details.length > 0 && (
         <ul className="mt-3 mb-0 flex flex-col gap-1 pl-[1.1rem] text-muted">

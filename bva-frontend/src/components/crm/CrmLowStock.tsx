@@ -9,7 +9,7 @@ export default function CrmLowStock() {
   return (
     <div role="status" className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">
       <p className="font-semibold">{crm.lowStock.title(data.items.length)}</p>
-      <p className="mt-1 break-words">{data.items.slice(0, 10).map((p) => crm.lowStock.item(String(p.name), Number(p.stock))).join(' · ')}</p>
+      <p className="mt-1 wrap-break-word">{data.items.slice(0, 10).map((p) => crm.lowStock.item(String(p.name), Number(p.stock))).join(' · ')}</p>
     </div>
   )
 }

@@ -78,7 +78,7 @@ export function SiteGallery({ extras, style, template = '' }: SectionProps & { t
                 src={images[i] ?? ''}
                 alt={caption}
                 loading="lazy"
-                className="size-full object-cover transition-transform duration-[520ms] group-hover:scale-105"
+                className="size-full object-cover transition-transform duration-520 group-hover:scale-105"
               />
             ) : (
               <span className="block size-full bg-[linear-gradient(135deg,var(--pv-accent),#0a0a0b)]" />
@@ -105,7 +105,7 @@ export function SiteFaq({ extras, style }: SectionProps) {
               {f.q}
               <span
                 aria-hidden="true"
-                className="text-(--pv-accent) transition-transform duration-[200ms] group-open:rotate-45"
+                className="text-(--pv-accent) transition-transform duration-200 group-open:rotate-45"
               >
                 +
               </span>

@@ -7,7 +7,7 @@ import { SiteLegalLinks, SiteLegalPanel } from './SiteLegal'
 export function SitePromo({ extras }: { extras: SiteExtras }) {
   return (
     <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-(--pv-accent) px-5 py-2.5 text-center text-[0.85rem] text-(--pv-on-accent)">
-      <span className="rounded-full bg-[rgba(0,0,0,0.18)] px-2 py-0.5 text-[0.65rem] font-bold tracking-[0.1em] uppercase">
+      <span className="rounded-full bg-[rgba(0,0,0,0.18)] px-2 py-0.5 text-[0.65rem] font-bold tracking-widest uppercase">
         {clientSite.promo.badge}
       </span>
       <span className="font-semibold">{extras.promo.title}</span>

@@ -88,7 +88,7 @@ export default function PreviewFrame({
             type="button"
             aria-pressed={device === d}
             onClick={() => onDevice(d)}
-            className={`min-h-9 cursor-pointer rounded-full px-4 text-[0.8rem] font-semibold transition-colors duration-[160ms] ${device === d ? 'bg-ink text-white' : 'text-muted hover:text-ink'}`}
+            className={`min-h-9 cursor-pointer rounded-full px-4 text-[0.8rem] font-semibold transition-colors duration-160 ${device === d ? 'bg-ink text-white' : 'text-muted hover:text-ink'}`}
           >
             {frame.devices[d]}
           </button>
@@ -102,7 +102,7 @@ export default function PreviewFrame({
         scrollRef={scrollRef}
         overlay={overlay}
         actions={sizeToggle}
-        className={`transition-[width] duration-[520ms] ease-brand max-[1023px]:w-full ${width}`}
+        className={`transition-[width] duration-520 ease-brand max-[1023px]:w-full ${width}`}
       >
         <PreviewSite
           site={siteFromDraft(draft)}

@@ -67,12 +67,12 @@ export default function StepCover({ draft, actions, error, cover }: StepCoverPro
                   src={src}
                   alt=""
                   loading="lazy"
-                  className="block aspect-[4/3] w-full object-cover"
+                  className="block aspect-4/3 w-full object-cover"
                 />
               ) : (
                 <span
                   aria-hidden="true"
-                  className="block aspect-[4/3] w-full bg-[linear-gradient(135deg,var(--pv-accent),#0a0a0b)]"
+                  className="block aspect-4/3 w-full bg-[linear-gradient(135deg,var(--pv-accent),#0a0a0b)]"
                 />
               )}
               <span

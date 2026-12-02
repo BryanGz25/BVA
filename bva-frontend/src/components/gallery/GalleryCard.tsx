@@ -21,9 +21,9 @@ function GalleryCardBase({ example, onView, first = false }: { example: GalleryE
   const t = exampleText(example)
   const target = exampleTarget(example)
   return (
-    <li data-tour={first ? 'ejemplo' : undefined} className="flex flex-col overflow-hidden rounded-lg border border-line bg-white transition-[transform,box-shadow] duration-[220ms] ease-brand hover:-translate-y-1 hover:shadow-[0_24px_60px_-30px_rgba(10,10,11,0.35)]">
+    <li data-tour={first ? 'ejemplo' : undefined} className="flex flex-col overflow-hidden rounded-lg border border-line bg-white transition-[transform,box-shadow] duration-220 ease-brand hover:-translate-y-1 hover:shadow-[0_24px_60px_-30px_rgba(10,10,11,0.35)]">
       {/* Se observa el recuadro (siempre mide 240 px), no la página reducida, que vacía mide 0. */}
-      <div ref={ref} className="relative h-[240px] shrink-0 overflow-hidden border-b border-line bg-mist">
+      <div ref={ref} className="relative h-60 shrink-0 overflow-hidden border-b border-line bg-mist">
         <div aria-hidden="true" {...INERT} className="pointer-events-none absolute top-0 left-0 w-[333.4%] origin-top-left scale-[0.3]">
           {near && <PreviewSite site={exampleSite(example)} logoUrl={NOOP} coverUrl={NOOP} zone={NOOP} stepLabel="" />}
         </div>
@@ -33,7 +33,7 @@ function GalleryCardBase({ example, onView, first = false }: { example: GalleryE
           aria-label={`${gallery.view}: ${t.name}`}
           className="group absolute inset-0 flex cursor-zoom-in items-end justify-center"
         >
-          <span className="w-full bg-[linear-gradient(transparent,rgba(10,10,11,0.55))] pt-10 pb-3 text-center text-[0.8rem] font-semibold text-white opacity-0 transition-opacity duration-[200ms] group-hover:opacity-100 group-focus-visible:opacity-100">
+          <span className="w-full bg-[linear-gradient(transparent,rgba(10,10,11,0.55))] pt-10 pb-3 text-center text-[0.8rem] font-semibold text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
             {gallery.view} ⤢
           </span>
         </button>

@@ -20,7 +20,7 @@ export default function TeamMemberRow({ member, role, isSelf, onChanged }: Props
   return (
     <li className="grid gap-2 rounded-md border border-edge p-3 text-sm">
       <div className="grid gap-1 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-center sm:gap-4">
-        <span className="font-semibold break-words">
+        <span className="font-semibold wrap-break-word">
           {member.fullName}
           {isSelf && <span className="ml-2 text-xs text-dim">({account.team.you})</span>}
         </span>

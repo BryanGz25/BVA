@@ -22,16 +22,16 @@ export default function PlatformSection({ headingAs = 'h2' }: PlatformSectionPro
         aria-hidden="true"
       />
 
-      <div className="page-container relative z-[1] grid grid-cols-12 items-end gap-x-grid gap-y-8">
+      <div className="page-container relative z-1 grid grid-cols-12 items-end gap-x-grid gap-y-8">
         <SectionHeading
           as={headingAs}
           id="plataforma-title"
           eyebrow={platform.eyebrow}
           title={platform.title}
-          className="col-[1/span_6] max-[860px]:col-[1/-1]"
+          className="col-[1/span_6] max-[860px]:col-span-full"
           onDark
         />
-        <div className="col-[8/span_5] flex flex-col items-start gap-6 max-[860px]:col-[1/-1]">
+        <div className="col-[8/span_5] flex flex-col items-start gap-6 max-[860px]:col-span-full">
           <p className="text-[1.0625rem] text-muted-on-dark">{platform.lead}</p>
           <Button to={PATHS.contact} variant="secondary" onDark>
             {platform.cta}
@@ -40,9 +40,9 @@ export default function PlatformSection({ headingAs = 'h2' }: PlatformSectionPro
       </div>
 
       {/* Hueco por donde se ve la plataforma funcionando. */}
-      <div className="relative z-[1] h-[clamp(320px,40vw,540px)]" />
+      <div className="relative z-1 h-[clamp(320px,40vw,540px)]" />
 
-      <div className="page-container relative z-[1] flex flex-col gap-8">
+      <div className="page-container relative z-1 flex flex-col gap-8">
         <p className="self-start rounded-md border border-line-dark bg-[rgba(10,10,11,0.8)] px-4 py-3 text-[0.9rem] text-muted-on-dark">
           {platform.exampleNote}
         </p>

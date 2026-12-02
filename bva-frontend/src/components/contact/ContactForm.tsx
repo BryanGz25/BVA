@@ -86,7 +86,7 @@ export default function ContactForm() {
       />
 
       {/* Campo trampa para bots: las personas no lo ven ni lo pueden enfocar. */}
-      <div className="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
+      <div className="absolute left-[-9999px] h-px w-px overflow-hidden" aria-hidden="true">
         <label htmlFor="contacto-website">{text.honeypot}</label>
         <input
           id="contacto-website"

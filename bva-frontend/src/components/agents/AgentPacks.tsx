@@ -10,7 +10,7 @@ type PackId = keyof typeof text.packs
 /** Paquetes de agentes por sector, con lo que costarían por separado y el ahorro. */
 export default function AgentPacks({ packs, onWant }: { packs: readonly AgentPack[]; onWant: (name: string) => void }) {
   return (
-    <ul className="m-0 grid list-none grid-cols-3 gap-grid p-0 max-[1100px]:grid-cols-2 max-[640px]:grid-cols-1">
+    <ul className="m-0 grid list-none grid-cols-3 gap-grid p-0 max-[1100px]:grid-cols-2 max-sm:grid-cols-1">
       {packs.map((pack) => {
         const name = text.packs[pack.id as PackId]
         const all = pack.id === 'todo'

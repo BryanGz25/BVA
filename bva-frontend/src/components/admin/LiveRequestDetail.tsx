@@ -26,7 +26,7 @@ export default function LiveRequestDetail({ id, onChanged }: { id: Id; onChanged
       <ul className="m-0 grid list-none gap-2 p-0">
         {data.notes.map((n) => (
           <li key={n.id} className="rounded-md bg-subtle p-3">
-            <p className="break-words whitespace-pre-wrap">{n.body}</p>
+            <p className="wrap-break-word whitespace-pre-wrap">{n.body}</p>
             <span className="text-xs text-dim">{formatMoment(n.createdAt)}</span>
           </li>
         ))}

@@ -18,7 +18,7 @@ export const CHOICES_ID = 'caminos'
 export default function ServicesStory() {
   const { active, register, goTo } = useStory(chapters.length, CHOICES_ID)
   return (
-    <section id={STORY_ID} className="scroll-mt-[var(--spacing-header)] bg-white py-28 max-[860px]:py-20" aria-labelledby="historia-title">
+    <section id={STORY_ID} className="scroll-mt-header bg-white py-28 max-[860px]:py-20" aria-labelledby="historia-title">
       <div className="page-container flex flex-col gap-12">
         <SectionHeading id="historia-title" eyebrow={story.eyebrow} title={story.title} lead={story.lead} />
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-14 max-[960px]:grid-cols-1">
@@ -31,10 +31,10 @@ export default function ServicesStory() {
                   key={chapter.id}
                   ref={register(i)}
                   aria-current={on ? 'step' : undefined}
-                  className={`flex min-h-[78svh] flex-col justify-center gap-4 border-l-2 py-10 pl-8 transition-[border-color,opacity] duration-[420ms] ease-brand max-[960px]:min-h-0 max-[960px]:pl-5 ${on ? 'border-blue opacity-100' : 'border-line opacity-45 max-[960px]:opacity-100'}`}
+                  className={`flex min-h-[78svh] flex-col justify-center gap-4 border-l-2 py-10 pl-8 transition-[border-color,opacity] duration-420 ease-brand max-[960px]:min-h-0 max-[960px]:pl-5 ${on ? 'border-blue opacity-100' : 'border-line opacity-45 max-[960px]:opacity-100'}`}
                 >
                   <div className="hidden max-[960px]:block">
-                    <StoryStage chapters={[chapter]} active={0} className="h-[300px]" />
+                    <StoryStage chapters={[chapter]} active={0} className="h-75" />
                   </div>
                   <span className="text-[0.75rem] font-semibold tracking-[0.14em] text-blue-strong uppercase">
                     {chapter.eyebrow} · {story.progress(i + 1, chapters.length)}
@@ -72,7 +72,7 @@ export default function ServicesStory() {
                   onClick={() => goTo(i)}
                   aria-label={chapter.eyebrow}
                   aria-current={i === active ? 'step' : undefined}
-                  className={`h-2 cursor-pointer rounded-full transition-[width,background-color] duration-[320ms] ease-brand ${i === active ? 'w-8 bg-blue' : 'w-2 bg-line hover:bg-muted'}`}
+                  className={`h-2 cursor-pointer rounded-full transition-[width,background-color] duration-320 ease-brand ${i === active ? 'w-8 bg-blue' : 'w-2 bg-line hover:bg-muted'}`}
                 />
               ))}
             </nav>

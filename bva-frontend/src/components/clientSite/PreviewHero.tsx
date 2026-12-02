@@ -4,7 +4,7 @@ import { SITE_STYLES } from './siteStyles'
 
 type PreviewHeroProps = { draft: Draft; coverUrl: string | null; layout?: SiteLayout }
 
-const TITLE = 'font-(family-name:--pv-font) leading-[1.06] font-bold tracking-[-0.02em] break-words'
+const TITLE = 'font-(family-name:--pv-font) leading-[1.06] font-bold tracking-[-0.02em] wrap-break-word'
 
 /**
  * Portada del sitio del cliente en tres estilos: clásico (foto de fondo con el texto encima),
@@ -44,7 +44,7 @@ export default function PreviewHero({ draft, coverUrl, layout = 'clasico' }: Pre
           {draft.lead && <p className="text-[0.95rem] leading-relaxed text-muted">{draft.lead}</p>}
           {cta}
         </div>
-        <div className="aspect-[4/3] overflow-hidden rounded-[2rem] shadow-[0_30px_60px_-30px_rgba(10,10,11,0.5)]">
+        <div className="aspect-4/3 overflow-hidden rounded-4xl shadow-[0_30px_60px_-30px_rgba(10,10,11,0.5)]">
           {media}
         </div>
       </div>
@@ -54,7 +54,7 @@ export default function PreviewHero({ draft, coverUrl, layout = 'clasico' }: Pre
   if (layout === 'editorial') {
     return (
       <div className="flex flex-col gap-8 bg-[#faf9f6] px-5 pt-14 @2xl:px-14 @2xl:pt-20">
-        <div className="mx-auto flex max-w-[40rem] flex-col items-center gap-4 text-center">
+        <div className="mx-auto flex max-w-160 flex-col items-center gap-4 text-center">
           <span className={style.eyebrow}>{draft.name}</span>
           <p className={`${TITLE} text-[clamp(2.1rem,7cqi,3.8rem)] text-ink`}>
             {draft.headline || '—'}
@@ -62,7 +62,7 @@ export default function PreviewHero({ draft, coverUrl, layout = 'clasico' }: Pre
           {draft.lead && <p className="text-[0.95rem] leading-relaxed text-muted">{draft.lead}</p>}
           {cta}
         </div>
-        <div className="aspect-[21/9] overflow-hidden">{media}</div>
+        <div className="aspect-21/9 overflow-hidden">{media}</div>
       </div>
     )
   }
@@ -76,7 +76,7 @@ export default function PreviewHero({ draft, coverUrl, layout = 'clasico' }: Pre
           className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(10,10,11,0.85),rgba(10,10,11,0.45))]"
         />
       )}
-      <div className="flex max-w-[34rem] flex-col items-start gap-4">
+      <div className="flex max-w-136 flex-col items-start gap-4">
         <p className={`${TITLE} text-[clamp(1.75rem,6cqi,3rem)]`}>{draft.headline || '—'}</p>
         {draft.lead && (
           <p className="text-[0.95rem] leading-relaxed text-[rgba(255,255,255,0.82)]">

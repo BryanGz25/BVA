@@ -11,7 +11,7 @@ type StringListProps = {
 }
 
 const INPUT =
-  'min-h-11 w-full min-w-0 rounded-sm border border-[#a1a1aa] bg-white px-3 py-2 text-[0.95rem] text-ink hover:border-ink focus-visible:border-blue'
+  'min-h-11 w-full min-w-0 rounded-sm border border-muted-on-dark bg-white px-3 py-2 text-[0.95rem] text-ink hover:border-ink focus-visible:border-blue'
 
 /** Lista de frases cortas (puntos fuertes, leyendas de fotos) con agregar y quitar. */
 export default function StringList({ idPrefix, label, items, min, max, onChange }: StringListProps) {
@@ -42,7 +42,7 @@ export default function StringList({ idPrefix, label, items, min, max, onChange 
         type="button"
         onClick={() => onChange([...items, String(blankListItem('gallery'))])}
         disabled={items.length >= max}
-        className="min-h-10 cursor-pointer rounded-md border border-dashed border-[#a1a1aa] text-[0.85rem] font-semibold hover:border-ink hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
+        className="min-h-10 cursor-pointer rounded-md border border-dashed border-muted-on-dark text-[0.85rem] font-semibold hover:border-ink hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
       >
         + {text.add} ({text.limit(items.length, max)})
       </button>

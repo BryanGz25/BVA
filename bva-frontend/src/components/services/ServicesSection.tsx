@@ -15,7 +15,7 @@ export default function ServicesSection({ detailed = false }: ServicesSectionPro
           eyebrow={services.eyebrow}
           title={services.title}
           lead={services.lead}
-          className="sticky top-[calc(var(--spacing-header)+2rem)] col-[1/span_4] self-start max-[860px]:static max-[860px]:col-[1/-1]"
+          className="sticky top-[calc(var(--spacing-header)+2rem)] col-[1/span_4] self-start max-[860px]:static max-[860px]:col-span-full"
         />
         <ServiceList items={services.items} detailed={detailed} />
       </div>

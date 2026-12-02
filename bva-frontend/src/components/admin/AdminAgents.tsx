@@ -20,7 +20,7 @@ export default function AdminAgents() {
   return (
     <div className="grid gap-6">
       <AdminCard title={text.title} lead={text.lead}>
-        <dl className="mb-5 grid grid-cols-3 gap-3 max-[640px]:grid-cols-1">
+        <dl className="mb-5 grid grid-cols-3 gap-3 max-sm:grid-cols-1">
           {[
             [text.active, String(rows.filter((r) => r.status === 'Activo').length)],
             [text.income, formatColones(licensesIncome(rows))],

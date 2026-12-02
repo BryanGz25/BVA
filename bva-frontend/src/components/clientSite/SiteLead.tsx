@@ -5,7 +5,7 @@ import type { SiteStyle } from './siteStyles'
 
 type SiteLeadProps = { style: SiteStyle; demo: SiteDemo; businessName: string; send?: SendLead }
 
-const INPUT = 'min-h-11 w-full rounded-md border border-line-dark bg-ink-soft px-3 text-white placeholder:text-muted-on-dark aria-[invalid=true]:border-[#fca5a5]'
+const INPUT = 'min-h-11 w-full rounded-md border border-line-dark bg-ink-soft px-3 text-white placeholder:text-muted-on-dark aria-invalid:border-[#fca5a5]'
 
 function Error({ id, text }: { id: string; text?: string }) {
   return text ? <span id={id} className="text-[0.75rem] font-semibold text-[#fca5a5]">{text}</span> : null

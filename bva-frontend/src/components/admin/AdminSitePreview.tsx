@@ -59,7 +59,7 @@ export default function AdminSitePreview({ tenant }: { tenant: DemoTenant }) {
   return (
     <div className="grid gap-4">
       {toolbar}
-      <AdminSiteBody tenant={tenant} view={c.view} device={c.device} className="h-[34rem]" />
+      <AdminSiteBody tenant={tenant} view={c.view} device={c.device} className="h-136" />
       <div className="flex flex-col gap-2">
         <p className="text-xs font-semibold tracking-wide text-dim uppercase">
           {text.sections} · {tenant.kind === 'blanca' ? text.byPlan(planName) : text.byModules}
@@ -89,7 +89,7 @@ export default function AdminSitePreview({ tenant }: { tenant: DemoTenant }) {
           role="dialog"
           aria-modal="true"
           aria-label={text.label(tenant.name)}
-          className="fixed inset-0 z-[90] flex flex-col gap-4 bg-[rgba(10,10,11,0.92)] p-4 backdrop-blur-sm animate-[fade-in_200ms_ease-out_both] sm:p-6"
+          className="fixed inset-0 z-90 flex flex-col gap-4 bg-[rgba(10,10,11,0.92)] p-4 backdrop-blur-sm animate-[fade-in_200ms_ease-out_both] sm:p-6"
         >
           <div className="rounded-lg bg-surface p-3 text-fg">{toolbar}</div>
           <AdminSiteBody

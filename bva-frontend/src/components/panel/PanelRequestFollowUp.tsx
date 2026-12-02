@@ -41,7 +41,7 @@ export default function PanelRequestFollowUp({ id, onStatus }: { id: number | st
       <ul className="m-0 grid list-none gap-2 p-0">
         {data.notes.map((n) => (
           <li key={n.id} className="rounded-md bg-subtle p-3">
-            <p className="break-words whitespace-pre-wrap">{n.body}</p>
+            <p className="wrap-break-word whitespace-pre-wrap">{n.body}</p>
             <span className="text-xs text-dim">{n.author ? `${n.author} · ` : ''}{formatMoment(n.createdAt)}</span>
           </li>
         ))}

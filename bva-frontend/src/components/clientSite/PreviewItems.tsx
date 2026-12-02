@@ -30,7 +30,7 @@ export default function PreviewItems({ draft, layout = 'clasico', shop }: Previe
               className={`flex flex-col gap-3 p-4 animate-[fade-in_300ms_ease-out_both] ${style.card}`}
             >
               <span aria-hidden="true" className="block h-1.5 w-10 rounded-full bg-(--pv-accent)" />
-              <span className="font-semibold break-words text-ink">{item.name || '…'}</span>
+              <span className="font-semibold wrap-break-word text-ink">{item.name || '…'}</span>
               <div className="mt-auto flex items-center justify-between gap-3">
                 <span className="text-[0.9rem] text-muted">{item.price}</span>
                 {shop ? (

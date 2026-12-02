@@ -9,9 +9,9 @@ import { faq as text } from '../../content/es'
 export default function FaqSection() {
   useJsonLd('ld-faq', faqJsonLd(text.items))
   return (
-    <section id="preguntas" className="scroll-mt-[var(--spacing-header)] bg-white py-24 max-[860px]:py-16" aria-labelledby="preguntas-title">
+    <section id="preguntas" className="scroll-mt-header bg-white py-24 max-[860px]:py-16" aria-labelledby="preguntas-title">
       <div className="page-container grid grid-cols-12 items-start gap-x-grid gap-y-8">
-        <div className="col-[1/span_4] flex flex-col gap-4 max-[960px]:col-[1/-1]">
+        <div className="col-[1/span_4] flex flex-col gap-4 max-[960px]:col-span-full">
           <SectionHeading id="preguntas-title" eyebrow={text.eyebrow} title={text.title} size="lg" />
           <p className="text-muted">
             {text.more}{' '}
@@ -20,7 +20,7 @@ export default function FaqSection() {
             </Link>
           </p>
         </div>
-        <div className="col-[6/span_7] flex flex-col gap-3 max-[960px]:col-[1/-1]">
+        <div className="col-[6/span_7] flex flex-col gap-3 max-[960px]:col-span-full">
           {text.items.map((item) => (
             <details key={item.q} className="group rounded-md border border-line bg-white">
               <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 font-semibold">

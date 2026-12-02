@@ -35,7 +35,7 @@ export default function PreviewZone({
       {children}
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-1 z-20 rounded-md outline-2 outline-dashed outline-blue transition-opacity duration-[520ms] ease-brand ${active ? 'opacity-100' : `opacity-0 ${onEdit ? 'group-hover:opacity-40' : ''}`}`}
+        className={`pointer-events-none absolute inset-1 z-20 rounded-md outline-2 outline-dashed outline-blue transition-opacity duration-520 ease-brand ${active ? 'opacity-100' : `opacity-0 ${onEdit ? 'group-hover:opacity-40' : ''}`}`}
       />
       {active ? (
         // Va sobre el borde inferior (como una leyenda) para no tapar el contenido de la zona.
@@ -47,7 +47,7 @@ export default function PreviewZone({
           <button
             type="button"
             onClick={onEdit}
-            className="absolute top-2 right-2 z-20 cursor-pointer rounded-full bg-white px-3 py-1.5 text-[0.7rem] font-bold text-ink opacity-0 shadow-md transition-opacity duration-[200ms] group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-90"
+            className="absolute top-2 right-2 z-20 cursor-pointer rounded-full bg-white px-3 py-1.5 text-[0.7rem] font-bold text-ink opacity-0 shadow-md transition-opacity duration-200 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-90"
           >
             <span aria-hidden="true">✎ </span>
             {wizard.edit(editName)}

@@ -43,7 +43,7 @@ export default function LiveRequests() {
                     </button>
                   </span>
                 </div>
-                {item.message && <p className="break-words">{item.message}</p>}
+                {item.message && <p className="wrap-break-word">{item.message}</p>}
                 {open && <LiveRequestDetail id={item.id} onChanged={r.reload} />}
               </li>
             )

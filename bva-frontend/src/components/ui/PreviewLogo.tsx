@@ -30,7 +30,7 @@ function PreviewLogoBase({ name, url, shape, size }: PreviewLogoProps) {
     <span
       aria-hidden="true"
       style={box}
-      className={`grid shrink-0 place-items-center bg-(--pv-accent,#2f5bff) font-bold leading-none text-(--pv-on-accent,#fff) transition-colors duration-[520ms] ease-brand ${radius}`}
+      className={`grid shrink-0 place-items-center bg-(--pv-accent,#2f5bff) font-bold leading-none text-(--pv-on-accent,#fff) transition-colors duration-520 ease-brand ${radius}`}
     >
       {initials(name)}
     </span>

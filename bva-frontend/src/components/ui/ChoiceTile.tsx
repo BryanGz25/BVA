@@ -19,7 +19,7 @@ export default function ChoiceTile({ selected, onSelect, children, className = '
       aria-pressed={selected}
       aria-label={label}
       onClick={onSelect}
-      className={`relative cursor-pointer rounded-md border text-left transition-[border-color,box-shadow,transform] duration-[160ms] ease-brand active:scale-[0.98] ${tone} ${className}`}
+      className={`relative cursor-pointer rounded-md border text-left transition-[border-color,box-shadow,transform] duration-160 ease-brand active:scale-[0.98] ${tone} ${className}`}
     >
       {children}
       {selected && (

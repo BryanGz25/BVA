@@ -18,7 +18,7 @@ export default function PlanViewToggle({ view, onChange }: { view: PlanView; onC
           role="radio"
           aria-checked={view === o.id}
           onClick={() => onChange(o.id)}
-          className={`min-h-9 cursor-pointer rounded-full px-4 text-[0.85rem] font-semibold transition-colors duration-[160ms] ${view === o.id ? 'bg-ink text-white' : 'text-muted hover:text-ink'}`}
+          className={`min-h-9 cursor-pointer rounded-full px-4 text-[0.85rem] font-semibold transition-colors duration-160 ${view === o.id ? 'bg-ink text-white' : 'text-muted hover:text-ink'}`}
         >
           {o.label}
         </button>

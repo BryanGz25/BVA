@@ -26,13 +26,13 @@ export default function ContactSection({ headingAs = 'h2' }: ContactSectionProps
           <LazyScene
             loader={loadPlayField}
             label={contact.sceneLabel}
-            className="pointer-events-none absolute inset-0 -z-[1]"
+            className="pointer-events-none absolute inset-0 z-[-1]"
           />
         }
       />
 
-      <div className="page-container relative z-[1] grid grid-cols-12 items-start gap-x-grid gap-y-8">
-        <div className="col-[1/span_5] max-[960px]:col-[1/-1]">
+      <div className="page-container relative z-1 grid grid-cols-12 items-start gap-x-grid gap-y-8">
+        <div className="col-[1/span_5] max-[960px]:col-span-full">
           <SectionHeading
             as={headingAs}
             id="contacto-title"
@@ -44,7 +44,7 @@ export default function ContactSection({ headingAs = 'h2' }: ContactSectionProps
           />
           <ContactDirect />
         </div>
-        <div className="col-[7/span_6] max-[960px]:col-[1/-1]">
+        <div className="col-[7/span_6] max-[960px]:col-span-full">
           <ContactForm />
         </div>
       </div>

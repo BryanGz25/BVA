@@ -37,7 +37,7 @@ export default function PanelRequests({ canConvert = false }: { canConvert?: boo
                   <a href={`mailto:${r.email}`} className="break-all text-blue-strong dark:text-blue-soft">{r.email}</a>
                   {r.phone && <span className="text-dim">{r.phone}</span>}
                 </span>
-                <p className="text-sm break-words text-fg">{r.message}</p>
+                <p className="text-sm wrap-break-word text-fg">{r.message}</p>
                 <span className="flex flex-col items-start gap-1 md:items-end">
                   <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${TONE[r.status] ?? 'bg-subtle text-dim'}`}>{text.statuses[r.status]}</span>
                   <span className="font-mono text-[0.7rem] text-dim">{r.code}</span>

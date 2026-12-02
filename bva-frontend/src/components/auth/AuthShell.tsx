@@ -26,7 +26,7 @@ export default function AuthShell({ id, eyebrow, title, lead, children, preview,
     >
       <AuthBackdrop />
       <div className="page-container grid grid-cols-[minmax(0,1fr)_minmax(0,28rem)] items-start gap-x-16 gap-y-8 max-[960px]:grid-cols-1">
-        <div className="flex max-w-[34rem] flex-col gap-8 max-[960px]:gap-5">
+        <div className="flex max-w-136 flex-col gap-8 max-[960px]:gap-5">
           <SectionHeading as="h1" id={id} eyebrow={eyebrow} title={title} lead={lead} onDark />
           {notice}
           {preview}

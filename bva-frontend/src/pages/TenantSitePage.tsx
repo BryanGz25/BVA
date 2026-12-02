@@ -22,7 +22,7 @@ export default function TenantSitePage() {
   if (status !== 'ok' || !data) {
     return (
       <main className="grid min-h-svh place-items-center bg-mist p-6 text-center">
-        <div className="flex max-w-[420px] flex-col gap-3">
+        <div className="flex max-w-105 flex-col gap-3">
           <h1 className="text-2xl">{status === 'notFound' ? text.notFound : text.error}</h1>
           <p className="text-muted">{text.help}</p>
           <Link to={PATHS.home} className="font-semibold text-blue-strong">{text.back}</Link>

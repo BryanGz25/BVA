@@ -30,7 +30,7 @@ export default function PanelHome({ session, tabs, onTab }: { session: TenantSes
           </span>
           <div className="flex min-w-0 flex-col gap-1">
             <span className="text-xs font-semibold tracking-wide text-dim uppercase">{text.company}</span>
-            <p className="font-display text-xl font-bold break-words">{tenant.name}</p>
+            <p className="font-display text-xl font-bold wrap-break-word">{tenant.name}</p>
             <p className="flex flex-wrap items-center gap-2 text-sm text-dim">
               <span className="rounded-full bg-surface px-2.5 py-0.5 text-xs font-semibold text-fg">{panel.status[tenant.status]}</span>
               {text.since(DATE.format(new Date(tenant.createdAt)))}

@@ -29,7 +29,7 @@ export default function PanelBranding({ tenant, onSaved }: { tenant: TenantInfo;
         <TextInput id="brand-logo" name="logoUrl" type="url" label={text.logo} maxLength={500} value={form.logoUrl} onChange={(e) => form.setLogoUrl(e.target.value)} />
         <div className="flex items-center gap-3 rounded-md border-l-4 bg-subtle p-4" style={{ borderColor: preview }}>
           <span aria-hidden="true" className="size-10 shrink-0 rounded-md" style={{ backgroundColor: preview }} />
-          <span className="font-display text-lg font-semibold break-words">{tenant.name}</span>
+          <span className="font-display text-lg font-semibold wrap-break-word">{tenant.name}</span>
         </div>
         <p className="text-sm text-dim">{text.note}</p>
         <SubmitRow state={form.state} label={text.save} sendingLabel={text.saving} />

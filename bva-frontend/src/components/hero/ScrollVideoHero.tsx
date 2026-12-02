@@ -43,7 +43,7 @@ export default function ScrollVideoHero({ src, poster, label, children, ...secti
           className="absolute inset-0 bg-[linear-gradient(90deg,rgba(10,10,11,0.9)_0%,rgba(10,10,11,0.55)_55%,rgba(10,10,11,0.2)_100%),linear-gradient(0deg,var(--color-ink)_0%,transparent_30%)]"
           aria-hidden="true"
         />
-        <div className="relative z-[1] w-full">{children}</div>
+        <div className="relative z-1 w-full">{children}</div>
       </div>
     </section>
   )

@@ -23,7 +23,7 @@ export default function PublicLayout() {
   return (
     <div className="flex min-h-screen flex-col">
       <a
-        className="absolute top-[-100px] left-4 z-[100] rounded-md bg-blue px-4 py-3 font-semibold text-white no-underline focus:top-4"
+        className="absolute -top-25 left-4 z-100 rounded-md bg-blue px-4 py-3 font-semibold text-white no-underline focus:top-4"
         href="#contenido"
       >
         {layout.skipToContent}

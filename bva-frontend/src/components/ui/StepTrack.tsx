@@ -34,14 +34,14 @@ export default function StepTrack({ steps, step, reached, onGoTo, progressLabel,
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-line" aria-hidden="true">
         <div
-          className="h-full rounded-full bg-blue transition-[width] duration-[520ms] ease-brand"
+          className="h-full rounded-full bg-blue transition-[width] duration-520 ease-brand"
           style={{ width: `${percent}%` }}
         />
       </div>
       {/* Una sola fila que se desliza: así las opciones del paso quedan a la vista sin bajar. */}
       <ol
         ref={rowRef}
-        className="-mx-1 m-0 flex list-none gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:thin] [mask-image:linear-gradient(90deg,#000_calc(100%-28px),transparent)]"
+        className="-mx-1 m-0 flex list-none gap-1.5 overflow-x-auto px-1 pb-1 scrollbar-thin mask-[linear-gradient(90deg,#000_calc(100%-28px),transparent)]"
       >
         {steps.map((item, index) => {
           const current = index === step
@@ -59,7 +59,7 @@ export default function StepTrack({ steps, step, reached, onGoTo, progressLabel,
                 onClick={() => onGoTo(index)}
                 disabled={!open}
                 aria-current={current ? 'step' : undefined}
-                className={`flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[0.8rem] font-semibold transition-colors duration-[160ms] ease-brand disabled:cursor-not-allowed ${tone}`}
+                className={`flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[0.8rem] font-semibold transition-colors duration-160 ease-brand disabled:cursor-not-allowed ${tone}`}
               >
                 <span aria-hidden="true" className={done ? 'text-blue' : ''}>
                   {done ? '✓' : index + 1}

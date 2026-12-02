@@ -33,7 +33,7 @@ function ModuleWidgetBase({
   return (
     <article
       data-zone={id}
-      className={`relative flex flex-col gap-3 rounded-md border bg-(--panel-card) p-4 animate-[rise_480ms_var(--ease-brand)_both] transition-[border-color,box-shadow] duration-[520ms] ease-brand ${fresh ? 'border-(--pv-accent) shadow-[0_0_0_4px_color-mix(in_srgb,var(--pv-accent)_22%,transparent)]' : 'border-(--panel-line)'}`}
+      className={`relative flex flex-col gap-3 rounded-md border bg-(--panel-card) p-4 animate-[rise_480ms_var(--ease-brand)_both] transition-[border-color,box-shadow] duration-520 ease-brand ${fresh ? 'border-(--pv-accent) shadow-[0_0_0_4px_color-mix(in_srgb,var(--pv-accent)_22%,transparent)]' : 'border-(--panel-line)'}`}
     >
       <div className="flex items-start justify-between gap-3">
         <p className="m-0 font-semibold">{name}</p>
@@ -67,7 +67,7 @@ function ModuleWidgetBase({
         type="button"
         onClick={() => onTry(id)}
         disabled={maxed}
-        className="mt-auto min-h-9 cursor-pointer self-start rounded-full bg-(--pv-accent) px-3.5 text-[0.75rem] font-bold text-(--pv-on-accent) transition-[filter,transform] duration-[160ms] hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+        className="mt-auto min-h-9 cursor-pointer self-start rounded-full bg-(--pv-accent) px-3.5 text-[0.75rem] font-bold text-(--pv-on-accent) transition-[filter,transform] duration-160 hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
       >
         {actionLabel}
       </button>

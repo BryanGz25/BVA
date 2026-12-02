@@ -41,7 +41,7 @@ function PathIcon({ id }: { id: PathCard['id'] }) {
 /** Los tres caminos para empezar: página blanca, página modular o una solución a la medida. */
 export default function PathChooser({ id }: { id?: string }) {
   return (
-    <section id={id} className="scroll-mt-[var(--spacing-header)] bg-mist py-24 max-[860px]:py-16" aria-labelledby="caminos-title">
+    <section id={id} className="scroll-mt-header bg-mist py-24 max-[860px]:py-16" aria-labelledby="caminos-title">
       <div className="page-container flex flex-col gap-10">
         <SectionHeading id="caminos-title" eyebrow={paths.eyebrow} title={paths.title} lead={paths.lead} />
         <ul className="m-0 grid list-none grid-cols-3 gap-grid p-0 max-[960px]:grid-cols-1">
@@ -50,7 +50,7 @@ export default function PathChooser({ id }: { id?: string }) {
             return (
               <li
                 key={item.id}
-                className={`relative flex flex-col gap-4 rounded-lg border bg-white p-7 transition-[transform,box-shadow] duration-[220ms] ease-brand hover:-translate-y-1 hover:shadow-[0_24px_60px_-30px_rgba(10,10,11,0.35)] ${featured ? 'border-blue shadow-[0_0_0_3px_rgba(47,91,255,0.15)]' : 'border-line'}`}
+                className={`relative flex flex-col gap-4 rounded-lg border bg-white p-7 transition-[transform,box-shadow] duration-220 ease-brand hover:-translate-y-1 hover:shadow-[0_24px_60px_-30px_rgba(10,10,11,0.35)] ${featured ? 'border-blue shadow-[0_0_0_3px_rgba(47,91,255,0.15)]' : 'border-line'}`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <PathIcon id={item.id} />
@@ -77,7 +77,7 @@ export default function PathChooser({ id }: { id?: string }) {
           })}
         </ul>
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg bg-[linear-gradient(120deg,var(--color-ink),#1e2a78)] p-6 text-white">
-          <div className="flex max-w-[680px] items-start gap-4">
+          <div className="flex max-w-170 items-start gap-4">
             <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-md bg-[linear-gradient(135deg,var(--color-blue),#7c3aed)] font-bold">IA</span>
             <div className="flex flex-col gap-1">
               <p className="font-display text-[1.15rem] font-bold">{paths.agentsBand.title}</p>

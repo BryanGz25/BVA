@@ -6,10 +6,10 @@ const { demo } = platform
 
 // La tarjeta en vivo ocupa lo mismo que una columna. El desplazamiento depende de --col.
 const LIVE_HIDDEN =
-  '[transform:translateX(calc(var(--col)_*_(100%_+_1em)))_translateY(0.8em)_scale(0.92)] opacity-0'
-const LIVE_VISIBLE = '[transform:translateX(calc(var(--col)_*_(100%_+_1em)))] opacity-100'
+  'transform-[translateX(calc(var(--col)*(100%+1em)))_translateY(0.8em)_scale(0.92)] opacity-0'
+const LIVE_VISIBLE = 'transform-[translateX(calc(var(--col)*(100%+1em)))] opacity-100'
 const LIVE_CARD =
-  'absolute bottom-[1em] left-[1em] w-[calc((100%_-_4em)/3)] border-blue [box-shadow:0_0.8em_2em_-0.8em_rgba(47,91,255,0.8)] [transition:transform_900ms_var(--ease-brand),opacity_400ms_var(--ease-brand),border-color_400ms_var(--ease-brand)]'
+  'absolute bottom-[1em] left-[1em] w-[calc((100%-4em)/3)] border-blue [box-shadow:0_0.8em_2em_-0.8em_rgba(47,91,255,0.8)] [transition:transform_900ms_var(--ease-brand),opacity_400ms_var(--ease-brand),border-color_400ms_var(--ease-brand)]'
 
 type LiveCardProps = { column: number | null; done: boolean }
 

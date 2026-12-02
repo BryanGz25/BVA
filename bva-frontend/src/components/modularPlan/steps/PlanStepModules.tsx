@@ -28,7 +28,7 @@ export default function PlanStepModules({ api }: { api: ModularPlanApi }) {
               role="tab"
               aria-selected={on}
               onClick={() => setFilter(tab.id)}
-              className={`flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[0.8rem] font-semibold whitespace-nowrap transition-colors duration-[160ms] ${on ? 'border-ink bg-ink text-white' : 'border-line bg-white text-muted hover:text-ink'}`}
+              className={`flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[0.8rem] font-semibold whitespace-nowrap transition-colors duration-160 ${on ? 'border-ink bg-ink text-white' : 'border-line bg-white text-muted hover:text-ink'}`}
             >
               {tab.label}
               <span className={`rounded-full px-1.5 text-[0.7rem] ${on ? 'bg-[rgba(255,255,255,0.18)]' : 'bg-mist'}`}>{tab.count}</span>

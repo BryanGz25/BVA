@@ -20,7 +20,7 @@ export default function AuthTabs({ active }: { active: AuthTab }) {
     <nav aria-label={text.nav} className="relative grid grid-cols-2 rounded-full bg-mist p-1">
       <span
         aria-hidden="true"
-        className={`absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-ink shadow-[0_6px_18px_-6px_rgba(10,10,11,0.5)] transition-transform duration-[520ms] ease-brand ${pill}`}
+        className={`absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-ink shadow-[0_6px_18px_-6px_rgba(10,10,11,0.5)] transition-transform duration-520 ease-brand ${pill}`}
       />
       {TABS.map((tab) => {
         const current = tab.id === active
@@ -29,7 +29,7 @@ export default function AuthTabs({ active }: { active: AuthTab }) {
             key={tab.id}
             to={tab.to}
             aria-current={current ? 'page' : undefined}
-            className={`relative z-10 grid min-h-11 place-items-center rounded-full text-[0.9rem] font-semibold transition-colors duration-[520ms] ${current ? 'text-white' : 'text-muted hover:text-ink'}`}
+            className={`relative z-10 grid min-h-11 place-items-center rounded-full text-[0.9rem] font-semibold transition-colors duration-520 ${current ? 'text-white' : 'text-muted hover:text-ink'}`}
           >
             {tab.label}
           </Link>

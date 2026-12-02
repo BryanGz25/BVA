@@ -85,7 +85,7 @@ export function Table({
   return (
     <>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[34rem] text-left text-sm">
+        <table className="w-full min-w-136 text-left text-sm">
           <thead>
             <tr className="border-b border-edge text-xs tracking-wide text-dim uppercase">
               {head.map((h, i) => (
@@ -135,7 +135,7 @@ export function StatTiles({ items }: { items: readonly { label: string; value: s
           className="rounded-lg border border-edge bg-surface p-5 text-fg shadow-sm transition-colors duration-300"
         >
           <p className="text-sm text-dim">{s.label}</p>
-          <p className="mt-2 font-display text-2xl font-semibold break-words">{s.value}</p>
+          <p className="mt-2 font-display text-2xl font-semibold wrap-break-word">{s.value}</p>
         </li>
       ))}
     </ul>

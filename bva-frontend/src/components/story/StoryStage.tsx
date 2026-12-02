@@ -38,13 +38,13 @@ export default function StoryStage({ chapters, active, className = '' }: StorySt
   const current = chapters[active] ?? chapters[0]
   return (
     <BrowserWindow url={URLS[current.id]} live label={current.title} className={`w-full ${className}`}>
-      <div className="relative h-full min-h-[300px]">
+      <div className="relative h-full min-h-75">
         {chapters.map((chapter, i) => (
           <div
             key={chapter.id}
             data-active={i === active}
             aria-hidden={i !== active}
-            className="group absolute inset-0 opacity-0 transition-opacity duration-[420ms] ease-brand data-[active=true]:opacity-100 motion-reduce:transition-none"
+            className="group absolute inset-0 opacity-0 transition-opacity duration-420 ease-brand data-[active=true]:opacity-100 motion-reduce:transition-none"
           >
             <Visual id={chapter.id} />
           </div>

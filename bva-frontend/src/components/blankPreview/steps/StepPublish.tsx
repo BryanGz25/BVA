@@ -75,7 +75,7 @@ export default function StepPublish({
         {publishing && (
           <div className="h-1.5 overflow-hidden rounded-full bg-line" aria-hidden="true">
             <div
-              className="h-full rounded-full bg-blue transition-[width] duration-[900ms] ease-linear"
+              className="h-full rounded-full bg-blue transition-[width] duration-900 ease-linear"
               style={{ width: `${((stage + 1) / text.stages.length) * 100}%` }}
             />
           </div>

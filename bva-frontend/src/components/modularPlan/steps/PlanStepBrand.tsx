@@ -51,7 +51,7 @@ export default function PlanStepBrand({ api, logo }: PlanStepBrandProps) {
             </ChoiceTile>
           ))}
           <label
-            className={`grid cursor-pointer place-items-center rounded-md border p-1.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-blue ${custom ? 'border-blue shadow-[0_0_0_3px_rgba(47,91,255,0.18)]' : 'border-line hover:border-ink'}`}
+            className={`grid cursor-pointer place-items-center rounded-md border p-1.5 has-focus-visible:outline-2 has-focus-visible:outline-blue ${custom ? 'border-blue shadow-[0_0_0_3px_rgba(47,91,255,0.18)]' : 'border-line hover:border-ink'}`}
           >
             <span aria-hidden="true" className="block size-9 rounded-full bg-[conic-gradient(#f43f5e,#f59e0b,#22c55e,#06b6d4,#6366f1,#d946ef,#f43f5e)]" />
             <span className="sr-only">{brand.customColor}</span>

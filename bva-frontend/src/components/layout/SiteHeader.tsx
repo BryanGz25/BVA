@@ -17,7 +17,7 @@ export default function SiteHeader() {
 
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-50 h-header border-b border-transparent text-white transition-[background-color,border-color] duration-[240ms] ease-brand ${solid ? 'border-line-dark bg-[rgba(10,10,11,0.92)] backdrop-blur-[10px]' : ''}`}
+      className={`fixed inset-x-0 top-0 z-50 h-header border-b border-transparent text-white transition-[background-color,border-color] duration-240 ease-brand ${solid ? 'border-line-dark bg-[rgba(10,10,11,0.92)] backdrop-blur-[10px]' : ''}`}
     >
       <div className="page-container flex h-full items-center justify-between gap-6">
         <BrandLink onClick={close} />

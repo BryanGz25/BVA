@@ -7,10 +7,10 @@ const { visual } = story
  * capítulo se activa: el contenedor lleva data-active y las piezas aparecen con un retraso.
  */
 const PIECE =
-  'opacity-0 translate-y-3 transition-[opacity,transform] duration-[520ms] ease-brand group-data-[active=true]:translate-y-0 group-data-[active=true]:opacity-100 motion-reduce:transition-none'
+  'opacity-0 translate-y-3 transition-[opacity,transform] duration-520 ease-brand group-data-[active=true]:translate-y-0 group-data-[active=true]:opacity-100 motion-reduce:transition-none'
 
 export function BvaVisual() {
-  const tones = ['bg-blue', 'bg-[#0f766e]', 'bg-[#7c3aed]', 'bg-ink']
+  const tones = ['bg-blue', 'bg-success', 'bg-[#7c3aed]', 'bg-ink']
   return (
     <div className="grid h-full grid-cols-2 grid-rows-2 gap-3 p-6 max-[960px]:gap-2 max-[960px]:p-3">
       {visual.services.map((name, i) => (
@@ -48,7 +48,7 @@ export function BlankVisual() {
       <div className="grid flex-1 grid-cols-3 gap-2 bg-white p-4">
         {visual.blankItems.map((item, i) => (
           <div key={item} className={`${PIECE} flex flex-col gap-1.5 rounded-md border border-line p-2`} style={{ transitionDelay: `${240 + i * 90}ms` }}>
-            <span aria-hidden="true" className="aspect-[4/3] rounded-sm bg-mist" />
+            <span aria-hidden="true" className="aspect-4/3 rounded-sm bg-mist" />
             <span className="text-[0.72rem] font-semibold">{item}</span>
           </div>
         ))}
@@ -61,7 +61,7 @@ export function ModularVisual() {
   return (
     <div className="grid h-full grid-cols-[38%_1fr]">
       <div className="flex flex-col gap-1.5 bg-ink p-3 text-white">
-        <span className="mb-2 text-[0.7rem] font-semibold tracking-[0.1em] text-muted-on-dark uppercase">{visual.panelTitle}</span>
+        <span className="mb-2 text-[0.7rem] font-semibold tracking-widest text-muted-on-dark uppercase">{visual.panelTitle}</span>
         {visual.panelModules.map((name, i) => (
           <span
             key={name}

@@ -15,7 +15,7 @@ export default function ChooserMiniBar({ recommendation: rec, targetId }: Choose
     <div className="sticky bottom-3 z-20 hidden max-[960px]:block">
       <a
         href={`#${targetId}`}
-        className="flex items-center justify-between gap-3 rounded-full border border-blue bg-ink-soft py-2 pr-[4.75rem] pl-4 text-white no-underline shadow-[0_12px_30px_-10px_rgba(47,91,255,0.7)] animate-[rise_320ms_var(--ease-brand)_both]"
+        className="flex items-center justify-between gap-3 rounded-full border border-blue bg-ink-soft py-2 pr-19 pl-4 text-white no-underline shadow-[0_12px_30px_-10px_rgba(47,91,255,0.7)] animate-[rise_320ms_var(--ease-brand)_both]"
       >
         <span className="flex min-w-0 flex-col leading-tight">
           <span className="text-[0.65rem] font-bold tracking-[0.12em] text-blue-soft uppercase">

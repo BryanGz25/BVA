@@ -11,7 +11,7 @@ function DemoChartBase({ bars }: { bars: number[] }) {
         {bars.map((height, index) => (
           <span key={platform.demo.days[index]} className="flex h-full flex-col items-center justify-end gap-[0.4em]">
             <span
-              className="h-[8em] w-full origin-bottom rounded-[0.35em_0.35em_0.15em_0.15em] bg-[linear-gradient(180deg,var(--color-blue-soft),var(--color-blue))] transition-transform duration-[1100ms] ease-brand"
+              className="h-[8em] w-full origin-bottom rounded-[0.35em_0.35em_0.15em_0.15em] bg-[linear-gradient(180deg,var(--color-blue-soft),var(--color-blue))] transition-transform duration-1100 ease-brand"
               style={{ transform: `scaleY(${height})` }}
             />
             <span className="text-[0.75em] text-muted-on-dark">{platform.demo.days[index]}</span>

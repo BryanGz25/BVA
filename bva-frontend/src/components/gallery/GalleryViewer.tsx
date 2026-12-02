@@ -48,7 +48,7 @@ export default function GalleryViewer({ api }: { api: GalleryApi }) {
             url={siteAddress(t.name, open.plan ?? 'negocio')}
             live
             label={gallery.previewOf(t.name)}
-            className={`w-full transition-[max-width] duration-[420ms] ease-brand ${device === 'celular' ? 'max-w-[400px]' : 'max-w-none'}`}
+            className={`w-full transition-[max-width] duration-420 ease-brand ${device === 'celular' ? 'max-w-100' : 'max-w-none'}`}
           >
             <PreviewSite site={exampleSite(open)} logoUrl={null} coverUrl={null} zone={null} stepLabel="" />
           </BrowserWindow>

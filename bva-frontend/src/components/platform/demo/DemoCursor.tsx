@@ -9,7 +9,7 @@ export default function DemoCursor({ position, click, frameKey }: DemoCursorProp
   const [x, y] = position
   return (
     <span
-      className="absolute z-[2] size-[22px] transition-[left,top] duration-[900ms] ease-brand [filter:drop-shadow(0_2px_4px_rgba(0,0,0,0.5))]"
+      className="absolute z-2 size-5.5 transition-[left,top] duration-900 ease-brand filter-[drop-shadow(0_2px_4px_rgba(0,0,0,0.5))]"
       style={{ left: `${x}%`, top: `${y}%` }}
     >
       {click && (

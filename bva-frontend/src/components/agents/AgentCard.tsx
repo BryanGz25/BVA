@@ -10,7 +10,7 @@ type ItemId = keyof typeof text.items
 function AgentCardBase({ agent, onWant }: { agent: AgentOffer; onWant: (name: string) => void }) {
   const item = text.items[agent.id as ItemId]
   return (
-    <li className="flex flex-col gap-3 rounded-lg border border-line bg-white p-5 transition-[transform,box-shadow] duration-[220ms] ease-brand hover:-translate-y-0.5 hover:shadow-[0_20px_50px_-30px_rgba(10,10,11,0.35)]">
+    <li className="flex flex-col gap-3 rounded-lg border border-line bg-white p-5 transition-[transform,box-shadow] duration-220 ease-brand hover:-translate-y-0.5 hover:shadow-[0_20px_50px_-30px_rgba(10,10,11,0.35)]">
       <div className="flex items-start gap-3">
         <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-md bg-[linear-gradient(135deg,var(--color-blue),#7c3aed)] text-[0.9rem] font-bold text-white">
           IA

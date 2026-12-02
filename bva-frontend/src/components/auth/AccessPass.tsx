@@ -28,16 +28,16 @@ export default function AccessPass({ view }: { view: PassView }) {
   const initials = passInitials(view.title === text.placeholderName ? '' : view.title) || '··'
 
   return (
-    <div aria-hidden="true" className="animate-pass-in [perspective:1200px]" style={{ '--pass': view.color } as CSSProperties}>
+    <div aria-hidden="true" className="animate-pass-in perspective-distant" style={{ '--pass': view.color } as CSSProperties}>
       <div
         ref={tilt.ref}
         onPointerMove={tilt.onPointerMove}
         onPointerLeave={tilt.onPointerLeave}
-        className="transition-transform duration-[160ms] ease-out [transform:rotateX(var(--tilt-x,0deg))_rotateY(var(--tilt-y,0deg))] [transform-style:preserve-3d]"
+        className="transition-transform duration-160 ease-out transform-[rotateX(var(--tilt-x,0deg))_rotateY(var(--tilt-y,0deg))] transform-3d"
       >
         <div className={`relative isolate flex flex-col gap-6 overflow-hidden rounded-[28px] border bg-[linear-gradient(150deg,rgba(255,255,255,0.13),rgba(255,255,255,0.03))] p-6 shadow-[0_40px_120px_-40px_rgba(47,91,255,0.55)] backdrop-blur-xl max-[960px]:gap-4 max-[960px]:p-4 ${mood}`}>
           <span className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_var(--glare-x,25%)_0%,rgba(255,255,255,0.16),transparent_55%)]" />
-          <span className="absolute -top-24 -right-24 -z-10 size-64 rounded-full bg-(--pass) opacity-30 blur-3xl transition-colors duration-[520ms]" />
+          <span className="absolute -top-24 -right-24 -z-10 size-64 rounded-full bg-(--pass) opacity-30 blur-3xl transition-colors duration-520" />
           {status === 'sending' && (
             <span className="absolute inset-x-0 top-0 h-1/4 bg-[linear-gradient(180deg,transparent,rgba(255,255,255,0.22),transparent)] animate-scan" />
           )}
@@ -51,11 +51,11 @@ export default function AccessPass({ view }: { view: PassView }) {
               </span>
               {typing && <span className="-ml-1.5 h-3.5 w-px bg-white animate-caret" />}
             </p>
-            {view.badge && <span className="shrink-0 rounded-full bg-(--pass) px-2.5 py-1 text-[0.7rem] font-bold text-white transition-colors duration-[520ms]">{view.badge}</span>}
+            {view.badge && <span className="shrink-0 rounded-full bg-(--pass) px-2.5 py-1 text-[0.7rem] font-bold text-white transition-colors duration-520">{view.badge}</span>}
           </div>
 
           <div className="flex items-center gap-4">
-            <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-[linear-gradient(140deg,var(--pass),rgba(10,10,11,0.6))] font-display text-xl font-bold text-white shadow-[0_12px_30px_-10px_var(--pass)] transition-[background-color,box-shadow] duration-[520ms] max-[960px]:size-12 max-[960px]:text-base">
+            <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-[linear-gradient(140deg,var(--pass),rgba(10,10,11,0.6))] font-display text-xl font-bold text-white shadow-[0_12px_30px_-10px_var(--pass)] transition-[background-color,box-shadow] duration-520 max-[960px]:size-12 max-[960px]:text-base">
               {initials}
             </span>
             <div className="flex min-w-0 flex-col gap-1">
@@ -67,7 +67,7 @@ export default function AccessPass({ view }: { view: PassView }) {
           <div className="flex flex-col gap-2 max-[960px]:hidden">
             <div className="flex gap-1.5">
               {Array.from({ length: view.total }, (_, i) => (
-                <span key={i} className={`h-1.5 flex-1 rounded-full transition-colors duration-[520ms] ${i < view.filled ? 'bg-(--pass)' : 'bg-white/12'}`} />
+                <span key={i} className={`h-1.5 flex-1 rounded-full transition-colors duration-520 ${i < view.filled ? 'bg-(--pass)' : 'bg-white/12'}`} />
               ))}
             </div>
             <p className="text-[0.75rem] text-muted-on-dark">{text.progress(view.filled, view.total)}</p>

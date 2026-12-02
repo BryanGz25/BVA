@@ -14,7 +14,7 @@ function DemoTopbarBase({ pressed }: { pressed: boolean }) {
         {demo.search}
       </span>
       <span
-        className={`ml-auto rounded-[0.6em] bg-blue px-[1.1em] py-[0.5em] font-semibold transition-transform duration-[160ms] ease-brand ${pressed ? 'bg-blue-strong [transform:scale(0.9)]' : ''}`}
+        className={`ml-auto rounded-[0.6em] bg-blue px-[1.1em] py-[0.5em] font-semibold transition-transform duration-160 ease-brand ${pressed ? 'bg-blue-strong transform-[scale(0.9)]' : ''}`}
       >
         {demo.newButton}
       </span>

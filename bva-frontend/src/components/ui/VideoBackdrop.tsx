@@ -30,13 +30,13 @@ export default function VideoBackdrop({ video, veil = 'left', fallback = null }:
 
   if (status === 'failed') return fallback
 
-  const shown = status === 'ready' ? 'opacity-100 [transform:scale(1)]' : 'opacity-0 [transform:scale(1.04)]'
+  const shown = status === 'ready' ? 'opacity-100 transform-[scale(1)]' : 'opacity-0 transform-[scale(1.04)]'
   return (
     <div ref={containerRef} className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
       {src && (
         <video
           ref={videoRef}
-          className={`absolute inset-0 size-full object-cover [transition:opacity_900ms_var(--ease-brand),transform_2400ms_var(--ease-brand)] [filter:saturate(0.75)_contrast(1.05)_brightness(0.85)] ${shown}`}
+          className={`absolute inset-0 size-full object-cover [transition:opacity_900ms_var(--ease-brand),transform_2400ms_var(--ease-brand)] filter-[saturate(0.75)_contrast(1.05)_brightness(0.85)] ${shown}`}
           src={src}
           poster={video?.poster}
           muted

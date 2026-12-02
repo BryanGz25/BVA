@@ -15,7 +15,7 @@ export default function CrmDetail({ title, path, sections, onClose }: Props) {
   return (
     <section className="grid gap-3 rounded-md border border-fg bg-subtle p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 ref={ref} tabIndex={-1} className="min-w-0 scroll-mt-28 font-display text-lg font-semibold break-words">{title}</h3>
+        <h3 ref={ref} tabIndex={-1} className="min-w-0 scroll-mt-28 font-display text-lg font-semibold wrap-break-word">{title}</h3>
         <button type="button" onClick={onClose} className={SMALL_BUTTON}>{crm.close}</button>
       </div>
       <PanelState loading={loading} error={error} empty={!loading && !error && list.every((s) => !s.lines.length)} emptyText={crm.detail.noHistory} onRetry={reload} />
@@ -24,7 +24,7 @@ export default function CrmDetail({ title, path, sections, onClose }: Props) {
           <h4 className="text-xs font-semibold tracking-wide text-dim uppercase">{section.title}</h4>
           <ul className="m-0 mt-2 grid list-none gap-1 p-0 text-sm">
             {section.lines.map((line, i) => (
-              <li key={i} className="break-words">{line}</li>
+              <li key={i} className="wrap-break-word">{line}</li>
             ))}
           </ul>
         </div>

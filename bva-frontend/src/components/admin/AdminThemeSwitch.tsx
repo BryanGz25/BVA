@@ -16,7 +16,7 @@ export default function AdminThemeSwitch({ isDark, onToggle }: Props) {
     >
       <span
         aria-hidden="true"
-        className={`absolute top-0.5 left-0.5 grid size-[18px] place-items-center rounded-full bg-surface text-dim shadow-sm transition-transform duration-300 ease-brand ${
+        className={`absolute top-0.5 left-0.5 grid size-4.5 place-items-center rounded-full bg-surface text-dim shadow-sm transition-transform duration-300 ease-brand ${
           isDark ? 'translate-x-5' : 'translate-x-0'
         }`}
       >

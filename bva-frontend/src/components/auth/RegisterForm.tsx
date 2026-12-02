@@ -32,7 +32,7 @@ export default function RegisterForm({ form }: { form: RegisterFormApi }) {
         </div>
         <div aria-hidden="true" className="grid grid-cols-2 gap-1.5">
           {text.steps.map((label, i) => (
-            <span key={label} className={`h-1.5 rounded-full transition-colors duration-[520ms] ${i <= step ? 'bg-blue' : 'bg-line'}`} />
+            <span key={label} className={`h-1.5 rounded-full transition-colors duration-520 ${i <= step ? 'bg-blue' : 'bg-line'}`} />
           ))}
         </div>
       </div>

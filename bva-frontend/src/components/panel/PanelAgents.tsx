@@ -90,7 +90,7 @@ export default function PanelAgents({
                         onChange={(e) => a.setInput(e.target.value)}
                         rows={6}
                         spellCheck={false}
-                        className="rounded-sm border border-[#a1a1aa] bg-surface p-2 font-mono text-xs"
+                        className="rounded-sm border border-muted-on-dark bg-surface p-2 font-mono text-xs"
                       />
                       <div className="flex flex-wrap items-center gap-2">
                         <Button type="submit" disabled={a.state.status === 'sending'}>

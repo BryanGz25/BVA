@@ -17,7 +17,7 @@ export default function CrmHomeStats() {
             {statTiles(data).map((tile) => (
               <li key={tile.label} className="rounded-md bg-subtle p-3">
                 <p className="text-xs text-dim">{tile.label}</p>
-                <p className="mt-1 font-display text-xl font-semibold break-words">{tile.value}</p>
+                <p className="mt-1 font-display text-xl font-semibold wrap-break-word">{tile.value}</p>
               </li>
             ))}
           </ul>

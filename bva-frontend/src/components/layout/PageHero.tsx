@@ -24,7 +24,7 @@ export default function PageHero({ eyebrow, title, lead, video, compact = false,
       aria-labelledby="page-title"
     >
       {video && <VideoBackdrop video={video} veil="left" />}
-      <div className="page-container relative z-[1] flex flex-col gap-8 animate-[rise_600ms_var(--ease-brand)_both]">
+      <div className="page-container relative z-1 flex flex-col gap-8 animate-[rise_600ms_var(--ease-brand)_both]">
         <SectionHeading as="h1" id="page-title" eyebrow={eyebrow} title={title} lead={lead} onDark />
         {children && <div className="flex flex-wrap gap-3">{children}</div>}
       </div>

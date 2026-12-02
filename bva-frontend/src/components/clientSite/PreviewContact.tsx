@@ -25,7 +25,7 @@ export default function PreviewContact({
             .filter(([, value]) => value.trim())
             .map(([label, value]) => (
               <div key={label} className="flex flex-col">
-                <dt className="text-[0.75rem] font-semibold tracking-[0.1em] text-muted uppercase">
+                <dt className="text-[0.75rem] font-semibold tracking-widest text-muted uppercase">
                   {label}
                 </dt>
                 <dd className="m-0 text-ink">{value}</dd>
@@ -45,7 +45,7 @@ export default function PreviewContact({
             {site.writeUs}
           </a>
         ) : (
-          <span className="rounded-md border border-dashed border-[#a1a1aa] px-4 py-3 text-[0.875rem] text-muted">
+          <span className="rounded-md border border-dashed border-muted-on-dark px-4 py-3 text-[0.875rem] text-muted">
             {site.noWhatsapp}
           </span>
         )}

@@ -39,7 +39,7 @@ export default function OptionGroup({ legend, options, selected, onSelect, multi
               role={role}
               aria-checked={on}
               onClick={() => onSelect(option.id)}
-              className={`flex cursor-pointer gap-2.5 rounded-md border text-left transition-[border-color,background-color,box-shadow,transform] duration-[160ms] ease-brand active:scale-[0.98] ${tone} ${cards ? 'items-start p-3.5' : 'min-h-10 items-center px-3.5 py-2'}`}
+              className={`flex cursor-pointer gap-2.5 rounded-md border text-left transition-[border-color,background-color,box-shadow,transform] duration-160 ease-brand active:scale-[0.98] ${tone} ${cards ? 'items-start p-3.5' : 'min-h-10 items-center px-3.5 py-2'}`}
             >
               <span
                 aria-hidden="true"

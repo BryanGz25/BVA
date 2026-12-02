@@ -19,7 +19,7 @@ export default function ChoiceChips<T extends string>({ label, value, options, o
         {options.map((option) => (
           <label
             key={option.value}
-            className="relative inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-line px-4 text-[0.875rem] font-semibold text-ink transition-[background-color,border-color,color] duration-[160ms] hover:border-ink has-checked:border-ink has-checked:bg-ink has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue"
+            className="relative inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-line px-4 text-[0.875rem] font-semibold text-ink transition-[background-color,border-color,color] duration-160 hover:border-ink has-checked:border-ink has-checked:bg-ink has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue"
           >
             <input
               type="radio"

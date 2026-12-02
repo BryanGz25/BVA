@@ -29,7 +29,7 @@ export function SiteBooking({ style, demo, draft }: BookingProps) {
       <div className={`flex flex-col gap-4 bg-white p-5 ${style.card}`}>
         {groups.map(([label, options, key]) => (
           <div key={key} role="group" aria-label={label} className="flex flex-col gap-2">
-            <span className="text-[0.75rem] font-bold tracking-[0.1em] text-muted uppercase">
+            <span className="text-[0.75rem] font-bold tracking-widest text-muted uppercase">
               {label}
             </span>
             <div className="flex flex-wrap gap-2">

@@ -18,16 +18,16 @@ export default function ProcessSection() {
       aria-labelledby="proceso-title"
     >
       <div className="page-container grid grid-cols-12 gap-x-grid gap-y-8">
-        <div className="col-[1/span_5] max-[860px]:col-[1/-1]">
+        <div className="col-[1/span_5] max-[860px]:col-span-full">
           <LazyScene
             loader={loadBuildScene}
             label={content.sceneLabel}
-            className="sticky top-[max(calc(var(--spacing-header)_+_1rem),calc(50vh_-_min(35vh,280px)))] h-[min(70vh,560px)] max-[860px]:relative max-[860px]:top-0 max-[860px]:h-[340px]"
+            className="sticky top-[max(calc(var(--spacing-header)+1rem),calc(50vh-min(35vh,280px)))] h-[min(70vh,560px)] max-[860px]:relative max-[860px]:top-0 max-[860px]:h-85"
             sceneProps={{ activeStep }}
           />
         </div>
 
-        <div className="col-[7/span_6] max-[860px]:col-[1/-1] min-[861px]:pb-[18vh]">
+        <div className="col-[7/span_6] max-[860px]:col-span-full min-[861px]:pb-[18vh]">
           <SectionHeading
             id="proceso-title"
             eyebrow={content.eyebrow}

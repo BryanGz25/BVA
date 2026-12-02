@@ -7,7 +7,7 @@ const CELL = 'border-t border-line p-4 align-top'
 export default function PlanCompareTable() {
   return (
     <div className="overflow-x-auto rounded-lg border border-line" role="region" aria-label={text.tableCaption} tabIndex={0}>
-      <table className="w-full min-w-[640px] border-collapse text-left text-[0.9rem]">
+      <table className="w-full min-w-160 border-collapse text-left text-[0.9rem]">
         <caption className="sr-only">{text.tableCaption}</caption>
         <thead className="bg-mist">
           <tr>

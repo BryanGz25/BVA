@@ -5,7 +5,7 @@ import type { StepProps } from './stepTypes'
 
 const { fields } = blankPreview
 const INPUT_CLASS =
-  'min-h-11 w-full min-w-0 rounded-sm border border-[#a1a1aa] bg-white px-3 py-2 text-[0.95rem] text-ink hover:border-ink focus-visible:border-blue aria-[invalid=true]:border-error'
+  'min-h-11 w-full min-w-0 rounded-sm border border-muted-on-dark bg-white px-3 py-2 text-[0.95rem] text-ink hover:border-ink focus-visible:border-blue aria-invalid:border-error'
 
 /** Paso 5: productos o servicios con su precio (de uno a seis). */
 export default function StepItems({ draft, actions, error }: StepProps & { error: string | null }) {
@@ -60,7 +60,7 @@ export default function StepItems({ draft, actions, error }: StepProps & { error
         type="button"
         onClick={actions.addItem}
         disabled={full}
-        className="min-h-11 cursor-pointer rounded-md border border-dashed border-[#a1a1aa] text-[0.9rem] font-semibold text-ink transition-colors hover:border-ink hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
+        className="min-h-11 cursor-pointer rounded-md border border-dashed border-muted-on-dark text-[0.9rem] font-semibold text-ink transition-colors hover:border-ink hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
       >
         + {fields.addItem} ({draft.items.length}/{PREVIEW_LIMITS.maxItems})
       </button>

@@ -36,7 +36,7 @@ export default function CrmOpenPanel({ resource, state }: { resource: CrmResourc
   }
   return (
     <div role="alertdialog" aria-label={title} className="grid gap-3 rounded-md border border-error bg-surface p-4">
-      <p className="font-semibold break-words">{title}</p>
+      <p className="font-semibold wrap-break-word">{title}</p>
       <p className="text-sm">{action.confirm}</p>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => void state.send(action, row)} className={PRIMARY_BUTTON}>{crm.confirm}</button>

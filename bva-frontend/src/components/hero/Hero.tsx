@@ -23,7 +23,7 @@ export default function Hero() {
         label={hero.videoLabel}
         {...sectionProps}
       >
-        <div className="page-container relative z-[1] grid grid-cols-12 items-center gap-x-grid gap-y-8">
+        <div className="page-container relative z-1 grid grid-cols-12 items-center gap-x-grid gap-y-8">
           <HeroCopy />
         </div>
       </ScrollVideoHero>
@@ -36,12 +36,12 @@ export default function Hero() {
       {...sectionProps}
     >
       <VideoBackdrop video={VIDEOS.hero} veil="left" />
-      <div className="page-container relative z-[1] grid grid-cols-12 items-center gap-x-grid gap-y-8">
+      <div className="page-container relative z-1 grid grid-cols-12 items-center gap-x-grid gap-y-8">
         <HeroCopy />
         <LazyScene
           loader={loadLogoScene}
           label={hero.sceneLabel}
-          className="relative col-[8/span_5] mr-[calc(var(--spacing-gutter)*-1.5)] h-[min(72vh,620px)] max-[960px]:col-[1/-1] max-[960px]:m-0 max-[960px]:h-[clamp(220px,50vw,340px)]"
+          className="relative col-[8/span_5] mr-[calc(var(--spacing-gutter)*-1.5)] h-[min(72vh,620px)] max-[960px]:col-span-full max-[960px]:m-0 max-[960px]:h-[clamp(220px,50vw,340px)]"
           fallback={
             <div className="grid h-full place-items-center">
               <Logo size={260} tone="light" />
