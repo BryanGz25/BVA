@@ -3,6 +3,7 @@ import { pingDatabase, sequelize } from './config/db.js'
 import './models/index.js'
 import { createApp } from './app.js'
 import { syncAgentCatalog } from './services/agentService.js'
+import { ensureAgentProducts } from './services/agentCatalog.js'
 import { migrate, pendingMigrations } from './migrations/index.js'
 import { runMaintenance } from './services/maintenance.js'
 import { ensurePlatformTenant } from './services/platformTenant.js'
@@ -27,6 +28,7 @@ async function start(): Promise<void> {
   await pingDatabase()
   await prepareSchema()
   await syncAgentCatalog()
+  await ensureAgentProducts()
   await ensurePlatformTenant()
   const server = createApp().listen(config.port, () => {
     logger.info('API de BVA escuchando', { url: `http://localhost:${config.port}/api` })

@@ -2,7 +2,7 @@ import rateLimit, { type Store } from 'express-rate-limit'
 import type { Request } from 'express'
 import { config } from '../config/env.js'
 
-export type RateLimits = { global: number; login: number; admin: number; publicForm: number; tracking: number; waha: number }
+export type RateLimits = { global: number; login: number; admin: number; publicForm: number; tracking: number; waha: number; paymentWebhook: number }
 
 /**
  * Fábrica de almacenes para los contadores. Sin ella cada proceso cuenta en su propia memoria,
@@ -44,6 +44,7 @@ export function makeLimiter(options: LimiterOptions, store?: RateLimitStoreFacto
  *  - publicForm: por IP, en formularios públicos como el contacto.
  *  - tracking: por IP, en la consulta de seguimiento (frena adivinar códigos).
  *  - waha: por IP y por minuto, en el webhook de WhatsApp.
+ *  - paymentWebhook: por IP y por minuto, en el aviso de la pasarela de pagos.
  */
 export function createRateLimiters(overrides: Partial<RateLimits> = {}, store?: RateLimitStoreFactory) {
   const limits: RateLimits = { ...config.rateLimit, ...overrides }
@@ -55,5 +56,6 @@ export function createRateLimiters(overrides: Partial<RateLimits> = {}, store?: 
     publicForm: makeLimiter({ name: 'publicForm', limit: limits.publicForm }, store),
     tracking: makeLimiter({ name: 'tracking', limit: limits.tracking }, store),
     waha: makeLimiter({ name: 'waha', limit: limits.waha, windowMs: 60_000 }, store),
+    paymentWebhook: makeLimiter({ name: 'paymentWebhook', limit: limits.paymentWebhook, windowMs: 60_000 }, store),
   }
 }

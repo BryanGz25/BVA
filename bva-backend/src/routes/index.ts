@@ -18,6 +18,7 @@ import { requireRole, requireSuperAdmin } from '../middlewares/requireRole.js'
 import { blockedIpGuard, noStore } from '../middlewares/httpSecurity.js'
 import { createRateLimiters, type RateLimits, type RateLimitStoreFactory } from '../middlewares/rateLimiters.js'
 import { createAgentRouter, agentRunRouter, agentTokenRouter } from './agents.js'
+import { adminAgentSalesRouter, agentStoreRouter } from './agentStore.js'
 import { ready } from '../controllers/healthController.js'
 import { createAccountRouter } from './account.js'
 import { adminAgentLicenseRouter, tenantExtrasRouter } from './panelExtras.js'
@@ -98,6 +99,7 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   admin.get('/deletion-requests', listDeletionRequests)
   admin.patch('/deletion-requests/:id', resolveDeletionRequest)
   admin.use(adminAgentLicenseRouter)
+  admin.use(adminAgentSalesRouter)
   admin.use(adminMatrixRouter)
   router.use('/admin', admin)
 
@@ -117,6 +119,7 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   router.post('/account/deletion-requests', limiters.publicForm, createDeletionRequest)
   router.use('/agent-runs', agentRunRouter)
   router.use('/agent-tokens', agentTokenRouter)
+  router.use(agentStoreRouter)
   router.use(tenantExtrasRouter)
   router.use(crmRouter)
   router.use(createCompanyMatrixRouter(store))

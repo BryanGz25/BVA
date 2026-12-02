@@ -30,9 +30,10 @@ const makeUser = (tenantId: number | string, email: string, password = 'ClaveSeg
 test('crea todas las tablas del esquema a partir de los modelos', async () => {
   const tables = (await sequelize.getQueryInterface().showAllTables()).map(String).sort()
   assert.deepEqual(tables, [
-    'agent_licenses', 'agent_runs', 'agent_tokens', 'agents', 'ai_agents', 'appointments', 'audit_logs', 'bookings', 'campaigns',
+    'agent_licenses', 'agent_orders', 'agent_payments', 'agent_products', 'agent_quotas', 'agent_runs', 'agent_subscriptions', 'agent_tokens',
+    'agent_trials', 'agents', 'ai_agents', 'appointments', 'audit_logs', 'bookings', 'campaigns',
     'client_requests', 'consents', 'customers', 'deletion_requests', 'dispatches', 'drivers', 'inventory_logs', 'leads', 'legal_documents',
-    'login_attempts', 'order_items', 'orders', 'password_reset_tokens', 'platform_notes', 'products', 'properties', 'receivables',
+    'login_attempts', 'order_items', 'orders', 'password_reset_tokens', 'payment_customers', 'payment_events', 'platform_notes', 'products', 'properties', 'receivables',
     'request_assignments', 'request_notes', 'security_blocks', 'services', 'sessions', 'social_posts', 'staff', 'stored_files',
     'subscription_payments', 'subscriptions', 'super_admins', 'tenant_modules', 'tenant_request_notes', 'tenants', 'users',
     'vehicles', 'waha_messages',

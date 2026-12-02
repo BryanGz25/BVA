@@ -7,6 +7,7 @@ import { areaAllowsAgent } from '../services/agentAreas.js'
 import { AGENT_RUN_RESULTS } from '../models/agents.js'
 import { agentsForTenant, callerCanRun, isPlatformTenant } from '../services/agentAccess.js'
 import { executeAgent } from '../services/agentExecution.js'
+import { releaseRun, reserveRun } from '../services/agentQuota.js'
 import { getLlmClient } from '../services/agentService.js'
 import { audited } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
@@ -24,13 +25,19 @@ async function callerArea(caller: AgentCaller): Promise<UserArea | null> {
 const inCallerArea = (caller: AgentCaller, area: UserArea | null, agent: AgentDefinition) =>
   caller.kind !== 'user' || areaAllowsAgent(caller.role, area, agent.area)
 
-/** Códigos de agente con licencia vigente para la empresa. */
-async function licensedCodes(tenantId: string, now = new Date()): Promise<Set<string>> {
+/** Agentes con licencia vigente para la empresa y el origen de cada licencia (la más reciente). */
+async function licensedCodes(tenantId: string, now = new Date()): Promise<Map<string, AgentLicense['source']>> {
   const licenses = await AgentLicense.findAll({
     where: { tenantId, ...AgentLicense.activeAt(now) },
     include: [{ model: Agent, attributes: ['code'], where: { isActive: true } }],
+    order: [['id', 'DESC']],
   })
-  return new Set(licenses.map((l) => (l as unknown as { Agent: { code: string } }).Agent.code))
+  const map = new Map<string, AgentLicense['source']>()
+  for (const l of licenses) {
+    const code = (l as unknown as { Agent: { code: string } }).Agent.code
+    if (!map.has(code)) map.set(code, l.source)
+  }
+  return map
 }
 
 /**
@@ -81,18 +88,29 @@ export async function runAgentHandler(req: Request, res: Response): Promise<void
   const platform = isPlatformTenant(tenant)
   // Para una empresa cliente, un agente interno de BVA "no existe".
   if (agent.platformOnly && !platform) throw new HttpError(404, 'Ese agente no existe')
-  if (!licensed.has(agent.code)) throw new HttpError(402, 'La empresa no tiene licencia vigente para este agente')
+  const source = licensed.get(agent.code)
+  if (!source) throw new HttpError(402, 'La empresa no tiene licencia vigente para este agente')
 
-  const run = await executeAgent({
-    tenant,
-    agent,
-    catalogEntry,
-    body: req.body,
-    platform,
-    userId: caller.kind === 'user' ? caller.userId : null,
-    tokenId: caller.kind === 'token' ? caller.tokenId : null,
-    trigger: caller.kind,
-  })
+  // Cupo del mes (la empresa de BVA no tiene tope). Si la ejecución no llega a servirle al
+  // cliente por un fallo que no es suyo, la ejecución se le devuelve.
+  const reservation = platform ? null : await reserveRun(tenant.id, agent.code, source)
+  let run
+  try {
+    run = await executeAgent({
+      tenant,
+      agent,
+      catalogEntry,
+      body: req.body,
+      platform,
+      userId: caller.kind === 'user' ? caller.userId : null,
+      tokenId: caller.kind === 'token' ? caller.tokenId : null,
+      trigger: caller.kind,
+    })
+  } catch (error) {
+    await releaseRun(reservation)
+    throw error
+  }
+  if (run.result === 'error') await releaseRun(reservation)
   res.status(run.result === 'error' ? 502 : 200).json({ run: run.toPublic() })
 }
 
