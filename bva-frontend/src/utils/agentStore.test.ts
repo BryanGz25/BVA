@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest'
+import { packSavings, subscriptionLabel, usagePercent } from './agentStore'
+import type { Product } from '../services/agentStoreService'
+const product = (code: string, total: string): Product => ({
+  id: code,
+  code,
+  name: code,
+  total,
+  price: total,
+  tax: '0',
+  kind: 'agent',
+  currency: 'CRC',
+  includedRuns: 100,
+  agents: [],
+  isActive: true,
+})
+describe('tienda de agentes', () => {
+  it('calcula el ahorro con IVA y evita ahorros negativos o incompletos', () => {
+    const pack = {
+      ...product('pack', '150'),
+      kind: 'pack' as const,
+      agents: [
+        { code: 'a', name: 'A', runs: 100 },
+        { code: 'b', name: 'B', runs: 100 },
+      ],
+    }
+    expect(packSavings(pack, [product('a', '100'), product('b', '100')])).toBe(50)
+    expect(packSavings(pack, [product('a', '100')])).toBe(0)
+    expect(packSavings({ ...pack, total: '300' }, [product('a', '100'), product('b', '100')])).toBe(
+      0,
+    )
+  })
+  it('traduce los estados y muestra la fecha limite de gracia', () => {
+    expect(subscriptionLabel({ status: 'active', graceUntil: null })).toBe('Activa')
+    expect(subscriptionLabel({ status: 'paused', graceUntil: null })).toBe('Pausada')
+    expect(subscriptionLabel({ status: 'cancelled', graceUntil: null })).toBe('Cancelada')
+    expect(subscriptionLabel({ status: 'grace', graceUntil: '2026-12-15T12:00:00Z' })).toMatch(
+      /En gracia.*2026/,
+    )
+  })
+  it('incluye extras y limita el porcentaje sin dividir por cero', () => {
+    expect(usagePercent(50, 100, 100)).toBe(25)
+    expect(usagePercent(300, 100, 100)).toBe(100)
+    expect(usagePercent(1, 0, 0)).toBe(0)
+    expect(usagePercent(-1, 100, 0)).toBe(0)
+  })
+})
