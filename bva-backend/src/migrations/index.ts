@@ -2,6 +2,7 @@ import { DataTypes, Model, type QueryInterface, type Sequelize } from 'sequelize
 import { DeletionRequest, SecurityBlock } from '../models/index.js'
 import { USER_AREAS } from '../models/User.js'
 import { WahaRule } from '../models/waha.js'
+import { DispatchStop } from '../models/logistics.js'
 import { LICENSE_SOURCES } from '../models/agents.js'
 
 /**
@@ -88,6 +89,14 @@ export const MIGRATIONS: readonly Migration[] = [
   {
     id: '2026-12-02-02-waha-reglas',
     up: async () => { await WahaRule.sync() },
+  },
+  {
+    id: '2026-12-02-02-logistica-paradas',
+    up: async (q) => {
+      await addColumn(q, 'dispatches', 'assigned_to', { type: DataTypes.BIGINT.UNSIGNED, allowNull: true })
+      await addIndex(q, 'dispatches', 'ix_dispatch_assignee', ['tenant_id', 'assigned_to'])
+      if (await hasTable(q, 'dispatches')) await DispatchStop.sync()
+    },
   },
 ]
 

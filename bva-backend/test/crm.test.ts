@@ -393,3 +393,99 @@ test('C8: reglas aisladas, validadas y auditadas; solo owner y admin', async () 
   assert.equal((await call('DELETE', `/waha/rules/${rule.id}`, { cookie: a.owner })).status, 204)
   assert.equal(await m.AuditLog.count({ where: { tenantId: a.id, action: 'waha_rule.create' } }), 1)
 })
+
+test('C9: borrado auditado conserva historial y respeta permisos y empresas', async () => {
+  for (const [resource, key, data] of [
+    ['vehicles', 'vehicle', { plate: 'C9-DELETE', name: 'Camión C9' }],
+    ['drivers', 'driver', { fullName: 'Conductor C9' }],
+  ] as const) {
+    const path = `/logistics/${resource}`
+    const unused = await create(path, key, a.owner, data)
+    assert.equal((await call('DELETE', `${path}/${unused.id}`, { cookie: a.agent })).status, 403)
+    assert.equal((await call('DELETE', `${path}/${unused.id}`, { cookie: b.owner })).status, 404)
+    const deleted = await call('DELETE', `${path}/${unused.id}`, { cookie: a.owner })
+    assert.equal(deleted.status, 200)
+    assert.equal(deleted.body.deactivated, false)
+    assert.equal((await call('DELETE', `${path}/${unused.id}`, { cookie: a.owner })).status, 404)
+    const used = await create(path, key, a.owner, data)
+    await create('/logistics/dispatches', 'dispatch', a.owner, {
+      reference: `C9-${key}`, destination: 'San José', scheduledFor: '2026-12-03T12:00:00Z',
+      [key === 'vehicle' ? 'vehicleId' : 'driverId']: used.id,
+    })
+    const deactivated = await call('DELETE', `${path}/${used.id}`, { cookie: a.owner })
+    assert.equal(deactivated.status, 200)
+    assert.equal(deactivated.body.deactivated, true)
+    assert.match(deactivated.body.message, /historial/)
+    const list = await call('GET', path, { cookie: a.owner })
+    assert.equal(list.body.items.find((row: any) => row.id === used.id).status, 'inactive')
+    assert.ok(await m.AuditLog.count({ where: { tenantId: a.id, action: `logistics.${key}.deactivate` } }))
+  }
+})
+
+test('C9: paradas ordenadas, estados y aislamiento entre colaboradores y empresas', async () => {
+  const base = { destination: 'Heredia', scheduledFor: '2026-12-04T12:00:00Z' }
+  const mine = await create('/logistics/dispatches', 'dispatch', a.agent, { ...base, reference: 'C9-MINE' })
+  const other = await create('/logistics/dispatches', 'dispatch', a.owner, { ...base, reference: 'C9-OTHER' })
+  const second = await m.User.createUser({ tenantId: a.id, email: 'c9-segundo@crm-a.cr', password: PASSWORD, fullName: 'Segundo colaborador', role: 'agent' }, { rounds: 4 })
+  const secondCookie = await login(a.slug, second.email)
+  assert.equal((await call('PATCH', `/logistics/dispatches/${other.id}`, { cookie: a.owner, body: { assignedTo: second.id } })).status, 200)
+  const path = `/logistics/dispatches/${mine.id}/stops`
+  for (const cookie of [b.owner, a.viewer]) {
+    assert.equal((await call('POST', path, { cookie, body: { address: 'Ajena' } })).status, cookie === a.viewer ? 403 : 404)
+  }
+  assert.equal((await call('GET', `/logistics/dispatches/${other.id}/stops`, { cookie: a.agent })).status, 404)
+  assert.equal((await call('PATCH', `/logistics/dispatches/${other.id}`, { cookie: a.agent, body: { notes: 'Ajeno' } })).status, 404)
+  assert.equal((await call('POST', `/logistics/dispatches/${other.id}/stops`, { cookie: a.agent, body: { address: 'Ajena' } })).status, 404)
+  const list = await call('GET', '/logistics/dispatches', { cookie: a.agent })
+  assert.ok(list.body.items.every((row: any) => String(row.id) !== String(other.id)))
+  assert.equal((await call('POST', path, { cookie: a.agent, body: {} })).status, 400)
+  for (const address of ['Primera', 'Segunda', 'Tercera']) {
+    assert.equal((await call('POST', path, { cookie: a.agent, body: { address } })).status, 201)
+  }
+  const stops = (await call('GET', path, { cookie: a.agent })).body.items
+  assert.deepEqual(stops.map((s: any) => s.position), [1, 2, 3])
+  const ids = stops.map((s: any) => s.id).reverse()
+  assert.equal((await call('PATCH', `${path}/reorder`, { cookie: a.agent, body: { ids: [ids[0], ids[0], ids[1]] } })).status, 400)
+  assert.equal((await call('PATCH', `${path}/reorder`, { cookie: a.agent, body: { ids } })).status, 200)
+  assert.deepEqual((await call('GET', path, { cookie: a.agent })).body.items.map((s: any) => s.id), ids)
+  assert.equal((await call('PATCH', `${path}/${ids[0]}`, { cookie: b.owner, body: { status: 'delivered' } })).status, 404)
+  assert.equal((await call('GET', path, { cookie: secondCookie })).status, 404)
+  assert.equal((await call('PATCH', `${path}/reorder`, { cookie: secondCookie, body: { ids } })).status, 404)
+  assert.equal((await call('PATCH', `${path}/${ids[0]}`, { cookie: secondCookie, body: { status: 'delivered' } })).status, 404)
+  const foreignStop = await create(`/logistics/dispatches/${other.id}/stops`, 'saved', secondCookie, { address: 'Otra ruta' })
+  assert.equal(foreignStop, true)
+  const foreignId = (await call('GET', `/logistics/dispatches/${other.id}/stops`, { cookie: secondCookie })).body.items[0].id
+  assert.equal((await call('PATCH', `${path}/${foreignId}`, { cookie: a.agent, body: { status: 'delivered' } })).status, 404)
+  for (const status of ['delivered', 'failed']) {
+    assert.equal((await call('PATCH', `${path}/${ids[0]}`, { cookie: a.agent, body: { status } })).status, 200)
+    assert.equal((await call('GET', path, { cookie: a.agent })).body.items[0].status, status)
+  }
+  assert.equal((await call('PATCH', `${path}/999999`, { cookie: a.agent, body: { status: 'delivered' } })).status, 404)
+  assert.equal((await call('PATCH', `/logistics/dispatches/${mine.id}`, { cookie: a.agent, body: { assignedTo: null } })).status, 403)
+  assert.equal((await call('GET', '/logistics/assignees', { cookie: a.agent })).status, 403)
+  const assignees = (await call('GET', '/logistics/assignees', { cookie: a.owner })).body.items
+  assert.ok(assignees.some((user: any) => String(user.id) === String(second.id)))
+  assert.ok(assignees.every((user: any) => Object.keys(user).sort().join(',') === 'fullName,id'))
+  const user = await m.User.findOne({ where: { tenantId: a.id, role: 'agent' } })
+  assert.equal((await call('PATCH', `/logistics/dispatches/${other.id}`, { cookie: a.owner, body: { assignedTo: user!.id } })).status, 200)
+  assert.equal((await call('GET', `/logistics/dispatches/${other.id}/stops`, { cookie: a.agent })).status, 200)
+  const masked = (await call('GET', path, { cookie: a.viewer })).body.items
+  assert.ok(masked.every((s: any) => s.address === null))
+})
+
+
+test('C9: cerrar un despacho no reactiva recursos desactivados por historial', async () => {
+  const truck = await create('/logistics/vehicles', 'vehicle', a.owner, { plate: 'C9-CLOSE', name: 'Camion' })
+  const driver = await create('/logistics/drivers', 'driver', a.owner, { fullName: 'Conductor cierre' })
+  const dispatch = await create('/logistics/dispatches', 'dispatch', a.agent, {
+    reference: 'C9-CLOSE', destination: 'Heredia', scheduledFor: '2026-12-04T12:00:00Z', vehicleId: truck.id, driverId: driver.id,
+  })
+  const path = `/logistics/dispatches/${dispatch.id}`
+  assert.equal((await call('PATCH', path, { cookie: a.agent, body: { status: 'in_route' } })).status, 200)
+  assert.equal((await call('DELETE', `/logistics/vehicles/${truck.id}`, { cookie: a.owner })).status, 200)
+  assert.equal((await call('DELETE', `/logistics/drivers/${driver.id}`, { cookie: a.owner })).status, 200)
+  assert.equal((await call('PATCH', path, { cookie: a.agent, body: { status: 'delivered' } })).status, 200)
+  assert.equal((await m.Vehicle.findByPk(truck.id))!.status, 'inactive')
+  assert.equal((await m.Driver.findByPk(driver.id))!.status, 'inactive')
+  assert.equal((await call('POST', `${path}/stops`, { cookie: a.agent, body: { address: 'Cerrada' } })).status, 409)
+})

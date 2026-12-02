@@ -1,3 +1,4 @@
+import { Dispatch } from '../models/logistics.js'
 import { Op, type FindOptions } from 'sequelize'
 import { Customer, Lead } from '../models/crm.js'
 import { Appointment, Staff } from '../models/serviceModule.js'
@@ -35,5 +36,13 @@ export async function scopedCustomer(actor: TenantActor, id: unknown, options: F
 export async function scopedLead(actor: TenantActor, id: unknown, options: FindOptions = {}) {
   const row = await Lead.findOne({ ...options, where: { ...leadScope(actor), id: refId(id, 'Prospecto') } })
   if (!row) throw new HttpError(404, 'Prospecto: no encontrado')
+  return row
+}
+
+export const dispatchScope = leadScope
+
+export async function scopedDispatch(actor: TenantActor, id: unknown, options: FindOptions = {}) {
+  const row = await Dispatch.findOne({ ...options, where: { ...dispatchScope(actor), id: refId(id, 'Despacho') } })
+  if (!row) throw new HttpError(404, 'Despacho: no encontrado')
   return row
 }

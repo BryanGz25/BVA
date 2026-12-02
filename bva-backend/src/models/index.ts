@@ -12,7 +12,7 @@ import { Session, LoginAttempt, SecurityBlock, AuditLog, initSecurity } from './
 import { TenantModule, Campaign, ClientRequest, RequestNote, AiAgent, initPlatform } from './platform.js'
 import { DeletionRequest, initGovernance } from './governance.js'
 import { Agent, AgentLicense, AgentToken, AgentRun, initAgents } from './agents.js'
-import { Vehicle, Driver, Dispatch, initLogistics } from './logistics.js'
+import { Vehicle, Driver, Dispatch, DispatchStop, initLogistics } from './logistics.js'
 import { Receivable, initReceivables } from './receivables.js'
 import { Consent, PasswordResetToken, initAccount } from './account.js'
 import { RequestAssignment, TenantRequestNote, initTenantRequests } from './tenantRequests.js'
@@ -31,7 +31,7 @@ export { SuperAdmin, Session, LoginAttempt, SecurityBlock, AuditLog }
 export { TenantModule, Campaign, ClientRequest, RequestNote, AiAgent }
 export { DeletionRequest }
 export { Agent, AgentLicense, AgentToken, AgentRun }
-export { Vehicle, Driver, Dispatch, Receivable }
+export { Vehicle, Driver, Dispatch, DispatchStop, Receivable }
 export { Consent, PasswordResetToken }
 export { RequestAssignment, TenantRequestNote }
 export { WahaMessage, WahaRule }
@@ -140,6 +140,10 @@ export function initModels(connection: Sequelize) {
   // Logística: camiones, conductores y despachos.
   ownedByTenant(Vehicle)
   ownedByTenant(Driver)
+  ownedByTenant(DispatchStop)
+  DispatchStop.belongsTo(Dispatch, { foreignKey: 'dispatchId', ...restrict })
+  DispatchStop.belongsTo(Order, { foreignKey: 'orderId', ...restrict })
+  Dispatch.belongsTo(User, { as: 'assignee', foreignKey: 'assignedTo', ...restrict })
   ownedByTenant(Dispatch)
   Driver.belongsTo(User, { foreignKey: 'userId', ...restrict })
   Dispatch.belongsTo(Customer, { foreignKey: 'customerId', ...restrict })
@@ -205,7 +209,7 @@ export function initModels(connection: Sequelize) {
   return {
     Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment, Property, Booking, Product, Order, OrderItem, InventoryLog,
     SuperAdmin, Session, LoginAttempt, SecurityBlock, AuditLog, TenantModule, Campaign, ClientRequest, RequestNote, AiAgent,
-    DeletionRequest, Agent, AgentLicense, AgentToken, AgentRun, Vehicle, Driver, Dispatch, Receivable,
+    DeletionRequest, Agent, AgentLicense, AgentToken, AgentRun, Vehicle, Driver, Dispatch, DispatchStop, Receivable,
     Consent, PasswordResetToken, RequestAssignment, TenantRequestNote,
     WahaRule, WahaMessage, SubscriptionPayment, PlatformNote, LegalDocument, SocialPost, StoredFile,
     AgentProduct, AgentOrder, AgentSubscription, AgentPayment, PaymentEvent, AgentQuota, AgentTrial, PaymentCustomer,

@@ -4118,3 +4118,12 @@ export const adminSupport = {
 }
 
 export const wahaRulesText = { keyword: 'Palabra o frase clave', reply: 'Respuesta fija', remove: '¿Desea eliminar esta respuesta fija?' }
+
+export const logisticsRoute = {
+  title: 'Ruta de reparto', address: 'Dirección', order: 'Pedido (identificador)', add: 'Agregar parada',
+  up: 'Subir', down: 'Bajar', delivered: 'Entregada', failed: 'Fallida', pending: 'Pendiente',
+  empty: 'Este despacho todavía no tiene paradas.', remove: 'Borrar o desactivar',
+  confirm: '¿Desea borrar este registro? Si tiene despachos, quedará inactivo para conservar el historial.',
+  removed: 'Se eliminó el registro o se desactivó para conservar su historial de despachos.',
+  assignedTo: 'Asignar responsable',
+}

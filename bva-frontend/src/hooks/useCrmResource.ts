@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { crm } from '../content/es'
+import { crm, logisticsRoute } from '../content/es'
 import { crmCsv, crmSend, type CrmPage } from '../services/crmService'
 import { HttpError } from '../services/httpClient'
 import { listQuery, NO_FILTERS, type CrmAction, type CrmFilters, type CrmResource, type CrmRow } from '../utils/crm'
@@ -49,6 +49,7 @@ export function useCrmResource(resource: CrmResource) {
       try {
         await crmSend(action.method, action.path(row), action.body)
         done()
+        if (action.method === 'DELETE' && action.path(row).startsWith('/logistics/')) setNotice({ tone: 'ok', message: logisticsRoute.removed })
       } catch (error) {
         setOpen(null)
         setNotice({ tone: 'error', message: messageOf(error, crm.failed) })

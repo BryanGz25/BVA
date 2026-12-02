@@ -153,7 +153,7 @@ Su documentación no muestra los campos de cliente, algunas rutas de consulta ni
 
 ## 4. Lo que sigue sin hacer (código)
 
-- Endpoints `/pages` y `/fleet/positions` (falta fuente GPS); rutas de reparto; borrado de camiones y conductores; expediente de pacientes.
+- Endpoints `/pages` y `/fleet/positions` (falta fuente GPS); ~~rutas de reparto; borrado de camiones y conductores~~ (hecho por Codex, rama feat/codex-logistica); expediente de pacientes.
 - ~~Restringir al colaborador a «sus» clientes y oportunidades. **Asignado a Codex ([C2](tareas/codex-2-colaborador-sus-clientes.md)).**~~ hecho por Codex, rama feat/codex-colaborador-asignados
 - ~~Vista agregada de la bitácora de agentes y soporte de usuarios para el superadmin (C7).~~ hecho por Codex, rama feat/codex-soporte-superadmin
 - ~~C6: pantallas de notas de BVA, consentimientos agregados y agente 16~~: hecho por Codex, rama feat/codex-pantallas-admin.

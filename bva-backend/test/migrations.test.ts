@@ -20,6 +20,8 @@ test('migraciones: alteran una base con el esquema anterior, rellenan datos y no
   await q.removeColumn('tenants', 'is_platform')
   await q.removeColumn('customers', 'created_by')
   for (const table of ['appointments', 'bookings', 'orders']) await q.removeColumn(table, 'assigned_to')
+  await q.dropTable('dispatch_stops')
+  await q.removeColumn('dispatches', 'assigned_to')
   const old = { kind: 'ip', ip: '203.0.113.5', reason: 'r', created_at: new Date() }
   await q.bulkInsert('security_blocks', [{ ...old, label: 'a' }, { ...old, label: 'b' }])
 
@@ -30,6 +32,8 @@ test('migraciones: alteran una base con el esquema anterior, rellenan datos y no
   for (const table of ['appointments', 'bookings', 'orders']) {
     assert.equal((await q.describeTable(table)).assigned_to!.allowNull, true)
   }
+  assert.equal((await q.describeTable('dispatches')).assigned_to!.allowNull, true)
+  assert.ok((await q.describeTable('dispatch_stops')).position)
   const keys = (await SecurityBlock.findAll({ order: [['id', 'ASC']] })).map((b) => b.activeKey)
   assert.deepEqual(keys, ['ip:203.0.113.5', null])
   assert.deepEqual(await migrate(db), [])
