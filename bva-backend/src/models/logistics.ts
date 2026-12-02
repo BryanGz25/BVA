@@ -131,6 +131,7 @@ export function initLogistics(sequelize: Sequelize): void {
       tableName: 'dispatches',
       indexes: [
         { unique: true, fields: ['tenant_id', 'reference'] },
+        { name: 'ix_dispatch_assignee', fields: ['tenant_id', 'assigned_to'] },
         { fields: ['tenant_id', 'scheduled_for'] },
         { fields: ['tenant_id', 'vehicle_id', 'scheduled_for'] },
       ],

@@ -1,6 +1,8 @@
+import { Op } from 'sequelize'
+import { User } from '../models/User.js'
+import { dispatchScope, scopedDispatch, scopedCustomer } from './crmScope.js'
 import type { Request, Response } from 'express'
 import type { Transaction } from 'sequelize'
-import { Customer } from '../models/crm.js'
 import { Order } from '../models/commerce.js'
 import { Dispatch, Driver, Vehicle, DISPATCH_STATUSES, DRIVER_STATUSES, VEHICLE_STATUSES } from '../models/logistics.js'
 import { findOwned } from '../services/ownedRecords.js'
@@ -34,6 +36,7 @@ const driverView = (actor: TenantActor, d: Driver) => ({
 type Row = Dispatch & { Vehicle?: Vehicle | null; Driver?: Driver | null }
 const dispatchView = (actor: TenantActor, d: Row) => ({
   id: d.id,
+  assignedTo: d.assignedTo ?? null,
   reference: d.reference,
   // La dirección de entrega es un dato personal del cliente: el visor ve solo la zona.
   destination: personal(actor, d.destination),
@@ -142,7 +145,7 @@ export async function updateDriver(req: Request, res: Response): Promise<void> {
   assertOnlyStatus(actor, body)
   const data = parseDriver(body, false)
   const row = await auditedWrite(req, async (transaction) => {
-    const driver = await findOwned(Driver, actor.tenantId, req.params.id, 'Conductor', { transaction })
+    const driver = await findOwned(Driver, actor.tenantId, req.params.id, 'Conductor', { transaction, lock: transaction.LOCK.UPDATE })
     await driver.update(data, { transaction })
     return { result: driver, entry: entry(actor, 'logistics.driver.update', 'driver', driver.id, { fields: Object.keys(data) }) }
   })
@@ -154,7 +157,7 @@ export async function listDispatches(req: Request, res: Response): Promise<void>
   const actor = tenantActor(req)
   const p = listParams(req, DISPATCH_STATUSES)
   const where = {
-    tenantId: actor.tenantId,
+    ...dispatchScope(actor),
     ...(p.status ? { status: p.status } : {}),
     ...rangeWhere('scheduledFor', p.from, p.to),
     ...searchWhere(p.q, actor.seesPersonal ? ['reference', 'destination', 'zone'] : ['reference', 'zone']),
@@ -182,14 +185,14 @@ async function checkResources(
   weightKg: number | null | undefined, transaction: Transaction,
 ) {
   if (vehicleId) {
-    const vehicle = await findOwned(Vehicle, actor.tenantId, String(vehicleId), 'Vehículo', { transaction })
+    const vehicle = await findOwned(Vehicle, actor.tenantId, String(vehicleId), 'Vehículo', { transaction, lock: transaction.LOCK.UPDATE })
     if (vehicle.status === 'inactive' || vehicle.status === 'maintenance') throw new HttpError(409, 'Ese vehículo no está disponible')
     if (weightKg && vehicle.capacityKg && weightKg > vehicle.capacityKg) {
       throw new HttpError(409, `La carga supera la capacidad del vehículo (${vehicle.capacityKg} kg)`)
     }
   }
   if (driverId) {
-    const driver = await findOwned(Driver, actor.tenantId, String(driverId), 'Conductor', { transaction })
+    const driver = await findOwned(Driver, actor.tenantId, String(driverId), 'Conductor', { transaction, lock: transaction.LOCK.UPDATE })
     if (driver.status === 'inactive' || driver.status === 'off') throw new HttpError(409, 'Ese conductor no está disponible')
   }
 }
@@ -199,10 +202,10 @@ async function setBusy(actor: TenantActor, vehicleId: string | number | null, dr
   const inRoute = (key: 'vehicleId' | 'driverId', id: string | number) =>
     Dispatch.count({ where: { tenantId: actor.tenantId, [key]: id, status: 'in_route' }, transaction })
   if (vehicleId && (busy || !(await inRoute('vehicleId', vehicleId)))) {
-    await Vehicle.update({ status: busy ? 'in_route' : 'available' }, { where: { id: vehicleId, tenantId: actor.tenantId }, transaction })
+    await Vehicle.update({ status: busy ? 'in_route' : 'available' }, { where: { id: vehicleId, tenantId: actor.tenantId, status: { [Op.ne]: 'inactive' } }, transaction })
   }
   if (driverId && (busy || !(await inRoute('driverId', driverId)))) {
-    await Driver.update({ status: busy ? 'on_duty' : 'available' }, { where: { id: driverId, tenantId: actor.tenantId }, transaction })
+    await Driver.update({ status: busy ? 'on_duty' : 'available' }, { where: { id: driverId, tenantId: actor.tenantId, status: { [Op.ne]: 'inactive' } }, transaction })
   }
 }
 
@@ -233,12 +236,14 @@ export async function createDispatch(req: Request, res: Response): Promise<void>
   const customerId = optionalRefId(body.customerId, 'Cliente') ?? null
   const orderId = optionalRefId(body.orderId, 'Pedido') ?? null
   const created = await auditedWrite(req, async (transaction) => {
-    if (customerId) await findOwned(Customer, actor.tenantId, customerId, 'Cliente', { transaction })
-    if (orderId) await findOwned(Order, actor.tenantId, orderId, 'Pedido', { transaction })
+    if (customerId) await scopedCustomer(actor, customerId, { transaction })
+    if (orderId && !await Order.findOne({ where: { ...dispatchScope(actor), id: orderId }, transaction })) throw new HttpError(404, 'Pedido: no encontrado')
+    const assignedTo = actor.role === 'agent' ? actor.userId : optionalRefId(body.assignedTo, 'Responsable') ?? null
+    if (assignedTo) await checkAssignee(actor, assignedTo, transaction)
     await checkResources(actor, data.vehicleId, data.driverId, data.weightKg, transaction)
     const row = await Dispatch.create(
       {
-        ...data, reference: data.reference!, destination: data.destination!, scheduledFor: data.scheduledFor!, customerId, orderId,
+        ...data, reference: data.reference!, destination: data.destination!, scheduledFor: data.scheduledFor!, customerId, orderId, assignedTo,
         status: data.vehicleId && data.driverId ? 'assigned' : 'pending', tenantId: actor.tenantId,
       },
       { transaction },
@@ -257,9 +262,9 @@ export async function updateDispatch(req: Request, res: Response): Promise<void>
   const body = bodyOf(req)
   const data = parseDispatch(body, false)
   const status = body.status === undefined ? undefined : oneOf(body.status, DISPATCH_STATUSES, 'Estado')
-  if (status === 'cancelled' && !actor.canManage) throw new HttpError(403, 'Solo el dueño o un administrador puede cancelar despachos')
   const updated = await auditedWrite(req, async (transaction) => {
-    const row = await findOwned(Dispatch, actor.tenantId, req.params.id, 'Despacho', { transaction, lock: transaction.LOCK.UPDATE })
+    const row = await scopedDispatch(actor, req.params.id, { transaction, lock: transaction.LOCK.UPDATE })
+    if (status === 'cancelled' && !actor.canManage) throw new HttpError(403, 'Solo el dueño o un administrador puede cancelar despachos')
     if (row.status === 'delivered' || row.status === 'cancelled') throw new HttpError(409, 'El despacho ya está cerrado')
     if (row.status === 'in_route' && (data.vehicleId !== undefined || data.driverId !== undefined)) {
       throw new HttpError(409, 'No se cambia el vehículo ni el conductor de un despacho en ruta')
@@ -277,10 +282,47 @@ export async function updateDispatch(req: Request, res: Response): Promise<void>
     if (departing || data.vehicleId !== undefined || data.driverId !== undefined || data.weightKg !== undefined) {
       await checkResources(actor, vehicleId, driverId, data.weightKg ?? row.weightKg, transaction)
     }
-    await row.update({ ...data, status: next }, { transaction })
+    const assignedTo = optionalRefId(body.assignedTo, 'Responsable')
+    if (assignedTo !== undefined) {
+      if (!actor.canManage) throw new HttpError(403, 'Solo un administrador puede reasignar despachos')
+      if (assignedTo) await checkAssignee(actor, assignedTo, transaction)
+    }
+    await row.update({ ...data, ...(assignedTo !== undefined ? { assignedTo } : {}), status: next }, { transaction })
     if (departing) await setBusy(actor, vehicleId, driverId, true, transaction)
     if (from === 'in_route' && next !== 'in_route') await setBusy(actor, vehicleId, driverId, false, transaction)
     return { result: row, entry: entry(actor, 'logistics.dispatch.update', 'dispatch', row.id, { fields: Object.keys(data), from, to: next }) }
   }, 'Ya hay un despacho con esa referencia')
   res.json({ dispatch: dispatchView(actor, (await withResources(actor, updated.id)) as Row) })
+}
+
+async function removeResource(req: Request, res: Response, kind: 'vehicle' | 'driver') {
+  const actor = tenantActor(req)
+  const result = await auditedWrite(req, async (transaction) => {
+    const row = kind === 'vehicle'
+      ? await findOwned(Vehicle, actor.tenantId, req.params.id, 'Vehículo', { transaction, lock: transaction.LOCK.UPDATE })
+      : await findOwned(Driver, actor.tenantId, req.params.id, 'Conductor', { transaction, lock: transaction.LOCK.UPDATE })
+    const history = await Dispatch.count({ where: { tenantId: actor.tenantId, [kind === 'vehicle' ? 'vehicleId' : 'driverId']: row.id }, transaction })
+    if (history) {
+      if (row instanceof Vehicle) await row.update({ status: 'inactive' }, { transaction })
+      else await row.update({ status: 'inactive' }, { transaction })
+    }
+    else await row.destroy({ transaction })
+    return { result: { deactivated: Boolean(history), message: history ? 'Se desactivó para conservar el historial de despachos.' : 'Se eliminó el registro.' }, entry: entry(actor, `logistics.${kind}.${history ? 'deactivate' : 'delete'}`, kind, row.id) }
+  })
+  res.json(result)
+}
+
+export const deleteVehicle = (req: Request, res: Response) => removeResource(req, res, 'vehicle')
+export const deleteDriver = (req: Request, res: Response) => removeResource(req, res, 'driver')
+
+/** Opciones para asignar un despacho sin exponer el directorio completo del equipo. */
+export async function listDispatchAssignees(req: Request, res: Response) {
+  const actor = tenantActor(req)
+  const rows = await User.findAll({ where: { tenantId: actor.tenantId, status: 'active', role: { [Op.in]: ['owner', 'admin', 'agent'] } }, attributes: ['id', 'fullName'], order: [['fullName', 'ASC']], limit: 200 })
+  res.json({ items: rows.map((row) => ({ id: row.id, fullName: row.fullName })) })
+}
+
+async function checkAssignee(actor: TenantActor, id: string, transaction: Transaction) {
+  const user = await findOwned(User, actor.tenantId, id, 'Responsable', { transaction })
+  if (user.status !== 'active' || !['owner', 'admin', 'agent'].includes(user.role)) throw new HttpError(400, 'Elija un responsable activo con permiso de escritura')
 }

@@ -1,3 +1,4 @@
+import { listStops, writeStops } from '../controllers/logisticsStopsController.js'
 import { Router, type RequestHandler } from 'express'
 import { createService, createStaff, listServices, listStaff, updateService, updateStaff } from '../controllers/agendaCatalogController.js'
 import { cancelAppointment, createAppointment, listAppointments, updateAppointment } from '../controllers/appointmentController.js'
@@ -5,7 +6,7 @@ import { mySubscription } from '../controllers/billingController.js'
 import { createCustomer, deactivateCustomer, getCustomer, listCustomers, lookupCustomers, updateCustomer } from '../controllers/crmCustomerController.js'
 import { convertLead, convertRequest, createLead, deleteLead, leadFunnel, listLeads, updateLead } from '../controllers/crmLeadController.js'
 import {
-  createDispatch, createDriver, createVehicle, listDispatches, listDrivers, listVehicles, updateDispatch, updateDriver, updateVehicle,
+  listDispatchAssignees, deleteVehicle, deleteDriver, createDispatch, createDriver, createVehicle, listDispatches, listDrivers, listVehicles, updateDispatch, updateDriver, updateVehicle,
 } from '../controllers/logisticsController.js'
 import { createOrder, getOrder, listOrders, updateOrderStatus } from '../controllers/orderController.js'
 import { createProduct, listProducts, lowStock, moveStock, productMovements, updateProduct } from '../controllers/productController.js'
@@ -106,3 +107,12 @@ crmRouter.patch('/logistics/dispatches/:id', commerce, write, updateDispatch)
 // Plan y cifras del inicio: no dependen de un módulo concreto.
 crmRouter.get('/billing/subscription', requireRole('owner'), mySubscription)
 crmRouter.get('/tenant/stats', read, tenantStats)
+
+crmRouter.delete('/logistics/vehicles/:id', commerce, manage, deleteVehicle)
+crmRouter.delete('/logistics/drivers/:id', commerce, manage, deleteDriver)
+crmRouter.get('/logistics/dispatches/:id/stops', commerce, read, listStops)
+crmRouter.post('/logistics/dispatches/:id/stops', commerce, write, writeStops)
+crmRouter.patch('/logistics/dispatches/:id/stops/reorder', commerce, write, writeStops)
+crmRouter.patch('/logistics/dispatches/:id/stops/:stopId', commerce, write, writeStops)
+
+crmRouter.get('/logistics/assignees', commerce, manage, listDispatchAssignees)
