@@ -749,17 +749,11 @@ export const booking = {
 /* ------------------------------------------------------------------ Portada: precios, confianza y preguntas */
 
 /** Precios claros y comparación de los tres caminos. Los montos salen de config/pricing.ts. */
+/** Comparación de los tres caminos (tabla de /servicios) y el precio «desde» de cada uno. */
 export const planCompare = {
-  eyebrow: 'Precios claros',
-  title: 'Cuánto cuesta, sin letra pequeña',
-  lead: 'Mensualidad en colones, sin permanencia en el plan mensual y con 14 días de prueba gratis desde que publicamos su página.',
   from: (price: string) => `Desde ${price} al mes`,
-  quote: 'Propuesta a la medida, sin compromiso',
-  capHint: (cap: string) => `La página modular nunca pasa de ${cap} al mes.`,
-  note: 'Precios en colones, IVA no incluido.',
   tableCaption: 'Comparación de página blanca, página modular y solución a la medida',
   feature: 'Qué incluye',
-  price: 'Mensualidad',
   columns: { blanca: 'Página blanca', modular: 'Página modular', medida: 'A la medida' },
   rows: [
     { label: 'Su página con su marca', blanca: 'Sí', modular: 'Sí', medida: 'Sí' },
@@ -769,7 +763,6 @@ export const planCompare = {
     { label: 'Prueba gratis', blanca: '14 días', modular: '14 días', medida: 'Según la propuesta' },
     { label: 'Ideal para', blanca: 'Mostrar lo que vende y recibir clientes', modular: 'Negocios con citas, reservas o ventas', medida: 'Procesos propios o ideas nuevas' },
   ],
-  ctas: { blanca: 'Armar mi página blanca', modular: 'Armar mi plan', medida: 'Contar mi idea' },
 }
 
 /** Señales de confianza: quiénes somos, cómo se paga y la prueba gratis. */

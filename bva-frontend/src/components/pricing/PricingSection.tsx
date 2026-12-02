@@ -1,6 +1,7 @@
 import Button from '../ui/Button'
 import SectionHeading from '../ui/SectionHeading'
 import BillingToggle from './BillingToggle'
+import PlanCompareTable from './PlanCompareTable'
 import BenefitList from './BenefitList'
 import PlanCard from './PlanCard'
 import { usePricingTable } from '../../hooks/usePricingTable'
@@ -52,6 +53,8 @@ export default function PricingSection() {
             </Button>
           </PlanCard>
         </div>
+
+        <PlanCompareTable />
 
         <div className="grid grid-cols-[1fr_auto] items-start gap-6 rounded-lg border border-line bg-white p-6 max-[860px]:grid-cols-1">
           <BenefitList benefits={benefits} />
