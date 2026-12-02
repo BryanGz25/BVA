@@ -41,7 +41,7 @@ const businessTag = (env: Env): HtmlTagDescriptor => ({
   children: inlineJson(
     organizationJsonLd({
       url: siteUrlOf(env),
-      email: env.VITE_CONTACT_EMAIL || 'hola@bva.cr',
+      email: env.VITE_CONTACT_EMAIL || 'bvabusinessolutions@gmail.com',
       phone: (env.VITE_CONTACT_WHATSAPP ?? '').replace(/\D/g, ''),
       legalName: env[LEGAL_ENV.company.name] ?? '',
       taxId: env[LEGAL_ENV.idNumber.name] ?? '',

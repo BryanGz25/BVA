@@ -11,7 +11,7 @@ export const SITE = Object.freeze({
   shortName: 'BVA',
   tagline: 'Su negocio, en automático.',
   country: 'Costa Rica',
-  email: read('VITE_CONTACT_EMAIL') || 'hola@bva.cr',
+  email: read('VITE_CONTACT_EMAIL') || 'bvabusinessolutions@gmail.com',
   /** Solo dígitos, con código de país. Vacío = no se muestran enlaces ni el botón de WhatsApp. */
   whatsapp: read('VITE_CONTACT_WHATSAPP').replace(/\D/g, ''),
   url: read('VITE_SITE_URL').replace(/\/+$/, ''),

@@ -5,21 +5,21 @@ import { SITE, hasWhatsapp, whatsappLabel, whatsappUrl } from '../../config/site
 import { footer, layout } from '../../content/es'
 
 const FOOTER_LINK =
-  'inline-flex min-h-10 items-center text-white underline decoration-line-dark underline-offset-4 hover:decoration-blue-soft'
+  'inline-flex min-h-10 items-center wrap-anywhere text-white underline decoration-line-dark underline-offset-4 hover:decoration-blue-soft'
 const COLUMN_TITLE = 'mb-2 text-xs font-bold tracking-[0.18em] uppercase text-blue-soft'
-const LINK_LIST = 'm-0 flex list-none flex-col p-0'
+const LINK_LIST = 'm-0 flex list-none flex-col gap-1 p-0 leading-snug'
 
 export default function SiteFooter() {
   const year = new Date().getFullYear()
   return (
     <footer className="border-t border-line-dark bg-ink pt-16 pb-8 text-white max-[520px]:pb-[calc(6rem+env(safe-area-inset-bottom))]">
       <div className="page-container grid grid-cols-12 items-start gap-x-grid gap-y-8">
-        <div className="col-span-3 flex flex-col gap-2 max-[860px]:col-span-full">
+        <div className="col-span-3 flex flex-col gap-2 max-[860px]:order-1 max-[860px]:col-span-full">
           <BrandLink size={40} showFullName />
           <p className="text-muted-on-dark">{SITE.tagline}</p>
         </div>
 
-        <nav aria-label={layout.legalNav} className="col-span-3 max-[860px]:col-span-full">
+        <nav aria-label={layout.legalNav} className="col-span-3 max-[860px]:order-3 max-[860px]:col-span-6">
           <h2 className={COLUMN_TITLE}>{footer.columns.legal}</h2>
           <ul className={LINK_LIST}>
             {LEGAL_LINKS.map((item) => (
@@ -32,7 +32,7 @@ export default function SiteFooter() {
           </ul>
         </nav>
 
-        <nav aria-label={layout.siteNav}className="col-span-3 max-[860px]:col-span-full">
+        <nav aria-label={layout.siteNav} className="col-span-3 max-[860px]:order-3 max-[860px]:col-span-6">
           <h2 className={COLUMN_TITLE}>{footer.columns.site}</h2>
           <ul className={LINK_LIST}>
             {FOOTER_LINKS.map((item) => (
@@ -45,7 +45,7 @@ export default function SiteFooter() {
           </ul>
         </nav>
 
-        <div className="col-span-3 max-[860px]:col-span-full">
+        <div className="col-span-3 max-[860px]:order-2 max-[860px]:col-span-full">
           <h2 className={COLUMN_TITLE}>{footer.columns.contact}</h2>
           <ul className={LINK_LIST}>
             <li>
