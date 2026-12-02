@@ -25,3 +25,13 @@ Código actual: `bva-backend/src/services/wahaService.ts`, `models/waha.ts`, `ag
    - otra empresa no ve ni toca las reglas ajenas.
 
 Reglas de `AGENTS.md`. No toque la compra de agentes salvo para **usar** `reserveRun` y `releaseRun`. Al terminar, tache C8 en `docs/tareas/README.md` y la línea de WAHA en `docs/Estado_del_proyecto_2026-12-01.md`.
+
+## Cierre
+
+hecho por Codex, rama feat/codex-waha. Sin push ni PR por instrucción de la sesión.
+
+- Recuperación al arrancar antes de escuchar HTTP; los `processing` de más de diez minutos quedan `uncertain`.
+- Registro de tokens y duración en `agent_runs`, con resumen genérico y sin texto del cliente ni salida de IA. Sin cupo queda `review`; un fallo de IA devuelve la reserva.
+- Reglas por empresa, aplicadas por orden de creación, sin distinguir tildes ni mayúsculas. CRUD auditado para owner/admin y pantalla en Panel > Redes sociales > WhatsApp: respuestas fijas. Funcionan sin proveedor de IA y sin consumir cupo.
+- Archivos de integración adicionales: `models/index.ts` para registrar el modelo, `routes/index.ts` y nuevas rutas/controlador para montar el CRUD, `server.ts` para recuperar al arrancar; `test/User.test.ts` para reconocer la tabla nueva y `test/crm.test.ts` para aislamiento, roles y auditoría. El frontend reutiliza formularios, hooks y servicios del CRM mediante `config/crm/waha.ts`, `CrmPanel.tsx` y `content/es.ts`.
+- Verificaciones: agentes 69/69; backend typecheck, 168 pruebas aprobadas (6 MySQL omitidas por falta de configuración) y build; frontend lint, 253/253 y build. Pruebas/build de frontend ejecutados fuera del aislamiento por permisos de esbuild. Solo avisos de configuración pública faltante del sitio.
