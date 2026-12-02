@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { listAdminRuns, listTenantUsers, updateTenantUser, sendTenantUserPasswordLink } from '../controllers/adminSupportController.js'
 import { login, logout, me, myModules } from '../controllers/authController.js'
 import { createUser } from '../controllers/userController.js'
 import { getTheme } from '../controllers/tenantController.js'
@@ -70,6 +71,10 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   admin.post('/auth/logout', adminLogout)
   admin.get('/auth/me', adminMe)
   admin.get('/dashboard', dashboard)
+  admin.get('/agent-runs', listAdminRuns)
+  admin.get('/tenants/:id/users', listTenantUsers)
+  admin.patch('/tenants/:id/users/:userId', updateTenantUser)
+  admin.post('/tenants/:id/users/:userId/password-link', sendTenantUserPasswordLink)
   admin.get('/modules', moduleCatalog)
   admin.get('/tenants', listTenants)
   admin.post('/tenants', createTenant)
