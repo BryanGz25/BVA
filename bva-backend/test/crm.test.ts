@@ -65,6 +65,7 @@ async function login(slug: string, email: string): Promise<string> {
 
 async function makeCompany(slug: string, modules: string[]): Promise<Company> {
   const tenant = await m.Tenant.create({ slug, name: `Empresa ${slug}`, status: 'active' })
+  await m.Subscription.create({ tenantId: tenant.id, plan: 'starter', status: 'active', price: '100', currentPeriodStart: '2020-01-01', currentPeriodEnd: '2099-01-01' })
   for (const moduleKey of modules) await m.TenantModule.create({ tenantId: tenant.id, moduleKey, enabled: true })
   const cookies: Record<string, string> = {}
   for (const role of ['owner', 'agent', 'viewer']) {
@@ -362,4 +363,17 @@ test('indicadores: solo cifras de la propia empresa y de sus módulos', async ()
   assert.equal(other.commerce.monthOrders, 0)
   const history = await call('GET', `/crm/customers/${(await m.Customer.findOne({ where: { tenantId: a.id, fullName: 'Deudor' } }))!.id}`, { cookie: a.owner })
   assert.equal(history.body.history.receivables.length, 1)
+})
+
+test('C10: sin suscripcion bloquea escrituras y conserva lectura, CSV, perfil y plan', async () => {
+  const company = await makeCompany('crm-unpaid', ALL)
+  await m.Subscription.destroy({ where: { tenantId: company.id } })
+  for (const path of ['/crm/customers', '/crm/leads', '/agenda/appointments', '/commerce/products', '/receivables', '/logistics/vehicles', '/tourism/properties']) {
+    const reply = await call('POST', path, { cookie: company.owner, body: {} })
+    assert.equal(reply.status, 402, path)
+    assert.equal(reply.body.code, 'subscription_inactive')
+  }
+  for (const path of ['/crm/customers', '/crm/customers?format=csv', '/auth/me', '/account/consents', '/billing/subscription']) {
+    assert.equal((await call('GET', path, { cookie: company.owner })).status, 200, path)
+  }
 })

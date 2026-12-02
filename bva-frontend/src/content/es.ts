@@ -445,6 +445,7 @@ export const tenantSite = {
 /* ------------------------------------------------------------------ Panel de empresas (/panel) */
 
 export const panel = {
+  subscriptionInactive: 'Su empresa necesita una suscripción vigente para realizar esta operación. Revise Plan o pídale a la persona dueña de la cuenta que lo revise. Usted puede seguir consultando y exportando sus datos.',
   title: 'Panel de su empresa',
   description: 'Administre su página, vea las solicitudes de sus clientes, su equipo y sus datos.',
   checking: 'Verificando su sesión…',

@@ -161,12 +161,12 @@ Su documentación no muestra los campos de cliente, algunas rutas de consulta ni
 - Pantallas de textos legales (el sitio usa `content/es.ts`), archivos y bandeja de WhatsApp.
 - WAHA: reglas fijas, reproceso de mensajes atascados y registro de consumo en `agent_runs`.
 - Archivos: antivirus, conexión con el agente de facturas y respaldo del volumen.
-- Exigir suscripción vigente en las rutas que la matriz marca así (los pagos de agentes cubren solo los agentes).
+- ~~Exigir suscripción vigente en las rutas que la matriz marca así (los pagos de agentes cubren solo los agentes).~~ hecho por Codex, rama feat/codex-suscripcion-vigente
 - Validación por middleware en el resto de las rutas.
 - ~~Flujo de n8n para facturas por correo. **Asignado a Codex ([C3](tareas/codex-3-n8n-facturas.md)).**~~ — hecho por Codex, rama feat/codex-n8n-facturas
 - Agente `rag` con documentos propios.
 - Redis para límites con varias instancias; caché de sesiones.
-- ~~Pruebas contra MySQL real~~ (02/12: `npm run test:mysql`, 6 pruebas; encontraron y se corrigió un interbloqueo con dos compras simultáneas). Falta la del script `admin`.
+- ~~Pruebas contra MySQL real~~ (02/12: `npm run test:mysql`, 6 pruebas; encontraron y se corrigió un interbloqueo con dos compras simultáneas). ~~Falta la del script `admin`.~~ hecho por Codex, rama feat/codex-suscripcion-vigente
 - Probar Docker (esta PC no lo tiene) y restaurar un respaldo.
 - Separar `es.ts` por página; blog de SEO local; agente de demostración en el sitio.
 - ~~Trabajar con pull requests en lugar de merges locales.~~ (02/12: PR #2, #3 y #4)

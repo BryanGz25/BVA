@@ -1,3 +1,4 @@
+import { requireActiveSubscription } from '../middlewares/requireActiveSubscription.js'
 import express, { Router } from 'express'
 import { tenantConsents } from '../controllers/accountController.js'
 import { consentSummary } from '../controllers/adminConsentController.js'
@@ -61,11 +62,11 @@ export function createCompanyMatrixRouter(store?: RateLimitStoreFactory) {
   // Redes sociales: parte del módulo de promociones y campañas.
   const social = requireModule('campaigns')
   router.get('/social-posts', social, team, listSocialPosts)
-  router.post('/social-posts', social, team, createSocialPost)
-  router.patch('/social-posts/:id', social, team, updateSocialPost)
-  router.post('/social-posts/:id/submit', social, team, submitSocialPost)
-  router.post('/social-posts/:id/approve', social, managers, reviewSocialPost)
-  router.delete('/social-posts/:id', social, managers, deleteSocialPost)
+  router.post('/social-posts', social, team, requireActiveSubscription, createSocialPost)
+  router.patch('/social-posts/:id', social, team, requireActiveSubscription, updateSocialPost)
+  router.post('/social-posts/:id/submit', social, team, requireActiveSubscription, submitSocialPost)
+  router.post('/social-posts/:id/approve', social, managers, requireActiveSubscription, reviewSocialPost)
+  router.delete('/social-posts/:id', social, managers, requireActiveSubscription, deleteSocialPost)
 
   const files = requireModule('ai_agents')
   const uploads = makeLimiter(
@@ -74,9 +75,9 @@ export function createCompanyMatrixRouter(store?: RateLimitStoreFactory) {
   )
   router.get('/files', files, requireRole('owner', 'admin', 'agent', 'viewer'), listFiles)
   // El cuerpo grande se lee solo aquí, después de comprobar sesión, módulo, rol y límite.
-  router.post('/files', files, team, uploads, express.json({ limit: '3mb', strict: true }), uploadFile)
+  router.post('/files', files, team, requireActiveSubscription, uploads, express.json({ limit: '3mb', strict: true }), uploadFile)
   router.get('/files/:id/download', files, team, downloadFile)
-  router.delete('/files/:id', files, managers, deleteFile)
+  router.delete('/files/:id', files, managers, requireActiveSubscription, deleteFile)
 
   return router
 }

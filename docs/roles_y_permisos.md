@@ -75,3 +75,11 @@ Los cuatro flujos versionados en `n8n/workflows/` solo **reciben** avisos de la 
 ## `contactoVerificado`
 
 `POST /api/agents/:slug/run` del agente de atención acepta `contactoVerificado` (teléfono o correo), que habilita la consulta de las citas de esa persona. **Solo debe enviarlo una integración del servidor** que haya comprobado el canal (la firma de WAHA, la sesión del usuario final). Nunca se toma de un formulario público ni del texto del mensaje.
+
+## Suscripción vigente (C10)
+
+Las escrituras operativas de `routes/crm.ts` (CRM, agenda, turismo, comercio, cobros y logística), las escrituras de publicaciones y la carga/eliminación de archivos requieren una suscripción `active` o `trialing` cuyo periodo incluya hoy (fecha de Costa Rica, extremos incluidos). Se consulta por empresa en cada petición. Sin ella la API responde 402 con `code: subscription_inactive`; el panel muestra un aviso y acceso a Plan para el dueño.
+
+La matriz no distingue operaciones por suscripción: el criterio aplicado es cobrar por las escrituras operativas. Todas las lecturas y exportaciones conservan sus permisos previos, incluso sin suscripción. Perfil, consentimientos, exportación de datos, solicitud de baja, suscripciones y pagos quedan disponibles (Ley 8968). Marca y gestión de acceso tampoco se bloquean. La compra y ejecución de agentes mantienen su cobro y licencias independientes.
+
+Archivos adicionales necesarios para C10: cliente HTTP y servicio CRM (conservar el código 402), hook y página del panel, textos de `es.ts`, extracción `scripts/adminCommand.ts` y pruebas/fixtures de CRM y matriz. No se modifican los controladores de logística ni WAHA de C8/C9.

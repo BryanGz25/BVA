@@ -1,3 +1,4 @@
+import { useSubscriptionNotice } from '../hooks/useSubscriptionNotice'
 import { useMemo } from 'react'
 import AdminSidebar from '../components/admin/AdminSidebar'
 import IdleWarning from '../components/admin/IdleWarning'
@@ -31,6 +32,7 @@ const TAB_LABELS = { ...panel.tabs, ...crm.tabs, perfil: account.profile.tab }
  */
 export default function PanelPage() {
   usePageMeta({ title: panel.title, description: panel.description, noindex: true })
+  const inactiveSubscription = useSubscriptionNotice()
   const session = useTenantSession()
   const { theme, isDark, toggle } = useAdminTheme()
   // Antes de tener la sesión no se sabe el rol: sin pestañas, la URL se respeta igual.
@@ -74,6 +76,10 @@ export default function PanelPage() {
         onLogout={session.logout}
         logoutLabel={panel.logout}
       />
+      {inactiveSubscription && <div role="alert" className="mt-4 rounded-md border border-edge bg-subtle p-4 text-fg">
+        <p>{panel.subscriptionInactive}</p>
+        {tabs.includes('plan') && <button type="button" className="mt-2 cursor-pointer font-semibold underline" onClick={() => setTab('plan')}>{crm.tabs.plan}</button>}
+      </div>}
       <p className="mt-3 text-xs text-dim">{panel.sessionNote}</p>
 
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">

@@ -15,8 +15,8 @@ async function request(path: string, init: RequestInit): Promise<Response> {
   try {
     const response = await fetch(`${API_URL}${path}`, { ...init, ...withCookie, signal: controller.signal })
     if (!response.ok) {
-      const body = (await response.json().catch(() => null)) as { error?: unknown } | null
-      throw new HttpError(`Error HTTP ${response.status}`, response.status, typeof body?.error === 'string' ? body.error.slice(0, 300) : null)
+      const body = (await response.json().catch(() => null)) as { error?: unknown; code?: unknown } | null
+      throw new HttpError(`Error HTTP ${response.status}`, response.status, typeof body?.error === 'string' ? body.error.slice(0, 300) : null, typeof body?.code === 'string' ? body.code : null)
     }
     return response
   } finally {
