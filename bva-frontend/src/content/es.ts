@@ -3425,6 +3425,7 @@ export const crm = {
     deletePost: '¿Eliminar esta publicación? No se puede deshacer.',
   },
   resources: {
+    wahaRules: { title: 'WhatsApp: respuestas fijas', add: 'Agregar respuesta fija', lead: 'Configure las respuestas de WhatsApp de su empresa.', empty: 'Agregue una palabra o frase clave y su respuesta. Se aplica antes de la IA y no consume ejecuciones.' },
     customers: { title: 'Clientes', lead: 'Las personas que ya le compran o reservan.', add: 'Nuevo cliente', empty: 'Aún no hay clientes. Agregue el primero o conviértalo desde una solicitud.' },
     leads: { title: 'Prospectos', lead: 'Oportunidades de venta y en qué paso van.', add: 'Nuevo prospecto', empty: 'No hay prospectos con estos filtros.' },
     appointments: { title: 'Citas', lead: 'Sin fechas se muestran los próximos 7 días.', add: 'Nueva cita', empty: 'No hay citas en estas fechas.' },
@@ -4114,3 +4115,5 @@ export const adminSupport = {
     : action === 'disabled' ? `¿Desea desactivar a ${email}? Se cerrarán sus sesiones y se revocará su acceso.` : `¿Desea activar a ${email}?`,
   linkSent: 'Se envió el enlace de restablecimiento por correo.', saved: 'Se actualizó el estado del usuario.', error: 'No se pudo completar la acción. Inténtelo de nuevo.',
 }
+
+export const wahaRulesText = { keyword: 'Palabra o frase clave', reply: 'Respuesta fija', remove: '¿Desea eliminar esta respuesta fija?' }
