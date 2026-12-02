@@ -28,7 +28,13 @@ export type LlmResponse = {
   usage: LlmUsage
 }
 
-export type ChatRequest = { messages: ChatMessage[]; tools: LlmTool[]; temperature?: number }
+export type ChatRequest = {
+  messages: ChatMessage[]
+  tools: LlmTool[]
+  temperature?: number
+  /** Se aborta cuando se acaba el tiempo de la ejecución: corta la petición y los reintentos. */
+  signal?: AbortSignal
+}
 
 export interface LlmClient {
   chat(request: ChatRequest): Promise<LlmResponse>
@@ -75,7 +81,22 @@ export class LlmError extends Error {
 
 const RETRYABLE = new Set([429, 500, 502, 503, 504])
 const MAX_ATTEMPTS = 3
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+const OUT_OF_TIME = 'Se acabó el tiempo de la ejecución del agente'
+
+/** Espera que se corta si se aborta la ejecución. */
+const wait = (ms: number, signal?: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) return reject(new LlmError(OUT_OF_TIME))
+    const onAbort = () => {
+      clearTimeout(timer)
+      reject(new LlmError(OUT_OF_TIME))
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort)
+      resolve()
+    }, ms)
+    signal?.addEventListener('abort', onAbort, { once: true })
+  })
 
 /** Algunos proveedores devuelven los argumentos como objeto en vez de texto JSON. */
 const normalizeCalls = (calls: unknown): ToolCall[] | undefined => {
@@ -101,22 +122,25 @@ export function createLlmClient(config: LlmConfig): LlmClient {
   const maxTokens = config.maxTokens ?? DEFAULT_LLM.maxTokens
   const doFetch = config.fetch ?? fetch
 
-  async function send(body: string): Promise<Response> {
+  async function send(body: string, signal?: AbortSignal): Promise<Response> {
+    if (signal?.aborted) throw new LlmError(OUT_OF_TIME)
     try {
       return await doFetch(`${baseUrl}/chat/completions`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${config.apiKey}` },
         body,
-        signal: AbortSignal.timeout(timeoutMs),
+        // Lo que llegue primero: el tiempo de esta llamada o el tiempo restante de la ejecución.
+        signal: signal ? AbortSignal.any([AbortSignal.timeout(timeoutMs), signal]) : AbortSignal.timeout(timeoutMs),
       })
     } catch (error) {
+      if (signal?.aborted) throw new LlmError(OUT_OF_TIME)
       const timedOut = error instanceof Error && error.name === 'TimeoutError'
       throw new LlmError(timedOut ? 'El proveedor de IA tardó demasiado en responder' : 'No se pudo contactar al proveedor de IA')
     }
   }
 
   return {
-    async chat({ messages, tools, temperature = 0.2 }) {
+    async chat({ messages, tools, temperature = 0.2, signal }) {
       const body = JSON.stringify({
         model,
         messages,
@@ -130,14 +154,14 @@ export function createLlmClient(config: LlmConfig): LlmClient {
       let response: Response | undefined
       for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
         try {
-          response = await send(body)
+          response = await send(body, signal)
         } catch (error) {
-          if (attempt === MAX_ATTEMPTS) throw error
-          await wait(attempt === 1 ? 1_000 : 3_000)
+          if (attempt === MAX_ATTEMPTS || signal?.aborted) throw error
+          await wait(attempt === 1 ? 1_000 : 3_000, signal)
           continue
         }
         if (!RETRYABLE.has(response.status) || attempt === MAX_ATTEMPTS) break
-        await wait(attempt === 1 ? 1_000 : 3_000)
+        await wait(attempt === 1 ? 1_000 : 3_000, signal)
       }
       if (!response!.ok) {
         const status = response!.status
@@ -155,10 +179,19 @@ export function createLlmClient(config: LlmConfig): LlmClient {
       }
 
       const data = (await response!.json().catch(() => null)) as {
-        choices?: Array<{ message?: { content?: string | null; tool_calls?: unknown; reasoning_content?: string | null } }>
+        choices?: Array<{
+          finish_reason?: string | null
+          message?: { content?: string | null; tool_calls?: unknown; reasoning_content?: string | null }
+        }>
         usage?: { prompt_tokens?: number; completion_tokens?: number; prompt_cache_hit_tokens?: number }
       } | null
-      const message = data?.choices?.[0]?.message
+      if (signal?.aborted) throw new LlmError(OUT_OF_TIME)
+      const choice = data?.choices?.[0]
+      // Cortada por el límite de tokens de salida: los argumentos quedarían como JSON a medias.
+      if (choice?.finish_reason === 'length') {
+        throw new LlmError(`La respuesta de la IA quedó truncada: superó el límite de ${maxTokens} tokens de salida por llamada`)
+      }
+      const message = choice?.message
       if (!message) throw new LlmError('El proveedor de IA devolvió una respuesta vacía')
       return {
         message: {

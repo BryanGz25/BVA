@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { PATHS } from '../routing/paths'
 import { useIdleSession } from './useIdleSession'
-import { HttpError } from '../services/httpClient'
+import { clearSession, isAuthError, markSession } from '../utils/sessionStore'
 import { fetchMe, fetchTenant, logoutTenant, type TenantInfo, type TenantUser } from '../services/tenantPanelService'
 import type { ExpiredNotice } from './useAdminSession'
 
@@ -26,11 +26,13 @@ export function useTenantSession() {
         setUser(me)
         setTenant(mine.tenant)
         setModules(mine.modules)
+        markSession('panel')
         setStatus('ok')
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return
-        if (error instanceof HttpError && (error.status === 401 || error.status === 403)) {
+        if (isAuthError(error)) {
+          clearSession('panel')
           navigate(PATHS.login, { replace: true })
           return
         }
@@ -43,12 +45,14 @@ export function useTenantSession() {
     try {
       await logoutTenant()
     } finally {
+      clearSession('panel')
       navigate(PATHS.login, { replace: true })
     }
   }, [navigate])
 
   const expire = useCallback(() => {
     const notice: ExpiredNotice = { expired: true }
+    clearSession('panel')
     logoutTenant()
       .catch(() => undefined)
       .finally(() => navigate(PATHS.login, { replace: true, state: notice }))
@@ -60,7 +64,7 @@ export function useTenantSession() {
 
   const idle = useIdleSession({ enabled: status === 'ok', ping, onExpire: expire })
 
-  return { status, user, tenant, modules, logout, idle }
+  return { status, user, tenant, modules, logout, idle, updateUser: setUser, updateTenant: setTenant }
 }
 
 export type TenantSession = ReturnType<typeof useTenantSession>

@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express'
 import { Op, type WhereOptions } from 'sequelize'
 import { AuditLog, LoginAttempt } from '../models/security.js'
+import { withTenantNames } from '../utils/names.js'
 import { escapeLike } from '../utils/sanitize.js'
 import { dateValue, idParam, pageParams, queryText } from '../utils/validate.js'
 
@@ -26,7 +27,7 @@ export async function listAuditLogs(req: Request, res: Response): Promise<void> 
       : {}),
   }
   const { rows, count } = await AuditLog.findAndCountAll({ where, limit, offset, order: [['id', 'DESC']] })
-  res.json({ items: rows, total: count, page, limit })
+  res.json({ items: await withTenantNames(rows), total: count, page, limit })
 }
 
 /** GET /api/admin/logins?success=&ip=&identifier=&page= — historial de ingresos, correctos y fallidos. */

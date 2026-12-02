@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* dark: aplica dentro del panel cuando está en modo oscuro (el resto del sitio no cambia). */
+@custom-variant dark (&:where([data-panel-theme='dark'], [data-panel-theme='dark'] *));
+
 /*
  * Tokens de marca BVA (libro de marca v1.0). Fuente única de colores, tipografía, espaciado,
  * radios y movimiento. Cada token se usa como clase de Tailwind (bg-ink, text-muted, p-6...).
@@ -19,13 +22,6 @@
   --color-error: #c4231f;
   --color-success: #0f766e;
 
-  /* Acento de marca blanca. ThemeProvider reemplaza las variables --accent-* con el color de cada
-     cliente (ya ajustado para contrastar sobre --ink). El fondo nunca cambia. */
-  --color-accent: var(--accent);
-  --color-accent-strong: var(--accent-strong);
-  --color-accent-soft: var(--accent-soft);
-  --color-accent-contrast: var(--accent-contrast);
-
   --font-display: 'Sora', 'Inter', system-ui, sans-serif;
   --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
@@ -37,6 +33,8 @@
   /* Separación entre columnas de la grilla de 12: nunca suma más que la pantalla. */
   --spacing-grid: clamp(12px, 2.5vw, 32px);
   --spacing-header: 72px;
+  /* Barra fija de los paneles (nombre, modo y cerrar sesión), justo debajo del encabezado. */
+  --spacing-panelbar: 84px;
 
   --radius-sm: 6px;
   --radius-md: 12px;
@@ -55,6 +53,18 @@
   --animate-tick: tick 600ms var(--ease-brand);
   --animate-toast-in: toast-in 1.8s var(--ease-brand) both;
   --animate-ripple: ripple 700ms 600ms ease-out both;
+  --animate-panel-in: panel-in 320ms var(--ease-brand) both;
+
+  @keyframes panel-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
 
   @keyframes rise {
     from {
@@ -139,6 +149,27 @@
   }
 }
 
+/*
+ * Panel de administración: colores que cambian con el modo claro u oscuro (data-panel-theme).
+ * "inline" hace que cada clase lea --panel-* en el propio elemento, no el valor fijado en :root.
+ */
+@theme inline {
+  /* Acento de marca blanca. ThemeProvider reemplaza las variables --accent-* con el color de cada
+     cliente (ya ajustado para contrastar sobre --ink); el panel del cliente las fija en su propio
+     contenedor. El fondo nunca cambia. */
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-contrast: var(--accent-contrast);
+
+  --color-canvas: var(--panel-canvas);
+  --color-surface: var(--panel-surface);
+  --color-subtle: var(--panel-subtle);
+  --color-fg: var(--panel-fg);
+  --color-dim: var(--panel-dim);
+  --color-edge: var(--panel-edge);
+}
+
 /* Variables de acento por defecto (la marca de cada cliente las sobrescribe en <html>). */
 @layer base {
   :root {
@@ -147,6 +178,25 @@
     --accent-soft: var(--color-blue-soft);
     --accent-contrast: var(--color-white);
     --accent-rgb: 47, 91, 255;
+
+    /* Panel en modo claro (por defecto). */
+    --panel-canvas: #f4f4f5;
+    --panel-surface: #ffffff;
+    --panel-subtle: #f0f1f4;
+    --panel-fg: #0a0a0b;
+    --panel-dim: #52525b;
+    --panel-edge: #e4e4e7;
+  }
+
+  /* Panel en modo oscuro. */
+  [data-panel-theme='dark'] {
+    --panel-canvas: #0a0a0b;
+    --panel-surface: #141417;
+    --panel-subtle: #1d1d21;
+    --panel-fg: #f4f4f5;
+    --panel-dim: #a1a1aa;
+    --panel-edge: #2a2a2f;
+    color-scheme: dark;
   }
 
   html {
@@ -231,7 +281,12 @@
 /* Bloque de carga tipo "esqueleto": ocupa el lugar del contenido mientras llega. */
 @utility skeleton {
   border-radius: var(--radius-md);
-  background: linear-gradient(90deg, var(--color-mist) 25%, var(--color-white) 50%, var(--color-mist) 75%);
+  background: linear-gradient(
+    90deg,
+    var(--color-mist) 25%,
+    var(--color-white) 50%,
+    var(--color-mist) 75%
+  );
   background-size: 200% 100%;
   @apply animate-shimmer;
 }

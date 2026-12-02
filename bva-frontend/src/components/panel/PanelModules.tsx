@@ -24,15 +24,15 @@ export default function PanelModules({ active, company }: { active: readonly str
           {ALL.map((key) => {
             const on = active.includes(key)
             return (
-              <li key={key} className={`flex flex-col gap-3 rounded-md border p-4 ${on ? 'border-blue bg-[rgba(47,91,255,0.04)]' : 'border-line'}`}>
+              <li key={key} className={`flex flex-col gap-3 rounded-md border p-4 ${on ? 'border-blue bg-[rgba(47,91,255,0.04)]' : 'border-edge'}`}>
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold">{MODULE_LABELS[key]}</span>
-                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${on ? 'bg-blue text-white' : 'bg-mist text-muted'}`}>
+                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${on ? 'bg-blue text-white' : 'bg-subtle text-dim'}`}>
                     {on ? text.active : text.inactive}
                   </span>
                 </div>
                 {!on && (
-                  <button type="button" onClick={() => ask(MODULE_LABELS[key])} className="self-start cursor-pointer text-sm font-semibold text-blue-strong underline-offset-4 hover:underline">
+                  <button type="button" onClick={() => ask(MODULE_LABELS[key])} className="self-start cursor-pointer text-sm font-semibold text-blue-strong dark:text-blue-soft underline-offset-4 hover:underline">
                     {text.ask} →
                   </button>
                 )}

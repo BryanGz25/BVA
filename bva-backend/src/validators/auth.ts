@@ -1,0 +1,45 @@
+import type { FieldRule } from '../middlewares/validateBody.js'
+import { isResetTokenShape } from '../services/passwordReset.js'
+import { HttpError } from '../utils/httpError.js'
+import { text } from '../utils/validate.js'
+
+export const INVALID_LINK = 'El enlace no es válido o ya venció. Pida uno nuevo.'
+
+/** Texto sin recortar y con tope; cualquier fallo responde el mismo mensaje. */
+const required =
+  (max: number, message: string): FieldRule<string> =>
+  (value) => {
+    if (typeof value !== 'string' || value.length === 0 || value.length > max) throw new HttpError(400, message)
+    return value
+  }
+
+const LOGIN = 'Indique el negocio, el correo y la contraseña'
+/** POST /auth/login */
+export const loginSchema = {
+  tenantSlug: required(63, LOGIN),
+  email: required(254, LOGIN),
+  password: required(200, LOGIN),
+}
+
+/** Se recorta y se pasa a minúsculas antes de buscar. */
+const lookup =
+  (max: number): FieldRule<string> =>
+  (value) => {
+    const clean = typeof value === 'string' ? value.trim().toLowerCase().slice(0, max) : ''
+    if (!clean) throw new HttpError(400, 'Indique el negocio y el correo')
+    return clean
+  }
+/** POST /auth/forgot */
+export const forgotSchema = { tenantSlug: lookup(63), email: lookup(254) }
+
+/** POST /auth/reset. La política de la contraseña la aplica el modelo, después de revisar el enlace. */
+export const resetSchema = {
+  token: ((value) => {
+    if (!isResetTokenShape(value)) throw new HttpError(400, INVALID_LINK)
+    return value as string
+  }) satisfies FieldRule<string>,
+  password: (value: unknown) => value,
+}
+
+/** PATCH /auth/me */
+export const profileSchema = { fullName: ((value) => text(value, 'Nombre', 120, 2)) satisfies FieldRule<string> }

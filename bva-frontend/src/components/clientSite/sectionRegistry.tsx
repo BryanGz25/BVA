@@ -4,7 +4,10 @@ import PreviewHero from './PreviewHero'
 import PreviewItems from './PreviewItems'
 import PreviewContact from './PreviewContact'
 import { SiteAbout, SiteFaq, SiteGallery, SiteNews, SiteTestimonials } from './SiteContentSections'
-import { SiteBooking, SiteLead, SiteRooms } from './SiteModuleSections'
+import { SiteBooking } from './SiteBooking'
+import SiteLead from './SiteLead'
+import { SiteRooms } from './SiteRooms'
+import type { SendLead } from '../../hooks/useSiteLead'
 import { SitePromo } from './SiteExtrasUi'
 import type { SiteStyle } from './siteStyles'
 import type { useSiteDemo } from '../../hooks/useSiteDemo'
@@ -18,6 +21,8 @@ export type SectionContext = {
   demo: ReturnType<typeof useSiteDemo>
   coverUrl: string | null
   whatsappHref: string | null
+  /** Solo en el sitio real: envía la solicitud a la empresa. Sin ella, el formulario es de demostración. */
+  sendLead?: SendLead
   /** Props de la zona editable (resaltado y botón «Editar …» del asistente). */
   zone: (id: PreviewZoneId) => Omit<Parameters<typeof PreviewZone>[0], 'children'>
 }
@@ -55,7 +60,7 @@ const SECTIONS: Readonly<Record<SectionId, (c: SectionContext) => ReactNode>> = 
   news: (c) => <SiteNews extras={c.site.extras} style={c.style} />,
   booking: (c) => <SiteBooking style={c.style} demo={c.demo} draft={c.site.draft} />,
   rooms: (c) => <SiteRooms style={c.style} demo={c.demo} extras={c.site.extras} />,
-  lead: (c) => <SiteLead style={c.style} demo={c.demo} businessName={c.site.draft.name.trim() || '—'} />,
+  lead: (c) => <SiteLead style={c.style} demo={c.demo} businessName={c.site.draft.name.trim() || '—'} send={c.sendLead} />,
 }
 
 export const renderSection = (id: SectionId, context: SectionContext): ReactNode => SECTIONS[id](context)

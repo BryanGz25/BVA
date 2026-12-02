@@ -25,6 +25,11 @@ export class DeletionRequest extends Model<InferAttributes<DeletionRequest>, Inf
   declare status: CreationOptional<(typeof DELETION_STATUSES)[number]>
   declare resolvedBy: CreationOptional<Id | null>
   declare resolvedAt: CreationOptional<Date | null>
+  /**
+   * Igual a `userId` mientras la solicitud está pendiente y null al resolverla. Su índice único
+   * garantiza una sola solicitud pendiente por usuario, aun con dos envíos simultáneos.
+   */
+  declare pendingUserId: CreationOptional<Id | null>
   declare createdAt: CreationOptional<Date>
   declare updatedAt: CreationOptional<Date>
 }
@@ -39,6 +44,7 @@ export function initGovernance(sequelize: Sequelize): void {
       status: { type: DataTypes.ENUM(...DELETION_STATUSES), allowNull: false, defaultValue: 'pending' },
       resolvedBy: foreignKey(true),
       resolvedAt: { type: DataTypes.DATE(3), allowNull: true },
+      pendingUserId: foreignKey(true),
       createdAt: DataTypes.DATE(3),
       updatedAt: DataTypes.DATE(3),
     },
@@ -46,7 +52,10 @@ export function initGovernance(sequelize: Sequelize): void {
       sequelize,
       underscored: true,
       tableName: 'deletion_requests',
-      indexes: [{ fields: ['tenant_id', 'status'], name: 'ix_deletion_tenant_status' }],
+      indexes: [
+        { fields: ['tenant_id', 'status'], name: 'ix_deletion_tenant_status' },
+        { unique: true, fields: ['pending_user_id'], name: 'uq_deletion_pending_user' },
+      ],
     },
   )
 }

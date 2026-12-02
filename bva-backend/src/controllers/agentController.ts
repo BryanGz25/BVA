@@ -1,32 +1,43 @@
 import type { Request, Response } from 'express'
 import { Op, type WhereOptions } from 'sequelize'
-import { AGENTS, AgentInputError, findAgent, runAgent, type AgentDefinition, type Role } from 'bva-agents'
-import { config } from '../config/env.js'
-import { Agent, AgentLicense, AgentRun, Tenant } from '../models/index.js'
+import { findAgent, type AgentDefinition } from 'bva-agents'
+import { Agent, AgentLicense, AgentRun, Tenant, User } from '../models/index.js'
+import type { UserArea } from '../models/User.js'
+import { areaAllowsAgent } from '../services/agentAreas.js'
 import { AGENT_RUN_RESULTS } from '../models/agents.js'
-import { createAgentDataPort } from '../services/agentDataPort.js'
+import { agentsForTenant, callerCanRun, isPlatformTenant } from '../services/agentAccess.js'
+import { executeAgent } from '../services/agentExecution.js'
+import { releaseRun, reserveRun } from '../services/agentQuota.js'
 import { getLlmClient } from '../services/agentService.js'
+import { audited } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
 import { companyUser } from '../utils/companyUser.js'
 import type { AgentCaller } from '../types/express.js'
 
-/** ¿Puede esta credencial ejecutar el agente? Usuario: por rol (matriz de permisos). Token: por alcance. */
-export const callerCanRun = (caller: AgentCaller, agent: AgentDefinition) =>
-  caller.kind === 'user' ? agent.roles.includes(caller.role as Role) : caller.scopes.includes(agent.code)
+/** Área del colaborador (rol `agent`); para los demás roles y los tokens no se filtra por área. */
+async function callerArea(caller: AgentCaller): Promise<UserArea | null> {
+  if (caller.kind !== 'user' || caller.role !== 'agent') return null
+  const user = await User.findOne({ where: { id: caller.userId, tenantId: caller.tenantId }, attributes: ['area'] })
+  return user?.area ?? null
+}
 
-/** ¿Es la empresa de BVA? Solo ella ve y ejecuta los agentes internos (platformOnly). */
-export const isPlatformTenant = (tenant: { slug: string } | null) => tenant?.slug === config.agents.platformTenantSlug
+/** ¿El agente es del área del colaborador? (los demás roles ven todo lo que su rol permite). */
+const inCallerArea = (caller: AgentCaller, area: UserArea | null, agent: AgentDefinition) =>
+  caller.kind !== 'user' || areaAllowsAgent(caller.role, area, agent.area)
 
-/** Agentes que existen para esta empresa: los internos de BVA no aparecen para los clientes. */
-export const agentsForTenant = (platform: boolean) => AGENTS.filter((agent) => platform || !agent.platformOnly)
-
-/** Códigos de agente con licencia vigente para la empresa. */
-async function licensedCodes(tenantId: string, now = new Date()): Promise<Set<string>> {
+/** Agentes con licencia vigente para la empresa y el origen de cada licencia (la más reciente). */
+async function licensedCodes(tenantId: string, now = new Date()): Promise<Map<string, AgentLicense['source']>> {
   const licenses = await AgentLicense.findAll({
     where: { tenantId, ...AgentLicense.activeAt(now) },
     include: [{ model: Agent, attributes: ['code'], where: { isActive: true } }],
+    order: [['id', 'DESC']],
   })
-  return new Set(licenses.map((l) => (l as unknown as { Agent: { code: string } }).Agent.code))
+  const map = new Map<string, AgentLicense['source']>()
+  for (const l of licenses) {
+    const code = (l as unknown as { Agent: { code: string } }).Agent.code
+    if (!map.has(code)) map.set(code, l.source)
+  }
+  return map
 }
 
 /**
@@ -35,8 +46,8 @@ async function licensedCodes(tenantId: string, now = new Date()): Promise<Set<st
  */
 export async function listAgents(req: Request, res: Response): Promise<void> {
   const caller = req.agentCaller!
-  const [licensed, tenant] = await Promise.all([licensedCodes(caller.tenantId), Tenant.findByPk(caller.tenantId)])
-  const visible = agentsForTenant(isPlatformTenant(tenant))
+  const [licensed, tenant, area] = await Promise.all([licensedCodes(caller.tenantId), Tenant.findByPk(caller.tenantId), callerArea(caller)])
+  const visible = agentsForTenant(isPlatformTenant(tenant)).filter((agent) => inCallerArea(caller, area, agent))
   const agents = visible.filter((agent) => caller.kind === 'user' || caller.scopes.includes(agent.code)).map((agent) => ({
     code: agent.code,
     slug: agent.slug,
@@ -50,6 +61,12 @@ export async function listAgents(req: Request, res: Response): Promise<void> {
   res.json({ agents, configured: getLlmClient() !== null })
 }
 
+/** POST /api/agents/rag/ask — la ruta de la matriz de permisos para el agente `rag`. */
+export async function askRag(req: Request, res: Response): Promise<void> {
+  req.params.slug = 'rag'
+  await runAgentHandler(req, res)
+}
+
 /**
  * POST /api/agents/:slug/run  (y POST /api/agents/rag/ask, como en la matriz de permisos)
  * Cuerpo: la entrada del agente. Revisa permiso, licencia y entrada; ejecuta el agente de forma
@@ -59,7 +76,8 @@ export async function runAgentHandler(req: Request, res: Response): Promise<void
   const caller = req.agentCaller!
   const agent = findAgent(String(req.params.slug ?? ''))
   if (!agent) throw new HttpError(404, 'Ese agente no existe')
-  if (!callerCanRun(caller, agent)) throw new HttpError(403, 'No tienes permiso para ejecutar este agente')
+  if (!callerCanRun(caller, agent)) throw new HttpError(403, 'No tiene permiso para ejecutar este agente')
+  if (!inCallerArea(caller, await callerArea(caller), agent)) throw new HttpError(403, 'Este agente no corresponde a su área')
 
   const [tenant, catalogEntry, licensed] = await Promise.all([
     Tenant.findOne({ where: { id: caller.tenantId, status: { [Op.in]: ['trial', 'active'] } } }),
@@ -70,55 +88,30 @@ export async function runAgentHandler(req: Request, res: Response): Promise<void
   const platform = isPlatformTenant(tenant)
   // Para una empresa cliente, un agente interno de BVA "no existe".
   if (agent.platformOnly && !platform) throw new HttpError(404, 'Ese agente no existe')
-  if (!licensed.has(agent.code)) throw new HttpError(402, 'La empresa no tiene licencia vigente para este agente')
+  const source = licensed.get(agent.code)
+  if (!source) throw new HttpError(402, 'La empresa no tiene licencia vigente para este agente')
 
-  const now = new Date()
-  let input
+  // Cupo del mes (la empresa de BVA no tiene tope). Si la ejecución no llega a servirle al
+  // cliente por un fallo que no es suyo, la ejecución se le devuelve.
+  const reservation = platform ? null : await reserveRun(tenant.id, agent.code, source)
+  let run
   try {
-    input = agent.parseInput(req.body ?? {}, { now, timezone: tenant.timezone })
+    run = await executeAgent({
+      tenant,
+      agent,
+      catalogEntry,
+      body: req.body,
+      platform,
+      userId: caller.kind === 'user' ? caller.userId : null,
+      tokenId: caller.kind === 'token' ? caller.tokenId : null,
+      trigger: caller.kind,
+    })
   } catch (error) {
-    if (error instanceof AgentInputError) throw new HttpError(400, error.message)
+    await releaseRun(reservation)
     throw error
   }
-
-  const llm = getLlmClient()
-  if (!llm) throw new HttpError(503, 'Los agentes de IA no están configurados en el servidor')
-
-  const startedAt = Date.now()
-  const outcome = await runAgent(
-    agent,
-    input,
-    {
-      tenantId: String(tenant.id),
-      tenantName: tenant.name,
-      currency: tenant.currency,
-      timezone: tenant.timezone,
-      now,
-      data: createAgentDataPort(tenant.id, { platform, timezone: tenant.timezone }),
-    },
-    llm,
-  )
-  if (outcome.internalError) console.error(`[agente ${agent.code}]`, outcome.internalError)
-
-  const run = await AgentRun.create({
-    tenantId: tenant.id,
-    agentId: catalogEntry.id,
-    userId: caller.kind === 'user' ? caller.userId : null,
-    tokenId: caller.kind === 'token' ? caller.tokenId : null,
-    trigger: caller.kind,
-    inputSummary: agent.summarize(input).slice(0, 500),
-    result: outcome.result,
-    output: outcome.output,
-    reviewReason: outcome.reviewReason?.slice(0, 300) ?? null,
-    error: outcome.error?.slice(0, 300) ?? null,
-    steps: outcome.steps,
-    promptTokens: outcome.usage.promptTokens,
-    completionTokens: outcome.usage.completionTokens,
-    cacheHitTokens: outcome.usage.cacheHitTokens,
-    durationMs: Date.now() - startedAt,
-  })
-  run.agent = catalogEntry
-  res.status(outcome.result === 'error' ? 502 : 200).json({ run: run.toPublic() })
+  if (run.result === 'error') await releaseRun(reservation)
+  res.status(run.result === 'error' ? 502 : 200).json({ run: run.toPublic() })
 }
 
 const MAX_PAGE = 100
@@ -147,8 +140,11 @@ export async function listRuns(req: Request, res: Response): Promise<void> {
     order: [['id', 'DESC']],
     limit: pageSize,
   })
-  res.json({ runs: runs.map((run) => run.toPublic()) })
+  // El auditor (viewer) ve qué se hizo, pero no la salida: puede traer datos personales.
+  res.json({ runs: runs.map((run) => (user.role === 'viewer' ? withoutOutput(run.toPublic()) : run.toPublic())) })
 }
+
+const withoutOutput = ({ output: _output, ...rest }: ReturnType<AgentRun['toPublic']>) => rest
 
 /** POST /api/agent-runs/:id/approve — owner o admin aprueban una salida que quedó en "revisar". */
 export async function approveRun(req: Request, res: Response): Promise<void> {
@@ -161,6 +157,26 @@ export async function approveRun(req: Request, res: Response): Promise<void> {
   if (!run) throw new HttpError(404, 'Ejecución no encontrada')
   if (run.result !== 'revisar') throw new HttpError(409, 'Solo se aprueban ejecuciones que quedaron en revisión')
   if (run.approvedBy) throw new HttpError(409, 'Esta ejecución ya fue aprobada')
-  await run.update({ approvedBy: user.id, approvedAt: new Date() })
+
+  // UPDATE condicional (solo si nadie la aprobó): de dos aprobaciones simultáneas gana una y la
+  // otra recibe 409. La aprobación y su registro en la bitácora van en la misma transacción.
+  await audited(req, async (transaction) => {
+    const [affected] = await AgentRun.update(
+      { approvedBy: user.id, approvedAt: new Date() },
+      { where: { id: run.id, tenantId: user.tenantId, result: 'revisar', approvedBy: null }, transaction },
+    )
+    if (!affected) throw new HttpError(409, 'Esta ejecución ya fue aprobada')
+    return {
+      result: null,
+      entry: {
+        action: 'agent_run.approve',
+        tenantId: user.tenantId,
+        entityType: 'agent_run',
+        entityId: run.id,
+        metadata: { agent: run.agent?.code ?? null, reviewReason: run.reviewReason },
+      },
+    }
+  })
+  await run.reload()
   res.json({ run: run.toPublic() })
 }

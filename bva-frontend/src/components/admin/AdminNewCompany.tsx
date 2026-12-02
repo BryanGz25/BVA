@@ -1,4 +1,5 @@
 import AdminCard from './AdminCard'
+import AdminChoiceGroup from './AdminChoiceGroup'
 import TextInput from '../ui/TextInput'
 import { MODULE_KEYS } from '../../config/adminDemo'
 import { admin, modularPlan, pricing } from '../../content/es'
@@ -9,10 +10,11 @@ import type { AdminPanelApi } from '../../hooks/useAdminPanel'
 const { newCompany: text } = admin
 const CHIP =
   'min-h-10 cursor-pointer rounded-md border px-3 text-sm font-semibold transition-colors'
-const chip = (on: boolean) =>
-  `${CHIP} ${on ? 'border-blue bg-blue text-white' : 'border-line hover:border-ink'}`
+const KINDS = (['blanca', 'modular'] as const).map((id) => ({ id, label: admin.companies.kinds[id] }))
+const BILLINGS = (['mensual', 'anual'] as const).map((id) => ({ id, label: pricing.billing[id] }))
+const MODULES = MODULE_KEYS.map((id) => ({ id, label: modularPlan.modules.find((m) => m.id === id)?.name ?? id }))
 
-/** Alta de una empresa: datos, tipo de página, plan o módulos y forma de pago, con su mensualidad. */
+/** Alta de una empresa (demostración): datos, tipo de página, plan o módulos y forma de pago. */
 export default function AdminNewCompany({
   api,
   onClose,
@@ -56,7 +58,7 @@ export default function AdminNewCompany({
           <select
             value={values.business}
             onChange={(e) => set('business', e.target.value)}
-            className="min-h-12 rounded-sm border border-[#a1a1aa] bg-white px-3 font-normal"
+            className="min-h-12 rounded-sm border border-edge bg-surface px-3 font-normal"
           >
             {modularPlan.businesses.map((b) => (
               <option key={b.id} value={b.id}>
@@ -65,103 +67,31 @@ export default function AdminNewCompany({
             ))}
           </select>
         </label>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-sm font-semibold">{text.kind}</legend>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              aria-pressed={values.kind === 'blanca'}
-              onClick={() => set('kind', 'blanca')}
-              className={chip(values.kind === 'blanca')}
-            >
-              {admin.companies.kinds.blanca}
-            </button>
-            <button
-              type="button"
-              aria-pressed={values.kind === 'modular'}
-              onClick={() => set('kind', 'modular')}
-              className={chip(values.kind === 'modular')}
-            >
-              {admin.companies.kinds.modular}
-            </button>
-          </div>
-        </fieldset>
+        <AdminChoiceGroup legend={text.kind} options={KINDS} isOn={(id) => values.kind === id} onPick={(id) => set('kind', id)} />
         {values.kind === 'blanca' ? (
-          <fieldset>
-            <legend className="mb-2 text-sm font-semibold">{text.plan}</legend>
-            <div className="flex flex-wrap gap-2">
-              {pricing.blankPlans.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  aria-pressed={values.plan === p.id}
-                  onClick={() => set('plan', p.id)}
-                  className={chip(values.plan === p.id)}
-                >
-                  {p.name}
-                </button>
-              ))}
-            </div>
-          </fieldset>
+          <AdminChoiceGroup
+            legend={text.plan}
+            options={pricing.blankPlans.map((p) => ({ id: p.id, label: p.name }))}
+            isOn={(id) => values.plan === id}
+            onPick={(id) => set('plan', id)}
+          />
         ) : (
-          <fieldset>
-            <legend className="mb-2 text-sm font-semibold">{text.modules}</legend>
-            <div className="flex flex-wrap gap-2">
-              {MODULE_KEYS.map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={values.modules.includes(key)}
-                  onClick={() => toggleModule(key)}
-                  className={chip(values.modules.includes(key))}
-                >
-                  {modularPlan.modules.find((m) => m.id === key)?.name ?? key}
-                </button>
-              ))}
-            </div>
-            {errors.modules && (
-              <p role="alert" className="mt-2 text-sm text-error">
-                {errors.modules}
-              </p>
-            )}
-          </fieldset>
+          <AdminChoiceGroup legend={text.modules} options={MODULES} isOn={(id) => values.modules.includes(id)} onPick={toggleModule} error={errors.modules} />
         )}
-        <fieldset>
-          <legend className="mb-2 text-sm font-semibold">{text.billing}</legend>
-          <div className="flex flex-wrap gap-2">
-            {(['mensual', 'anual'] as const).map((b) => (
-              <button
-                key={b}
-                type="button"
-                aria-pressed={values.billing === b}
-                onClick={() => set('billing', b)}
-                className={chip(values.billing === b)}
-              >
-                {pricing.billing[b]}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-md bg-mist p-4">
-          <p className="text-sm text-muted">
+        <AdminChoiceGroup legend={text.billing} options={BILLINGS} isOn={(id) => values.billing === id} onPick={(id) => set('billing', id)} />
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-md bg-subtle p-4">
+          <p className="text-sm text-dim">
             {text.price}:{' '}
-            <span className="font-display text-xl font-semibold text-ink">
+            <span className="font-display text-xl font-semibold text-fg">
               {formatColones(quote.perMonth)}
             </span>{' '}
             {pricing.perMonth}
           </p>
           <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className={`${CHIP} border-line hover:border-ink`}
-            >
+            <button type="button" onClick={onClose} className={`${CHIP} border-edge hover:border-fg`}>
               {text.cancel}
             </button>
-            <button
-              type="submit"
-              className={`${CHIP} border-blue bg-blue text-white hover:bg-blue-strong`}
-            >
+            <button type="submit" className={`${CHIP} border-blue bg-blue text-white hover:bg-blue-strong`}>
               {text.create}
             </button>
           </div>

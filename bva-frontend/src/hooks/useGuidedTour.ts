@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useDismissible } from './useWizardUi'
+import { useFirstVisitOffer } from './useFirstVisitOffer'
 import { useReducedMotion } from '../context/MotionContext'
 import type { Box } from '../utils/tourPosition'
 import type { TourStep } from '../content/es'
@@ -72,11 +72,11 @@ export function useTourCard(stepKey: unknown) {
 }
 
 /**
- * Recorrido guiado de un asistente: la invitación (se muestra hasta que la persona la usa o
- * la cierra, y se recuerda en este navegador) y el paso actual del recorrido.
+ * Recorrido guiado de un asistente: la invitación «¿Primera vez aquí?» (se muestra una sola vez
+ * en todo el sitio y se recuerda en este navegador) y el paso actual del recorrido.
  */
 export function useGuidedTour(steps: readonly TourStep[], storageKey: string) {
-  const { visible: offerVisible, dismiss: dismissOffer } = useDismissible(storageKey)
+  const { visible: offerVisible, dismiss: dismissOffer } = useFirstVisitOffer(storageKey)
   const [index, setIndex] = useState<number | null>(null)
   const total = steps.length
 

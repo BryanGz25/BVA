@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { HttpError, login } from '../services/authService'
 import { login as text } from '../content/es'
 import { PATHS } from '../routing/paths'
+import { markSession } from '../utils/sessionStore'
 
 export type LoginStatus = 'idle' | 'sending' | 'ok' | 'error'
 
@@ -35,6 +36,7 @@ export function useLoginForm() {
         setValues(EMPTY)
         setStatus('ok')
         setMessage(text.form.ok)
+        markSession(isAdmin ? 'admin' : 'panel')
         navigate(isAdmin ? PATHS.admin : PATHS.panel)
       } catch (error) {
         setStatus('error')

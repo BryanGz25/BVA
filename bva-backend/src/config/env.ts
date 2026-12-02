@@ -1,4 +1,8 @@
 import 'dotenv/config'
+import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { parsePayments } from './payments.js'
+import { parseWaha } from './waha.js'
 
 /** Lee una variable obligatoria o detiene el arranque con un mensaje claro. */
 function required(name: string): string {
@@ -42,7 +46,36 @@ if (n8nUrl && isProduction && !n8nUrl.startsWith('https://')) {
   throw new Error('En producción N8N_WEBHOOK_URL debe usar https')
 }
 const n8nSecret = process.env.N8N_WEBHOOK_SECRET?.trim() || null
+// En producción n8n solo acepta avisos firmados: sin secreto cualquiera podría fabricar uno.
+if (n8nUrl && isProduction && !n8nSecret) {
+  throw new Error('En producción N8N_WEBHOOK_URL exige N8N_WEBHOOK_SECRET (24 caracteres o más)')
+}
 if (n8nUrl && n8nSecret && n8nSecret.length < 24) throw new Error('N8N_WEBHOOK_SECRET debe tener al menos 24 caracteres')
+
+// Llave de la firma de los códigos de seguimiento. En producción es obligatoria y propia; en
+// desarrollo, si falta, se deriva de JWT_SECRET (así funcionan los códigos ya entregados en local).
+const trackingSecretRaw = process.env.TRACKING_SECRET?.trim() || null
+if (isProduction && !trackingSecretRaw) throw new Error('Falta la variable de entorno TRACKING_SECRET (revisa .env.example)')
+if (trackingSecretRaw && trackingSecretRaw.length < 32) throw new Error('TRACKING_SECRET debe tener al menos 32 caracteres')
+const trackingSecret = trackingSecretRaw ?? `tracking:${jwtSecret}`
+
+// WhatsApp con WAHA. Apagado (sin ruta) si falta WAHA_WEBHOOK_SECRET.
+const waha = parseWaha(
+  {
+    secret: process.env.WAHA_WEBHOOK_SECRET,
+    sessions: process.env.WAHA_SESSIONS,
+    baseUrl: process.env.WAHA_BASE_URL,
+    apiKey: process.env.WAHA_API_KEY,
+  },
+  isProduction,
+)
+
+// Venta de agentes de IA: pasarela, IVA, prueba y gracia.
+const payments = parsePayments(process.env)
+
+// Archivos de las empresas: carpeta fuera del código y del sitio web. En el servidor debe ser un
+// volumen persistente y con respaldo.
+const filesDir = resolve(process.env.FILES_DIR?.trim() || fileURLToPath(new URL('../../storage/files', import.meta.url)))
 
 function parseThinking(value: string | undefined): 'disabled' | 'enabled' | 'omit' | undefined {
   if (value === undefined || value === '') return undefined
@@ -52,7 +85,13 @@ function parseThinking(value: string | undefined): 'disabled' | 'enabled' | 'omi
 
 /** Configuración validada una sola vez al arrancar. */
 export const config = Object.freeze({
+  /** null = WhatsApp (WAHA) apagado. */
+  waha,
+  payments,
+  files: Object.freeze({ dir: filesDir }),
   automation: Object.freeze({ webhookUrl: n8nUrl, secret: n8nSecret, timeoutMs: 5000 }),
+  /** Llave HMAC de los códigos de seguimiento (`utils/trackingCode.ts`). */
+  trackingSecret,
   port: Number(process.env.PORT ?? 4000),
   isProduction,
   corsOrigins: Object.freeze(corsOrigins),
@@ -93,6 +132,10 @@ export const config = Object.freeze({
     admin: integer('RATE_LIMIT_ADMIN', 600, 10, 100_000),
     publicForm: integer('RATE_LIMIT_PUBLIC_FORM', 10, 1, 10_000),
     tracking: integer('RATE_LIMIT_TRACKING', 30, 1, 10_000),
+    /** Webhook de WAHA: por IP y por minuto. */
+    waha: integer('RATE_LIMIT_WAHA', 300, 1, 100_000),
+    /** Webhook de pagos: por IP y por minuto. */
+    paymentWebhook: integer('RATE_LIMIT_PAYMENT_WEBHOOK', 300, 1, 100_000),
   }),
   // Agentes de IA. Sin llave la API arranca igual y los agentes responden 503.
   agents: Object.freeze({
@@ -101,7 +144,10 @@ export const config = Object.freeze({
     model: process.env.AGENTS_LLM_MODEL ?? 'deepseek-flash',
     /** disabled (recomendado para agentes), enabled u omit (proveedores que no conocen el parámetro). */
     thinking: parseThinking(process.env.AGENTS_LLM_THINKING),
-    /** Slug de la empresa de BVA: solo ella usa los agentes internos (seguimiento de clientes). */
+    /**
+     * Slug de la empresa de BVA. Solo sirve para MARCARLA al arrancar (`isPlatform`) si todavía
+     * ninguna lo está; el acceso a los agentes internos se decide por `tenants.is_platform`.
+     */
     platformTenantSlug: process.env.BVA_PLATFORM_TENANT_SLUG ?? 'bva',
   }),
 })

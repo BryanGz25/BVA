@@ -3,6 +3,7 @@ import WizardHero from '../components/layout/WizardHero'
 import SectionHeading from '../components/ui/SectionHeading'
 import AgentCard from '../components/agents/AgentCard'
 import AgentPacks from '../components/agents/AgentPacks'
+import SavingsCalculator from '../components/agents/SavingsCalculator'
 import ReachUs from '../components/contact/ReachUs'
 import TourOffer from '../components/tour/TourOffer'
 import GuidedTour from '../components/tour/GuidedTour'
@@ -70,6 +71,8 @@ export default function AgentsPage() {
             <AgentPacks packs={packs} onWant={want} />
             <p className="text-[0.8rem] text-muted">{text.priceNote}</p>
           </div>
+
+          <SavingsCalculator />
 
           <aside data-tour="responsable" className="flex flex-col gap-3 rounded-lg border border-[rgba(15,118,110,0.35)] bg-[rgba(15,118,110,0.06)] p-6">
             <h2 className="text-[1.3rem]">{text.responsible.title}</h2>

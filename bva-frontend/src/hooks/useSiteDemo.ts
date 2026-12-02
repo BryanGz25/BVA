@@ -11,18 +11,11 @@ export function useSiteDemo(greeting: string) {
   const [cart, setCart] = useState<string[]>([])
   const [booking, setBooking] = useState({ service: 0, day: 0, time: 1, done: false })
   const [rooms, setRooms] = useState<string[]>([])
-  const [leadSent, setLeadSent] = useState(false)
   const [chatOpen, setChatOpen] = useState(false)
   const [messages, setMessages] = useState<ChatMessage[]>([{ from: 'agente', text: greeting }])
-  const [leadConsent, setLeadConsent] = useState(false)
-  const [leadError, setLeadError] = useState(false)
   /** Documento legal abierto en el pie de la página del cliente. */
   const [legal, setLegal] = useState<SiteLegalDoc | null>(null)
 
-  const toggleLeadConsent = useCallback(() => {
-    setLeadConsent((v) => !v)
-    setLeadError(false)
-  }, [])
   const openLegal = useCallback((doc: SiteLegalDoc) => setLegal((current) => (current === doc ? null : doc)), [])
   const closeLegal = useCallback(() => setLegal(null), [])
 
@@ -39,14 +32,6 @@ export function useSiteDemo(greeting: string) {
     (name: string) => setRooms((list) => (list.includes(name) ? list : [...list, name])),
     [],
   )
-  // Sin consentimiento no se envía (Ley 8968): la página del cliente pide la misma autorización que BVA.
-  const sendLead = useCallback(() => {
-    if (!leadConsent) {
-      setLeadError(true)
-      return
-    }
-    setLeadSent(true)
-  }, [leadConsent])
   const toggleChat = useCallback(() => setChatOpen((v) => !v), [])
   const ask = useCallback((question: string, answer: string) => {
     setMessages((list) => {
@@ -67,11 +52,6 @@ export function useSiteDemo(greeting: string) {
     confirmBooking,
     rooms,
     bookRoom,
-    leadSent,
-    sendLead,
-    leadConsent,
-    leadError,
-    toggleLeadConsent,
     legal,
     openLegal,
     closeLegal,

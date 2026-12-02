@@ -3,25 +3,50 @@
  * permisos (requireRole); aquí solo se ocultan las opciones que no le servirían.
  */
 import type { TenantRole } from '../services/tenantPanelService'
+import { CRM_TABS, crmTabsFor } from './crmTabs'
 
-export const PANEL_TABS = ['inicio', 'solicitudes', 'modulos', 'agentes', 'equipo', 'privacidad'] as const
+export const PANEL_TABS = ['inicio', 'solicitudes', ...CRM_TABS, 'modulos', 'agentes', 'equipo', 'marca', 'perfil', 'privacidad'] as const
 export type PanelTab = (typeof PANEL_TABS)[number]
 
-const ACCESS: Record<PanelTab, readonly TenantRole[]> = {
+type BaseTab = Exclude<PanelTab, (typeof CRM_TABS)[number]>
+
+const ACCESS: Record<BaseTab, readonly TenantRole[]> = {
   inicio: ['owner', 'admin', 'agent', 'viewer'],
   // Datos personales de los clientes de la empresa: el visor no los ve (GET /tenant/requests).
   solicitudes: ['owner', 'admin', 'agent'],
-  modulos: ['owner', 'admin', 'agent', 'viewer'],
+  // El colaborador no gestiona lo contratado por la empresa.
+  modulos: ['owner', 'admin', 'viewer'],
   agentes: ['owner', 'admin', 'agent', 'viewer'],
-  equipo: ['owner', 'admin'],
+  // El auditor (viewer) ve el equipo en solo lectura.
+  equipo: ['owner', 'admin', 'viewer'],
+  marca: ['owner', 'admin'],
+  perfil: ['owner', 'admin', 'agent', 'viewer'],
   privacidad: ['owner', 'admin', 'agent', 'viewer'],
 }
 
-export const tabsFor = (role: TenantRole): PanelTab[] => PANEL_TABS.filter((t) => ACCESS[t].includes(role))
+export function tabsFor(role: TenantRole, modules: readonly string[] = []): PanelTab[] {
+  const operational: readonly PanelTab[] = crmTabsFor(role, modules)
+  return PANEL_TABS.filter((t) => (t in ACCESS ? ACCESS[t as BaseTab].includes(role) : operational.includes(t)))
+}
 
 /** Roles que puede crear cada rol: solo un dueño crea otro dueño (igual que el servidor). */
 export const creatableRoles = (role: TenantRole): TenantRole[] =>
   role === 'owner' ? ['owner', 'admin', 'agent', 'viewer'] : role === 'admin' ? ['admin', 'agent', 'viewer'] : []
+
+/** ¿Puede gestionar a esta persona? Solo owner y admin; a un dueño solo lo gestiona otro dueño. */
+export const canManageMember = (role: TenantRole, memberRole: TenantRole): boolean =>
+  role === 'owner' || (role === 'admin' && memberRole !== 'owner')
+
+/** Qué puede hacer cada rol con los agentes (el servidor aplica los mismos permisos). */
+export const panelRights = (role: TenantRole) => {
+  const manages = role === 'owner' || role === 'admin'
+  return { approve: manages, tokens: manages, seeOutput: role !== 'viewer' }
+}
+
+export type TokenState = 'active' | 'revoked' | 'expired'
+
+export const tokenState = (token: { revokedAt: string | null; expiresAt: string }, now = Date.now()): TokenState =>
+  token.revokedAt ? 'revoked' : new Date(token.expiresAt).getTime() <= now ? 'expired' : 'active'
 
 /** Archivo con los datos del propio usuario (derecho de acceso, Ley 8968). */
 export function myDataFile(data: Record<string, unknown>): { name: string; content: string } {

@@ -210,7 +210,11 @@ export type ToolDefinition = {
   name: string
   description: string
   parameters: JsonSchema
-  execute(args: Record<string, unknown>, ctx: AgentContext): Promise<unknown>
+  /**
+   * `signal` se aborta cuando se acaba el tiempo de la ejecución. El motor deja de esperar
+   * a la herramienta aunque no lo respete, pero conviene pasarlo a cualquier llamada de red.
+   */
+  execute(args: Record<string, unknown>, ctx: AgentContext, signal?: AbortSignal): Promise<unknown>
 }
 
 export type AgentInput = Record<string, unknown>
@@ -235,6 +239,11 @@ export type AgentDefinition = {
   /** Instrucciones propias del agente (las reglas comunes se agregan solas). */
   instructions: string
   tools: ToolDefinition[]
+  /**
+   * Herramientas para una entrada concreta (por ejemplo, limitadas al contacto verificado).
+   * El motor solo usa las que también estén en `tools` (por nombre), así nunca amplía la lista.
+   */
+  toolsFor?(input: AgentInput): ToolDefinition[]
   /** Esquema de la salida que debe entregar con `entregar_resultado`. */
   output: JsonSchema
   /** Devuelve el motivo si la salida necesita revisión humana, o null si queda lista. */

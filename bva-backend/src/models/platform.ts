@@ -6,6 +6,7 @@ import {
   type InferAttributes,
   type InferCreationAttributes,
   type Sequelize,
+  type Transaction,
 } from 'sequelize'
 import { CURRENCY, foreignKey, primaryKey, type Id } from './shared.js'
 
@@ -21,9 +22,12 @@ export class TenantModule extends Model<InferAttributes<TenantModule>, InferCrea
   declare createdAt: CreationOptional<Date>
   declare updatedAt: CreationOptional<Date>
 
-  /** Claves de los módulos activos de una empresa. */
-  static async enabledKeys(tenantId: Id): Promise<string[]> {
-    const rows = await TenantModule.findAll({ where: { tenantId, enabled: true } })
+  /**
+   * Claves de los módulos activos de una empresa. Dentro de una transacción hay que pasarla: en
+   * MySQL otra conexión no ve los cambios aún sin confirmar.
+   */
+  static async enabledKeys(tenantId: Id, transaction?: Transaction): Promise<string[]> {
+    const rows = await TenantModule.findAll({ where: { tenantId, enabled: true }, transaction })
     return rows.map((row) => row.moduleKey).sort()
   }
 }
@@ -112,6 +116,10 @@ export const AGENT_STATUSES = ['draft', 'active', 'paused'] as const
 /**
  * Configuración de un agente de IA. Con tenantId vacío es una plantilla global.
  * Nunca guarda claves de API: `credentialRef` es solo el nombre del secreto en el servidor.
+ *
+ * @deprecated No ejecuta nada: los agentes que corren son los del paquete `../agents`
+ * (modelos `Agent`, `AgentLicense`, `AgentRun`). `webhookUrl` y `credentialRef` no los lee
+ * ningún proceso. Se conserva la tabla (y `/admin/ai-agents`) sin ampliarla; ver README.
  */
 export class AiAgent extends Model<InferAttributes<AiAgent>, InferCreationAttributes<AiAgent>> {
   declare id: CreationOptional<Id>

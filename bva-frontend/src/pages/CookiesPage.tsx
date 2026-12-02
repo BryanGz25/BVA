@@ -1,5 +1,6 @@
 import LegalDocument from '../components/legal/LegalDocument'
 import StorageTable from '../components/legal/StorageTable'
+import ConsentReset from '../components/legal/ConsentReset'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { legal, pages } from '../content/es'
 
@@ -10,7 +11,15 @@ export default function CookiesPage() {
     <LegalDocument
       title={pages.cookies.title}
       doc={legal.cookies}
-      after={{ sectionId: 'cuales', node: <StorageTable /> }}
+      after={{
+        sectionId: 'cuales',
+        node: (
+          <>
+            <StorageTable />
+            <ConsentReset />
+          </>
+        ),
+      }}
     />
   )
 }

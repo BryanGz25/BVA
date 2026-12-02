@@ -34,7 +34,7 @@ export default function AdminCompanyDetail({
       <button
         type="button"
         onClick={() => api.select(null)}
-        className="w-fit cursor-pointer text-sm font-semibold text-muted-on-dark hover:text-white"
+        className="w-fit cursor-pointer text-sm font-semibold text-dim hover:text-fg"
       >
         ← {text.back}
       </button>
@@ -45,14 +45,14 @@ export default function AdminCompanyDetail({
           <button
             type="button"
             onClick={() => api.setStatus(tenant.id, suspended ? 'Activa' : 'Suspendida')}
-            className={`${BUTTON} ${suspended ? 'border-success text-success hover:bg-success hover:text-white' : 'border-error text-error hover:bg-error hover:text-white'}`}
+            className={`${BUTTON} ${suspended ? 'border-success text-success dark:border-emerald-400 dark:text-emerald-300 hover:bg-success hover:text-white' : 'border-error text-error dark:border-red-400 dark:text-red-300 hover:bg-error hover:text-white'}`}
           >
             {suspended ? text.reactivate : text.suspend}
           </button>
           <button
             type="button"
             onClick={() => api.toggleBilling(tenant.id)}
-            className={`${BUTTON} border-ink hover:bg-ink hover:text-white`}
+            className={`${BUTTON} border-fg hover:bg-fg hover:text-surface`}
           >
             {tenant.billing === 'anual' ? text.toMonthly : text.toAnnual}
           </button>
@@ -86,7 +86,7 @@ export default function AdminCompanyDetail({
                 role="radio"
                 aria-checked={tenant.plan === p.id}
                 onClick={() => api.setPlan(tenant.id, p.id)}
-                className={`${BUTTON} ${tenant.plan === p.id ? 'border-blue bg-blue text-white' : 'border-line hover:border-ink'}`}
+                className={`${BUTTON} ${tenant.plan === p.id ? 'border-blue bg-blue text-white' : 'border-edge hover:border-fg'}`}
               >
                 {p.name}
               </button>
@@ -118,7 +118,7 @@ export default function AdminCompanyDetail({
             showCompany={false}
           />
         ) : (
-          <p className="text-sm text-muted">{text.noPayments}</p>
+          <p className="text-sm text-dim">{text.noPayments}</p>
         )}
       </AdminCard>
     </div>

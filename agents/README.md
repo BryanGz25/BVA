@@ -13,12 +13,25 @@ Este paquete **no toca la base de datos ni recibe credenciales del navegador**: 
    - **Formato:** la salida cumple el esquema.
    - **Herramientas obligatorias (`requiredTools`):** la IA no puede entregar sin haber consultado los datos.
    - **`verify` del agente:** compara contra lo que devolvieron las herramientas (ids que existen, cada cita o despacho una sola vez, capacidad de los camiones, tono según el atraso…). Si algo falla, se le devuelve a la IA para que corrija (hasta 2 veces). Si sigue mal, se entrega marcado en `revisar`, sin perder el trabajo.
-   - **`finalize` del agente:** recalcula en código las cifras que no deben depender de la IA (montos contables, días de inventario, carga por ruta, total vencido) y toma nombres y teléfonos de la base de datos.
+   - **`finalize` del agente:** recalcula en código las cifras que no deben depender de la IA (montos contables, métricas del analista, días de inventario, carga por ruta, total vencido) y toma nombres y teléfonos de la base de datos.
 5. El agente revisa la salida: queda en `ok`, en `revisar` (necesita aprobación humana) o en `error`. El backend lo guarda en la bitácora `agent_runs`, con los tokens gastados.
 
-Defensas: la entrada y los resultados de herramientas se tratan como datos, no instrucciones; las herramientas validan sus argumentos; la empresa sale de la credencial, nunca de la entrada.
+Defensas: la entrada y los resultados de herramientas se tratan como datos, no instrucciones; las herramientas validan sus argumentos; la empresa sale de la credencial, nunca de la entrada. Contra la inyección de segundo orden, la entrada y lo que devuelve cada herramienta llegan a la IA entre `<datos>…</datos>` (con los `<` internos escapados para que un dato no cierre la etiqueta) y el nombre de la empresa se sanea (`sanitizeInline`: sin saltos de línea, caracteres de control ni comillas, máximo 80 caracteres) antes de entrar al prompt de sistema. Son defensas en profundidad: lo que de verdad no puede pasar se impide en código.
 
-Límites para que ninguna ejecución se quede pegada: 8 pasos por defecto, 24 consultas a herramientas, 150 s en total, reintentos ante saturación del proveedor y, en el penúltimo paso, un aviso a la IA para que entregue. Una consulta repetida con los mismos datos se responde de memoria.
+`summarize` nunca copia texto libre en la bitácora `agent_runs` (puede traer datos personales): guarda tipo, tema y largo; del remitente de una factura, solo el dominio.
+
+Límites para que ninguna ejecución se quede pegada ni se dispare el costo (`RunOptions`):
+
+| Opción | Por defecto | Al superarlo |
+| --- | --- | --- |
+| `maxSteps` | 8 (o el del agente) | `error` |
+| `maxToolCalls` | 24 | se le pide a la IA que entregue con lo que tiene |
+| `deadlineMs` | 150 000 | `error`. Es el total de la ejecución: `llm.chat()` y `tool.execute()` reciben un `AbortSignal` y, si no lo respetan, el motor deja de esperarlos |
+| `maxTotalTokens` | 300 000 (entrada + salida, acumulado) | `error`, con el consumo registrado |
+
+Además hay reintentos ante saturación del proveedor (se cortan si se acaba el tiempo) y, en el penúltimo paso, un aviso a la IA para que entregue. Una respuesta cortada por el límite de salida (`finish_reason: 'length'`) termina con un error de respuesta truncada. Una consulta repetida con los mismos datos se responde de memoria.
+
+Una herramienta que ya había empezado a escribir (por ejemplo `registrar_prospecto`) puede terminar después del corte si el puerto de datos no atiende la señal.
 
 ## Costos y precios
 
@@ -31,11 +44,11 @@ Los 9 primeros son los del anteproyecto. Los siguientes 6 amplían la oferta por
 | Código | Ruta | Quién lo ejecuta con sesión | Herramientas | Queda en "revisar" si… |
 | --- | --- | --- | --- | --- |
 | `facturas` | `POST /api/agents/invoices/run` | owner, admin, agent | tipo_cambio | no es factura, falta número o los montos no cuadran |
-| `rag` | `POST /api/agents/rag/ask` | owner, admin, agent | buscar_catalogo | no encontró la información |
+| `rag` | `POST /api/agents/rag/ask` | owner, admin, agent | buscar_catalogo (solo catálogo, no documentos) | no encontró la información |
 | `multimedia` | `POST /api/agents/media/run` | owner, admin, agent | buscar_catalogo | siempre (aprobación antes de publicar) |
 | `contable` | `POST /api/agents/accounting/run` | owner, admin, agent | resumen_ventas, tipo_cambio | hay alertas contables |
-| `rrhh` | `POST /api/agents/hr/run` | owner, admin, agent | listar_personal | requiere abogado |
-| `atencion` | `POST /api/agents/support/run` | owner, admin, agent | buscar_clientes, citas_de_cliente, buscar_catalogo, registrar_prospecto | lo escala a una persona |
+| `rrhh` | `POST /api/agents/hr/run` | owner, admin, agent | listar_personal | siempre (revisión humana; indica si requiere abogado) |
+| `atencion` | `POST /api/agents/support/run` | owner, admin, agent | buscar_catalogo, registrar_prospecto; con contacto verificado, además buscar_clientes y citas_de_cliente | lo escala a una persona |
 | `analista` | `POST /api/agents/analytics/run` | owner, admin | resumen_ventas, embudo_prospectos, resumen_citas | — |
 | `cumplimiento` | `POST /api/agents/compliance/run` | owner, admin, viewer | resumen_bitacora | requiere revisión legal o hay riesgos altos |
 | `redes` | `POST /api/agents/social/run` | owner, admin, agent | buscar_catalogo | siempre (aprobación antes de publicar) |
@@ -48,6 +61,23 @@ Los 9 primeros son los del anteproyecto. Los siguientes 6 amplían la oferta por
 | `seguimiento` | `POST /api/agents/clients/run` | owner, admin **de la empresa de BVA** | estado_clientes | — |
 
 Cada agente trae `inputExample` con una entrada válida (también sale en `GET /api/agents`).
+
+### Atención: contacto verificado
+
+Un nombre, teléfono o correo escrito en el mensaje no prueba quién escribe. `atencion` solo consulta datos de clientes si la entrada trae `contactoVerificado`:
+
+```json
+{ "mensaje": "¿Qué citas tengo?", "canal": "whatsapp", "contactoVerificado": { "telefono": "+50688881234" } }
+```
+
+- Lo llena el backend o el integrador del canal con un dato comprobado (número que firmó el canal, correo de una sesión). **Nunca** se copia del mensaje ni de un formulario público: quien exponga el agente al público debe descartar el campo que venga del visitante.
+- `contacto` (lo que la persona dice de sí misma) sirve solo para registrar un prospecto.
+- Sin contacto verificado, las herramientas de clientes no existen en esa ejecución.
+- Con él, `buscar_clientes` no recibe parámetros y devuelve solo las fichas cuyo teléfono o correo coincide exactamente; `citas_de_cliente` rechaza cualquier otro id. Se aplica en código (`toolsFor` del agente y `verifiedCustomerTools`).
+
+### Alcance de `rag`
+
+Busca únicamente en el catálogo de productos y servicios. No consulta documentos, políticas ni manuales porque `AgentDataPort` todavía no los expone; cuando lo haga, se agrega la herramienta `buscar_documentos`.
 
 ### Checklist por tipo de cliente
 
@@ -98,7 +128,7 @@ AGENTS_LLM_MODEL=deepseek-flash
 AGENTS_LLM_THINKING=disabled
 ```
 
-Límites a tener en cuenta con DeepSeek: no lee ni genera imágenes (el lector de facturas trabaja con texto o XML y el agente multimedia entrega `promptImagen` para otro generador), y procesa los datos fuera de Costa Rica (revisar la política de privacidad y los consentimientos).
+Límites a tener en cuenta con DeepSeek: no lee ni genera imágenes (el lector de facturas trabaja con texto o XML y el agente multimedia entrega `promptImagen` para otro generador; si la entrada trae una imagen, ambos la rechazan con un error claro en vez de inventar su contenido), y procesa los datos fuera de Costa Rica (revisar la política de privacidad y los consentimientos).
 
 ## Comandos
 
@@ -113,7 +143,11 @@ npm run build   # genera dist/, que es lo que importa el backend
 
 ## Agregar un agente
 
-1. Crear `src/catalog/<codigo>.ts` con `code`, `slug`, `roles`, `parseInput`, `summarize`, `instructions`, `tools`, `output` y `review` (`code` solo letras minúsculas).
+1. Crear `src/catalog/<codigo>.ts` con `code`, `slug`, `roles`, `parseInput`, `summarize` (sin texto libre ni datos personales), `instructions`, `tools`, `output` y `review` (`code` solo letras minúsculas). Si las herramientas dependen de la entrada, usar `toolsFor` (solo puede reducir o reemplazar las de `tools`).
 2. Agregarlo a `AGENTS` en `src/catalog/index.ts` y su fila en `docs/anteproyecto/matriz_permisos.json`.
 3. Si necesita datos nuevos, agregar el método a `AgentDataPort` (`src/core/types.ts`) e implementarlo en `bva-backend/src/services/agentDataPort.ts`, siempre filtrando por `tenantId`.
 4. Probar con `npm test`. Al arrancar, el backend lo agrega solo a la tabla `agents`.
+
+## Contacto verificado desde la API
+
+`contactoVerificado` en `POST /api/agents/support/run` solo debe enviarlo una integración del servidor que haya comprobado el canal. El webhook de WhatsApp del backend lo arma con el número firmado por WAHA (ver `WAHA.md`).

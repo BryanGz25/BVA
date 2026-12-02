@@ -5,6 +5,7 @@ import { foreignKey, money, primaryKey, type Id } from './shared.js'
 export class Customer extends Model<InferAttributes<Customer>, InferCreationAttributes<Customer>> {
   declare id: CreationOptional<Id>
   declare tenantId: Id
+  declare createdBy: CreationOptional<Id | null>
   declare fullName: string
   declare email: CreationOptional<string | null>
   /** Formato E.164: +50688888888 */
@@ -40,6 +41,7 @@ export function initCrm(sequelize: Sequelize): void {
     {
       id: primaryKey,
       tenantId: foreignKey(),
+      createdBy: foreignKey(true),
       fullName: { type: DataTypes.STRING(150), allowNull: false },
       email: { type: DataTypes.STRING(254), allowNull: true },
       phone: { type: DataTypes.STRING(20), allowNull: true },

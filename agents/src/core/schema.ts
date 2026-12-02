@@ -151,3 +151,33 @@ export function dateOrDefault(raw: unknown, field: string, clock: { now: Date; t
 
 /** Recorta un texto para la bitácora. */
 export const clip = (value: string, max = 120) => (value.length > max ? `${value.slice(0, max - 1)}…` : value)
+
+/**
+ * Tema de un texto libre para la bitácora, sin copiar el texto (puede traer datos personales).
+ * Devuelve la etiqueta del primer patrón que coincide o `fallback`.
+ */
+export function topicOf(value: unknown, topics: ReadonlyArray<readonly [label: string, pattern: RegExp]>, fallback = 'otro tema'): string {
+  const text = String(value ?? '')
+  return topics.find(([, pattern]) => pattern.test(text))?.[0] ?? fallback
+}
+
+/** Resumen sin datos personales de un texto libre: tema y largo, nunca el contenido. */
+export const describeText = (label: string, value: unknown, topic?: string) =>
+  `${label}${topic ? ` sobre ${topic}` : ''} (${String(value ?? '').length} caracteres)`
+
+/* ---------- Imágenes ---------- */
+
+const IMAGE_FIELDS = ['imagen', 'imagenes', 'image', 'images', 'adjunto', 'adjuntos', 'archivo', 'foto', 'fotos'] as const
+const INLINE_IMAGE = /data:image\/[a-z.+-]+;base64,/i
+
+/**
+ * El motor solo envía texto al proveedor de IA (DeepSeek no lee imágenes). Si llega una imagen,
+ * se rechaza con un mensaje claro en vez de dejar que la IA invente su contenido.
+ */
+export function rejectImages(body: Record<string, unknown>, hint: string): void {
+  const field = IMAGE_FIELDS.find((key) => body[key] !== undefined && body[key] !== null && body[key] !== '')
+  const inline = Object.values(body).some((value) => typeof value === 'string' && INLINE_IMAGE.test(value))
+  if (field || inline) {
+    throw new AgentInputError(`El proveedor de IA configurado no lee imágenes. ${hint}`)
+  }
+}

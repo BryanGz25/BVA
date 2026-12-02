@@ -6,6 +6,7 @@ import { Sequelize } from 'sequelize'
 process.env.JWT_SECRET ??= 'secreto-de-prueba-con-mas-de-32-caracteres'
 process.env.BCRYPT_ROUNDS ??= '4'
 const { initModels, ValidationError } = await import('../src/models/index.js')
+const { matchesPassword, rehashIfWeak } = await import('../src/utils/password.js')
 
 const ROUNDS = 4 // bajo solo para que las pruebas sean rápidas; en producción 12
 
@@ -29,10 +30,13 @@ const makeUser = (tenantId: number | string, email: string, password = 'ClaveSeg
 test('crea todas las tablas del esquema a partir de los modelos', async () => {
   const tables = (await sequelize.getQueryInterface().showAllTables()).map(String).sort()
   assert.deepEqual(tables, [
-    'agent_licenses', 'agent_runs', 'agent_tokens', 'agents', 'ai_agents', 'appointments', 'audit_logs', 'bookings',
-    'campaigns', 'client_requests', 'customers', 'deletion_requests', 'dispatches', 'drivers', 'inventory_logs', 'leads',
-    'login_attempts', 'order_items', 'orders', 'products', 'properties', 'receivables', 'request_notes', 'security_blocks',
-    'services', 'sessions', 'staff', 'subscriptions', 'super_admins', 'tenant_modules', 'tenants', 'users', 'vehicles',
+    'agent_licenses', 'agent_orders', 'agent_payments', 'agent_products', 'agent_quotas', 'agent_runs', 'agent_subscriptions', 'agent_tokens',
+    'agent_trials', 'agents', 'ai_agents', 'appointments', 'audit_logs', 'bookings', 'campaigns',
+    'client_requests', 'consents', 'customers', 'deletion_requests', 'dispatches', 'drivers', 'inventory_logs', 'leads', 'legal_documents',
+    'login_attempts', 'order_items', 'orders', 'password_reset_tokens', 'payment_customers', 'payment_events', 'platform_notes', 'products', 'properties', 'receivables',
+    'request_assignments', 'request_notes', 'security_blocks', 'services', 'sessions', 'social_posts', 'staff', 'stored_files',
+    'subscription_payments', 'subscriptions', 'super_admins', 'tenant_modules', 'tenant_request_notes', 'tenants', 'users',
+    'vehicles', 'waha_messages',
   ])
 })
 
@@ -72,33 +76,19 @@ test('un usuario consultado normalmente no trae el hash', async () => {
   assert.equal(found?.passwordHash, undefined)
 })
 
-test('verifyCredentials devuelve el usuario sin el hash cuando la clave es correcta', async () => {
-  await makeUser(clinic.id, 'ana@clinica.cr')
-  const user = await User.verifyCredentials(clinic.id, ' ANA@clinica.cr ', 'ClaveSegura2026', { rounds: ROUNDS })
-  assert.equal(user?.email, 'ana@clinica.cr')
-  assert.equal((user as Record<string, unknown>).passwordHash, undefined)
-  assert.ok(user?.lastLoginAt instanceof Date, 'registra el último ingreso')
+test('matchesPassword solo acepta la clave correcta y nunca sin cuenta', async () => {
+  const hash = await User.hashPassword('ClaveSegura2026', { rounds: ROUNDS })
+  assert.equal(await matchesPassword(hash, 'ClaveSegura2026', { rounds: ROUNDS }), true)
+  assert.equal(await matchesPassword(hash, 'otraClave99', { rounds: ROUNDS }), false)
+  assert.equal(await matchesPassword(null, 'ClaveSegura2026', { rounds: ROUNDS }), false)
+  assert.equal(await matchesPassword(hash, 'x'.repeat(80), { rounds: ROUNDS }), false)
 })
 
-test('verifyCredentials devuelve null con clave incorrecta, usuario inexistente o inactivo', async () => {
-  await makeUser(clinic.id, 'baja@clinica.cr')
-  await User.update({ status: 'disabled' }, { where: { tenantId: clinic.id, email: 'baja@clinica.cr' } })
-  const check = (email: string, pass: string) => User.verifyCredentials(clinic.id, email, pass, { rounds: ROUNDS })
-
-  assert.equal(await check('ana@clinica.cr', 'otraClave99'), null)
-  assert.equal(await check('nadie@x.cr', 'ClaveSegura2026'), null)
-  assert.equal(await check('baja@clinica.cr', 'ClaveSegura2026'), null)
-})
-
-test('aísla los tenants: el mismo correo en otro negocio no entra al primero', async () => {
+test('aísla los tenants: un usuario no se puede leer desde otro negocio', async () => {
+  const created = await makeUser(clinic.id, 'ana@clinica.cr')
   await makeUser(hotel.id, 'ana@clinica.cr', 'OtraClave2026')
-  const own = await User.verifyCredentials(hotel.id, 'ana@clinica.cr', 'OtraClave2026', { rounds: ROUNDS })
-  assert.equal(String(own?.tenantId), String(hotel.id))
-  assert.equal(await User.verifyCredentials(hotel.id, 'ana@clinica.cr', 'ClaveSegura2026', { rounds: ROUNDS }), null)
-
-  const clinicUser = await User.findOne({ where: { tenantId: clinic.id, email: 'ana@clinica.cr' } })
-  assert.ok(clinicUser)
-  assert.equal(await User.findPublicById(hotel.id, clinicUser.id), null)
+  assert.equal((await User.findPublicById(clinic.id, created.id))?.email, 'ana@clinica.cr')
+  assert.equal(await User.findPublicById(hotel.id, created.id), null)
 })
 
 test('no permite el mismo correo dos veces dentro de un negocio', async () => {
@@ -106,11 +96,11 @@ test('no permite el mismo correo dos veces dentro de un negocio', async () => {
   await assert.rejects(makeUser(clinic.id, 'repetido@clinica.cr'), { name: 'SequelizeUniqueConstraintError' })
 })
 
-test('renueva el hash al iniciar sesión si se subió el costo de bcrypt', async () => {
-  await makeUser(clinic.id, 'renueva@clinica.cr')
-  await User.verifyCredentials(clinic.id, 'renueva@clinica.cr', 'ClaveSegura2026', { rounds: 5 })
-  const row = await User.scope('withPassword').findOne({ where: { tenantId: clinic.id, email: 'renueva@clinica.cr' } })
-  assert.equal(bcrypt.getRounds(row?.passwordHash ?? ''), 5)
+test('rehashIfWeak renueva el hash solo si se subió el costo de bcrypt', async () => {
+  const hash = await User.hashPassword('ClaveSegura2026', { rounds: ROUNDS })
+  assert.equal(await rehashIfWeak(hash, 'ClaveSegura2026', { rounds: ROUNDS }), null)
+  const renewed = await rehashIfWeak(hash, 'ClaveSegura2026', { rounds: 5 })
+  assert.equal(bcrypt.getRounds(renewed ?? ''), 5)
 })
 
 test('Tenant.findActiveBySlug solo ve negocios en prueba o activos', async () => {

@@ -1,0 +1,122 @@
+import { DataTypes, Model, type QueryInterface, type Sequelize } from 'sequelize'
+import { DeletionRequest, SecurityBlock } from '../models/index.js'
+import { USER_AREAS } from '../models/User.js'
+import { LICENSE_SOURCES } from '../models/agents.js'
+
+/**
+ * Migraciones versionadas. `sequelize.sync()` crea tablas que faltan pero nunca altera las que ya
+ * existen: cada cambio de columnas o índices va aquí, con el ORM (queryInterface), sin SQL a mano.
+ * Cada paso comprueba antes de actuar, así que repetirlo no rompe nada.
+ *
+ * Para cambiar el esquema: edite el modelo y agregue una migración al final de la lista.
+ */
+export type Migration = { id: string; up: (queryInterface: QueryInterface) => Promise<void> }
+
+async function hasTable(q: QueryInterface, table: string): Promise<boolean> {
+  const tables = (await q.showAllTables()) as unknown[]
+  return tables.map((t) => (typeof t === 'string' ? t : (t as { tableName: string }).tableName)).includes(table)
+}
+
+async function addColumn(q: QueryInterface, table: string, column: string, spec: Parameters<QueryInterface['addColumn']>[2]): Promise<void> {
+  if (!(await hasTable(q, table))) return
+  if (!(column in (await q.describeTable(table)))) await q.addColumn(table, column, spec)
+}
+
+async function addIndex(q: QueryInterface, table: string, name: string, fields: string[], unique = false): Promise<void> {
+  if (!(await hasTable(q, table))) return
+  const indexes = (await q.showIndex(table)) as { name: string }[]
+  if (!indexes.some((index) => index.name === name)) await q.addIndex(table, fields, { name, unique })
+}
+
+export const MIGRATIONS: readonly Migration[] = [
+  {
+    id: '2026-12-01-01-area-y-empresa-plataforma',
+    up: async (q) => {
+      await addColumn(q, 'users', 'area', { type: DataTypes.ENUM(...USER_AREAS), allowNull: true, defaultValue: null })
+      await addColumn(q, 'tenants', 'is_platform', { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false })
+      await addIndex(q, 'agent_tokens', 'ix_agent_tokens_creator', ['created_by', 'revoked_at'])
+    },
+  },
+  {
+    id: '2026-12-01-02-bloqueos-y-bajas-unicos',
+    up: async (q) => {
+      await addColumn(q, 'security_blocks', 'active_key', { type: DataTypes.STRING(80), allowNull: true })
+      if (await hasTable(q, 'security_blocks')) {
+        // Solo el primer bloqueo activo de cada IP o cuenta recibe la clave (los repetidos quedan sin ella).
+        const used = new Set<string>()
+        for (const block of await SecurityBlock.findAll({ where: { releasedAt: null }, order: [['id', 'ASC']] })) {
+          const key = block.kind === 'ip' ? `ip:${block.ip}` : `user:${block.subjectKind}:${block.subjectId}`
+          if (!used.has(key)) await block.update({ activeKey: key })
+          used.add(key)
+        }
+      }
+      await addIndex(q, 'security_blocks', 'uq_security_blocks_active_key', ['active_key'], true)
+
+      await addColumn(q, 'deletion_requests', 'pending_user_id', { type: DataTypes.BIGINT.UNSIGNED, allowNull: true })
+      if (await hasTable(q, 'deletion_requests')) {
+        const used = new Set<string>()
+        for (const request of await DeletionRequest.findAll({ where: { status: 'pending' }, order: [['id', 'ASC']] })) {
+          const userId = String(request.userId)
+          if (!used.has(userId)) await request.update({ pendingUserId: request.userId })
+          used.add(userId)
+        }
+      }
+      await addIndex(q, 'deletion_requests', 'uq_deletion_pending_user', ['pending_user_id'], true)
+    },
+  },
+  {
+    // Las licencias que ya existían quedan como manuales: siguen valiendo, ahora con cupo.
+    id: '2026-12-01-03-licencias-pagadas',
+    up: async (q) => {
+      await addColumn(q, 'agent_licenses', 'source', { type: DataTypes.ENUM(...LICENSE_SOURCES), allowNull: false, defaultValue: 'manual' })
+      await addColumn(q, 'agent_licenses', 'subscription_id', { type: DataTypes.BIGINT.UNSIGNED, allowNull: true })
+      await addColumn(q, 'agent_licenses', 'suspended_at', { type: DataTypes.DATE(3), allowNull: true })
+      await addIndex(q, 'agent_licenses', 'ix_agent_license_subscription', ['subscription_id'])
+    },
+  },
+  {
+    id: '2026-12-02-01-crm-responsables',
+    up: async (q) => {
+      await addColumn(q, 'customers', 'created_by', { type: DataTypes.BIGINT.UNSIGNED, allowNull: true, defaultValue: null })
+      await addIndex(q, 'customers', 'ix_customers_creator', ['tenant_id', 'created_by'])
+      for (const table of ['appointments', 'bookings', 'orders']) {
+        await addColumn(q, table, 'assigned_to', { type: DataTypes.BIGINT.UNSIGNED, allowNull: true })
+      }
+    },
+  },
+]
+
+class SchemaMigration extends Model {
+  declare id: string
+}
+
+function migrationLog(sequelize: Sequelize): typeof SchemaMigration {
+  SchemaMigration.init(
+    { id: { type: DataTypes.STRING(100), primaryKey: true } },
+    { sequelize, tableName: 'schema_migrations', underscored: true, updatedAt: false },
+  )
+  return SchemaMigration
+}
+
+/** Identificadores de las migraciones que todavía no se han aplicado a esta base. */
+export async function pendingMigrations(sequelize: Sequelize): Promise<string[]> {
+  const log = migrationLog(sequelize)
+  await log.sync()
+  const done = new Set((await log.findAll()).map((row) => row.id))
+  return MIGRATIONS.filter((m) => !done.has(m.id)).map((m) => m.id)
+}
+
+/**
+ * Pone la base al día: primero altera las tablas existentes (en orden y una sola vez) y después
+ * crea las tablas que falten a partir de los modelos. Devuelve las migraciones aplicadas.
+ */
+export async function migrate(sequelize: Sequelize): Promise<string[]> {
+  const pending = await pendingMigrations(sequelize)
+  const q = sequelize.getQueryInterface()
+  for (const migration of MIGRATIONS.filter((m) => pending.includes(m.id))) {
+    await migration.up(q)
+    await SchemaMigration.create({ id: migration.id })
+  }
+  await sequelize.sync()
+  return pending
+}

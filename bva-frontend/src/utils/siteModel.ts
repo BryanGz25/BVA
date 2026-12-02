@@ -80,6 +80,13 @@ export const isSiteLayout = (id: unknown): id is SiteLayout =>
 
 const EXTRAS = clientSite.extras as Readonly<Record<string, SiteExtras>>
 
+const EXAMPLE_TESTIMONIALS: ReadonlySet<string> = new Set(
+  Object.values(EXTRAS).flatMap((extras) => extras.testimonials.map((t) => t.text)),
+)
+
+/** La opinión es una de las inventadas de las plantillas (no la escribió el negocio). */
+export const isExampleTestimonial = (text: string) => EXAMPLE_TESTIMONIALS.has(text)
+
 /** Contenido extra del rubro; las habitaciones salen del rubro de turismo si el propio no tiene. */
 export function extrasFor(template: string): SiteExtras {
   const own = EXTRAS[template] ?? EXTRAS.cafeteria
@@ -115,6 +122,42 @@ export function siteFromPlan(plan: { business: string | null; active: readonly s
   // Sin nombre propio todavía, se ve el negocio de ejemplo del rubro (no el nombre del rubro).
   const draft = { ...base, name: plan.brandName.trim() || base.name, color: plan.color, layout: 'moderno' }
   return { draft, kind: 'modular', modules: plan.active, layout: 'moderno', extras: extrasFor(template) }
+}
+
+/** Plantilla de contenido según el rubro que guarda la empresa en la API. */
+const INDUSTRY_TEMPLATE: Readonly<Record<string, string>> = Object.freeze({
+  services: 'profesional',
+  health: 'salud',
+  tourism: 'turismo',
+  ecommerce: 'cafeteria',
+  other: 'profesional',
+})
+
+/**
+ * Página real de una empresa a partir de lo que publica la API: su nombre, color, módulos y la
+ * promoción vigente (si tiene el módulo). Sin módulos es una página blanca con el plan Negocio.
+ */
+export function siteFromPublic(data: {
+  name: string
+  industry: string
+  primaryColor: string
+  modules: readonly string[]
+  promotions: readonly { title: string; description: string | null }[]
+}): SiteModel {
+  const template = INDUSTRY_TEMPLATE[data.industry] ?? 'profesional'
+  const base = draftFromTemplate(template)
+  const modular = data.modules.length > 0
+  const draft = { ...base, name: data.name, color: data.primaryColor, layout: 'moderno' }
+  const own = extrasFor(template)
+  const promo = data.promotions[0]
+  return {
+    draft,
+    kind: modular ? 'modular' : 'blanca',
+    // Sin una promoción vigente de verdad no se muestra la franja (nunca la de ejemplo del rubro).
+    modules: promo ? data.modules : data.modules.filter((m) => m !== 'campaigns'),
+    layout: 'moderno',
+    extras: promo ? { ...own, promo: { title: promo.title, text: promo.description ?? '' } } : own,
+  }
 }
 
 /** Página blanca a partir del borrador del asistente. */

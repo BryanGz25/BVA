@@ -1,12 +1,14 @@
 import type { Request, Response } from 'express'
 import { Tenant } from '../models/index.js'
-import { Campaign, ClientRequest, OFFERINGS, TenantModule } from '../models/platform.js'
-import { AuditLog } from '../models/security.js'
-import { auditContext } from '../utils/audit.js'
+import { Campaign, ClientRequest, TenantModule } from '../models/platform.js'
+import { audited } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
-import { bodyOf, email, oneOf, optionalText, text } from '../utils/validate.js'
+import { bodyOf, optionalText, text } from '../utils/validate.js'
+import { validated } from '../middlewares/validateBody.js'
+import { isBot, type publicRequestSchema } from '../validators/requests.js'
 import { idFromTrackingCode, trackingCodeFor } from '../utils/trackingCode.js'
 import { notifyAutomation } from '../utils/automation.js'
+import { recordRequestConsents } from '../services/consents.js'
 
 /**
  * GET /api/tenants/:slug/site — lo que la página de un cliente necesita para dibujarse:
@@ -22,6 +24,8 @@ export async function getSite(req: Request, res: Response): Promise<void> {
   res.json({
     slug: tenant.slug,
     name: tenant.name,
+    // Rubro (público): con él la página elige su plantilla de contenido.
+    industry: tenant.industry,
     primaryColor: tenant.primaryColor,
     logoUrl: tenant.logoUrl,
     modules,
@@ -56,19 +60,11 @@ function legalVersion(value: unknown, label: string): string | null {
 export async function createRequest(req: Request, res: Response): Promise<void> {
   const body = bodyOf(req)
   // Un bot rellena todos los campos: se responde "recibido" sin guardar nada.
-  if (typeof body.website === 'string' && body.website.trim() !== '') {
+  if (isBot(body)) {
     res.status(202).json({ ok: true })
     return
   }
-  if (body.consent !== true) throw new HttpError(400, 'Necesitamos su autorización para responderle')
-
-  const name = text(body.name, 'Nombre', 120, 2)
-  const address = email(body.email)
-  const phone = optionalText(body.phone, 'Teléfono', 30) ?? null
-  if (phone && !/^[\d\s+()-]{6,30}$/.test(phone)) throw new HttpError(400, 'Teléfono: solo números')
-  const message = text(body.message, 'Mensaje', 2000)
-  const businessType = optionalText(body.businessType, 'Tipo de negocio', 80) ?? null
-  const offering = body.offering === undefined || body.offering === null ? null : oneOf(body.offering, OFFERINGS, 'Tipo de página')
+  const { name, email: address, phone, message, businessType, offering } = validated<typeof publicRequestSchema>(res)
 
   let tenantId: string | number | null = null
   if (body.tenantSlug !== undefined && body.tenantSlug !== null) {
@@ -82,17 +78,27 @@ export async function createRequest(req: Request, res: Response): Promise<void> 
     throw new HttpError(400, 'Para contratar debe aceptar los términos y condiciones')
   }
   const privacyVersion = legalVersion(body.privacyVersion, 'Versión de la política')
-  const termsVersion = type === 'purchase' ? legalVersion(body.termsVersion, 'Versión de los términos') : null
+  const termsVersion = type === 'purchase' || body.termsAccepted === true ? legalVersion(body.termsVersion, 'Versión de los términos') : null
 
-  const request = await ClientRequest.create({ tenantId, type, name, email: address, phone, businessType, message, offering, source: 'web' })
-  // La prueba del consentimiento (qué versión aceptó y cuándo) queda en la bitácora, que no se puede alterar.
-  await AuditLog.record(auditContext(req), {
-    action: 'request.create',
-    tenantId,
-    entityType: 'client_request',
-    entityId: request.id,
-    metadata: { type, consent: true, privacyVersion, termsAccepted: type === 'purchase', termsVersion },
+  // La solicitud y la prueba del consentimiento (qué versión aceptó y cuándo, en la bitácora que no
+  // se puede alterar) se guardan en una sola transacción: o quedan las dos o ninguna.
+  const request = await audited(req, async (transaction) => {
+    const created = await ClientRequest.create(
+      { tenantId, type, name, email: address, phone, businessType, message, offering, source: 'web' },
+      { transaction },
+    )
+    return {
+      result: created,
+      entry: {
+        action: 'request.create',
+        tenantId,
+        entityType: 'client_request',
+        entityId: created.id,
+        metadata: { type, consent: true, privacyVersion, termsAccepted: type === 'purchase', termsVersion },
+      },
+    }
   })
+  await recordRequestConsents(req, request, { privacyVersion, termsAccepted: body.termsAccepted === true, termsVersion })
   const trackingCode = trackingCodeFor(request.id)
   // Sin await: n8n se entera después; la respuesta no espera a la automatización.
   void notifyAutomation('request.created', { trackingCode, type, offering, tenantId, name, email: address, phone, businessType, message })

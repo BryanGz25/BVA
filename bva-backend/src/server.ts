@@ -1,47 +1,66 @@
 import { config } from './config/env.js'
-import { pingDatabase, sequelize, syncDatabase } from './config/db.js'
-import { LoginAttempt } from './models/security.js'
+import { pingDatabase, sequelize } from './config/db.js'
 import './models/index.js'
 import { createApp } from './app.js'
 import { syncAgentCatalog } from './services/agentService.js'
+import { ensureAgentProducts } from './services/agentCatalog.js'
+import { migrate, pendingMigrations } from './migrations/index.js'
+import { runMaintenance } from './services/maintenance.js'
+import { ensurePlatformTenant } from './services/platformTenant.js'
+import { logger } from './utils/logger.js'
+import { createShutdown } from './utils/shutdown.js'
+
+/**
+ * En desarrollo la base se pone al día sola. En producción no se altera al arrancar: si faltan
+ * migraciones, la API no levanta y pide ejecutarlas (con respaldo previo).
+ */
+async function prepareSchema(): Promise<void> {
+  if (!config.isProduction) {
+    await migrate(sequelize)
+    return
+  }
+  const pending = await pendingMigrations(sequelize)
+  if (pending.length) throw new Error(`Faltan migraciones (${pending.join(', ')}). Ejecute: node dist/scripts/migrate.js`)
+}
 
 /** Arranque: verifica MySQL, levanta la API y cierra limpio al recibir SIGTERM/SIGINT. */
 async function start(): Promise<void> {
   await pingDatabase()
-  await syncDatabase()
+  await prepareSchema()
   await syncAgentCatalog()
+  await ensureAgentProducts()
+  await ensurePlatformTenant()
   const server = createApp().listen(config.port, () => {
-    console.log(`API de BVA escuchando en http://localhost:${config.port}/api`)
+    logger.info('API de BVA escuchando', { url: `http://localhost:${config.port}/api` })
   })
 
-  // El historial de intentos de ingreso se conserva 90 días.
-  const prune = setInterval(() => {
-    LoginAttempt.pruneOlderThan(90).catch((error: unknown) => console.error('[limpieza] intentos de ingreso', error))
-  }, 3_600_000)
-  prune.unref()
+  // Cada hora: historial de ingresos viejo y sesiones vencidas o revocadas.
+  void runMaintenance()
+  const maintenance = setInterval(() => void runMaintenance(), 3_600_000)
+  maintenance.unref()
 
-  const shutdown = () => {
-    clearInterval(prune)
-    server.close(async () => {
+  const shutdown = createShutdown({
+    server,
+    cleanup: async () => {
+      clearInterval(maintenance)
       await sequelize.close()
-      process.exit(0)
-    })
-  }
-  process.on('SIGTERM', shutdown)
-  process.on('SIGINT', shutdown)
+    },
+  })
+  process.on('SIGTERM', () => shutdown('SIGTERM'))
+  process.on('SIGINT', () => shutdown('SIGINT'))
 }
 
 // Un error no controlado deja el proceso en un estado dudoso: se registra y se reinicia limpio.
 process.on('unhandledRejection', (reason) => {
-  console.error('[fatal] promesa rechazada sin manejar', reason)
+  logger.error('fatal: promesa rechazada sin manejar', { error: reason })
   process.exit(1)
 })
 process.on('uncaughtException', (error) => {
-  console.error('[fatal] excepción sin manejar', error)
+  logger.error('fatal: excepción sin manejar', { error })
   process.exit(1)
 })
 
 start().catch((error: unknown) => {
-  console.error('No se pudo arrancar la API:', error instanceof Error ? error.message : error)
+  logger.error('no se pudo arrancar la API', { error })
   process.exit(1)
 })

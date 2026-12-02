@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
 import SectionHeading from '../ui/SectionHeading'
 import { PATHS } from '../../routing/paths'
-import { SITE, whatsappLabel, whatsappUrl } from '../../config/site'
+import BookingButton from './BookingButton'
+import { SITE, hasWhatsapp, whatsappLabel, whatsappUrl } from '../../config/site'
 import { reachUs } from '../../content/es'
 
 const CARD = 'flex flex-col gap-2 rounded-lg border border-line-dark bg-[rgba(255,255,255,0.03)] p-6'
@@ -16,15 +17,19 @@ export default function ReachUs() {
     <section className="bg-ink py-24 text-white max-[860px]:py-16" aria-labelledby="contactenos-title">
       <div className="page-container flex flex-col gap-10">
         <SectionHeading id="contactenos-title" eyebrow={reachUs.eyebrow} title={reachUs.title} lead={reachUs.lead} onDark />
-        <ul className="m-0 grid list-none grid-cols-4 gap-grid p-0 max-[1100px]:grid-cols-2 max-[560px]:grid-cols-1">
-          <li className={`${CARD} border-[#25D366]/50`}>
-            <span aria-hidden="true" className="grid size-10 place-items-center rounded-full bg-[#25D366] text-ink">●</span>
-            <h3 className="text-[1.1rem]">{reachUs.whatsapp.title}</h3>
-            <p className="text-[0.9rem] text-muted-on-dark">{reachUs.whatsapp.text}</p>
-            <a href={whatsappUrl(reachUs.whatsappMessage)} target="_blank" rel="noopener noreferrer" className={LINK}>
-              {reachUs.whatsapp.cta} · {whatsappLabel()}
-            </a>
-          </li>
+        <ul
+          className={`m-0 grid list-none gap-grid p-0 max-[1100px]:grid-cols-2 max-[560px]:grid-cols-1 ${hasWhatsapp ? 'grid-cols-4' : 'grid-cols-3'}`}
+        >
+          {hasWhatsapp && (
+            <li className={`${CARD} border-[#25D366]/50`}>
+              <span aria-hidden="true" className="grid size-10 place-items-center rounded-full bg-[#25D366] text-ink">●</span>
+              <h3 className="text-[1.1rem]">{reachUs.whatsapp.title}</h3>
+              <p className="text-[0.9rem] text-muted-on-dark">{reachUs.whatsapp.text}</p>
+              <a href={whatsappUrl(reachUs.whatsappMessage)} target="_blank" rel="noopener noreferrer" className={LINK}>
+                {reachUs.whatsapp.cta} · {whatsappLabel()}
+              </a>
+            </li>
+          )}
           <li className={CARD}>
             <span aria-hidden="true" className="grid size-10 place-items-center rounded-full bg-blue text-white">✎</span>
             <h3 className="text-[1.1rem]">{reachUs.form.title}</h3>
@@ -44,6 +49,7 @@ export default function ReachUs() {
             <Link to={PATHS.tracking} className={LINK}>{reachUs.tracking.cta} →</Link>
           </li>
         </ul>
+        <BookingButton onDark className="self-start" />
       </div>
     </section>
   )

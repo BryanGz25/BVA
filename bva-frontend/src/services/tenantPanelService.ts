@@ -1,4 +1,4 @@
-import { getJson, postJson } from './httpClient'
+import { getJson, patchJson, postJson } from './httpClient'
 import { API_URL } from './apiBase'
 
 /** Toda llamada del panel de empresas: la sesión viaja en la cookie HttpOnly. */
@@ -6,12 +6,16 @@ const withCookie = { credentials: 'include' as const }
 
 export type TenantRole = 'owner' | 'admin' | 'agent' | 'viewer'
 
+export const USER_AREAS = ['general', 'contabilidad', 'marketing', 'rrhh', 'ventas', 'operaciones', 'atencion'] as const
+export type UserArea = (typeof USER_AREAS)[number]
+
 export type TenantUser = {
   id: number | string
   email: string
   fullName: string
   role: TenantRole
   status: 'active' | 'invited' | 'disabled'
+  area?: UserArea | null
   lastLoginAt: string | null
   createdAt: string
 }
@@ -52,13 +56,19 @@ export const fetchMe = async (signal?: AbortSignal) =>
 export const fetchTenant = (signal?: AbortSignal) =>
   getJson<{ tenant: TenantInfo; modules: string[] }>(`${API_URL}/tenant`, { ...withCookie, signal })
 
+/** Marca de la propia empresa (dueño o administrador). */
+export async function updateBranding(input: { primaryColor: string; logoUrl: string | null }) {
+  const reply = (await patchJson(`${API_URL}/tenant/branding`, input, withCookie)) as { branding: Pick<TenantInfo, 'primaryColor' | 'logoUrl'> }
+  return reply.branding
+}
+
 export const fetchRequests = (page = 1, signal?: AbortSignal) =>
   getJson<{ items: TenantRequest[]; total: number; page: number }>(`${API_URL}/tenant/requests?page=${page}`, { ...withCookie, signal })
 
 export const fetchUsers = async (signal?: AbortSignal) =>
   (await getJson<{ items: TenantUser[] }>(`${API_URL}/users`, { ...withCookie, signal })).items
 
-export async function createTeamUser(input: { fullName: string; email: string; password: string; role: TenantRole }) {
+export async function createTeamUser(input: { fullName: string; email: string; password: string; role: TenantRole; area?: UserArea }) {
   return postJson(`${API_URL}/users`, input, withCookie)
 }
 
@@ -88,11 +98,14 @@ export type AgentRunView = {
   trigger: 'user' | 'token'
   inputSummary: string
   result: 'ok' | 'revisar' | 'error'
-  output: unknown
+  /** El servidor no lo envía al rol de solo lectura. */
+  output?: unknown
   reviewReason: string | null
   error: string | null
   durationMs: number
   executedAt: string
+  approvedBy?: string | null
+  approvedAt?: string | null
 }
 
 export const fetchAgents = (signal?: AbortSignal) =>

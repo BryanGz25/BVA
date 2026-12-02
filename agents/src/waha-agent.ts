@@ -1,6 +1,6 @@
 import type { WahaIncomingMessage } from './waha.js'
 import { atencion } from './catalog/atencion.js'
-import { runAgent } from './core/runner.js'
+import { runAgent, sanitizeInline } from './core/runner.js'
 import type { LlmClient } from './core/llm.js'
 import type { AgentContext } from './core/types.js'
 
@@ -62,14 +62,19 @@ export async function runWahaAutomation(
         ...atencion,
         name: 'Agente WAHA',
         instructions: [
-          `Función autorizada por la empresa: ${access.role}`,
+          `Función autorizada por la empresa: ${sanitizeInline(access.role, 120, 'atención al cliente')}`,
           'Contesta en nombre de la empresa en un máximo de 1200 caracteres. Usa solo información pública y verificada.',
           'Si la solicitud queda fuera de tu función, faltan datos o requiere acceso privado o una acción, marca escalar y explica el motivo.',
           'Para precios y servicios usa el catálogo si está habilitado. Escala siempre quejas, temas de salud y pagos. Devuelve prospectoId como null.',
         ].join('\n'),
+        // Solo el catálogo público. El motor cruza toolsFor con esta lista, así nunca se agregan las de clientes.
         tools: atencion.tools.filter(({ name }) => name === 'buscar_catalogo' && access.allowedTools.includes(name)),
       }
-      const input = agent.parseInput({ mensaje: message.text, canal: 'whatsapp' })
+      const input = agent.parseInput({
+        mensaje: message.text,
+        canal: 'whatsapp',
+        contactoVerificado: verifiedSender(message.chatId),
+      })
       const result = await runAgent(agent, input, access.context, llm)
       const answer = result.output?.respuesta
       if (result.result === 'error') outcome = { status: 'failed' }
@@ -97,6 +102,15 @@ export async function runWahaAutomation(
   }
   await store.finish(message, outcome)
   return outcome
+}
+
+/**
+ * Número del remitente, probado por la firma de WAHA. Solo los chats `@c.us` traen el teléfono;
+ * un `@lid` es un identificador opaco y no sirve como contacto.
+ */
+function verifiedSender(chatId: string): { telefono: string } | null {
+  const phone = /^(\d{8,15})@c\.us$/.exec(chatId)?.[1]
+  return phone ? { telefono: `+${phone}` } : null
 }
 
 function normalize(text: string): string {

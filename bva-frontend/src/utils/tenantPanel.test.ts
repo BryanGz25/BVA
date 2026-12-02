@@ -1,17 +1,28 @@
 import { describe, expect, it } from 'vitest'
-import { creatableRoles, myDataFile, tabsFor } from './tenantPanel'
+import { canManageMember, creatableRoles, myDataFile, tabsFor } from './tenantPanel'
 
 describe('panel de empresas por rol', () => {
   it('cada rol ve solo lo que puede usar', () => {
-    expect(tabsFor('owner')).toEqual(['inicio', 'solicitudes', 'modulos', 'agentes', 'equipo', 'privacidad'])
+    expect(tabsFor('owner')).toEqual(['inicio', 'solicitudes', 'plan', 'modulos', 'agentes', 'equipo', 'marca', 'perfil', 'privacidad'])
     expect(tabsFor('agent')).not.toContain('equipo')
-    expect(tabsFor('viewer')).toEqual(['inicio', 'modulos', 'agentes', 'privacidad'])
+    expect(tabsFor('agent')).not.toContain('modulos')
+    expect(tabsFor('agent')).not.toContain('marca')
+    expect(tabsFor('agent', ['campaigns'])).toContain('redes')
+    expect(tabsFor('viewer', ['campaigns'])).not.toContain('redes')
+    expect(tabsFor('viewer')).toEqual(['inicio', 'modulos', 'agentes', 'equipo', 'perfil', 'privacidad'])
   })
 
   it('solo el dueño crea otro dueño, y el agente no crea cuentas', () => {
     expect(creatableRoles('owner')).toContain('owner')
     expect(creatableRoles('admin')).not.toContain('owner')
     expect(creatableRoles('agent')).toEqual([])
+  })
+
+  it('un administrador no gestiona a un dueño y el auditor no gestiona a nadie', () => {
+    expect(canManageMember('owner', 'owner')).toBe(true)
+    expect(canManageMember('admin', 'owner')).toBe(false)
+    expect(canManageMember('admin', 'agent')).toBe(true)
+    expect(canManageMember('viewer', 'agent')).toBe(false)
   })
 
   it('el archivo de mis datos es JSON con la fecha', () => {

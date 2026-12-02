@@ -10,13 +10,15 @@ import {
   type TenantRequest,
   type TenantRole,
   type TenantUser,
+  type UserArea,
 } from '../services/tenantPanelService'
+import { reportUnauthorized } from '../utils/sessionStore'
 import { panel } from '../content/es'
 
 type Load<T> = { data: T | null; loading: boolean; error: boolean; reload: () => void }
 
 /** Carga un recurso del panel con estados de carga y error, y permite recargarlo. */
-function useResource<T>(fetcher: (signal: AbortSignal) => Promise<T>, enabled = true): Load<T> {
+export function useResource<T>(fetcher: (signal: AbortSignal) => Promise<T>, enabled = true): Load<T> {
   const [data, setData] = useState<T | null>(null)
   const [loading, setLoading] = useState(enabled)
   const [error, setError] = useState(false)
@@ -28,7 +30,10 @@ function useResource<T>(fetcher: (signal: AbortSignal) => Promise<T>, enabled = 
     setError(false)
     fetcher(controller.signal)
       .then((value) => setData(value))
-      .catch(() => !controller.signal.aborted && setError(true))
+      .catch((e: unknown) => {
+        // 401 a mitad de sesión: la sesión abierta se cierra y lleva a /ingresar.
+        if (!controller.signal.aborted && !reportUnauthorized(e)) setError(true)
+      })
       .finally(() => !controller.signal.aborted && setLoading(false))
     return () => controller.abort()
   }, [fetcher, enabled, tick])
@@ -45,7 +50,7 @@ export function usePanelRequests() {
   return { ...res, page, pages, setPage }
 }
 
-const EMPTY_MEMBER = { fullName: '', email: '', password: '', role: 'agent' as TenantRole }
+const EMPTY_MEMBER = { fullName: '', email: '', password: '', role: 'agent' as TenantRole, area: 'general' as UserArea }
 
 /** Equipo: lista de usuarios y alta de una persona nueva (solo owner o admin). */
 export function usePanelTeam(enabled: boolean) {
@@ -66,6 +71,7 @@ export function usePanelTeam(enabled: boolean) {
       setForm(EMPTY_MEMBER)
       users.reload()
     } catch (error) {
+      reportUnauthorized(error)
       setState({ status: 'error', message: (error instanceof HttpError && error.detail) || panel.team.failed })
     }
   }, [form, users])
@@ -95,6 +101,7 @@ export function usePanelPrivacy() {
       setConfirmed(false)
       history.reload()
     } catch (error) {
+      reportUnauthorized(error)
       setState({ status: 'error', message: (error instanceof HttpError && error.detail) || panel.privacy.failed })
     }
   }, [password, reason, confirmed, history])
@@ -109,5 +116,6 @@ export function downloadFile(name: string, content: string) {
   a.href = url
   a.download = name
   a.click()
-  URL.revokeObjectURL(url)
+  // Se revoca después: algunos navegadores empiezan la descarga de forma diferida.
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

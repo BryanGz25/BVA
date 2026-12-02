@@ -14,6 +14,16 @@ import { DeletionRequest, initGovernance } from './governance.js'
 import { Agent, AgentLicense, AgentToken, AgentRun, initAgents } from './agents.js'
 import { Vehicle, Driver, Dispatch, initLogistics } from './logistics.js'
 import { Receivable, initReceivables } from './receivables.js'
+import { Consent, PasswordResetToken, initAccount } from './account.js'
+import { RequestAssignment, TenantRequestNote, initTenantRequests } from './tenantRequests.js'
+import { WahaMessage, initWaha } from './waha.js'
+import { SubscriptionPayment, initBilling } from './billing.js'
+import { LegalDocument, PlatformNote, initPlatformContent } from './platformContent.js'
+import { SocialPost, initSocial } from './social.js'
+import { StoredFile, initFiles } from './files.js'
+import {
+  AgentOrder, AgentPayment, AgentProduct, AgentQuota, AgentSubscription, AgentTrial, PaymentCustomer, PaymentEvent, initAgentCommerce,
+} from './agentCommerce.js'
 
 export { Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment }
 export { Property, Booking, Product, Order, OrderItem, InventoryLog }
@@ -22,6 +32,11 @@ export { TenantModule, Campaign, ClientRequest, RequestNote, AiAgent }
 export { DeletionRequest }
 export { Agent, AgentLicense, AgentToken, AgentRun }
 export { Vehicle, Driver, Dispatch, Receivable }
+export { Consent, PasswordResetToken }
+export { RequestAssignment, TenantRequestNote }
+export { WahaMessage }
+export { SubscriptionPayment, PlatformNote, LegalDocument, SocialPost, StoredFile }
+export { AgentOrder, AgentPayment, AgentProduct, AgentQuota, AgentSubscription, AgentTrial, PaymentCustomer, PaymentEvent }
 export { ValidationError } from './User.js'
 
 /**
@@ -44,6 +59,14 @@ export function initModels(connection: Sequelize) {
   initAgents(connection)
   initLogistics(connection)
   initReceivables(connection)
+  initAccount(connection)
+  initTenantRequests(connection)
+  initWaha(connection)
+  initBilling(connection)
+  initPlatformContent(connection)
+  initSocial(connection)
+  initFiles(connection)
+  initAgentCommerce(connection)
 
   const restrict = { onDelete: 'RESTRICT', onUpdate: 'CASCADE' } as const
 
@@ -101,6 +124,19 @@ export function initModels(connection: Sequelize) {
   AgentRun.belongsTo(AgentToken, { foreignKey: 'tokenId', ...restrict })
   AgentToken.belongsTo(User, { as: 'creator', foreignKey: 'createdBy', ...restrict })
 
+  // Venta de agentes: compras, suscripciones, pagos y cupos de cada tenant.
+  ownedByTenant(AgentOrder)
+  ownedByTenant(AgentSubscription)
+  ownedByTenant(AgentPayment)
+  ownedByTenant(AgentQuota)
+  ownedByTenant(AgentTrial)
+  ownedByTenant(PaymentCustomer)
+  AgentOrder.belongsTo(User, { as: 'buyer', foreignKey: 'userId', ...restrict })
+  AgentTrial.belongsTo(User, { foreignKey: 'userId', ...restrict })
+  AgentSubscription.belongsTo(AgentOrder, { as: 'order', foreignKey: 'orderId', ...restrict })
+  AgentPayment.belongsTo(AgentOrder, { as: 'order', foreignKey: 'orderId', ...restrict })
+  AgentPayment.belongsTo(AgentSubscription, { as: 'subscription', foreignKey: 'subscriptionId', ...restrict })
+
   // Logística: camiones, conductores y despachos.
   ownedByTenant(Vehicle)
   ownedByTenant(Driver)
@@ -136,10 +172,42 @@ export function initModels(connection: Sequelize) {
   ownedByTenant(DeletionRequest)
   DeletionRequest.belongsTo(User, { foreignKey: 'userId', ...restrict })
 
+  // Cuenta: enlaces de restablecimiento y consentimientos versionados.
+  ownedByTenant(PasswordResetToken)
+  PasswordResetToken.belongsTo(User, { foreignKey: 'userId', ...restrict })
+  optionalTenant(Consent)
+  // Seguimiento de solicitudes desde el panel de la empresa (responsable y notas internas).
+  ownedByTenant(RequestAssignment)
+  ownedByTenant(TenantRequestNote)
+  RequestAssignment.belongsTo(ClientRequest, { foreignKey: 'requestId', ...restrict })
+  RequestAssignment.belongsTo(User, { as: 'assignee', foreignKey: 'userId', ...restrict })
+  RequestAssignment.belongsTo(User, { as: 'assigner', foreignKey: 'assignedBy', ...restrict })
+  TenantRequestNote.belongsTo(ClientRequest, { foreignKey: 'requestId', ...restrict })
+  TenantRequestNote.belongsTo(User, { as: 'author', foreignKey: 'authorId', ...restrict })
+
+  // Bandeja de WhatsApp.
+  ownedByTenant(WahaMessage)
+  // Pagos de las suscripciones.
+  ownedByTenant(SubscriptionPayment)
+  SubscriptionPayment.belongsTo(Subscription, { foreignKey: 'subscriptionId', ...restrict })
+  // Notas internas de BVA y documentos legales publicados.
+  ownedByTenant(PlatformNote)
+  PlatformNote.belongsTo(SuperAdmin, { as: 'author', foreignKey: 'authorId', ...restrict })
+  LegalDocument.belongsTo(SuperAdmin, { as: 'publisher', foreignKey: 'publishedBy', ...restrict })
+  // Redes sociales y archivos de las empresas.
+  ownedByTenant(SocialPost)
+  SocialPost.belongsTo(User, { as: 'author', foreignKey: 'createdBy', ...restrict })
+  SocialPost.belongsTo(User, { as: 'approver', foreignKey: 'approvedBy', ...restrict })
+  ownedByTenant(StoredFile)
+  StoredFile.belongsTo(User, { as: 'uploader', foreignKey: 'uploadedBy', ...restrict })
+
   return {
     Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment, Property, Booking, Product, Order, OrderItem, InventoryLog,
     SuperAdmin, Session, LoginAttempt, SecurityBlock, AuditLog, TenantModule, Campaign, ClientRequest, RequestNote, AiAgent,
     DeletionRequest, Agent, AgentLicense, AgentToken, AgentRun, Vehicle, Driver, Dispatch, Receivable,
+    Consent, PasswordResetToken, RequestAssignment, TenantRequestNote,
+    WahaMessage, SubscriptionPayment, PlatformNote, LegalDocument, SocialPost, StoredFile,
+    AgentProduct, AgentOrder, AgentSubscription, AgentPayment, PaymentEvent, AgentQuota, AgentTrial, PaymentCustomer,
   }
 }
 

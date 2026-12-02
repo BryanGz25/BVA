@@ -43,6 +43,11 @@ export function applyBilling(monthly: number, billing: Billing): Billed {
 }
 
 export const modulePrice = (id: string): number => MODULE_PRICES[id] ?? 0
+
+/** Mensualidad más baja con que se puede empezar (pago mensual): el «desde» del sitio. */
+export const startingPrice = (kind: OfferKind): number =>
+  kind === 'blanca' ? Math.min(...Object.values(BLANK_PLAN_PRICES)) : MODULAR_BASE_PRICE
+
 export const blankPlanPrice = (id: string): number =>
   BLANK_PLAN_PRICES[id] ?? BLANK_PLAN_PRICES.negocio
 

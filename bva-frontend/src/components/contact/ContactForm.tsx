@@ -87,7 +87,7 @@ export default function ContactForm() {
 
       {/* Campo trampa para bots: las personas no lo ven ni lo pueden enfocar. */}
       <div className="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
-        <label htmlFor="contacto-website">No llenar este campo</label>
+        <label htmlFor="contacto-website">{text.honeypot}</label>
         <input
           id="contacto-website"
           name="website"
@@ -133,7 +133,7 @@ export default function ContactForm() {
           {sending ? text.sending : offering === 'custom' ? text.submitIdea : offering ? text.submitPurchase : text.submit}
         </Button>
         <StatusMessage tone={status === 'error' ? 'error' : 'neutral'}>
-          {status === 'error' ? `${text.error} También puede escribirnos a ${SITE.email}.` : ''}
+          {status === 'error' ? `${text.error} ${text.errorEmail(SITE.email)}` : ''}
         </StatusMessage>
       </div>
     </form>

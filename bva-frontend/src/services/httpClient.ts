@@ -1,25 +1,62 @@
+import { httpErrors } from '../content/es'
+
 /** Cliente HTTP base: todas las llamadas de red del sitio pasan por aquí. */
+
+/** El servidor respondió 401: la sesión abierta (si la hay) debe cerrarse. */
+export const UNAUTHORIZED_EVENT = 'bva:sesion-no-autorizada'
+
 export class HttpError extends Error {
   readonly status: number
   /** Mensaje que explica el servidor (`{ error }`), apto para mostrar; null si no envió uno. */
+  readonly code: string | null
   readonly detail: string | null
 
-  constructor(message: string, status: number, detail: string | null = null) {
+  constructor(
+    message: string,
+    status: number,
+    detail: string | null = null,
+    code: string | null = null,
+  ) {
     super(message)
     this.name = 'HttpError'
     this.status = status
-    this.detail = detail
+    this.detail = status === 429 ? httpErrors.tooMany : detail
+    this.code = code
   }
 }
 
 /** Lee el `{ error }` de una respuesta fallida, sin romper si no es JSON. */
-async function errorDetail(response: Response): Promise<string | null> {
+async function errorDetail(
+  response: Response,
+): Promise<{ detail: string | null; code: string | null }> {
   try {
-    const body = (await response.json()) as { error?: unknown }
-    return typeof body.error === 'string' ? body.error.slice(0, 300) : null
+    const body = (await response.json()) as { error?: unknown; code?: unknown }
+    return {
+      detail: typeof body.error === 'string' ? body.error.slice(0, 300) : null,
+      code: typeof body.code === 'string' ? body.code : null,
+    }
   } catch {
-    return null
+    return { detail: null, code: null }
   }
+}
+
+/** Cuerpo de una respuesta correcta: null si viene vacío, texto si no es JSON. */
+async function readBody(response: Response): Promise<unknown> {
+  const text = await response.text()
+  if (!text) return null
+  try {
+    return JSON.parse(text) as unknown
+  } catch {
+    return text
+  }
+}
+
+/** Error de una respuesta fallida. Un 401 avisa aquí, en un solo lugar, a la sesión abierta. */
+async function failure(response: Response): Promise<HttpError> {
+  if (response.status === 401 && typeof window !== 'undefined')
+    window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
+  const { detail, code } = await errorDetail(response)
+  return new HttpError(`Error HTTP ${response.status}`, response.status, detail, code)
 }
 
 /**
@@ -40,14 +77,8 @@ export async function postJson(
       body: JSON.stringify(body),
       signal: controller.signal,
     })
-    if (!response.ok) throw new HttpError(`Error HTTP ${response.status}`, response.status, await errorDetail(response))
-    const text = await response.text()
-    if (!text) return null
-    try {
-      return JSON.parse(text) as unknown
-    } catch {
-      return text
-    }
+    if (!response.ok) throw await failure(response)
+    return await readBody(response)
   } finally {
     clearTimeout(timer)
   }
@@ -69,9 +100,8 @@ export async function patchJson(
       body: JSON.stringify(body),
       signal: controller.signal,
     })
-    if (!response.ok) throw new HttpError(`Error HTTP ${response.status}`, response.status, await errorDetail(response))
-    const text = await response.text()
-    return text ? (JSON.parse(text) as unknown) : null
+    if (!response.ok) throw await failure(response)
+    return await readBody(response)
   } finally {
     clearTimeout(timer)
   }
@@ -98,10 +128,43 @@ export async function getJson<T>(
       credentials,
       signal: controller.signal,
     })
-    if (!response.ok) throw new HttpError(`Error HTTP ${response.status}`, response.status, await errorDetail(response))
+    if (!response.ok) throw await failure(response)
     return (await response.json()) as T
   } finally {
     clearTimeout(timer)
     signal?.removeEventListener('abort', onAbort)
   }
 }
+
+type SendOptions = { timeoutMs?: number; credentials?: RequestCredentials }
+
+/** PUT y DELETE: mismo manejo de errores y tiempo límite. Una respuesta vacía (204) devuelve null. */
+async function sendJson(
+  method: 'PUT' | 'DELETE',
+  url: string,
+  body: unknown,
+  { timeoutMs = 10000, credentials }: SendOptions = {},
+): Promise<unknown> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    const response = await fetch(url, {
+      method,
+      credentials,
+      headers: { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: controller.signal,
+    })
+    if (!response.ok) throw await failure(response)
+    const text = await response.text()
+    return text ? (JSON.parse(text) as unknown) : null
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+export const putJson = (url: string, body: unknown, options?: SendOptions) =>
+  sendJson('PUT', url, body, options)
+
+export const deleteJson = (url: string, options?: SendOptions) =>
+  sendJson('DELETE', url, undefined, options)

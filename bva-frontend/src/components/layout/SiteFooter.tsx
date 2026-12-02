@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
 import BrandLink from '../brand/BrandLink'
 import { FOOTER_LINKS, LEGAL_LINKS } from '../../config/navigation'
-import { SITE, whatsappLabel, whatsappUrl } from '../../config/site'
-import { footer } from '../../content/es'
+import { SITE, hasWhatsapp, whatsappLabel, whatsappUrl } from '../../config/site'
+import { footer, layout } from '../../content/es'
 
 const FOOTER_LINK =
   'inline-flex min-h-10 items-center text-white underline decoration-line-dark underline-offset-4 hover:decoration-blue-soft'
@@ -19,7 +19,7 @@ export default function SiteFooter() {
           <p className="text-muted-on-dark">{SITE.tagline}</p>
         </div>
 
-        <nav aria-label="Documentos legales" className="col-span-3 max-[860px]:col-span-full">
+        <nav aria-label={layout.legalNav} className="col-span-3 max-[860px]:col-span-full">
           <h2 className={COLUMN_TITLE}>{footer.columns.legal}</h2>
           <ul className={LINK_LIST}>
             {LEGAL_LINKS.map((item) => (
@@ -32,7 +32,7 @@ export default function SiteFooter() {
           </ul>
         </nav>
 
-        <nav aria-label="Enlaces del sitio" className="col-span-3 max-[860px]:col-span-full">
+        <nav aria-label={layout.siteNav}className="col-span-3 max-[860px]:col-span-full">
           <h2 className={COLUMN_TITLE}>{footer.columns.site}</h2>
           <ul className={LINK_LIST}>
             {FOOTER_LINKS.map((item) => (
@@ -53,16 +53,13 @@ export default function SiteFooter() {
                 {SITE.email}
               </a>
             </li>
-            <li>
-              <a
-                href={whatsappUrl()}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={FOOTER_LINK}
-              >
-                WhatsApp {whatsappLabel()}
-              </a>
-            </li>
+            {hasWhatsapp && (
+              <li>
+                <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer" className={FOOTER_LINK}>
+                  {layout.whatsappLink(whatsappLabel())}
+                </a>
+              </li>
+            )}
           </ul>
         </div>
       </div>

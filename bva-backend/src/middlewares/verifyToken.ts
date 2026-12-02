@@ -67,4 +67,3 @@ export const verifyToken: RequestHandler = async (req, res, next) => {
   issueCookie(res, session, { kind: session.kind, id: session.subjectId, tenantId: session.tenantId ?? null, role: account.role })
   return next()
 }
-export default verifyToken

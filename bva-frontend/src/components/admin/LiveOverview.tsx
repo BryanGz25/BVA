@@ -1,0 +1,48 @@
+import { auditActionLabel } from '../../utils/auditActions'
+import AdminCard, { StatTiles, Table } from './AdminCard'
+import PanelState from '../panel/PanelState'
+import { formatMoment } from './LiveUi'
+import { useResource } from '../../hooks/useResource'
+import { fetchDashboard } from '../../services/adminTenantService'
+import { adminLive } from '../../content/es'
+
+const { overview: text } = adminLive
+
+/** Resumen con las cifras del servidor y los últimos movimientos de la bitácora. */
+export default function LiveOverview() {
+  const { data, loading, error, reload } = useResource(fetchDashboard)
+  if (loading || error || !data) {
+    return (
+      <AdminCard title={text.title}>
+        <PanelState loading={loading} error={error} empty={false} emptyText="" onRetry={reload} />
+      </AdminCard>
+    )
+  }
+  const stats = [
+    [text.tenants, data.tenants.total],
+    [text.active, data.tenants.byStatus.active ?? 0],
+    [text.trial, data.tenants.byStatus.trial ?? 0],
+    [text.newRequests, data.requests.new],
+    [text.openRequests, data.requests.open],
+    [text.campaigns, data.campaigns.active],
+    [text.blocks, data.security.activeBlocks],
+    [text.failed, data.security.failedLogins24h],
+  ] as const
+  return (
+    <div className="grid gap-6">
+      <StatTiles items={stats.map(([label, value]) => ({ label, value: String(value) }))} />
+      <AdminCard title={text.recent}>
+        <Table
+          head={[...adminLive.audit.head]}
+          rows={data.recentActivity.map((a) => [
+            formatMoment(a.createdAt),
+            a.actorLabel ?? a.actorKind,
+            auditActionLabel(a.action),
+            a.tenantName ?? a.tenantId ?? '—',
+            a.ip ?? '—',
+          ])}
+        />
+      </AdminCard>
+    </div>
+  )
+}

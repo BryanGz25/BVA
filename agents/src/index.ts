@@ -2,7 +2,9 @@ export * from './core/types.js'
 export { AgentInputError, validate, clip } from './core/schema.js'
 export { createLlmClient, DEFAULT_LLM, LlmError } from './core/llm.js'
 export type { ChatMessage, ChatRequest, LlmClient, LlmConfig, LlmResponse, LlmTool, LlmUsage, ToolCall } from './core/llm.js'
-export { runAgent, systemPrompt, FINAL_TOOL, DEFAULT_MAX_STEPS } from './core/runner.js'
+export {
+  runAgent, systemPrompt, sanitizeInline, FINAL_TOOL, DEFAULT_MAX_STEPS, DEFAULT_MAX_TOOL_CALLS, DEFAULT_DEADLINE_MS, DEFAULT_MAX_TOTAL_TOKENS,
+} from './core/runner.js'
 export type { RunOptions, RunOutcome, ToolTrace } from './core/runner.js'
 export { AGENTS, findAgent } from './catalog/index.js'
 export { estimateCosts, costUsd, baseTokens, PROVIDER_PRICES, USAGE_PROFILES, LICENSE_PROPOSAL } from './pricing.js'
