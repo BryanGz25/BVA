@@ -78,7 +78,7 @@ Los cuatro flujos versionados en `n8n/workflows/` solo **reciben** avisos de la 
 
 ## Suscripción vigente (C10)
 
-Las escrituras operativas de `routes/crm.ts` (CRM, agenda, turismo, comercio, cobros y logística), las escrituras de publicaciones y la carga/eliminación de archivos requieren una suscripción `active` o `trialing` cuyo periodo incluya hoy (fecha de Costa Rica, extremos incluidos). Se consulta por empresa en cada petición. Sin ella la API responde 402 con `code: subscription_inactive`; el panel muestra un aviso y acceso a Plan para el dueño.
+Las escrituras operativas de `routes/crm.ts` (CRM, agenda, turismo, comercio, cobros y logística), las escrituras de publicaciones y la carga/eliminación de archivos requieren una suscripción `active`, `trialing` o `past_due` cuyo periodo ya haya empezado y haya terminado hace como máximo **5 días de gracia** (`SUBSCRIPTION_GRACE_DAYS`; fecha de Costa Rica, extremos incluidos). La gracia existe porque los pagos se registran a mano en `/admin`: sin ella, quien ya pagó quedaría bloqueado hasta que BVA lo anote. Se consulta por empresa en cada petición. Sin ella la API responde 402 con `code: subscription_inactive`; el panel muestra un aviso y acceso a Plan para el dueño.
 
 La matriz no distingue operaciones por suscripción: el criterio aplicado es cobrar por las escrituras operativas. Todas las lecturas y exportaciones conservan sus permisos previos, incluso sin suscripción. Perfil, consentimientos, exportación de datos, solicitud de baja, suscripciones y pagos quedan disponibles (Ley 8968). Marca y gestión de acceso tampoco se bloquean. La compra y ejecución de agentes mantienen su cobro y licencias independientes.
 
