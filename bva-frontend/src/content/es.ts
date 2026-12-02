@@ -3939,3 +3939,5 @@ export const panelExtras = {
 }
 
 export const httpErrors = { tooMany: 'Hizo muchas acciones seguidas. Espere un minuto e inténtelo de nuevo.' }
+
+export const subscriptionConfirmation = { question: '¿Seguro que desea cancelar la suscripción?', yes: 'Sí, cancelar', no: 'No' }

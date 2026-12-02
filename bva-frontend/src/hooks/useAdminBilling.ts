@@ -26,17 +26,21 @@ function useStatusList<T>(fetchPage: (q: ListQuery, signal: AbortSignal) => Prom
 export function useAdminSubscriptions() {
   const list = useStatusList<ApiSubscription>(fetchSubscriptions)
   const action = useAction(adminLive.saveError)
+  const [cancelling, setCancelling] = useState<ApiSubscription | null>(null)
   const [paying, setPaying] = useState<ApiSubscription | null>(null)
 
   const toggle = async (subscription: ApiSubscription) => {
     const next = subscription.status === 'cancelled' ? 'active' : 'cancelled'
-    if (await action.run(() => setSubscriptionStatus(subscription.id, next), adminLive.saved)) list.reload()
+    if (await action.run(() => setSubscriptionStatus(subscription.id, next), adminLive.saved)) {
+      setCancelling(null)
+      list.reload()
+    }
   }
   const paid = () => {
     setPaying(null)
     list.reload()
   }
-  return { ...list, paying, setPaying, paid, toggle, state: action.state, busy: action.busy }
+  return { ...list, paying, setPaying, paid, cancelling, setCancelling, toggle, state: action.state, busy: action.busy }
 }
 
 /** Alta de una suscripción. */
