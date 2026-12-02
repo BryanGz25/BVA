@@ -88,7 +88,8 @@ export const MIGRATIONS: readonly Migration[] = [
   },
   {
     id: '2026-12-02-02-waha-reglas',
-    up: async () => { await WahaRule.sync() },
+    // En una base vacía aún no existe `tenants`: el sync() final crea la tabla en orden.
+    up: async (q) => { if (await hasTable(q, 'tenants')) await WahaRule.sync() },
   },
   {
     id: '2026-12-02-02-logistica-paradas',
