@@ -139,11 +139,14 @@ export async function processWahaMessage(config: WahaConfig, message: WahaIncomi
 export const pruneWahaMessages = (days = WAHA_MESSAGE_DAYS) =>
   WahaMessage.destroy({ where: { createdAt: { [Op.lt]: new Date(Date.now() - days * 86_400_000) } } })
 
-/** Solo al arrancar: ningún trabajador del proceso anterior sigue activo. */
+/**
+ * Solo al arrancar: ningún trabajador del proceso anterior sigue activo. Un mensaje que quedó
+ * «procesando» pudo haberse respondido justo antes del reinicio: no se reenvía (quedaría
+ * duplicado), pasa a `uncertain` para que lo revise una persona. Los `pending` nunca se enviaron
+ * y se retoman una vez.
+ */
 export async function recoverWahaMessages(config: WahaConfig, sender?: WahaSender): Promise<void> {
-  const cutoff = new Date(Date.now() - 600_000)
-  await WahaMessage.update({ status: 'uncertain' }, { where: { status: 'processing', updatedAt: { [Op.lt]: cutoff } } })
-  await WahaMessage.update({ status: 'pending' }, { where: { status: 'processing', updatedAt: { [Op.gte]: cutoff } } })
+  await WahaMessage.update({ status: 'uncertain' }, { where: { status: 'processing' } })
   const messages = await WahaMessage.findAll({ where: { status: 'pending' }, order: [['id', 'ASC']] })
   for (const message of messages) await processWahaMessage(config, { tenantId: String(message.tenantId), session: message.session, messageId: message.messageId, chatId: message.chatId, text: message.text }, sender)
 }

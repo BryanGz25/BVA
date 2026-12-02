@@ -161,7 +161,7 @@ test('WAHA: los mensajes viejos se borran', async () => {
 
 const incoming = (tenantId: string, messageId: string) => ({ tenantId, messageId, session: 'clinica', chatId: '50688881234@c.us', text: 'Consulta privada del cliente' })
 
-test('C8: recupera pendientes y processing recientes una vez; antiguos quedan uncertain', async () => {
+test('C8: al arrancar retoma los pendientes una vez; los que quedaron procesando no se reenvían', async () => {
   const tenant = await m.Tenant.findOne({ where: { slug: 'clinica-waha' } })
   const pending = incoming(String(tenant!.id), 'recover-pending')
   await m.WahaMessage.create(pending)
@@ -172,8 +172,10 @@ test('C8: recupera pendientes y processing recientes una vez; antiguos quedan un
   const sender = { sendText: async (message: typeof sent[number]) => void sent.push(message) }
   await recoverWahaMessages(waha, sender)
   await recoverWahaMessages(waha, sender)
-  assert.equal(sent.length, before + 2)
+  // Solo el pendiente se responde, y una sola vez aunque se recupere dos veces.
+  assert.equal(sent.length, before + 1)
   assert.equal(await statusOf('recover-old'), 'uncertain')
+  assert.equal(await statusOf('recover-recent'), 'uncertain')
   const run = await m.AgentRun.findOne({ where: { tenantId: tenant!.id }, order: [['id', 'DESC']] })
   assert.equal(run!.trigger, 'token')
   assert.equal(run!.promptTokens, 1)
