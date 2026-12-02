@@ -73,6 +73,8 @@ export type PreviewState = {
 export type PreviewAction =
   | { type: 'template'; id: string }
   | { type: 'field'; key: TextField; value: string }
+  /** La foto propia de portada apareció o se quitó: con foto se usa; sin ella, vuelve el color. */
+  | { type: 'coverPhoto'; present: boolean }
   | { type: 'shape'; value: LogoShape }
   | { type: 'plan'; id: string }
   | { type: 'billing'; value: Billing }
@@ -222,6 +224,9 @@ export function previewReducer(state: PreviewState, action: PreviewAction): Prev
       return isBlankPlan(action.id) ? editDraft(state, { ...draft, plan: action.id }) : state
     case 'billing':
       return editDraft(state, { ...draft, billing: action.value })
+    case 'coverPhoto':
+      if (action.present) return draft.cover === 'propia' ? state : editDraft(state, { ...draft, cover: 'propia' })
+      return draft.cover === 'propia' ? editDraft(state, { ...draft, cover: 'color' }) : state
     case 'field':
       return editDraft(state, {
         ...draft,

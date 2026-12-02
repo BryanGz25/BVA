@@ -141,3 +141,16 @@ describe('vista previa de la página blanca: ayudas', () => {
     )
   })
 })
+
+describe('foto propia de portada', () => {
+  it('al subirla se usa; al quitarla vuelve el color', () => {
+    const withPhoto = run([{ type: 'coverPhoto', present: true }])
+    expect(withPhoto.draft.cover).toBe('propia')
+    expect(run([{ type: 'coverPhoto', present: false }], withPhoto).draft.cover).toBe('color')
+  })
+
+  it('sin foto no toca una portada que no sea la propia', () => {
+    const start = initialState()
+    expect(run([{ type: 'coverPhoto', present: false }], start)).toBe(start)
+  })
+})

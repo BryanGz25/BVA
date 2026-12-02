@@ -142,36 +142,5 @@ export function StatTiles({ items }: { items: readonly { label: string; value: s
   )
 }
 
-/** Botones de filtro con su cantidad, para las tablas del panel. */
-export function FilterChips<T extends string>({
-  options,
-  value,
-  onChange,
-  label,
-}: {
-  options: readonly { id: T; label: string; count?: number }[]
-  value: T
-  onChange: (id: T) => void
-  label: string
-}) {
-  return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
-      {options.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          aria-pressed={value === o.id}
-          onClick={() => onChange(o.id)}
-          className={`min-h-9 cursor-pointer rounded-full border px-3 text-xs font-semibold transition-colors ${
-            value === o.id
-              ? 'border-fg bg-fg text-surface'
-              : 'border-edge bg-surface text-dim hover:text-fg'
-          }`}
-        >
-          {o.label}
-          {o.count !== undefined && <span className="ml-1.5 opacity-70">{o.count}</span>}
-        </button>
-      ))}
-    </div>
-  )
-}
+/** Se mudó a components/ui (lo usa también el sitio); se reexporta para no romper imports existentes. */
+export { default as FilterChips } from '../ui/FilterChips'

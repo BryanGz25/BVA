@@ -1,7 +1,7 @@
 import Button from '../ui/Button'
 import BrowserWindow from '../ui/BrowserWindow'
 import PreviewSite from '../clientSite/PreviewSite'
-import { FilterChips } from '../admin/AdminCard'
+import FilterChips from '../ui/FilterChips'
 import { exampleSite, exampleTarget } from '../../utils/gallery'
 import { siteAddress } from '../../utils/blankPreview'
 import { exampleText } from '../../utils/galleryText'

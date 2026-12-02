@@ -16,6 +16,7 @@ import {
   type LogoShape,
   type TextField,
 } from '../utils/blankPreview'
+import { readStorage, writeStorage } from '../utils/storage'
 import type { Billing } from '../utils/pricing'
 import type { BlankBlockId, EditableBlockId } from '../config/blocks'
 import type { PreviewItem } from '../content/es'
@@ -31,14 +32,6 @@ export type ContactPrefill = {
 const STAGE_MS = 900
 const STAGE_MS_REDUCED = 250
 
-function readSaved(): string | null {
-  try {
-    return window.localStorage.getItem(PREVIEW_STORAGE_KEY)
-  } catch {
-    return null
-  }
-}
-
 /**
  * Estado del editor guiado de la página blanca: borrador, paso actual, validación,
  * guardado en este navegador y la publicación simulada (tres etapas con animación).
@@ -47,27 +40,18 @@ function readSaved(): string | null {
 export function useBlankPreview({ coverUrl }: { coverUrl: string | null }) {
   const location = useLocation()
   const [state, dispatch] = useReducer(previewReducer, location.state, (navState: unknown) =>
-    startFromNavigation(restoreState(readSaved()), navState),
+    startFromNavigation(restoreState(readStorage(PREVIEW_STORAGE_KEY)), navState),
   )
   const reduced = useReducedMotion()
   const navigate = useNavigate()
   const timers = useRef<number[]>([])
 
-  const cover = state.draft.cover
-  useEffect(() => {
-    if (coverUrl) dispatch({ type: 'field', key: 'cover', value: 'propia' })
-    else if (cover === 'propia') dispatch({ type: 'field', key: 'cover', value: 'color' })
-    // Solo reacciona a que la foto aparezca o se quite.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [coverUrl])
+  // Solo reacciona a que la foto aparezca o se quite; el reductor decide con el borrador actual.
+  const hasCoverPhoto = Boolean(coverUrl)
+  useEffect(() => dispatch({ type: 'coverPhoto', present: hasCoverPhoto }), [hasCoverPhoto])
 
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(PREVIEW_STORAGE_KEY, serializeState(state))
-    } catch {
-      // Sin almacenamiento (modo privado): la vista previa funciona igual, solo no se recuerda.
-    }
-  }, [state])
+  // Sin almacenamiento (modo privado) la vista previa funciona igual; solo no se recuerda.
+  useEffect(() => void writeStorage(PREVIEW_STORAGE_KEY, serializeState(state)), [state])
 
   useEffect(() => () => timers.current.forEach((id) => window.clearTimeout(id)), [])
 

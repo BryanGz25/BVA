@@ -17,15 +17,8 @@ import {
   type PanelStyle,
 } from '../utils/modularPlan'
 import { bestAddOn, modularQuote, type Billing } from '../utils/pricing'
+import { readStorage, writeStorage } from '../utils/storage'
 import type { ContactPrefill } from './useBlankPreview'
-
-function readSaved(): string | null {
-  try {
-    return window.localStorage.getItem(PLAN_STORAGE_KEY)
-  } catch {
-    return null
-  }
-}
 
 /**
  * Estado del armado del plan modular: rubro, plantilla, módulos, marca, forma de pago y pasos.
@@ -34,17 +27,12 @@ function readSaved(): string | null {
 export function useModularPlan() {
   const location = useLocation()
   const [state, dispatch] = useReducer(planReducer, location.state, (navState: unknown) =>
-    startPlanFromNavigation(restorePlan(readSaved()), navState),
+    startPlanFromNavigation(restorePlan(readStorage(PLAN_STORAGE_KEY)), navState),
   )
   const navigate = useNavigate()
 
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(PLAN_STORAGE_KEY, serializePlan(state))
-    } catch {
-      // Sin almacenamiento el asistente funciona igual; solo no recuerda el plan.
-    }
-  }, [state])
+  // Sin almacenamiento el asistente funciona igual; solo no recuerda el plan.
+  useEffect(() => void writeStorage(PLAN_STORAGE_KEY, serializePlan(state)), [state])
 
   useEffect(() => {
     if (!state.lastActivated) return undefined

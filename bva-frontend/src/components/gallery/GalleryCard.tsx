@@ -48,10 +48,11 @@ function GalleryCardBase({ example, onView, first = false }: { example: GalleryE
           {t.layout} · {t.detail}
         </p>
         <div className="mt-auto flex flex-wrap gap-2 pt-3">
-          <Button to={target.to} state={target.state} data-tour={first ? 'usar' : undefined} className="flex-1">
+          {/* Sin cortar el texto: si no caben juntos, «Ver en grande» baja a su propia fila. */}
+          <Button to={target.to} state={target.state} data-tour={first ? 'usar' : undefined} className="flex-1 whitespace-nowrap">
             {gallery.use}
           </Button>
-          <Button variant="secondary" onClick={() => onView(example.id)}>
+          <Button variant="secondary" onClick={() => onView(example.id)} className="flex-1 whitespace-nowrap">
             {gallery.view}
           </Button>
         </div>

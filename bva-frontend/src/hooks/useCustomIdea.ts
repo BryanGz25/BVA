@@ -13,33 +13,21 @@ import {
   type IdeaMulti,
   type IdeaSingle,
 } from '../utils/customIdea'
+import { readStorage, writeStorage } from '../utils/storage'
 import type { ContactPrefill } from './useBlankPreview'
 
 const STORAGE_KEY = 'bva:idea-a-medida:v1'
-
-function readSaved(): string | null {
-  try {
-    return window.localStorage.getItem(STORAGE_KEY)
-  } catch {
-    return null
-  }
-}
 
 /**
  * Estado del asistente «Construyamos su idea»: respuestas, paso, validación, sugerencia del camino
  * más simple y envío al formulario de contacto con la idea ya escrita. Se guarda en este navegador.
  */
 export function useCustomIdea() {
-  const [state, dispatch] = useReducer(ideaReducer, null, () => restoreIdea(readSaved()))
+  const [state, dispatch] = useReducer(ideaReducer, null, () => restoreIdea(readStorage(STORAGE_KEY)))
   const navigate = useNavigate()
 
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, serializeIdea(state))
-    } catch {
-      // Sin almacenamiento: funciona igual, solo no recuerda la idea.
-    }
-  }, [state])
+  // Sin almacenamiento funciona igual; solo no recuerda la idea.
+  useEffect(() => void writeStorage(STORAGE_KEY, serializeIdea(state)), [state])
 
   const actions = useMemo(
     () => ({

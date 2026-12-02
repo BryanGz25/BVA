@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { readFlag, useDismissible } from './useWizardUi'
+import { writeStorage } from '../utils/storage'
 
 /** Marca de «ya se le ofreció el recorrido», común a todo el sitio (ver config/legal.ts). */
 export const FIRST_VISIT_KEY = 'bva:primera-vez'
@@ -14,13 +15,9 @@ export function useFirstVisitOffer(storageKey: string) {
   const [offeredBefore] = useState(() => readFlag(FIRST_VISIT_KEY))
   const visible = own.visible && !offeredBefore
 
+  // Sin almacenamiento, se ofrece de nuevo en la próxima visita.
   useEffect(() => {
-    if (!visible) return
-    try {
-      window.localStorage.setItem(FIRST_VISIT_KEY, '1')
-    } catch {
-      // Sin almacenamiento: se ofrece de nuevo en la próxima visita.
-    }
+    if (visible) writeStorage(FIRST_VISIT_KEY, '1')
   }, [visible])
 
   return { visible, dismiss: own.dismiss }

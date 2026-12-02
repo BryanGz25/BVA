@@ -3,26 +3,19 @@ import { useLocation } from 'react-router-dom'
 import { ANALYTICS } from '../config/site'
 import { PRIVATE_PATHS } from '../config/routes'
 import { loadAnalytics, type AnalyticsConfig } from '../services/analyticsService'
+import { readStorage, removeStorage, writeStorage } from '../utils/storage'
 
 export const CONSENT_KEY = 'bva:analitica'
 export type Consent = 'si' | 'no' | null
 
 const readConsent = (): Consent => {
-  try {
-    const value = window.localStorage.getItem(CONSENT_KEY)
-    return value === 'si' || value === 'no' ? value : null
-  } catch {
-    return null
-  }
+  const value = readStorage(CONSENT_KEY)
+  return value === 'si' || value === 'no' ? value : null
 }
 
 /** Borra la decisión y recarga: así deja de correr lo ya descargado y se vuelve a preguntar. */
 export function resetConsent() {
-  try {
-    window.localStorage.removeItem(CONSENT_KEY)
-  } catch {
-    // Sin almacenamiento no había decisión guardada.
-  }
+  removeStorage(CONSENT_KEY)
   window.location.reload()
 }
 
@@ -40,11 +33,7 @@ export function useAnalyticsConsent(config: AnalyticsConfig | null = ANALYTICS) 
 
   const decide = useCallback((value: 'si' | 'no') => {
     setConsent(value)
-    try {
-      window.localStorage.setItem(CONSENT_KEY, value)
-    } catch {
-      // Sin almacenamiento: la decisión vale solo para esta visita.
-    }
+    writeStorage(CONSENT_KEY, value) // sin almacenamiento, la decisión vale solo para esta visita
   }, [])
 
   return {

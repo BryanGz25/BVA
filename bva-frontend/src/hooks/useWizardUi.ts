@@ -1,13 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { readStorage, writeStorage } from '../utils/storage'
 
-/** Lee una marca de localStorage sin romper si el almacenamiento no está disponible. */
-export function readFlag(key: string): boolean {
-  try {
-    return window.localStorage.getItem(key) === '1'
-  } catch {
-    return false
-  }
-}
+/** Lee una marca de localStorage («1» = sí) sin romper si el almacenamiento no está disponible. */
+export const readFlag = (key: string): boolean => readStorage(key) === '1'
 
 /**
  * Aviso que se muestra hasta que la persona lo cierra (y se recuerda en este navegador).
@@ -17,11 +12,7 @@ export function useDismissible(key: string) {
   const [dismissed, setDismissed] = useState(() => readFlag(key))
   const dismiss = useCallback(() => {
     setDismissed(true)
-    try {
-      window.localStorage.setItem(key, '1')
-    } catch {
-      // Sin almacenamiento: queda cerrado solo en esta visita.
-    }
+    writeStorage(key, '1') // sin almacenamiento, queda cerrado solo en esta visita
   }, [key])
   return { visible: !dismissed, dismiss }
 }
