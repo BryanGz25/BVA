@@ -4,6 +4,14 @@ Documento para retomar el trabajo si se corta la sesión.
 
 ## 0. Cómo retomar (léalo primero)
 
+> **Actualización 02/12/2026.** Lo tachado (~~así~~) ya está hecho; no lo repita. Quién hace qué está en [`tareas/README.md`](tareas/README.md), y las reglas para agentes en [`../AGENTS.md`](../AGENTS.md).
+>
+> - Todo lo local quedó integrado y subido: QA, la página pública de Angel y el panel/admin de Bryan.
+>   - PR #2: `fix/qa-navegador` → `develop`.
+>   - PR #3: `develop` → `main`.
+>   - PR #4: `/panel` y `/mi-negocio` unificados en `/panel`.
+> - Desde ahora se trabaja con PR hacia `develop`.
+
 ### Arrancar el proyecto después de apagar la PC
 
 MySQL **no** es un servicio de Windows: hay que arrancarlo a mano. En PowerShell, cada comando en su propia ventana:
@@ -32,10 +40,10 @@ cd C:\Users\prueba1\Desktop\bva\bva-frontend; npm run dev     # Web en http://lo
 
 Si se cortaron los créditos, sus cambios siguen en esas carpetas. Para terminar:
 
-1. En cada una: revisar `git status`, correr las verificaciones y hacer commit.
-2. `git checkout develop`, luego unir `fix/qa-navegador` y después `feat/pagos-agentes`.
+1. ~~En cada una: revisar `git status`, correr las verificaciones y hacer commit.~~ (02/12: hecho; los pagos quedaron en `feat/pagos-agentes`)
+2. ~~`git checkout develop`, luego unir `fix/qa-navegador`~~ (PR #2) y después `feat/pagos-agentes` (en curso).
 3. Correr las verificaciones de la sección 5.
-4. Subir `develop` y abrir un pull request hacia `main`.
+4. ~~Subir `develop` y abrir un pull request hacia `main`.~~ (PR #3)
 
 **Cuidado al borrar worktrees:** algunos tienen enlaces (junctions) a `node_modules`. Quítelos con `cmd /c rmdir <carpeta>\node_modules` antes de borrar, o se borran las dependencias originales.
 
@@ -86,7 +94,7 @@ Cinco agentes (requisitos de FWD, backend, frontend y agentes de IA, y dos recor
 
 ---
 
-## 2. En curso: compra automática de agentes
+## 2. En curso: compra automática de agentes (Claude, rama `feat/pagos-agentes`)
 
 Pedido: administrar los agentes desde el panel, y que el cliente elija, pague y quede activado sin proceso manual.
 
@@ -146,20 +154,23 @@ Su documentación no muestra los campos de cliente, algunas rutas de consulta ni
 ## 4. Lo que sigue sin hacer (código)
 
 - Endpoints `/pages` y `/fleet/positions` (falta fuente GPS); rutas de reparto; borrado de camiones y conductores; expediente de pacientes.
-- Restringir al colaborador a «sus» clientes y oportunidades.
+- Restringir al colaborador a «sus» clientes y oportunidades. **Asignado a Codex ([C2](tareas/codex-2-colaborador-sus-clientes.md)).**
 - Vista agregada de la bitácora de agentes y soporte de usuarios para el superadmin.
 - Pantallas de notas de BVA, textos legales (el sitio usa `content/es.ts`), consentimientos agregados, archivos, agente 16 y bandeja de WhatsApp.
 - WAHA: reglas fijas, reproceso de mensajes atascados y registro de consumo en `agent_runs`.
 - Archivos: antivirus, conexión con el agente de facturas y respaldo del volumen.
 - Exigir suscripción vigente en las rutas que la matriz marca así (los pagos de agentes cubren solo los agentes).
 - Validación por middleware en el resto de las rutas.
-- Flujo de n8n para facturas por correo.
+- Flujo de n8n para facturas por correo. **Asignado a Codex ([C3](tareas/codex-3-n8n-facturas.md)).**
 - Agente `rag` con documentos propios.
 - Redis para límites con varias instancias; caché de sesiones.
 - Pruebas contra MySQL real y del script `admin`.
 - Probar Docker (esta PC no lo tiene) y restaurar un respaldo.
 - Separar `es.ts` por página; blog de SEO local; agente de demostración en el sitio.
-- Trabajar con pull requests en lugar de merges locales.
+- ~~Trabajar con pull requests en lugar de merges locales.~~ (02/12: PR #2, #3 y #4)
+
+- Detalles de las pruebas en navegador (429, CSV, confirmar cancelación, calculadora, bitácora legible). **Asignado a Codex ([C1](tareas/codex-1-detalles-qa.md)).**
+- ~~Unificar `/panel` y `/mi-negocio`.~~ (02/12: PR #4)
 
 Decisiones por revisar del CRM: cobros y logística quedaron bajo el módulo `commerce`; el auditor ve el CRM con datos personales ocultos aunque la matriz no se lo da; cualquier colaborador puede editar clientes.
 
