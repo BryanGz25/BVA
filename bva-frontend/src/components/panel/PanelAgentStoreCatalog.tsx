@@ -13,27 +13,32 @@ export default function PanelAgentStoreCatalog({
   const data = a.data!
   return (
     <div className="grid gap-5">
-      {data.trial.available && (
+      {data.trial.available && a.trialProducts.length > 0 && (
         <AdminCard title={text.trial} lead={text.trialLead(data.trial.days, data.trial.runs)}>
-          <div className="grid gap-2">
-            {data.products
-              .filter(
-                (p) =>
-                  p.kind === 'agent' && p.isActive && !data.licensed.some((l) => l.code === p.code),
-              )
-              .map((p) => (
-                <div key={p.code} className="flex justify-between gap-3">
-                  <span>{p.name}</span>
-                  {manage && (
-                    <Button
-                      disabled={a.busy}
-                      onClick={() => void a.action('trial', { agentCode: p.code })}
-                    >
-                      {text.try}
-                    </Button>
-                  )}
-                </div>
-              ))}
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="grid min-w-0 flex-1 gap-1">
+              {text.agent}
+              <select
+                value={a.trialAgent}
+                onChange={(e) => a.setTrialCode(e.target.value)}
+                disabled={!manage || a.busy}
+                className="min-h-12 w-full rounded border border-edge bg-surface p-2 text-fg"
+              >
+                {a.trialProducts.map((p) => (
+                  <option key={p.code} value={p.code}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {manage && (
+              <Button
+                disabled={a.busy}
+                onClick={() => void a.action('trial', { agentCode: a.trialAgent })}
+              >
+                {text.try}
+              </Button>
+            )}
           </div>
         </AdminCard>
       )}
@@ -52,13 +57,21 @@ export default function PanelAgentStoreCatalog({
                 {money(p.price)}
                 {text.base}
               </small>
-              <p>
-                {p.kind === 'agent'
-                  ? text.runs(p.includedRuns) + text.monthly
-                  : p.agents
-                      .map((agent) => `${agent.name}: ${text.runs(agent.runs)}${text.monthly}`)
-                      .join(' / ')}
-              </p>
+              {p.kind === 'agent' ? (
+                <p>
+                  {text.runs(p.includedRuns)}
+                  {text.monthly}
+                </p>
+              ) : (
+                <ul className="grid list-disc gap-1 pl-5">
+                  {p.agents.map((agent) => (
+                    <li key={agent.code}>
+                      {agent.name}: {text.runs(agent.runs)}
+                      {text.monthly}
+                    </li>
+                  ))}
+                </ul>
+              )}
               {p.kind === 'pack' && packSavings(p, data.products) > 0 && (
                 <p>{text.savings(money(packSavings(p, data.products)))}</p>
               )}
