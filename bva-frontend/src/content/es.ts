@@ -4114,3 +4114,12 @@ export const adminSupport = {
     : action === 'disabled' ? `¿Desea desactivar a ${email}? Se cerrarán sus sesiones y se revocará su acceso.` : `¿Desea activar a ${email}?`,
   linkSent: 'Se envió el enlace de restablecimiento por correo.', saved: 'Se actualizó el estado del usuario.', error: 'No se pudo completar la acción. Inténtelo de nuevo.',
 }
+
+export const logisticsRoute = {
+  title: 'Ruta de reparto', address: 'Dirección', order: 'Pedido (identificador)', add: 'Agregar parada',
+  up: 'Subir', down: 'Bajar', delivered: 'Entregada', failed: 'Fallida', pending: 'Pendiente',
+  empty: 'Este despacho todavía no tiene paradas.', remove: 'Borrar o desactivar',
+  confirm: '¿Desea borrar este registro? Si tiene despachos, quedará inactivo para conservar el historial.',
+  removed: 'Se eliminó el registro o se desactivó para conservar su historial de despachos.',
+  assignedTo: 'Asignar responsable',
+}

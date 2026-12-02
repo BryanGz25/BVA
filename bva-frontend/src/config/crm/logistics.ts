@@ -1,5 +1,5 @@
 /** Logística: despachos, camiones y conductores. */
-import { crm } from '../../content/es'
+import { crm, logisticsRoute } from '../../content/es'
 import { day, moment, options, str, type CrmAction, type CrmField, type CrmResource } from '../../utils/crm'
 
 const { fields: f, actions: a, row } = crm
@@ -32,6 +32,7 @@ export const dispatches: CrmResource = {
   badge: (r) => ({ value: str(r, 'status'), tone: r.status === 'delivered' ? 'ok' : r.status === 'failed' ? 'warn' : r.status === 'cancelled' ? 'off' : 'info' }),
   create: { access: 'write', fields: dispatchFields },
   actions: [
+    { id: 'assign', label: logisticsRoute.assignedTo, access: 'manage', kind: 'form', method: 'PATCH', prefill: true, path: (r) => `/logistics/dispatches/${r.id}`, fields: [{ name: 'assignedTo', label: logisticsRoute.assignedTo, type: 'select', source: { path: '/logistics/assignees', label: (r) => str(r, 'fullName') } }], when: (r) => !['delivered', 'cancelled'].includes(str(r, 'status')) },
     step('depart', a.depart, 'in_route', ['assigned']),
     step('deliver', a.deliver, 'delivered', ['in_route']),
     step('failed', a.failed, 'failed', ['in_route']),
@@ -62,6 +63,7 @@ export const vehicles: CrmResource = {
   badge: (r) => ({ value: str(r, 'status'), tone: r.status === 'available' ? 'ok' : r.status === 'inactive' ? 'off' : 'info' }),
   create: { access: 'manage', fields: vehicleFields },
   actions: [
+    { id: 'delete', label: logisticsRoute.remove, access: 'manage', kind: 'send', method: 'DELETE', confirm: logisticsRoute.confirm, path: (r) => `/logistics/vehicles/${r.id}` },
     { id: 'status', label: a.changeStatus, access: 'write', kind: 'form', method: 'PATCH', prefill: true, path: (r) => `/logistics/vehicles/${r.id}`, fields: [vehicleStatus] },
     { id: 'edit', label: a.edit, access: 'manage', kind: 'form', method: 'PATCH', prefill: true, path: (r) => `/logistics/vehicles/${r.id}`, fields: vehicleFields },
   ],
@@ -82,6 +84,7 @@ export const drivers: CrmResource = {
   badge: (r) => ({ value: str(r, 'status'), tone: r.status === 'available' ? 'ok' : r.status === 'inactive' ? 'off' : 'info' }),
   create: { access: 'manage', fields: driverFields },
   actions: [
+    { id: 'delete', label: logisticsRoute.remove, access: 'manage', kind: 'send', method: 'DELETE', confirm: logisticsRoute.confirm, path: (r) => `/logistics/drivers/${r.id}` },
     { id: 'status', label: a.changeStatus, access: 'write', kind: 'form', method: 'PATCH', prefill: true, path: (r) => `/logistics/drivers/${r.id}`, fields: [driverStatus] },
     { id: 'edit', label: a.edit, access: 'manage', kind: 'form', method: 'PATCH', prefill: true, path: (r) => `/logistics/drivers/${r.id}`, fields: driverFields },
   ],

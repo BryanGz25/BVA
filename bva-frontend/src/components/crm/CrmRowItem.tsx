@@ -1,3 +1,4 @@
+import LogisticsRoute from './LogisticsRoute'
 import { valueLabel, type CrmAction, type CrmResource, type CrmRow } from '../../utils/crm'
 import { BADGE_TONE, SMALL_BUTTON } from './crmClasses'
 
@@ -24,6 +25,7 @@ export default function CrmRowItem({ resource, row, actions, onAction }: Props) 
           ))}
         </div>
       )}
+      {resource.key === 'dispatches' && <LogisticsRoute id={row.id} writable={actions.length > 0 && !['delivered', 'cancelled'].includes(String(row.status))} />}
     </li>
   )
 }
