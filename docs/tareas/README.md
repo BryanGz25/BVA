@@ -4,7 +4,7 @@ Cada tarea tiene una sola persona o agente a cargo. Para que nadie repita trabaj
 
 - Antes de empezar, confirme aquí que la tarea es suya.
 - Al terminar, táchela (`~~…~~`) y anote el PR.
-- Rama base para todas, mientras no entren los PR #2 y #4: **`feat/unificar-paneles`**. Cuando entren, use `develop`.
+- Rama base desde el 02/12: **`integracion/02-12`** (PR #9, que reúne todo lo anterior). Cuando entre, use `develop`.
 
 | Tarea | A cargo | Rama | Archivos principales | Estado |
 | --- | --- | --- | --- | --- |
@@ -14,6 +14,9 @@ Cada tarea tiene una sola persona o agente a cargo. Para que nadie repita trabaj
 | ~~[C1. Detalles de las pruebas en navegador](codex-1-detalles-qa.md)~~ | Codex | `fix/codex-detalles-qa` | servicios HTTP del frontend, `LiveAudit`, `LiveSubscriptions`, calculadora, exportación CSV | hecho por Codex, PR #5 |
 | ~~[C2. El colaborador ve solo sus clientes y oportunidades](codex-2-colaborador-sus-clientes.md)~~ | Codex | `feat/codex-colaborador-asignados` | controladores y pruebas del CRM | hecho por Codex, PR #6 |
 | ~~[C3. Flujo de n8n de facturas por correo](codex-3-n8n-facturas.md)~~ | Codex | `feat/codex-n8n-facturas` | `n8n/workflows/`, `docs/automatizaciones.md` | hecho por Codex, PR #7 |
+| [C6. Pantallas de /admin para API que ya existen](codex-6-pantallas-admin.md) | Codex | `feat/codex-pantallas-admin` | `components/admin/Live*` nuevos, hooks, servicios, `es.ts` | Pendiente |
+| [C7. Bitácora de agentes global y soporte a usuarios](codex-7-soporte-superadmin.md) | Codex | `feat/codex-soporte-superadmin` | controladores y rutas de `/admin`, pruebas, detalle de empresa | Pendiente |
+| Pruebas contra MySQL real (sesiones, transacciones, cupo, migraciones) | Claude | `test/mysql-real` | `bva-backend/test/mysql/`, script de prueba | En curso |
 
 Archivos que **nadie más** debe tocar mientras la compra de agentes esté en curso:
 
