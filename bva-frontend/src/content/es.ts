@@ -4028,6 +4028,7 @@ export const adminAgentSales = {
   optionalRuns: 'Ejecuciones (opcional)',
   grant: 'Regalar',
   choose: 'Seleccione una opción',
+}
 
 export const httpErrors = { tooMany: 'Hizo muchas acciones seguidas. Espere un minuto e inténtelo de nuevo.' }
 
