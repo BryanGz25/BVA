@@ -11,5 +11,7 @@ export function useSavingsCalculator() {
     toAmount(rate, SAVINGS_LIMITS.rate),
     share,
   )
-  return { hours, setHours, rate, setRate, share, setShare, result }
+  const blurHours = () => setHours(String(toAmount(hours, SAVINGS_LIMITS.hours)))
+  const blurRate = () => setRate(String(toAmount(rate, SAVINGS_LIMITS.rate)))
+  return { blurHours, blurRate, hours, setHours, rate, setRate, share, setShare, result }
 }
