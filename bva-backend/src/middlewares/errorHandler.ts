@@ -13,7 +13,7 @@ export const notFound: RequestHandler = (_req, _res, next) => next(new HttpError
 export const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, _next) => {
   if (error instanceof HttpError) {
     if (error.headers) res.set(error.headers)
-    res.status(error.status).json({ error: error.message })
+    res.status(error.status).json({ error: error.message, ...(error.code ? { code: error.code } : {}) })
     return
   }
   const type = (error as { type?: string } | null)?.type

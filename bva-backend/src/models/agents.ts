@@ -12,6 +12,9 @@ import { CURRENCY, foreignKey, money, primaryKey, type Id } from './shared.js'
 
 export const AGENT_RUN_RESULTS = ['ok', 'revisar', 'error'] as const
 export const AGENT_RUN_TRIGGERS = ['user', 'token'] as const
+/** Cómo nació una licencia: a mano (BVA), comprada, prueba gratuita o cortesía. */
+export const LICENSE_SOURCES = ['manual', 'paid', 'trial', 'courtesy'] as const
+export type LicenseSource = (typeof LICENSE_SOURCES)[number]
 
 /** Los id salen siempre como texto (MySQL los da como texto y SQLite como número). */
 const idOrNull = (id: Id | null | undefined) => (id === null || id === undefined ? null : String(id))
@@ -37,12 +40,18 @@ export class AgentLicense extends Model<InferAttributes<AgentLicense>, InferCrea
   declare activeFrom: Date
   /** null = sigue vigente. */
   declare activeUntil: CreationOptional<Date | null>
+  declare source: CreationOptional<LicenseSource>
+  /** Suscripción que la paga (solo `source = paid`). */
+  declare subscriptionId: CreationOptional<Id | null>
+  /** Pausada (cobro fallido, reembolso, disputa o decisión de BVA): no sirve hasta reactivarse. */
+  declare suspendedAt: CreationOptional<Date | null>
   declare createdAt: CreationOptional<Date>
   declare updatedAt: CreationOptional<Date>
 
-  /** Condición de vigencia en una fecha. */
+  /** Condición de vigencia en una fecha (una licencia pausada no está vigente). */
   static activeAt(now: Date) {
     return {
+      suspendedAt: null,
       activeFrom: { [Op.lte]: now },
       [Op.or]: [{ activeUntil: null }, { activeUntil: { [Op.gt]: now } }],
     }
@@ -155,6 +164,9 @@ export function initAgents(sequelize: Sequelize): void {
       agentId: foreignKey(),
       activeFrom: { type: DataTypes.DATE(3), allowNull: false },
       activeUntil: { type: DataTypes.DATE(3), allowNull: true },
+      source: { type: DataTypes.ENUM(...LICENSE_SOURCES), allowNull: false, defaultValue: 'manual' },
+      subscriptionId: foreignKey(true),
+      suspendedAt: { type: DataTypes.DATE(3), allowNull: true },
       createdAt: DataTypes.DATE(3),
       updatedAt: DataTypes.DATE(3),
     },
@@ -162,7 +174,10 @@ export function initAgents(sequelize: Sequelize): void {
       sequelize,
       underscored: true,
       tableName: 'agent_licenses',
-      indexes: [{ fields: ['tenant_id', 'agent_id', 'active_from'] }],
+      indexes: [
+        { fields: ['tenant_id', 'agent_id', 'active_from'] },
+        { fields: ['subscription_id'], name: 'ix_agent_license_subscription' },
+      ],
       validate: {
         dateOrder(this: AgentLicense) {
           if (this.activeUntil && this.activeUntil <= this.activeFrom) throw new Error('La licencia debe terminar después de empezar')

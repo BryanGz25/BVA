@@ -21,6 +21,9 @@ import { SubscriptionPayment, initBilling } from './billing.js'
 import { LegalDocument, PlatformNote, initPlatformContent } from './platformContent.js'
 import { SocialPost, initSocial } from './social.js'
 import { StoredFile, initFiles } from './files.js'
+import {
+  AgentOrder, AgentPayment, AgentProduct, AgentQuota, AgentSubscription, AgentTrial, PaymentCustomer, PaymentEvent, initAgentCommerce,
+} from './agentCommerce.js'
 
 export { Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment }
 export { Property, Booking, Product, Order, OrderItem, InventoryLog }
@@ -33,6 +36,7 @@ export { Consent, PasswordResetToken }
 export { RequestAssignment, TenantRequestNote }
 export { WahaMessage }
 export { SubscriptionPayment, PlatformNote, LegalDocument, SocialPost, StoredFile }
+export { AgentOrder, AgentPayment, AgentProduct, AgentQuota, AgentSubscription, AgentTrial, PaymentCustomer, PaymentEvent }
 export { ValidationError } from './User.js'
 
 /**
@@ -62,6 +66,7 @@ export function initModels(connection: Sequelize) {
   initPlatformContent(connection)
   initSocial(connection)
   initFiles(connection)
+  initAgentCommerce(connection)
 
   const restrict = { onDelete: 'RESTRICT', onUpdate: 'CASCADE' } as const
 
@@ -118,6 +123,19 @@ export function initModels(connection: Sequelize) {
   AgentRun.belongsTo(User, { as: 'approver', foreignKey: 'approvedBy', ...restrict })
   AgentRun.belongsTo(AgentToken, { foreignKey: 'tokenId', ...restrict })
   AgentToken.belongsTo(User, { as: 'creator', foreignKey: 'createdBy', ...restrict })
+
+  // Venta de agentes: compras, suscripciones, pagos y cupos de cada tenant.
+  ownedByTenant(AgentOrder)
+  ownedByTenant(AgentSubscription)
+  ownedByTenant(AgentPayment)
+  ownedByTenant(AgentQuota)
+  ownedByTenant(AgentTrial)
+  ownedByTenant(PaymentCustomer)
+  AgentOrder.belongsTo(User, { as: 'buyer', foreignKey: 'userId', ...restrict })
+  AgentTrial.belongsTo(User, { foreignKey: 'userId', ...restrict })
+  AgentSubscription.belongsTo(AgentOrder, { as: 'order', foreignKey: 'orderId', ...restrict })
+  AgentPayment.belongsTo(AgentOrder, { as: 'order', foreignKey: 'orderId', ...restrict })
+  AgentPayment.belongsTo(AgentSubscription, { as: 'subscription', foreignKey: 'subscriptionId', ...restrict })
 
   // Logística: camiones, conductores y despachos.
   ownedByTenant(Vehicle)
@@ -189,6 +207,7 @@ export function initModels(connection: Sequelize) {
     DeletionRequest, Agent, AgentLicense, AgentToken, AgentRun, Vehicle, Driver, Dispatch, Receivable,
     Consent, PasswordResetToken, RequestAssignment, TenantRequestNote,
     WahaMessage, SubscriptionPayment, PlatformNote, LegalDocument, SocialPost, StoredFile,
+    AgentProduct, AgentOrder, AgentSubscription, AgentPayment, PaymentEvent, AgentQuota, AgentTrial, PaymentCustomer,
   }
 }
 
