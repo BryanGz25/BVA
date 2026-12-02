@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import AdminShell from './AdminShell'
+import LiveAgentSales from './LiveAgentSales'
 import LiveOverview from './LiveOverview'
 import LiveCompanies from './LiveCompanies'
 import LiveRequests from './LiveRequests'
@@ -14,6 +15,7 @@ import { adminLive } from '../../content/es'
 
 const SECTIONS: Record<string, () => React.JSX.Element> = {
   overview: LiveOverview,
+  agentSales: LiveAgentSales,
   tenants: LiveCompanies,
   subscriptions: LiveSubscriptions,
   payments: LivePayments,
