@@ -90,6 +90,33 @@ export function modularQuote(active: readonly string[], billing: Billing): Modul
   }
 }
 
+export type AddOnHint = { id: string; extraPerMonth: number; savedPerMonth: number }
+
+/**
+ * El módulo que conviene sumar: entre los que cuestan menos que su precio de lista (porque activan
+ * un descuento de paquete o porque el plan llega al tope), el que menos sube la mensualidad; a
+ * igual costo, el que más ahorra. null si ninguno trae ventaja.
+ */
+export function bestAddOn(active: readonly string[], candidates: readonly string[], billing: Billing): AddOnHint | null {
+  const current = modularQuote(active, billing).perMonth
+  // Solo hay algo que contar si el módulo sube el descuento de nivel o el plan toca el tope;
+  // si no, todos los módulos traen el mismo descuento y la sugerencia sería ruido.
+  const nextTier = bundleRate(active.length + 1) > bundleRate(active.length)
+  let best: AddOnHint | null = null
+  for (const id of candidates) {
+    if (active.includes(id)) continue
+    const next = modularQuote([...active, id], billing)
+    if (!nextTier && next.capSavings === 0) continue
+    const extraPerMonth = next.perMonth - current
+    const savedPerMonth = applyBilling(modulePrice(id), billing).perMonth - extraPerMonth
+    if (savedPerMonth <= 0) continue
+    if (!best || extraPerMonth < best.extraPerMonth || (extraPerMonth === best.extraPerMonth && savedPerMonth > best.savedPerMonth)) {
+      best = { id, extraPerMonth, savedPerMonth }
+    }
+  }
+  return best
+}
+
 /** Cotización de un plan de página blanca con la forma de pago. */
 export function blankQuote(
   planId: string,

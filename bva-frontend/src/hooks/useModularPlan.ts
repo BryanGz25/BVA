@@ -4,6 +4,7 @@ import { PATHS } from '../routing/paths'
 import { PLAN_HIGHLIGHT_MS, PLAN_STORAGE_KEY } from '../config/modularPlan'
 import { modularPlan } from '../content/es'
 import {
+  MODULE_IDS,
   PLAN_STEP_IDS,
   displayName,
   planReducer,
@@ -15,7 +16,7 @@ import {
   type PackId,
   type PanelStyle,
 } from '../utils/modularPlan'
-import { modularQuote, type Billing } from '../utils/pricing'
+import { bestAddOn, modularQuote, type Billing } from '../utils/pricing'
 import type { ContactPrefill } from './useBlankPreview'
 
 function readSaved(): string | null {
@@ -84,6 +85,8 @@ export function useModularPlan() {
     stepId: PLAN_STEP_IDS[state.step],
     error: planStepError(state.step, state),
     quote: modularQuote(state.active, state.billing),
+    /** El módulo que conviene sumar (descuento de paquete o tope), o null. */
+    addOn: bestAddOn(state.active, MODULE_IDS, state.billing),
     actions,
     wantThisPlan,
   }

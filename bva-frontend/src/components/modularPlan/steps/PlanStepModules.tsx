@@ -1,3 +1,4 @@
+import AddOnHint from '../AddOnHint'
 import ModuleSwitch from '../ModuleSwitch'
 import { modularPlan } from '../../../content/es'
 import { suggestedFor } from '../../../utils/modularPlan'
@@ -16,6 +17,7 @@ export default function PlanStepModules({ api }: { api: ModularPlanApi }) {
   const { filter, setFilter, tabs, modules } = useModuleFilter(state.active, suggested)
   return (
     <div className="flex flex-col gap-4">
+      <AddOnHint hint={api.addOn} onActivate={actions.toggle} />
       <div role="tablist" aria-label={guide.filtersLabel} className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
         {tabs.map((tab) => {
           const on = filter === tab.id

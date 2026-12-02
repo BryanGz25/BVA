@@ -8,6 +8,7 @@ import {
 import { modularPlan } from '../content/es'
 import {
   applyBilling,
+  bestAddOn,
   benefitsFor,
   blankQuote,
   bundleRate,
@@ -82,5 +83,31 @@ describe('precios: beneficios', () => {
     const blanca = benefitsFor('blanca', 'anual').map((b) => b.id)
     expect(blanca).not.toContain('migracion')
     expect(blanca).not.toContain('tope')
+  })
+})
+
+describe('módulo que conviene sumar', () => {
+  const ALL = Object.keys(MODULE_PRICES)
+
+  it('sin descuento ni tope a la vista no sugiere nada', () => {
+    expect(bestAddOn([], ALL, 'mensual')).toBeNull()
+  })
+
+  it('con dos módulos sugiere el tercero más barato, que activa el paquete', () => {
+    // crm + citas = 19 700. Con campañas: 9 900 + 13 700 − 10 % (1 400) = 22 200.
+    expect(bestAddOn(['crm', 'appointments'], ALL, 'mensual')).toEqual({ id: 'campaigns', extraPerMonth: 2_500, savedPerMonth: 1_400 })
+  })
+
+  it('en el tope, sumar un módulo no sube la mensualidad', () => {
+    const atCap = ['crm', 'appointments', 'tourism', 'commerce', 'ai_agents']
+    expect(bestAddOn(atCap, ALL, 'mensual')).toEqual({ id: 'campaigns', extraPerMonth: 0, savedPerMonth: MODULE_PRICES.campaigns })
+  })
+
+  it('con tres módulos no insiste: el cuarto no cambia el descuento', () => {
+    expect(bestAddOn(['crm', 'appointments', 'campaigns'], ALL, 'mensual')).toBeNull()
+  })
+
+  it('no sugiere un módulo que ya está activo', () => {
+    expect(bestAddOn(['crm', 'appointments'], ['crm'], 'mensual')).toBeNull()
   })
 })

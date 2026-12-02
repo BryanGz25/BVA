@@ -2366,6 +2366,11 @@ export const modularPlan = {
     stepsNav: 'Pasos del plan',
     monthly: 'Su mensualidad',
     modulesCount: (n: number) => (n === 1 ? '1 módulo activo' : `${n} módulos activos`),
+    addOnTitle: 'Le conviene sumar uno más',
+    addOn: (name: string, extra: string, saved: string) =>
+      `Con «${name}» su mensualidad sube solo ${extra}: ahorra ${saved} al mes frente a su precio de lista.`,
+    addOnFree: (name: string) => `Su plan ya llegó al tope: «${name}» no le sube la mensualidad.`,
+    addOnCta: (name: string) => `Activar ${name}`,
     tip: 'Elija su rubro y mire cómo se arma su panel. Puede probar cada módulo con su botón, y la mensualidad se calcula sola.',
     filters: { todos: 'Todos', sugeridos: 'Sugeridos', activos: 'Activos' },
     filtersLabel: 'Mostrar módulos',
