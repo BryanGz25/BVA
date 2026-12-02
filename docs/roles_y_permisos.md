@@ -39,14 +39,14 @@ Todas las rutas cuelgan de `/api`. Estados: **Hecho** (misma ruta), **Equivalent
 | Activación de módulos | `/tenants/:id/modules` | Equivalente | SA: `GET /admin/tenants/:id`, `PUT /admin/tenants/:id/modules`. AD: `GET /tenant/modules` |
 | Suscripción y cobros | `GET`, `PATCH /subscriptions` | Hecho | SA: `/admin/subscriptions`, `/admin/subscriptions/:id/payments`, `/admin/payments`, `/admin/revenue`. AD: `GET /subscriptions`. Los pagos se registran a mano (sin pasarela) |
 | Seguimiento de clientes BVA | `/platform/notes` | Hecho | `GET`, `POST`, `PATCH /platform/notes`. Sin pantalla |
-| Usuarios de la empresa | `GET`, `POST`, `PATCH /users` | Parcial | El soporte de SA a los usuarios de una empresa no está |
+| Usuarios de la empresa | `GET`, `POST`, `PATCH /users` | Hecho | SA: `GET /admin/tenants/:id/users`, `PATCH /admin/tenants/:id/users/:userId` (estado) y `POST /admin/tenants/:id/users/:userId/password-link`. Bloque «Usuarios» en el detalle de empresa, con confirmación en línea. Sin secretos ni enlace en respuesta; cambios auditados, desactivar revoca acceso y conserva al último dueño activo |
 | Roles y permisos | `GET /roles` · `PATCH /users/:id/role` | Hecho | |
 | Marca de la empresa | `PATCH /tenants/:id/branding` | Equivalente | `PATCH /tenant/branding` (empresa de la sesión). Pantalla «Marca» en `/panel` |
 | Páginas en blanco de módulo | `POST /pages` | No existe | |
 | Gestión de bajas | `GET /deletion-requests` | Equivalente | AD y AU: `GET /tenant/deletion-requests`. SA: `/admin/deletion-requests` (además resuelve) |
 | Consentimientos de la empresa | `GET /consents` | Hecho | SA (agregado): `GET /admin/consents/summary`. Sin pantalla propia |
 | Catálogo de agentes | `GET /agents` | Hecho | |
-| Bitácora de agentes | `GET /agent-runs` | Parcial | Falta la vista agregada para SA |
+| Bitácora de agentes | `GET /agent-runs` | Hecho | SA: `GET /admin/agent-runs`, sección «Bitácora de agentes» en `/admin`. Todas las empresas, nombre de empresa, filtros `tenantId`, `agent`, `result` y cursor `before` (`limit` hasta 100). Nunca consulta ni devuelve `output` |
 | Agentes 1 a 15 | `POST /agents/:slug/run` | Hecho | Rol según el catálogo de `agents/`, área del colaborador y licencia vigente |
 | Agente 16 | `POST /agents/clients/run` | Hecho | Ver arriba |
 | Tokens de agente | `/agent-tokens` | Hecho | |

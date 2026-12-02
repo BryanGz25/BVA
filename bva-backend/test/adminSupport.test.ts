@@ -1,4 +1,4 @@
-﻿import { test, before, after } from 'node:test'
+import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import type { AddressInfo } from 'node:net'
 import type { Server } from 'node:http'
@@ -94,4 +94,3 @@ test('estado: protege último dueño, cierra sesiones y audita', async () => {
   assert.equal((await api('PATCH', path, sa, { status: 'active' })).status, 200)
   assert.equal(await m.AuditLog.count({ where: { action: 'user.disable' } }), 1)
 })
-

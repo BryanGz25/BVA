@@ -155,7 +155,7 @@ Su documentación no muestra los campos de cliente, algunas rutas de consulta ni
 
 - Endpoints `/pages` y `/fleet/positions` (falta fuente GPS); rutas de reparto; borrado de camiones y conductores; expediente de pacientes.
 - ~~Restringir al colaborador a «sus» clientes y oportunidades. **Asignado a Codex ([C2](tareas/codex-2-colaborador-sus-clientes.md)).**~~ hecho por Codex, rama feat/codex-colaborador-asignados
-- Vista agregada de la bitácora de agentes y soporte de usuarios para el superadmin.
+- ~~Vista agregada de la bitácora de agentes y soporte de usuarios para el superadmin (C7).~~ hecho por Codex, rama feat/codex-soporte-superadmin
 - Pantallas de notas de BVA, textos legales (el sitio usa `content/es.ts`), consentimientos agregados, archivos, agente 16 y bandeja de WhatsApp.
 - WAHA: reglas fijas, reproceso de mensajes atascados y registro de consumo en `agent_runs`.
 - Archivos: antivirus, conexión con el agente de facturas y respaldo del volumen.
