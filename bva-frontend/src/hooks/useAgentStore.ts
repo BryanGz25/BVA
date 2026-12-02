@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useResource } from './useResource'
 import { createAgentOrder, fetchAgentStore, storeAction, type Product } from '../services/agentStoreService'
 import { HttpError } from '../services/httpClient'
@@ -14,6 +14,8 @@ export function useAgentStore(company: string, onChange: () => void) {
   const [accepted, setAccepted] = useState(false)
   const [confirm, setConfirm] = useState<string | null>(null)
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const testOrder = resource.data?.purchase.provider === 'simulated' ? resource.data.orders.find(o => String(o.id) === params.get('pago') && o.provider === 'simulated' && o.status === 'pending') : undefined
   const ask = () => navigate(PATHS.contact, { state: { prefill: { message: text.contactMessage(company), business: company, offering: 'modular' } } })
   const act = async (action: () => Promise<unknown>) => {
     if (busy) return
@@ -32,6 +34,6 @@ export function useAgentStore(company: string, onChange: () => void) {
     if (order.checkoutUrl) window.location.assign(order.checkoutUrl)
     else throw new Error(text.failed)
   })
-  return { ...resource, busy, message, gatewayOff, selection, accepted, setAccepted, confirm, setConfirm, ask, choose, buy, act, action: (path: string, body?: unknown) => act(() => storeAction(path, body)) }
+  return { ...resource, testOrder, busy, message, gatewayOff, selection, accepted, setAccepted, confirm, setConfirm, ask, choose, buy, act, action: (path: string, body?: unknown) => act(() => storeAction(path, body)) }
 }
 export type AgentStoreState = ReturnType<typeof useAgentStore>

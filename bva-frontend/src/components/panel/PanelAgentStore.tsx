@@ -1,4 +1,5 @@
 import PanelAgentStoreAccount from './PanelAgentStoreAccount'
+import PanelAgentTestPayment from './PanelAgentTestPayment'
 import AdminCard from '../admin/AdminCard'
 import Button from '../ui/Button'
 import PanelState from './PanelState'
@@ -16,6 +17,7 @@ export default function PanelAgentStore({ role, company, onChange }: { role: Ten
  <p role="status">{a.message}</p>
  {a.data && !a.loading && !a.error && <>
  {(!a.data.purchase.enabled || a.gatewayOff) && manage && <Button onClick={a.ask}>{text.contact}</Button>}
+ {manage && <PanelAgentTestPayment a={a} />}
  <PanelAgentStoreCatalog a={a} manage={manage} />
  {a.selection && manage && <div className="mt-4 grid gap-3 rounded-md border border-edge bg-subtle p-4">
  <p>{a.selection.product.name}: {text.total} <strong>{money(Number(a.selection.product.total) * a.selection.quantity)}</strong></p>
