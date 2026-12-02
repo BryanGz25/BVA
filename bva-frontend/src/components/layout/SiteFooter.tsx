@@ -1,74 +1,73 @@
 import { Link } from 'react-router-dom'
+import { Mail, MessageCircle } from 'lucide-react'
 import BrandLink from '../brand/BrandLink'
-import { FOOTER_LINKS, LEGAL_LINKS } from '../../config/navigation'
-import { SITE, hasWhatsapp, whatsappLabel, whatsappUrl } from '../../config/site'
+import { FOOTER_GROUPS, LEGAL_LINKS } from '../../config/navigation'
+import { SITE, hasWhatsapp, whatsappUrl } from '../../config/site'
 import { footer, layout } from '../../content/es'
 
-const FOOTER_LINK =
-  'inline-flex min-h-10 items-center wrap-anywhere text-white underline decoration-line-dark underline-offset-4 hover:decoration-blue-soft'
-const COLUMN_TITLE = 'mb-2 text-xs font-bold tracking-[0.18em] uppercase text-blue-soft'
-const LINK_LIST = 'm-0 flex list-none flex-col gap-1 p-0 leading-snug'
+const LINK =
+  'inline-flex min-h-8 items-center text-muted-on-dark transition-colors hover:text-white focus-visible:text-white max-[860px]:min-h-10'
+const GROUP_TITLE = 'mb-1 text-xs font-bold tracking-[0.18em] text-blue-soft uppercase'
+const PILL =
+  'inline-flex min-h-10 max-w-full items-center gap-2 rounded-full border border-line-dark bg-ink-soft px-4 text-sm font-medium text-white transition-colors hover:border-blue-soft'
 
 export default function SiteFooter() {
   const year = new Date().getFullYear()
   return (
-    <footer className="border-t border-line-dark bg-ink pt-16 pb-8 text-white max-[520px]:pb-[calc(6rem+env(safe-area-inset-bottom))]">
+    <footer className="relative border-t border-line-dark bg-ink pt-12 pb-6 text-white max-[860px]:pb-[calc(6rem+env(safe-area-inset-bottom))]">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,var(--color-blue-soft),transparent)] opacity-60"
+      />
       <div className="page-container grid grid-cols-12 items-start gap-x-grid gap-y-8">
-        <div className="col-span-3 flex flex-col gap-2 max-[860px]:order-1 max-[860px]:col-span-full">
-          <BrandLink size={40} showFullName />
-          <p className="text-muted-on-dark">{SITE.tagline}</p>
-        </div>
-
-        <nav aria-label={layout.legalNav} className="col-span-3 max-[860px]:order-3 max-[860px]:col-span-6">
-          <h2 className={COLUMN_TITLE}>{footer.columns.legal}</h2>
-          <ul className={LINK_LIST}>
-            {LEGAL_LINKS.map((item) => (
-              <li key={item.to}>
-                <Link to={item.to} className={FOOTER_LINK}>
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <nav aria-label={layout.siteNav} className="col-span-3 max-[860px]:order-3 max-[860px]:col-span-6">
-          <h2 className={COLUMN_TITLE}>{footer.columns.site}</h2>
-          <ul className={LINK_LIST}>
-            {FOOTER_LINKS.map((item) => (
-              <li key={item.to}>
-                <Link to={item.to} className={FOOTER_LINK}>
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <div className="col-span-3 max-[860px]:order-2 max-[860px]:col-span-full">
-          <h2 className={COLUMN_TITLE}>{footer.columns.contact}</h2>
-          <ul className={LINK_LIST}>
-            <li>
-              <a href={`mailto:${SITE.email}`} className={FOOTER_LINK}>
-                {SITE.email}
-              </a>
-            </li>
+        <div className="col-span-6 flex flex-col gap-4 max-[860px]:col-span-full">
+          <BrandLink size={36} showFullName />
+          <p className="max-w-[38ch] text-[0.95rem] leading-relaxed text-muted-on-dark">{footer.lead}</p>
+          <nav aria-label={footer.contactNav} className="flex flex-wrap gap-2">
+            <a href={`mailto:${SITE.email}`} className={PILL}>
+              <Mail aria-hidden="true" className="size-4 shrink-0 text-blue-soft" />
+              <span className="truncate">{SITE.email}</span>
+            </a>
             {hasWhatsapp && (
-              <li>
-                <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer" className={FOOTER_LINK}>
-                  {layout.whatsappLink(whatsappLabel())}
-                </a>
-              </li>
+              <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer" className={PILL}>
+                <MessageCircle aria-hidden="true" className="size-4 shrink-0 text-[#4ade80]" />
+                {footer.whatsapp}
+              </a>
             )}
-          </ul>
+          </nav>
         </div>
+
+        {FOOTER_GROUPS.map((group) => (
+          <nav key={group.title} aria-label={group.title} className="col-span-3 max-[860px]:col-span-6">
+            <h2 className={GROUP_TITLE}>{group.title}</h2>
+            <ul className="m-0 flex list-none flex-col p-0">
+              {group.links.map((item) => (
+                <li key={item.to}>
+                  <Link to={item.to} className={`${LINK} text-[0.9rem]`}>
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
       </div>
 
-      <div className="page-container mt-12 flex flex-wrap justify-between gap-x-6 gap-y-2 border-t border-line-dark pt-6 text-sm text-muted-on-dark">
-        <p>{footer.cookies}</p>
+      <div className="page-container mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t border-line-dark pt-4 text-[0.8rem] text-muted-on-dark">
         <p>
-          © {year} {SITE.name}, {SITE.country}
+          © {year} {SITE.name} · {SITE.country}
         </p>
+        <nav aria-label={layout.legalNav}>
+          <ul className="m-0 flex list-none flex-wrap gap-x-5 p-0">
+            {LEGAL_LINKS.map((item) => (
+              <li key={item.to}>
+                <Link to={item.to} className={`${LINK} text-[0.8rem]`}>
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </div>
     </footer>
   )

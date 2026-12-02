@@ -595,10 +595,9 @@ export const cta = {
 
 export const footer = {
   privacy: 'Política de privacidad',
-  cookies: ANALYTICS
-    ? 'Usamos almacenamiento necesario y, solo si usted la acepta, analítica de visitas. Sin publicidad.'
-    : 'Solo usamos cookies y almacenamiento necesarios. Sin analítica ni publicidad.',
-  columns: { site: 'Sitio', contact: 'Contacto', legal: 'Legal' },
+  lead: 'Páginas web, automatización e inteligencia artificial para pymes de Costa Rica.',
+  whatsapp: 'WhatsApp',
+  contactNav: 'Contacto directo',
 }
 
 export const pages = {
