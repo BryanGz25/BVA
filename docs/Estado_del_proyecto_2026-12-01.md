@@ -154,7 +154,7 @@ Su documentación no muestra los campos de cliente, algunas rutas de consulta ni
 ## 4. Lo que sigue sin hacer (código)
 
 - Endpoints `/pages` y `/fleet/positions` (falta fuente GPS); rutas de reparto; borrado de camiones y conductores; expediente de pacientes.
-- Restringir al colaborador a «sus» clientes y oportunidades. **Asignado a Codex ([C2](tareas/codex-2-colaborador-sus-clientes.md)).**
+- ~~Restringir al colaborador a «sus» clientes y oportunidades. **Asignado a Codex ([C2](tareas/codex-2-colaborador-sus-clientes.md)).**~~ hecho por Codex, rama feat/codex-colaborador-asignados
 - Vista agregada de la bitácora de agentes y soporte de usuarios para el superadmin.
 - Pantallas de notas de BVA, textos legales (el sitio usa `content/es.ts`), consentimientos agregados, archivos, agente 16 y bandeja de WhatsApp.
 - WAHA: reglas fijas, reproceso de mensajes atascados y registro de consumo en `agent_runs`.
@@ -172,7 +172,7 @@ Su documentación no muestra los campos de cliente, algunas rutas de consulta ni
 - Detalles de las pruebas en navegador (429, CSV, confirmar cancelación, calculadora, bitácora legible). **Asignado a Codex ([C1](tareas/codex-1-detalles-qa.md)).**
 - ~~Unificar `/panel` y `/mi-negocio`.~~ (02/12: PR #4)
 
-Decisiones por revisar del CRM: cobros y logística quedaron bajo el módulo `commerce`; el auditor ve el CRM con datos personales ocultos aunque la matriz no se lo da; cualquier colaborador puede editar clientes.
+Decisiones por revisar del CRM: cobros y logística quedaron bajo el módulo `commerce`; el auditor ve el CRM con datos personales ocultos aunque la matriz no se lo da. C2 resuelto: el colaborador solo puede editar sus clientes según creador o vínculo asignado.
 
 ---
 
