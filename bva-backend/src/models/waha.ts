@@ -23,7 +23,20 @@ export class WahaMessage extends Model<InferAttributes<WahaMessage>, InferCreati
   declare updatedAt: CreationOptional<Date>
 }
 
+export class WahaRule extends Model<InferAttributes<WahaRule>, InferCreationAttributes<WahaRule>> {
+  declare id: CreationOptional<Id>
+  declare tenantId: Id
+  declare contains: string
+  declare reply: string
+}
+
 export function initWaha(sequelize: Sequelize): void {
+  WahaRule.init({
+    id: primaryKey,
+    tenantId: foreignKey(),
+    contains: { type: DataTypes.STRING(200), allowNull: false },
+    reply: { type: DataTypes.STRING(1200), allowNull: false },
+  }, { sequelize, tableName: 'waha_rules', underscored: true, indexes: [{ fields: ['tenant_id'] }] })
   WahaMessage.init(
     {
       id: primaryKey,

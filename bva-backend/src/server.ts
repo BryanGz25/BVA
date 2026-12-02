@@ -1,3 +1,4 @@
+import { recoverWahaMessages } from './services/wahaService.js'
 import { config } from './config/env.js'
 import { pingDatabase, sequelize } from './config/db.js'
 import './models/index.js'
@@ -30,6 +31,7 @@ async function start(): Promise<void> {
   await syncAgentCatalog()
   await ensureAgentProducts()
   await ensurePlatformTenant()
+  if (config.waha) await recoverWahaMessages(config.waha)
   const server = createApp().listen(config.port, () => {
     logger.info('API de BVA escuchando', { url: `http://localhost:${config.port}/api` })
   })

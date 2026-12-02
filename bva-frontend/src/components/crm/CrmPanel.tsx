@@ -1,3 +1,4 @@
+import { wahaRules } from '../../config/crm/waha'
 import { useState, type ReactNode } from 'react'
 import { appointments, bookings, properties, services, staff } from '../../config/crm/agenda'
 import { customers, leads } from '../../config/crm/clients'
@@ -25,7 +26,7 @@ const VIEWS: Record<Exclude<CrmTab, 'plan'>, View[]> = {
   ventas: [view(orders), view(products, <CrmLowStock />)],
   cobros: [view(receivables)],
   logistica: [view(dispatches), view(vehicles), view(drivers)],
-  redes: [view(socialPosts)],
+  redes: [view(socialPosts), view(wahaRules)],
 }
 
 function CrmSection({ views, role }: { views: View[]; role: TenantRole }) {
@@ -61,5 +62,5 @@ function CrmSection({ views, role }: { views: View[]; role: TenantRole }) {
 /** Contenido de una pestaña de los módulos operativos. */
 export default function CrmPanel({ tab, role, company, modules }: { tab: CrmTab; role: TenantRole; company: string; modules: readonly string[] }) {
   if (tab === 'plan') return <CrmPlan company={company} modules={modules} />
-  return <CrmSection key={tab} views={VIEWS[tab]} role={role} />
+  return <CrmSection key={tab} views={VIEWS[tab].filter((v) => v.id !== 'wahaRules' || role === 'owner' || role === 'admin')} role={role} />
 }

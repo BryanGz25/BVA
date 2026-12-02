@@ -1,6 +1,6 @@
 import type { WahaIncomingMessage } from './waha.js'
 import { atencion } from './catalog/atencion.js'
-import { runAgent, sanitizeInline } from './core/runner.js'
+import { runAgent, sanitizeInline, type RunOutcome } from './core/runner.js'
 import type { LlmClient } from './core/llm.js'
 import type { AgentContext } from './core/types.js'
 
@@ -29,6 +29,8 @@ export interface WahaAutomationStore {
   listRules(tenantId: string, session: string): Promise<readonly WahaAutomationRule[]>
   /** Claim a persisted inbox message atomically by tenant, session and message ID. */
   claim(message: WahaIncomingMessage): Promise<boolean>
+  beginRun?(message: WahaIncomingMessage): Promise<boolean>
+  recordRun?(message: WahaIncomingMessage, result: RunOutcome | null, durationMs: number): Promise<void>
   finish(message: WahaIncomingMessage, outcome: WahaAutomationOutcome): Promise<void>
 }
 
@@ -37,7 +39,7 @@ export async function runWahaAutomation(
   message: WahaIncomingMessage,
   store: WahaAutomationStore,
   sender: { sendText(message: { session: string; chatId: string; text: string }): Promise<unknown> },
-  llm: LlmClient,
+  llm: LlmClient | null,
 ): Promise<WahaAutomationOutcome | { status: 'already-claimed' }> {
   const access = await store.authorize(message.tenantId, message.session)
   if (!access || access.context.tenantId !== message.tenantId) {
@@ -57,6 +59,12 @@ export async function runWahaAutomation(
   let outcome: WahaAutomationOutcome = { status: 'review' }
   let reply = rule?.reply
   if (!reply) {
+    if (!llm || (store.beginRun && !await store.beginRun(message))) {
+      await store.finish(message, outcome)
+      return outcome
+    }
+    const started = Date.now()
+    let run: RunOutcome | null = null
     try {
       const agent = {
         ...atencion,
@@ -76,12 +84,15 @@ export async function runWahaAutomation(
         contactoVerificado: verifiedSender(message.chatId),
       })
       const result = await runAgent(agent, input, access.context, llm)
+      run = result
       const answer = result.output?.respuesta
       if (result.result === 'error') outcome = { status: 'failed' }
       if (result.result === 'ok' && result.output?.escalar === false &&
           typeof answer === 'string' && answer.trim() && answer.length <= 1200) reply = answer
     } catch {
       outcome = { status: 'failed' }
+    } finally {
+      await store.recordRun?.(message, run, Date.now() - started)
     }
   }
   if (reply) {

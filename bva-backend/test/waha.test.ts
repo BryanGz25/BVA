@@ -16,7 +16,7 @@ const { initModels } = await import('../src/models/index.js')
 const { createApp } = await import('../src/app.js')
 const { parseWaha } = await import('../src/config/waha.js')
 const { setLlmClientForTests, syncAgentCatalog } = await import('../src/services/agentService.js')
-const { pruneWahaMessages, WAHA_MESSAGE_DAYS } = await import('../src/services/wahaService.js')
+const { recoverWahaMessages, processWahaMessage, pruneWahaMessages, WAHA_MESSAGE_DAYS } = await import('../src/services/wahaService.js')
 
 const sequelize = new Sequelize({ dialect: 'sqlite', storage: ':memory:', logging: false })
 const m = initModels(sequelize)
@@ -157,4 +157,62 @@ test('WAHA: los mensajes viejos se borran', async () => {
   await row!.save({ silent: true })
   assert.equal(await pruneWahaMessages(), 1)
   assert.equal(await m.WahaMessage.count(), total - 1)
+})
+
+const incoming = (tenantId: string, messageId: string) => ({ tenantId, messageId, session: 'clinica', chatId: '50688881234@c.us', text: 'Consulta privada del cliente' })
+
+test('C8: al arrancar retoma los pendientes una vez; los que quedaron procesando no se reenvían', async () => {
+  const tenant = await m.Tenant.findOne({ where: { slug: 'clinica-waha' } })
+  const pending = incoming(String(tenant!.id), 'recover-pending')
+  await m.WahaMessage.create(pending)
+  await m.WahaMessage.create({ ...incoming(pending.tenantId, 'recover-recent'), status: 'processing' })
+  const old = await m.WahaMessage.create({ ...incoming(pending.tenantId, 'recover-old'), status: 'processing' })
+  await sequelize.getQueryInterface().bulkUpdate('waha_messages', { updated_at: new Date(Date.now() - 660_000) }, { id: old.id })
+  const before = sent.length
+  const sender = { sendText: async (message: typeof sent[number]) => void sent.push(message) }
+  await recoverWahaMessages(waha, sender)
+  await recoverWahaMessages(waha, sender)
+  // Solo el pendiente se responde, y una sola vez aunque se recupere dos veces.
+  assert.equal(sent.length, before + 1)
+  assert.equal(await statusOf('recover-old'), 'uncertain')
+  assert.equal(await statusOf('recover-recent'), 'uncertain')
+  const run = await m.AgentRun.findOne({ where: { tenantId: tenant!.id }, order: [['id', 'DESC']] })
+  assert.equal(run!.trigger, 'token')
+  assert.equal(run!.promptTokens, 1)
+  assert.equal(run!.inputSummary, 'Consulta recibida por WhatsApp')
+  assert.equal(run!.output, null)
+})
+
+test('C8: cupo agotado pasa a review; regla fija funciona sin IA ni cupo; fallo devuelve cupo', async () => {
+  const tenant = await m.Tenant.findOne({ where: { slug: 'clinica-waha' } })
+  const tenantId = String(tenant!.id)
+  const quota = await m.AgentQuota.findOne({ where: { tenantId, agentCode: 'atencion' } })
+  await quota!.update({ usedRuns: quota!.includedRuns, extraRuns: 0 })
+  const message = incoming(tenantId, 'no-quota')
+  await m.WahaMessage.create(message)
+  const sender = { sendText: async (msg: typeof sent[number]) => void sent.push(msg) }
+  const before = requests.length
+  await processWahaMessage(waha, message, sender)
+  assert.equal(await statusOf(message.messageId), 'review')
+  assert.equal(requests.length, before)
+  const rule = await m.WahaRule.create({ tenantId, contains: 'consulta', reply: 'Respuesta fija' })
+  setLlmClientForTests(null)
+  const fixed = { ...message, messageId: 'fixed' }
+  await m.WahaMessage.create(fixed)
+  await processWahaMessage(waha, fixed, sender)
+  assert.equal(await statusOf(fixed.messageId), 'sent')
+  assert.equal(sent.at(-1)!.text, 'Respuesta fija')
+  assert.equal(requests.length, before)
+  await quota!.reload()
+  assert.equal(quota!.usedRuns, quota!.includedRuns)
+  await rule.destroy()
+  setLlmClientForTests({ chat: async () => { throw new Error('Fallo simulado') } })
+  await quota!.update({ usedRuns: 0 })
+  const failed = { ...message, messageId: 'failed-ai' }
+  await m.WahaMessage.create(failed)
+  await processWahaMessage(waha, failed, sender)
+  assert.equal(await statusOf(failed.messageId), 'failed')
+  await quota!.reload()
+  assert.equal(quota!.usedRuns, 0)
+  setLlmClientForTests(llm)
 })

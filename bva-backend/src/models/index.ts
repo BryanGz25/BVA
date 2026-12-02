@@ -16,7 +16,7 @@ import { Vehicle, Driver, Dispatch, initLogistics } from './logistics.js'
 import { Receivable, initReceivables } from './receivables.js'
 import { Consent, PasswordResetToken, initAccount } from './account.js'
 import { RequestAssignment, TenantRequestNote, initTenantRequests } from './tenantRequests.js'
-import { WahaMessage, initWaha } from './waha.js'
+import { WahaMessage, WahaRule, initWaha } from './waha.js'
 import { SubscriptionPayment, initBilling } from './billing.js'
 import { LegalDocument, PlatformNote, initPlatformContent } from './platformContent.js'
 import { SocialPost, initSocial } from './social.js'
@@ -34,7 +34,7 @@ export { Agent, AgentLicense, AgentToken, AgentRun }
 export { Vehicle, Driver, Dispatch, Receivable }
 export { Consent, PasswordResetToken }
 export { RequestAssignment, TenantRequestNote }
-export { WahaMessage }
+export { WahaMessage, WahaRule }
 export { SubscriptionPayment, PlatformNote, LegalDocument, SocialPost, StoredFile }
 export { AgentOrder, AgentPayment, AgentProduct, AgentQuota, AgentSubscription, AgentTrial, PaymentCustomer, PaymentEvent }
 export { ValidationError } from './User.js'
@@ -187,6 +187,7 @@ export function initModels(connection: Sequelize) {
 
   // Bandeja de WhatsApp.
   ownedByTenant(WahaMessage)
+  ownedByTenant(WahaRule)
   // Pagos de las suscripciones.
   ownedByTenant(SubscriptionPayment)
   SubscriptionPayment.belongsTo(Subscription, { foreignKey: 'subscriptionId', ...restrict })
@@ -206,7 +207,7 @@ export function initModels(connection: Sequelize) {
     SuperAdmin, Session, LoginAttempt, SecurityBlock, AuditLog, TenantModule, Campaign, ClientRequest, RequestNote, AiAgent,
     DeletionRequest, Agent, AgentLicense, AgentToken, AgentRun, Vehicle, Driver, Dispatch, Receivable,
     Consent, PasswordResetToken, RequestAssignment, TenantRequestNote,
-    WahaMessage, SubscriptionPayment, PlatformNote, LegalDocument, SocialPost, StoredFile,
+    WahaRule, WahaMessage, SubscriptionPayment, PlatformNote, LegalDocument, SocialPost, StoredFile,
     AgentProduct, AgentOrder, AgentSubscription, AgentPayment, PaymentEvent, AgentQuota, AgentTrial, PaymentCustomer,
   }
 }

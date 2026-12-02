@@ -377,3 +377,19 @@ test('C10: sin suscripcion bloquea escrituras y conserva lectura, CSV, perfil y 
     assert.equal((await call('GET', path, { cookie: company.owner })).status, 200, path)
   }
 })
+
+test('C8: reglas aisladas, validadas y auditadas; solo owner y admin', async () => {
+  const rule = await create('/waha/rules', 'rule', a.owner, { contains: 'horario', reply: 'De lunes a viernes', tenantId: b.id })
+  assert.equal(Number(rule.tenantId), a.id)
+  assert.equal((await call('GET', '/waha/rules', { cookie: b.owner })).body.total, 0)
+  assert.equal((await call('PATCH', `/waha/rules/${rule.id}`, { cookie: b.owner, body: { contains: 'robo', reply: 'otro' } })).status, 404)
+  assert.equal((await call('DELETE', `/waha/rules/${rule.id}`, { cookie: b.owner })).status, 404)
+  for (const cookie of [a.agent, a.viewer]) {
+    assert.equal((await call('GET', '/waha/rules', { cookie })).status, 403)
+    assert.equal((await call('POST', '/waha/rules', { cookie, body: { contains: 'x', reply: 'y' } })).status, 403)
+  }
+  assert.equal((await call('POST', '/waha/rules', { cookie: a.owner, body: { contains: '', reply: 'x' } })).status, 400)
+  assert.equal((await call('PATCH', `/waha/rules/${rule.id}`, { cookie: a.owner, body: { contains: 'hora', reply: 'Nueva respuesta' } })).status, 200)
+  assert.equal((await call('DELETE', `/waha/rules/${rule.id}`, { cookie: a.owner })).status, 204)
+  assert.equal(await m.AuditLog.count({ where: { tenantId: a.id, action: 'waha_rule.create' } }), 1)
+})

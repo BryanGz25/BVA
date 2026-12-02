@@ -159,7 +159,7 @@ Su documentación no muestra los campos de cliente, algunas rutas de consulta ni
 - ~~C6: pantallas de notas de BVA, consentimientos agregados y agente 16~~: hecho por Codex, rama feat/codex-pantallas-admin.
   - La API permite editar notas, pero no ofrece estado; el resumen de consentimientos no incluye versiones.
 - Pantallas de textos legales (el sitio usa `content/es.ts`), archivos y bandeja de WhatsApp.
-- WAHA: reglas fijas, reproceso de mensajes atascados y registro de consumo en `agent_runs`.
+- ~~WAHA: reglas fijas, reproceso de mensajes atascados y registro de consumo en `agent_runs`.~~ hecho por Codex, rama feat/codex-waha
 - Archivos: antivirus, conexión con el agente de facturas y respaldo del volumen.
 - ~~Exigir suscripción vigente en las rutas que la matriz marca así (los pagos de agentes cubren solo los agentes).~~ hecho por Codex, rama feat/codex-suscripcion-vigente
 - Validación por middleware en el resto de las rutas.
