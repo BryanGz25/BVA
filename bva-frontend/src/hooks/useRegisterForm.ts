@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { registerTenant, type RegisterReply, type Sector } from '../services/accountService'
-import { registerProblem, slugify } from '../utils/account'
+import { companyProblem, registerProblem, slugify } from '../utils/account'
 import { LEGAL } from '../config/legal'
 import { useSubmit } from './useSubmit'
 
@@ -16,13 +16,16 @@ const EMPTY = {
   marketing: false,
 }
 export type RegisterFormValues = typeof EMPTY
+/** 0 = la empresa (nombre, identificador, sector); 1 = el acceso del dueño y los acuerdos. */
+export type RegisterStep = 0 | 1
 
-/** Alta pública de una empresa. El identificador se propone a partir del nombre hasta que se edite. */
+/** Alta pública de una empresa en dos pasos. El identificador se propone a partir del nombre hasta que se edite. */
 export function useRegisterForm() {
   const [values, setValues] = useState(EMPTY)
   const [slugEdited, setSlugEdited] = useState(false)
+  const [step, setStep] = useState<RegisterStep>(0)
   const [created, setCreated] = useState<RegisterReply['tenant'] | null>(null)
-  const { state, run, fail } = useSubmit()
+  const { state, run, fail, clear } = useSubmit()
 
   const change = useCallback(
     <K extends keyof RegisterFormValues>(key: K, value: RegisterFormValues[K]) => {
@@ -36,7 +39,20 @@ export function useRegisterForm() {
     [slugEdited],
   )
 
+  const next = useCallback(() => {
+    const problem = companyProblem(values)
+    if (problem) return fail(problem)
+    clear()
+    setStep(1)
+  }, [values, fail, clear])
+
+  const back = useCallback(() => {
+    clear()
+    setStep(0)
+  }, [clear])
+
   const submit = useCallback(async () => {
+    if (step === 0) return next()
     const problem = registerProblem(values)
     if (problem) return fail(problem)
     const { terms, privacy, marketing, ...data } = values
@@ -51,7 +67,9 @@ export function useRegisterForm() {
       })
       setCreated(reply.tenant)
     })
-  }, [values, run, fail])
+  }, [step, next, values, run, fail])
 
-  return { values, change, submit, state, created }
+  return { values, change, step, next, back, submit, state, created }
 }
+
+export type RegisterFormApi = ReturnType<typeof useRegisterForm>

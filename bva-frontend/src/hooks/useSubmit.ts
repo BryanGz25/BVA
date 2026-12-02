@@ -9,6 +9,7 @@ export function useSubmit() {
   const [state, setState] = useState<SubmitState>({ status: 'idle', message: '' })
 
   const fail = useCallback((message: string) => setState({ status: 'error', message }), [])
+  const clear = useCallback(() => setState({ status: 'idle', message: '' }), [])
   /** Ejecuta la acción; devuelve true si salió bien. */
   const run = useCallback(async (action: () => Promise<unknown>, okMessage = ''): Promise<boolean> => {
     setState({ status: 'sending', message: '' })
@@ -22,5 +23,5 @@ export function useSubmit() {
     }
   }, [])
 
-  return { state, run, fail }
+  return { state, run, fail, clear }
 }

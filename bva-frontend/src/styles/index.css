@@ -54,6 +54,87 @@
   --animate-toast-in: toast-in 1.8s var(--ease-brand) both;
   --animate-ripple: ripple 700ms 600ms ease-out both;
   --animate-panel-in: panel-in 320ms var(--ease-brand) both;
+  /* Acceso (ingreso y registro): aurora del fondo, tarjeta en vivo y sus estados. */
+  --animate-aurora: aurora 18s ease-in-out infinite alternate;
+  --animate-pass-in: pass-in 900ms var(--ease-brand) both;
+  --animate-scan: scan 1.1s ease-in-out infinite;
+  --animate-shake: shake 420ms ease-in-out;
+  --animate-caret: caret 1s steps(1) infinite;
+  --animate-granted: granted 1.2s var(--ease-brand) both;
+  --animate-slide-in: slide-in 420ms var(--ease-brand) both;
+
+  @keyframes aurora {
+    0% {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    50% {
+      transform: translate3d(6%, -4%, 0) scale(1.12);
+    }
+    100% {
+      transform: translate3d(-5%, 5%, 0) scale(0.95);
+    }
+  }
+
+  @keyframes pass-in {
+    from {
+      opacity: 0;
+      transform: perspective(1200px) rotateX(18deg) translateY(40px) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes scan {
+    from {
+      transform: translateY(-120%);
+    }
+    to {
+      transform: translateY(520%);
+    }
+  }
+
+  @keyframes shake {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    20%,
+    60% {
+      transform: translateX(-8px);
+    }
+    40%,
+    80% {
+      transform: translateX(8px);
+    }
+  }
+
+  @keyframes caret {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes granted {
+    0% {
+      box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.55);
+    }
+    100% {
+      box-shadow: 0 0 0 28px rgba(74, 222, 128, 0);
+    }
+  }
+
+  @keyframes slide-in {
+    from {
+      opacity: 0;
+      transform: translateX(24px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
 
   @keyframes panel-in {
     from {
