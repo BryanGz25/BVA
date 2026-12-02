@@ -18,7 +18,7 @@ Cada tarea tiene una sola persona o agente a cargo. Para que nadie repita trabaj
 | ~~[C7. Bitácora de agentes global y soporte a usuarios](codex-7-soporte-superadmin.md)~~ | Codex | `feat/codex-soporte-superadmin` | controladores y rutas de `/admin`, pruebas, detalle de empresa | hecho por Codex, rama feat/codex-soporte-superadmin |
 | ~~Pruebas contra MySQL real (sesiones, transacciones, cupo, migraciones)~~ | Claude | `test/mysql-real` | `bva-backend/test/mysql/`, script de prueba | hecho por Claude, PR #11; 6/6 en MySQL 8.4 |
 | [C8. WhatsApp: reproceso, consumo y respuestas fijas](codex-8-waha.md) | Codex | `feat/codex-waha` | `wahaService.ts`, `models/waha.ts`, `agents/src/waha*.ts`, migración | Pendiente |
-| [C9. Logística: borrar y rutas de reparto](codex-9-logistica.md) | Codex | `feat/codex-logistica` | `logisticsController.ts`, `routes/crm.ts`, pantalla de Logística, migración | Pendiente |
+| ~~[C9. Logística: borrar y rutas de reparto](codex-9-logistica.md)~~ | Codex | `feat/codex-logistica` | `logisticsController.ts`, `routes/crm.ts`, pantalla de Logística, migración | hecho por Codex, rama feat/codex-logistica |
 | [C10. Suscripción vigente y pruebas del script admin](codex-10-suscripcion-admin.md) | Codex | `feat/codex-suscripcion-vigente` | middleware nuevo, rutas de la matriz, `scripts/admin.ts` | Pendiente |
 | Validación por middleware en el resto de rutas | — | después de C8–C10, en solitario | casi todas las rutas | En espera |
 | Separar `es.ts` por página | — | después, en solitario | todo el frontend | En espera |
