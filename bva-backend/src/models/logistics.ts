@@ -38,6 +38,7 @@ export class Dispatch extends Model<InferAttributes<Dispatch>, InferCreationAttr
   declare tenantId: Id
   declare customerId: CreationOptional<Id | null>
   declare orderId: CreationOptional<Id | null>
+  declare assignedTo: CreationOptional<Id | null>
   declare reference: string
   declare destination: string
   declare zone: CreationOptional<string | null>
@@ -53,7 +54,28 @@ export class Dispatch extends Model<InferAttributes<Dispatch>, InferCreationAttr
   declare updatedAt: CreationOptional<Date>
 }
 
+export const STOP_STATUSES = ['pending', 'delivered', 'failed'] as const
+
+export class DispatchStop extends Model<InferAttributes<DispatchStop>, InferCreationAttributes<DispatchStop>> {
+  declare id: CreationOptional<Id>
+  declare tenantId: Id
+  declare dispatchId: Id
+  declare orderId: CreationOptional<Id | null>
+  declare address: CreationOptional<string | null>
+  declare position: number
+  declare status: CreationOptional<(typeof STOP_STATUSES)[number]>
+  declare createdAt: CreationOptional<Date>
+  declare updatedAt: CreationOptional<Date>
+}
+
 export function initLogistics(sequelize: Sequelize): void {
+  DispatchStop.init({
+    id: primaryKey, tenantId: foreignKey(), dispatchId: foreignKey(), orderId: foreignKey(true),
+    address: { type: DataTypes.STRING(255), allowNull: true },
+    position: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+    status: { type: DataTypes.ENUM(...STOP_STATUSES), allowNull: false, defaultValue: 'pending' },
+    createdAt: DataTypes.DATE(3), updatedAt: DataTypes.DATE(3),
+  }, { sequelize, underscored: true, tableName: 'dispatch_stops', indexes: [{ fields: ['tenant_id', 'dispatch_id', 'position'] }] })
   Vehicle.init(
     {
       id: primaryKey,
@@ -89,6 +111,7 @@ export function initLogistics(sequelize: Sequelize): void {
       tenantId: foreignKey(),
       customerId: foreignKey(true),
       orderId: foreignKey(true),
+      assignedTo: foreignKey(true),
       reference: { type: DataTypes.STRING(40), allowNull: false },
       destination: { type: DataTypes.STRING(255), allowNull: false },
       zone: { type: DataTypes.STRING(80), allowNull: true },
