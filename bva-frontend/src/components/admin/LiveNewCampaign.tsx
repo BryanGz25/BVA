@@ -25,7 +25,10 @@ export default function LiveNewCampaign({ campaigns }: { campaigns: ReturnType<t
       <InputField label={text.fields.discount} type="number" value={form.discount} onChange={(v) => change('discount', v)} />
       <InputField label={text.fields.starts} type="date" value={form.starts} onChange={(v) => change('starts', v)} />
       <InputField label={text.fields.ends} type="date" value={form.ends} onChange={(v) => change('ends', v)} />
-      <InputField label={text.fields.tenant} value={form.tenantId} onChange={(v) => change('tenantId', v)} />
+      <SelectField label={text.fields.tenant} value={form.tenantId} onChange={(v) => change('tenantId', v)}>
+        <option value="">{text.everyone}</option>
+        {campaigns.tenants.map((t) => <option key={t.id} value={String(t.id)}>{t.name}</option>)}
+      </SelectField>
       <button type="submit" disabled={busy} className={`${BTN_MAIN} min-h-10 sm:col-start-3`}>{text.create}</button>
     </form>
   )

@@ -8,6 +8,8 @@ export type AdminDeletionRequest = {
   id: number | string
   tenantId: number | string
   userId: number | string
+  tenantName?: string | null
+  userEmail?: string | null
   reason: string | null
   status: 'pending' | 'completed' | 'rejected'
   createdAt: string

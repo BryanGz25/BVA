@@ -26,6 +26,7 @@ export type AdminActivity = {
   actorLabel: string | null
   actorKind: string
   tenantId: Id | null
+  tenantName?: string | null
   action: string
   ip: string | null
   createdAt: string

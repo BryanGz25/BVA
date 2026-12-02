@@ -27,13 +27,13 @@ export default function LiveRequests() {
           {items.map((item) => {
             const open = r.open === item.id
             return (
-              <li key={item.id} className="grid gap-2 rounded-md border border-line p-4 text-sm">
+              <li key={item.id} className="grid gap-2 rounded-md border border-edge p-4 text-sm">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <span className="flex min-w-0 flex-col">
                     <span className="font-semibold">{item.name}</span>
-                    <span className="break-all text-muted">{item.email}{item.phone ? ` · ${item.phone}` : ''}</span>
-                    <span className="text-xs text-muted">
-                      {formatMoment(item.createdAt)} · {text.types[item.type]} · {item.tenantId ? text.tenant(String(item.tenantId)) : text.bva}
+                    <span className="break-all text-dim">{item.email}{item.phone ? ` · ${item.phone}` : ''}</span>
+                    <span className="text-xs text-dim">
+                      {formatMoment(item.createdAt)} · {text.types[item.type]} · {item.tenantId ? (item.tenantName ?? text.tenant(String(item.tenantId))) : text.bva}
                     </span>
                   </span>
                   <span className="flex items-center gap-2">

@@ -34,6 +34,8 @@ export type CrmResource = {
   path: string
   search?: boolean
   statuses?: string[]
+  /** Nombres de estado propios de este recurso (género distinto al general). */
+  labels?: Record<string, string>
   /** `day` envía AAAA-MM-DD; `instant` envía fecha y hora del inicio y fin del día. */
   dates?: 'day' | 'instant'
   csv?: boolean
@@ -49,7 +51,8 @@ export const str = (row: CrmRow, key: string): string => {
   return typeof value === 'string' || typeof value === 'number' ? String(value) : ''
 }
 
-export const valueLabel = (value: string): string => crm.values[value] ?? value
+/** `labels` cambia algunos nombres según el recurso (p. ej. «Anulada» en citas). */
+export const valueLabel = (value: string, labels?: Record<string, string>): string => labels?.[value] ?? crm.values[value] ?? value
 
 const MONEY = new Intl.NumberFormat('es-CR', { style: 'currency', currency: 'CRC', maximumFractionDigits: 2 })
 export const money = (value: unknown): string => MONEY.format(Number(value ?? 0))
@@ -69,6 +72,9 @@ export function moment(value: unknown): string {
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? value : MOMENT.format(date)
 }
+
+/** Porcentaje con coma decimal: 8.3 → «8,3 %». */
+export const percent = (value: number): string => `${value.toLocaleString('es-CR')} %`
 
 export const options = (values: readonly string[]): CrmOption[] => values.map((value) => ({ value, label: valueLabel(value) }))
 

@@ -18,12 +18,18 @@ test('migraciones: alteran una base con el esquema anterior, rellenan datos y no
   await q.removeIndex('security_blocks', 'uq_security_blocks_active_key')
   await q.removeColumn('security_blocks', 'active_key')
   await q.removeColumn('tenants', 'is_platform')
+  await q.removeColumn('customers', 'created_by')
+  for (const table of ['appointments', 'bookings', 'orders']) await q.removeColumn(table, 'assigned_to')
   const old = { kind: 'ip', ip: '203.0.113.5', reason: 'r', created_at: new Date() }
   await q.bulkInsert('security_blocks', [{ ...old, label: 'a' }, { ...old, label: 'b' }])
 
   assert.equal((await pendingMigrations(db)).length, MIGRATIONS.length)
   assert.equal((await migrate(db)).length, MIGRATIONS.length)
   assert.ok('is_platform' in (await q.describeTable(Tenant.tableName)))
+  assert.equal((await q.describeTable('customers')).created_by!.allowNull, true)
+  for (const table of ['appointments', 'bookings', 'orders']) {
+    assert.equal((await q.describeTable(table)).assigned_to!.allowNull, true)
+  }
   const keys = (await SecurityBlock.findAll({ order: [['id', 'ASC']] })).map((b) => b.activeKey)
   assert.deepEqual(keys, ['ip:203.0.113.5', null])
   assert.deepEqual(await migrate(db), [])

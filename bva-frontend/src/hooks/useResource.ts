@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { HttpError } from '../services/httpClient'
 
-export type Resource<T> = { data: T | null; loading: boolean; error: boolean; reload: () => void }
+export type Resource<T> = { data: T | null; loading: boolean; error: boolean | string; reload: () => void }
 
 /** Carga un recurso con estados de carga y error y permite recargarlo. `fetcher` debe ser estable. */
 export function useResource<T>(fetcher: (signal: AbortSignal) => Promise<T>): Resource<T> {
   const [data, setData] = useState<T | null>(null)
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<boolean | string>(false)
   const [tick, setTick] = useState(0)
 
   useEffect(() => {
@@ -16,7 +16,7 @@ export function useResource<T>(fetcher: (signal: AbortSignal) => Promise<T>): Re
     setError(false)
     fetcher(controller.signal)
       .then((value) => !controller.signal.aborted && setData(value))
-      .catch(() => !controller.signal.aborted && setError(true))
+      .catch((reason: unknown) => !controller.signal.aborted && setError(reason instanceof HttpError && reason.status === 429 ? reason.detail ?? true : true))
       .finally(() => !controller.signal.aborted && setLoading(false))
     return () => controller.abort()
   }, [fetcher, tick])

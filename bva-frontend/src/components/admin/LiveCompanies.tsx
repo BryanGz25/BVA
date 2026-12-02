@@ -50,12 +50,12 @@ export default function LiveCompanies() {
       <PanelState loading={t.loading} error={t.error} empty={!t.loading && !t.error && items.length === 0} emptyText={text.empty} onRetry={t.reload} />
       {!t.loading && !t.error && items.length > 0 && (
         <>
-          <Table
+          <Table paginate={false}
             head={[...text.head]}
             rows={items.map((c) => [
               <div key="n" className="flex flex-col">
                 <span className="font-semibold">{c.name}</span>
-                <span className="text-xs text-muted">{c.slug}</span>
+                <span className="text-xs text-dim">{c.slug}</span>
               </div>,
               industries[c.industry],
               <Badge key="s">{tenantStatus[c.status]}</Badge>,
@@ -65,7 +65,7 @@ export default function LiveCompanies() {
               </button>,
             ])}
           />
-          <p className="mt-3 text-xs text-muted">{text.count(t.data?.total ?? 0)}</p>
+          <p className="mt-3 text-xs text-dim">{text.count(t.data?.total ?? 0)}</p>
           <Pager page={t.page} pages={t.pages} onPage={t.setPage} />
         </>
       )}

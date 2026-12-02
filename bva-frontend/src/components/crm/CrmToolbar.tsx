@@ -25,7 +25,7 @@ export default function CrmToolbar({ resource, state, canCreate }: Props) {
             <select id={`${id}-status`} value={filters.status} onChange={(e) => filter('status', e.target.value)} className={FIELD_INPUT_CLASS}>
               <option value="">{crm.all}</option>
               {resource.statuses.map((s) => (
-                <option key={s} value={s}>{valueLabel(s)}</option>
+                <option key={s} value={s}>{valueLabel(s, resource.labels)}</option>
               ))}
             </select>
           </Field>

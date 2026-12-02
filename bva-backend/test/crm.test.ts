@@ -93,6 +93,71 @@ before(async () => {
 })
 after(() => { server.close() })
 
+test('C2: colaboradores aislados y dueño con acceso completo', async () => {
+  const company = await makeCompany('crm-scope', ALL)
+  const other = await m.User.createUser({ tenantId: company.id, email: 'otro@scope.cr', password: PASSWORD, fullName: 'Otro colaborador', role: 'agent' }, { rounds: 4 })
+  const cookieB = await login(company.slug, other.email)
+  const userA = await m.User.findOne({ where: { tenantId: company.id, email: `agent@${company.slug}.cr` } })
+  const own = await create('/crm/customers', 'customer', company.agent, { fullName: 'Cliente exclusivo A', createdBy: other.id })
+  const foreign = await create('/crm/customers', 'customer', cookieB, { fullName: 'Cliente exclusivo B' })
+  const leadA = await create('/crm/leads', 'lead', company.agent, { fullName: 'Oportunidad exclusiva A', assignedTo: null })
+  const leadB = await create('/crm/leads', 'lead', cookieB, { fullName: 'Oportunidad exclusiva B' })
+  assert.equal(String((await m.Customer.findByPk(own.id))!.createdBy), String(userA!.id))
+  assert.equal(String(leadA.assignedTo), String(userA!.id))
+  for (const [cookie, hiddenCustomer, hiddenLead] of [[company.agent, foreign, leadB], [cookieB, own, leadA]] as const) {
+    for (const [resource, hidden] of [['customers', hiddenCustomer], ['leads', hiddenLead]] as const) {
+      assert.equal((await call('GET', `/crm/${resource}`, { cookie })).body.total, 1)
+      assert.equal((await call('PATCH', `/crm/${resource}/${hidden.id}`, { cookie, body: { fullName: 'Robado' } })).status, 404)
+      const csv = await call('GET', `/crm/${resource}?format=csv`, { cookie })
+      assert.equal(csv.status, 200)
+      assert.equal(csv.body.includes(hidden.fullName), false)
+      assert.equal((await call('GET', `/crm/${resource}?q=${encodeURIComponent(hidden.fullName)}`, { cookie })).body.total, 0)
+    }
+    assert.equal((await call('GET', `/crm/customers/${hiddenCustomer.id}`, { cookie })).status, 404)
+    assert.equal((await call('POST', `/crm/leads/${hiddenLead.id}/convert`, { cookie })).status, 404)
+    assert.equal((await call('GET', '/customers/lookup', { cookie })).body.items.length, 1)
+  }
+  for (const path of ['customers', 'leads']) {
+    assert.equal((await call('GET', `/crm/${path}`, { cookie: company.owner })).body.total, 2)
+    const csv = await call('GET', `/crm/${path}?format=csv`, { cookie: company.owner })
+    assert.equal(csv.status, 200)
+    assert.match(csv.body, /exclusiv[ao] B/)
+  }
+  assert.equal((await call('GET', `/crm/customers/${foreign.id}`, { cookie: company.owner })).status, 200)
+  assert.equal((await call('PATCH', `/crm/leads/${leadB.id}`, { cookie: company.owner, body: { status: 'qualified' } })).status, 200)
+  await m.Lead.update({ customerId: own.id }, { where: { id: leadB.id } })
+  const detail = await call('GET', `/crm/customers/${own.id}`, { cookie: company.agent })
+  assert.deepEqual(detail.body.history.leads, [])
+  const funnel = await call('GET', '/crm/leads/funnel', { cookie: company.agent })
+  assert.equal(funnel.body.stages.reduce((sum: number, stage: { count: number }) => sum + stage.count, 0), 1)
+})
+
+test('C2: clientes vinculados por oportunidad, cita, reserva o pedido asignado', async () => {
+  const company = await makeCompany('crm-links', ALL)
+  const user = await m.User.findOne({ where: { tenantId: company.id, role: 'agent' } })
+  const tenantId = company.id
+  const assignedTo = user!.id
+  const customers = await Promise.all(['lead', 'appointment', 'staff', 'booking', 'order', 'old'].map((name) => m.Customer.create({ tenantId, fullName: name })))
+  const [lead, appointment, professional, booking, order, old] = customers
+  await m.Lead.create({ tenantId, assignedTo, customerId: lead!.id, fullName: 'Vínculo' })
+  const service = await m.Service.create({ tenantId, name: 'Consulta', durationMin: 30, price: '100.00' })
+  const staff = await m.Staff.create({ tenantId, userId: assignedTo, fullName: 'Profesional' })
+  const dates = { startsAt: new Date('2027-01-01T12:00:00Z'), endsAt: new Date('2027-01-01T12:30:00Z') }
+  await m.Appointment.create({ tenantId, assignedTo, customerId: appointment!.id, serviceId: service.id, price: '100.00', ...dates })
+  await m.Appointment.create({ tenantId, staffId: staff.id, customerId: professional!.id, serviceId: service.id, price: '100.00', ...dates })
+  const property = await m.Property.create({ tenantId, name: 'Cabina', capacity: 2, basePrice: '100.00' })
+  await m.Booking.create({ tenantId, assignedTo, customerId: booking!.id, propertyId: property.id, checkIn: '2027-01-01', checkOut: '2027-01-02', totalAmount: '100.00' })
+  await m.Order.create({ tenantId, assignedTo, customerId: order!.id, orderNumber: 'C2-1', subtotal: '100.00', total: '100.00' })
+  const list = await call('GET', '/crm/customers', { cookie: company.agent })
+  assert.equal(list.body.total, 5)
+  for (const customer of customers.slice(0, 5)) {
+    assert.equal((await call('GET', `/crm/customers/${customer.id}`, { cookie: company.agent })).status, 200)
+    assert.equal((await call('PATCH', `/crm/customers/${customer.id}`, { cookie: company.agent, body: { notes: 'Permitido' } })).status, 200)
+  }
+  assert.equal((await call('GET', `/crm/customers/${old!.id}`, { cookie: company.agent })).status, 404)
+  assert.equal((await call('GET', '/crm/customers', { cookie: company.owner })).body.total, 6)
+})
+
 test('requireModule: sin el módulo activo ninguna ruta del CRM responde', async () => {
   const paths = [
     '/crm/customers', '/crm/leads', '/agenda/appointments', '/agenda/services', '/tourism/properties', '/tourism/bookings',
@@ -243,7 +308,9 @@ test('cobros: abonos sin superar el saldo y filtro de vencidas', async () => {
   assert.equal((await pay(1, b.owner)).status, 404)
   assert.equal((await pay(-5)).status, 400)
   assert.equal((await pay(40.25)).body.receivable.balance, '59.75')
-  assert.equal((await pay(60)).status, 400)
+  const over = await pay(60)
+  assert.equal(over.status, 400)
+  assert.match(over.body.error, /59,75/) // el saldo se escribe como en el panel, no «59.75»
   assert.equal((await pay(59.75)).body.receivable.status, 'paid')
   assert.equal((await pay(1)).status, 409)
   assert.equal((await call('POST', `/receivables/${account.id}/cancel`, { cookie: a.agent })).status, 403)

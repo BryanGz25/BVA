@@ -58,7 +58,7 @@ export default function AdminNewCompany({
           <select
             value={values.business}
             onChange={(e) => set('business', e.target.value)}
-            className="min-h-12 rounded-sm border border-[#a1a1aa] bg-white px-3 font-normal"
+            className="min-h-12 rounded-sm border border-edge bg-surface px-3 font-normal"
           >
             {modularPlan.businesses.map((b) => (
               <option key={b.id} value={b.id}>
@@ -79,16 +79,16 @@ export default function AdminNewCompany({
           <AdminChoiceGroup legend={text.modules} options={MODULES} isOn={(id) => values.modules.includes(id)} onPick={toggleModule} error={errors.modules} />
         )}
         <AdminChoiceGroup legend={text.billing} options={BILLINGS} isOn={(id) => values.billing === id} onPick={(id) => set('billing', id)} />
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-md bg-mist p-4">
-          <p className="text-sm text-muted">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-md bg-subtle p-4">
+          <p className="text-sm text-dim">
             {text.price}:{' '}
-            <span className="font-display text-xl font-semibold text-ink">
+            <span className="font-display text-xl font-semibold text-fg">
               {formatColones(quote.perMonth)}
             </span>{' '}
             {pricing.perMonth}
           </p>
           <div className="flex gap-2">
-            <button type="button" onClick={onClose} className={`${CHIP} border-line hover:border-ink`}>
+            <button type="button" onClick={onClose} className={`${CHIP} border-edge hover:border-fg`}>
               {text.cancel}
             </button>
             <button type="submit" className={`${CHIP} border-blue bg-blue text-white hover:bg-blue-strong`}>

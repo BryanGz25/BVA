@@ -16,6 +16,7 @@ const appointmentStep = (id: string, label: string, status: string, when: CrmAct
 })
 
 export const appointments: CrmResource = {
+  labels: crm.feminineValues,
   key: 'appointments',
   path: '/agenda/appointments',
   search: true,
@@ -93,6 +94,7 @@ const bookingStep = (id: string, label: string, status: string, when: CrmAction[
 })
 
 export const bookings: CrmResource = {
+  labels: crm.feminineValues,
   key: 'bookings',
   path: '/tourism/bookings',
   statuses: ['pending', 'confirmed', 'checked_in', 'checked_out', 'cancelled'],

@@ -12,17 +12,17 @@ export default function PanelTokenList({ tokens, busy, onRevoke }: { tokens: rea
       {tokens.map((token) => {
         const state = tokenState(token)
         return (
-          <li key={token.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line p-3 text-sm">
+          <li key={token.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-edge p-3 text-sm">
             <span className="flex min-w-0 flex-col">
               <span className="font-semibold break-words">{token.name}</span>
-              <span className="font-mono text-xs text-muted">bva_agt_{token.prefix}_…</span>
-              <span className="text-xs text-muted">
+              <span className="font-mono text-xs text-dim">bva_agt_{token.prefix}_…</span>
+              <span className="text-xs text-dim">
                 {token.agents.join(', ')} · {text.expires(formatDay(token.expiresAt))} ·{' '}
                 {token.lastUsedAt ? text.lastUsed(formatDay(token.lastUsedAt)) : text.neverUsed}
               </span>
             </span>
             <span className="flex items-center gap-2">
-              <span className="rounded-full bg-mist px-2.5 py-0.5 text-xs font-semibold">{text[state]}</span>
+              <span className="rounded-full bg-subtle px-2.5 py-0.5 text-xs font-semibold">{text[state]}</span>
               {state === 'active' && (
                 <button type="button" disabled={busy} onClick={() => onRevoke(token.id)} aria-label={`${text.revoke} ${token.name}`} className={BTN_LINE}>
                   {text.revoke}

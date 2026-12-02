@@ -4,13 +4,14 @@ import { Customer, Lead } from '../models/crm.js'
 import { ClientRequest } from '../models/platform.js'
 import { User } from '../models/User.js'
 import { findOwned } from '../services/ownedRecords.js'
-import { sendCsv } from '../utils/csv.js'
+import { csvLabel, sendCsv } from '../utils/csv.js'
 import { HttpError } from '../utils/httpError.js'
 import {
   decimal, auditedWrite, entry, listParams, maskName, moneyValue, optionalEmail, optionalRefId, paged, personal, phoneValue, rangeWhere,
   searchWhere, tenantActor, type TenantActor,
 } from '../utils/tenantData.js'
 import { bodyOf, oneOf, optionalText, pick, text } from '../utils/validate.js'
+import { leadScope, scopedLead, customerScope } from './crmScope.js'
 import { customerView } from './crmCustomerController.js'
 
 const STATUSES = ['new', 'contacted', 'qualified', 'won', 'lost'] as const
@@ -55,17 +56,10 @@ async function parseLead(actor: TenantActor, raw: Record<string, unknown>, creat
   }
   if (body.notes !== undefined) data.notes = optionalText(body.notes, 'Notas', 2000) ?? null
   const assignee = await parseAssignee(actor, body.assignedTo)
-  if (assignee !== undefined) data.assignedTo = assignee
+  if (actor.role === 'agent') data.assignedTo = actor.userId
+  else if (assignee !== undefined) data.assignedTo = assignee
   else if (creating && !actor.canManage) data.assignedTo = actor.userId
   return data
-}
-
-/** Un colaborador edita solo sus prospectos o los que no tienen responsable (matriz: «propias»). */
-function assertCanEdit(actor: TenantActor, lead: Lead) {
-  if (actor.canManage) return
-  if (lead.assignedTo != null && String(lead.assignedTo) !== String(actor.userId)) {
-    throw new HttpError(403, 'Este prospecto está asignado a otra persona')
-  }
 }
 
 /** GET /api/crm/leads?q=&status=&from=&to=&page=&format=csv */
@@ -73,7 +67,7 @@ export async function listLeads(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
   const p = listParams(req, STATUSES)
   const where = {
-    tenantId: actor.tenantId,
+    ...leadScope(actor),
     ...(p.status ? { status: p.status } : {}),
     ...rangeWhere('createdAt', p.from, p.to),
     ...searchWhere(p.q, actor.seesPersonal ? ['fullName', 'email', 'phone'] : ['fullName']),
@@ -85,8 +79,8 @@ export async function listLeads(req: Request, res: Response): Promise<void> {
       { label: 'Nombre', value: (l) => l.fullName },
       { label: 'Correo', value: (l) => l.email },
       { label: 'Teléfono', value: (l) => l.phone },
-      { label: 'Origen', value: (l) => l.source },
-      { label: 'Estado', value: (l) => l.status },
+      { label: 'Origen', value: (l) => csvLabel(l.source) },
+      { label: 'Estado', value: (l) => csvLabel(l.status) },
       { label: 'Valor estimado', value: (l) => l.estimatedValue },
       { label: 'Alta', value: (l) => l.createdAt },
     ], items)
@@ -99,7 +93,7 @@ export async function leadFunnel(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
   const stages = await Promise.all(
     STATUSES.map(async (status) => {
-      const where = { tenantId: actor.tenantId, status }
+      const where = { ...leadScope(actor), status }
       const [count, value] = await Promise.all([Lead.count({ where }), Lead.sum('estimatedValue', { where })])
       return { status, count, value: Number(value ?? 0).toFixed(2) }
     }),
@@ -123,8 +117,7 @@ export async function updateLead(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
   const data = await parseLead(actor, bodyOf(req), false)
   const updated = await auditedWrite(req, async (transaction) => {
-    const row = await findOwned(Lead, actor.tenantId, req.params.id, 'Prospecto', { transaction, lock: transaction.LOCK.UPDATE })
-    assertCanEdit(actor, row)
+    const row = await scopedLead(actor, req.params.id, { transaction, lock: transaction.LOCK.UPDATE })
     const before = row.status
     await row.update(data, { transaction })
     return { result: row, entry: entry(actor, 'crm.lead.update', 'lead', row.id, { fields: Object.keys(data), from: before, to: row.status }) }
@@ -136,7 +129,7 @@ export async function updateLead(req: Request, res: Response): Promise<void> {
 export async function deleteLead(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
   await auditedWrite(req, async (transaction) => {
-    const row = await findOwned(Lead, actor.tenantId, req.params.id, 'Prospecto', { transaction })
+    const row = await scopedLead(actor, req.params.id, { transaction })
     await row.destroy({ transaction })
     return { result: null, entry: entry(actor, 'crm.lead.delete', 'lead', row.id) }
   })
@@ -155,17 +148,16 @@ function tolerantPhone(value: string | null | undefined): string | null {
 /** Cliente de la empresa con ese correo o teléfono, o uno nuevo. */
 async function customerFor(actor: TenantActor, data: { fullName: string; email: string | null; phone: string | null }, source: Customer['source'], transaction: Transaction) {
   const contact = [...(data.email ? [{ email: data.email }] : []), ...(data.phone ? [{ phone: data.phone }] : [])]
-  const existing = contact.length ? await Customer.findOne({ where: { tenantId: actor.tenantId, [Op.or]: contact }, transaction }) : null
+  const existing = contact.length ? await Customer.findOne({ where: { [Op.and]: [await customerScope(actor), { [Op.or]: contact }] }, transaction }) : null
   if (existing) return { customer: existing, reused: true }
-  return { customer: await Customer.create({ tenantId: actor.tenantId, ...data, source }, { transaction }), reused: false }
+  return { customer: await Customer.create({ tenantId: actor.tenantId, createdBy: actor.userId, ...data, source }, { transaction }), reused: false }
 }
 
 /** POST /api/crm/leads/:id/convert — el prospecto ganado pasa a ser cliente. */
 export async function convertLead(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
   const result = await auditedWrite(req, async (transaction) => {
-    const lead = await findOwned(Lead, actor.tenantId, req.params.id, 'Prospecto', { transaction, lock: transaction.LOCK.UPDATE })
-    assertCanEdit(actor, lead)
+    const lead = await scopedLead(actor, req.params.id, { transaction, lock: transaction.LOCK.UPDATE })
     if (lead.customerId) throw new HttpError(409, 'Este prospecto ya es cliente')
     const source = lead.source === 'whatsapp' || lead.source === 'referral' || lead.source === 'web' ? lead.source : 'other'
     const { customer, reused } = await customerFor(actor, { fullName: lead.fullName, email: lead.email ?? null, phone: lead.phone ?? null }, source, transaction)

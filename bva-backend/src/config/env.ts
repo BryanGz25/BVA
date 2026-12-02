@@ -1,6 +1,7 @@
 import 'dotenv/config'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { parsePayments } from './payments.js'
 import { parseWaha } from './waha.js'
 
 /** Lee una variable obligatoria o detiene el arranque con un mensaje claro. */
@@ -69,6 +70,9 @@ const waha = parseWaha(
   isProduction,
 )
 
+// Venta de agentes de IA: pasarela, IVA, prueba y gracia.
+const payments = parsePayments(process.env)
+
 // Archivos de las empresas: carpeta fuera del código y del sitio web. En el servidor debe ser un
 // volumen persistente y con respaldo.
 const filesDir = resolve(process.env.FILES_DIR?.trim() || fileURLToPath(new URL('../../storage/files', import.meta.url)))
@@ -83,6 +87,7 @@ function parseThinking(value: string | undefined): 'disabled' | 'enabled' | 'omi
 export const config = Object.freeze({
   /** null = WhatsApp (WAHA) apagado. */
   waha,
+  payments,
   files: Object.freeze({ dir: filesDir }),
   automation: Object.freeze({ webhookUrl: n8nUrl, secret: n8nSecret, timeoutMs: 5000 }),
   /** Llave HMAC de los códigos de seguimiento (`utils/trackingCode.ts`). */
@@ -129,6 +134,8 @@ export const config = Object.freeze({
     tracking: integer('RATE_LIMIT_TRACKING', 30, 1, 10_000),
     /** Webhook de WAHA: por IP y por minuto. */
     waha: integer('RATE_LIMIT_WAHA', 300, 1, 100_000),
+    /** Webhook de pagos: por IP y por minuto. */
+    paymentWebhook: integer('RATE_LIMIT_PAYMENT_WEBHOOK', 300, 1, 100_000),
   }),
   // Agentes de IA. Sin llave la API arranca igual y los agentes responden 503.
   agents: Object.freeze({

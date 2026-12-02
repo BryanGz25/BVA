@@ -14,19 +14,19 @@ function ExchangeCard() {
   const { data, loading, error } = useExchangeRate()
   return (
     <AdminCard title={text.fxTitle} lead={text.fxLead}>
-      {loading && <p className="text-sm text-muted">{text.loading}</p>}
-      {error && <p role="status" className="text-sm text-muted">{text.fxError}</p>}
+      {loading && <p className="text-sm text-dim">{text.loading}</p>}
+      {error && <p role="status" className="text-sm text-dim">{text.fxError}</p>}
       {data && !error && (
         <>
           <dl className="m-0 grid grid-cols-2 gap-3">
             {([[text.buy, data.buy], [text.sell, data.sell]] as const).map(([label, value]) => (
-              <div key={label} className="rounded-md bg-mist p-4">
-                <dt className="text-sm text-muted">{label}</dt>
+              <div key={label} className="rounded-md bg-subtle p-4">
+                <dt className="text-sm text-dim">{label}</dt>
                 <dd className="m-0 mt-1 font-display text-2xl font-semibold">{COLONES.format(value)}</dd>
               </div>
             ))}
           </dl>
-          <p className="mt-2 text-xs text-muted">{text.date(day(data.date, { day: 'numeric', month: 'long' }))}</p>
+          <p className="mt-2 text-xs text-dim">{text.date(day(data.date, { day: 'numeric', month: 'long' }))}</p>
         </>
       )}
     </AdminCard>
@@ -39,22 +39,22 @@ function WeatherCard() {
     <AdminCard title={text.weatherTitle} lead={text.weatherLead}>
       <label className="mb-3 flex items-center gap-2 text-sm font-semibold">
         {text.spot}
-        <select value={spotId} onChange={(e) => setSpotId(e.target.value)} className="min-h-10 rounded-md border border-line bg-white px-3 font-normal">
+        <select value={spotId} onChange={(e) => setSpotId(e.target.value)} className="min-h-10 rounded-md border border-edge bg-surface px-3 font-normal">
           {text.spots.map((s) => (
             <option key={s.id} value={s.id}>{s.label}</option>
           ))}
         </select>
       </label>
-      {loading && <p className="text-sm text-muted">{text.loading}</p>}
-      {error && <p role="status" className="text-sm text-muted">{text.weatherError}</p>}
+      {loading && <p className="text-sm text-dim">{text.loading}</p>}
+      {error && <p role="status" className="text-sm text-dim">{text.weatherError}</p>}
       {!loading && !error && (
         <ul className="m-0 grid list-none gap-2 p-0 sm:grid-cols-3">
           {(data ?? []).map((d) => (
-            <li key={d.date} className="rounded-md bg-mist p-3 text-sm">
-              <span className="block text-xs text-muted">{day(d.date, { weekday: 'short', day: 'numeric' })}</span>
+            <li key={d.date} className="rounded-md bg-subtle p-3 text-sm">
+              <span className="block text-xs text-dim">{day(d.date, { weekday: 'short', day: 'numeric' })}</span>
               <span className="block font-semibold">{d.summary}</span>
               <span className="block">{Math.round(d.tempMin)}–{Math.round(d.tempMax)} °C</span>
-              {d.rainProbability !== null && <span className="block text-xs text-muted">{text.rain(d.rainProbability)}</span>}
+              {d.rainProbability !== null && <span className="block text-xs text-dim">{text.rain(d.rainProbability)}</span>}
             </li>
           ))}
         </ul>

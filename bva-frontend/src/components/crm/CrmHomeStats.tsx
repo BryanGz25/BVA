@@ -15,8 +15,8 @@ export default function CrmHomeStats() {
         <div className="grid gap-5">
           <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 xl:grid-cols-4">
             {statTiles(data).map((tile) => (
-              <li key={tile.label} className="rounded-md bg-mist p-3">
-                <p className="text-xs text-muted">{tile.label}</p>
+              <li key={tile.label} className="rounded-md bg-subtle p-3">
+                <p className="text-xs text-dim">{tile.label}</p>
                 <p className="mt-1 font-display text-xl font-semibold break-words">{tile.value}</p>
               </li>
             ))}
@@ -26,7 +26,7 @@ export default function CrmHomeStats() {
             <ul className="m-0 mt-2 flex h-24 list-none items-end gap-1.5 p-0">
               {weekBars(data.requests.weeks).map((week) => (
                 <li key={week.from} title={week.label} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-                  <span aria-hidden="true" className="text-xs text-muted">{week.count}</span>
+                  <span aria-hidden="true" className="text-xs text-dim">{week.count}</span>
                   <span aria-hidden="true" className="min-h-0.5 w-full rounded-t-sm bg-blue" style={{ height: `${week.height * 0.7}%` }} />
                   <span className="sr-only">{week.label}</span>
                 </li>

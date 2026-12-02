@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { customers } from '../config/crm/clients'
-import { initialValues, listQuery, missingField, NO_FILTERS, toPayload, type CrmField } from './crm'
+import { initialValues, listQuery, missingField, NO_FILTERS, percent, toPayload, valueLabel, type CrmField } from './crm'
+import { appointments } from '../config/crm/agenda'
+import { receivables } from '../config/crm/commerce'
 import { actionsFor, canDo } from './crmAccess'
 import { crmTabsFor } from './crmTabs'
 import { tabsFor } from './tenantPanel'
@@ -48,5 +50,19 @@ describe('módulos del panel', () => {
     const initial = initialValues(edit, { id: 1, price: '10.00', notes: 'algo' })
     expect(toPayload(edit, initial, initial)).toEqual({})
     expect(toPayload(edit, { ...initial, notes: '' }, initial)).toEqual({ notes: null })
+  })
+})
+
+describe('valueLabel', () => {
+  it('usa el femenino en citas, reservas y cuentas por cobrar', () => {
+    expect(valueLabel('cancelled', appointments.labels)).toBe('Anulada')
+    expect(valueLabel('paid', receivables.labels)).toBe('Pagada')
+    expect(valueLabel('cancelled')).toBe('Anulado')
+  })
+})
+
+describe('percent', () => {
+  it('usa coma decimal como el resto del panel', () => {
+    expect(percent(8.3)).toBe('8,3 %')
   })
 })

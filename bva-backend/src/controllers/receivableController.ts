@@ -5,13 +5,16 @@ import { Order } from '../models/commerce.js'
 import { Receivable, RECEIVABLE_STATUSES } from '../models/receivables.js'
 import { Tenant } from '../models/Tenant.js'
 import { findOwned, resolveCustomer } from '../services/ownedRecords.js'
-import { sendCsv } from '../utils/csv.js'
+import { csvLabel, sendCsv } from '../utils/csv.js'
 import { HttpError } from '../utils/httpError.js'
 import {
   decimal, auditedWrite, dayValue, entry, listParams, maskName, moneyValue, optionalRefId, paged, rangeWhere, searchWhere, tenantActor, todayIn,
   type TenantActor,
 } from '../utils/tenantData.js'
 import { bodyOf, text } from '../utils/validate.js'
+
+/** Monto como se lee en pantalla (₡40 000,00), para los mensajes que ve la persona. */
+const formatAmount = (value: number, currency: string) => new Intl.NumberFormat('es-CR', { style: 'currency', currency }).format(value)
 
 const FILTERS = [...RECEIVABLE_STATUSES, 'overdue'] as const
 const OPEN = ['open', 'partial'] as const
@@ -59,7 +62,7 @@ export async function listReceivables(req: Request, res: Response): Promise<void
       { label: 'Monto', value: (r) => r.amount },
       { label: 'Pagado', value: (r) => r.paidAmount },
       { label: 'Saldo', value: (r) => r.balance },
-      { label: 'Estado', value: (r) => (r.overdue ? 'vencida' : r.status) },
+      { label: 'Estado', value: (r) => csvLabel(r.overdue ? 'overdue' : r.status) },
     ], items)
   }
   res.json(paged(items, count, p.page, p.limit))
@@ -97,7 +100,7 @@ export async function registerPayment(req: Request, res: Response): Promise<void
     if (!(OPEN as readonly string[]).includes(row.status)) throw new HttpError(409, 'Esta cuenta ya está cerrada')
     const paidCents = Math.round(Number(row.paidAmount ?? 0) * 100) + Math.round(Number(payment) * 100)
     const totalCents = Math.round(Number(row.amount) * 100)
-    if (paidCents > totalCents) throw new HttpError(400, `El abono supera el saldo (${((totalCents - paidCents) / 100 + Number(payment)).toFixed(2)})`)
+    if (paidCents > totalCents) throw new HttpError(400, `El abono supera el saldo (${formatAmount((totalCents - paidCents) / 100 + Number(payment), row.currency)})`)
     await row.update({ paidAmount: (paidCents / 100).toFixed(2), status: paidCents === totalCents ? 'paid' : 'partial' }, { transaction })
     return { result: row, entry: entry(actor, 'receivable.payment', 'receivable', row.id, { amount: payment, paidAmount: row.paidAmount }) }
   })

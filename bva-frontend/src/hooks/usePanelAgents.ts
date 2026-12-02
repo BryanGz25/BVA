@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { HttpError } from '../services/httpClient'
-import { fetchAgentRuns, fetchAgents, runAgent, type AgentRunView, type PanelAgent } from '../services/tenantPanelService'
+import {
+  fetchAgentRuns,
+  fetchAgents,
+  runAgent,
+  type AgentRunView,
+  type PanelAgent,
+} from '../services/tenantPanelService'
 import { approveRun } from '../services/panelExtrasService'
 import { reportUnauthorized } from '../utils/sessionStore'
 import { panel, panelExtras } from '../content/es'
@@ -11,6 +17,7 @@ import { panel, panelExtras } from '../content/es'
  */
 export function usePanelAgents() {
   const [agents, setAgents] = useState<PanelAgent[]>([])
+  const [quotaExhausted, setQuotaExhausted] = useState(false)
   const [configured, setConfigured] = useState(false)
   const [runs, setRuns] = useState<AgentRunView[]>([])
   const [loading, setLoading] = useState(true)
@@ -18,7 +25,10 @@ export function usePanelAgents() {
   const [tick, setTick] = useState(0)
   const [open, setOpen] = useState<string | null>(null)
   const [input, setInput] = useState('')
-  const [state, setState] = useState<{ status: 'idle' | 'sending' | 'ok' | 'error'; message: string }>({ status: 'idle', message: '' })
+  const [state, setState] = useState<{
+    status: 'idle' | 'sending' | 'ok' | 'error'
+    message: string
+  }>({ status: 'idle', message: '' })
 
   useEffect(() => {
     const controller = new AbortController()
@@ -54,14 +64,22 @@ export function usePanelAgents() {
       setState({ status: 'error', message: panel.agents.badJson })
       return
     }
+    setQuotaExhausted(false)
     setState({ status: 'sending', message: '' })
     try {
       const result = await runAgent(open, body)
-      setState({ status: 'ok', message: result ? panel.agents.results[result.result] : panel.agents.done })
+      setState({
+        status: 'ok',
+        message: result ? panel.agents.results[result.result] : panel.agents.done,
+      })
       reload()
     } catch (e) {
       reportUnauthorized(e)
-      setState({ status: 'error', message: (e instanceof HttpError && e.detail) || panel.agents.failed })
+      setQuotaExhausted(e instanceof HttpError && e.code === 'quota_exhausted')
+      setState({
+        status: 'error',
+        message: (e instanceof HttpError && e.detail) || panel.agents.failed,
+      })
       reload()
     }
   }, [open, input, reload])
@@ -74,7 +92,13 @@ export function usePanelAgents() {
     setApproveError('')
     try {
       const approved = await approveRun(id)
-      setRuns((list) => list.map((r) => (r.id === id ? { ...r, approvedBy: approved.approvedBy, approvedAt: approved.approvedAt } : r)))
+      setRuns((list) =>
+        list.map((r) =>
+          r.id === id
+            ? { ...r, approvedBy: approved.approvedBy, approvedAt: approved.approvedAt }
+            : r,
+        ),
+      )
     } catch (e) {
       reportUnauthorized(e)
       setApproveError((e instanceof HttpError && e.detail) || panelExtras.agents.approveFailed)
@@ -83,5 +107,22 @@ export function usePanelAgents() {
     }
   }, [])
 
-  return { agents, configured, runs, loading, error, reload, open, openTry, input, setInput, run, state, approve, approving, approveError }
+  return {
+    quotaExhausted,
+    agents,
+    configured,
+    runs,
+    loading,
+    error,
+    reload,
+    open,
+    openTry,
+    input,
+    setInput,
+    run,
+    state,
+    approve,
+    approving,
+    approveError,
+  }
 }

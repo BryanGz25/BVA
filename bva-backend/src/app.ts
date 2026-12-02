@@ -1,7 +1,10 @@
 import express from 'express'
+import { createInvoiceWebhookRouter } from './routes/invoiceWebhook.js'
 import { config } from './config/env.js'
 import type { WahaConfig } from './config/waha.js'
 import { createWebhookRouter } from './routes/webhooks.js'
+import { createPaymentWebhookRouter } from './routes/agentStore.js'
+import { createRateLimiters } from './middlewares/rateLimiters.js'
 import type { WahaSender } from './services/wahaService.js'
 import { createRouter } from './routes/index.js'
 import { errorHandler, notFound } from './middlewares/errorHandler.js'
@@ -31,8 +34,10 @@ export function createApp({ rateLimits, rateLimitStore, waha = config.waha, waha
 
   app.use(requestId)
   app.use(securityHeaders())
+  if (config.automation.secret) app.use(createInvoiceWebhookRouter(config.automation.secret, rateLimitStore))
   // El webhook firmado va antes de CORS, CSRF y del lector de JSON (necesita el cuerpo en crudo).
   if (waha) app.use(createWebhookRouter(waha, { rateLimits, rateLimitStore, sender: wahaSender }))
+  app.use(createPaymentWebhookRouter(createRateLimiters(rateLimits, rateLimitStore).paymentWebhook))
   app.use(corsPolicy())
   app.use(requireSameOrigin)
   const json = express.json({ limit: '100kb', strict: true })

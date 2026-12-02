@@ -13,7 +13,7 @@ export default function LiveRequestDetail({ id, onChanged }: { id: Id; onChanged
   const data = r.detail.data
   if (!data) return <PanelState loading={r.detail.loading} error={r.detail.error} empty={false} emptyText="" onRetry={r.detail.reload} />
   return (
-    <div className="grid gap-3 border-t border-line pt-3">
+    <div className="grid gap-3 border-t border-edge pt-3">
       <div className="flex">
         <SelectField label={text.status} value={data.request.status} disabled={r.busy} onChange={(s) => void r.setStatus(s as RequestStatus)}>
           {Object.entries(text.statuses).map(([key, label]) => (
@@ -22,12 +22,12 @@ export default function LiveRequestDetail({ id, onChanged }: { id: Id; onChanged
         </SelectField>
       </div>
       <h3 className="text-sm font-semibold">{text.notes}</h3>
-      {data.notes.length === 0 && <p className="text-muted">{text.noNotes}</p>}
+      {data.notes.length === 0 && <p className="text-dim">{text.noNotes}</p>}
       <ul className="m-0 grid list-none gap-2 p-0">
         {data.notes.map((n) => (
-          <li key={n.id} className="rounded-md bg-mist p-3">
+          <li key={n.id} className="rounded-md bg-subtle p-3">
             <p className="break-words whitespace-pre-wrap">{n.body}</p>
-            <span className="text-xs text-muted">{formatMoment(n.createdAt)}</span>
+            <span className="text-xs text-dim">{formatMoment(n.createdAt)}</span>
           </li>
         ))}
       </ul>

@@ -1,3 +1,4 @@
+import { auditActionLabel } from '../../utils/auditActions'
 import AdminCard, { StatTiles, Table } from './AdminCard'
 import PanelState from '../panel/PanelState'
 import { formatMoment } from './LiveUi'
@@ -36,8 +37,8 @@ export default function LiveOverview() {
           rows={data.recentActivity.map((a) => [
             formatMoment(a.createdAt),
             a.actorLabel ?? a.actorKind,
-            a.action,
-            a.tenantId ?? '—',
+            auditActionLabel(a.action),
+            a.tenantName ?? a.tenantId ?? '—',
             a.ip ?? '—',
           ])}
         />

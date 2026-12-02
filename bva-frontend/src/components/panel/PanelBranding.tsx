@@ -24,14 +24,14 @@ export default function PanelBranding({ tenant, onSaved }: { tenant: TenantInfo;
       >
         <div className="grid items-end gap-3 sm:grid-cols-[1fr_auto]">
           <TextInput id="brand-color" name="primaryColor" label={text.color} maxLength={7} value={form.color} onChange={(e) => form.setColor(e.target.value)} />
-          <input type="color" aria-label={text.picker} value={preview} onChange={(e) => form.setColor(e.target.value)} className="h-12 w-20 cursor-pointer rounded-md border border-line bg-white" />
+          <input type="color" aria-label={text.picker} value={preview} onChange={(e) => form.setColor(e.target.value)} className="h-12 w-20 cursor-pointer rounded-md border border-edge bg-surface" />
         </div>
         <TextInput id="brand-logo" name="logoUrl" type="url" label={text.logo} maxLength={500} value={form.logoUrl} onChange={(e) => form.setLogoUrl(e.target.value)} />
-        <div className="flex items-center gap-3 rounded-md border-l-4 bg-mist p-4" style={{ borderColor: preview }}>
+        <div className="flex items-center gap-3 rounded-md border-l-4 bg-subtle p-4" style={{ borderColor: preview }}>
           <span aria-hidden="true" className="size-10 shrink-0 rounded-md" style={{ backgroundColor: preview }} />
           <span className="font-display text-lg font-semibold break-words">{tenant.name}</span>
         </div>
-        <p className="text-sm text-muted">{text.note}</p>
+        <p className="text-sm text-dim">{text.note}</p>
         <SubmitRow state={form.state} label={text.save} sendingLabel={text.saving} />
       </form>
     </AdminCard>

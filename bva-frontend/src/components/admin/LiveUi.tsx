@@ -6,9 +6,9 @@ import { adminLive } from '../../content/es'
 /** Piezas compartidas por las secciones del panel conectadas al servidor. */
 export const BTN =
   'min-h-9 cursor-pointer rounded-md border px-3 text-xs font-semibold transition-colors disabled:cursor-progress disabled:opacity-50'
-export const BTN_LINE = `${BTN} border-line bg-white text-ink hover:border-ink`
+export const BTN_LINE = `${BTN} border-edge bg-surface text-fg hover:border-fg`
 export const BTN_MAIN = `${BTN} border-blue bg-blue text-white hover:bg-blue-strong`
-export const INPUT = 'min-h-10 rounded-md border border-line bg-white px-3 text-sm font-normal text-ink focus-visible:border-blue'
+export const INPUT = 'min-h-10 rounded-md border border-edge bg-surface px-3 text-sm font-normal text-fg focus-visible:border-blue'
 
 export const formatDay = (iso: string) =>
   new Intl.DateTimeFormat('es-CR', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso))
@@ -28,7 +28,7 @@ export function Feedback({ state }: { state: ActionState }) {
 export function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (p: number) => void }) {
   if (pages <= 1) return null
   return (
-    <nav aria-label={adminLive.page(page, pages)} className="mt-4 flex items-center justify-between gap-3 text-sm text-muted">
+    <nav aria-label={adminLive.page(page, pages)} className="mt-4 flex items-center justify-between gap-3 text-sm text-dim">
       <button type="button" disabled={page <= 1} onClick={() => onPage(page - 1)} className={BTN_LINE}>
         ← {adminLive.prev}
       </button>

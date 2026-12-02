@@ -31,7 +31,7 @@ export default function TeamAddForm({ team, roles }: { team: ReturnType<typeof u
             <label key={r} className="flex cursor-pointer items-start gap-2 text-sm">
               <input type="radio" name="role" value={r} checked={form.role === r} onChange={() => change('role', r)} className="mt-1" />
               <span>
-                <span className="font-semibold">{panel.roles[r]}</span> · <span className="text-muted">{text.roleHelp[r]}</span>
+                <span className="font-semibold">{panel.roles[r]}</span> · <span className="text-dim">{text.roleHelp[r]}</span>
               </span>
             </label>
           ))}

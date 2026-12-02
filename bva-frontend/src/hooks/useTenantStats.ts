@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { crm } from '../content/es'
 import { fetchStats, type TenantStats } from '../services/crmService'
-import { day, money } from '../utils/crm'
+import { day, money, percent } from '../utils/crm'
 
 const { stats: text } = crm
 
@@ -12,7 +12,7 @@ export function statTiles(stats: TenantStats): { label: string; value: string }[
   return [
     ...(clients ? [tile(text.customers, clients.customers), tile(text.openLeads, clients.openLeads), tile(text.newRequests, clients.newRequests)] : []),
     ...(appointments ? [tile(text.today, appointments.today), tile(text.nextWeek, appointments.nextWeek)] : []),
-    ...(tourism ? [tile(text.occupancy, `${tourism.occupancyRate} %`), tile(text.arrivals, tourism.arrivalsToday)] : []),
+    ...(tourism ? [tile(text.occupancy, percent(tourism.occupancyRate)), tile(text.arrivals, tourism.arrivalsToday)] : []),
     ...(commerce ? [tile(text.monthSales, money(commerce.monthSales)), tile(text.monthOrders, commerce.monthOrders), tile(text.lowStock, commerce.lowStock)] : []),
     ...(receivables ? [tile(text.overdue, receivables.overdue), tile(text.overdueBalance, money(receivables.overdueBalance))] : []),
     ...(logistics ? [tile(text.dispatches, logistics.dispatchesToday)] : []),

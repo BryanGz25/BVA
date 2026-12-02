@@ -1,6 +1,7 @@
 import { DataTypes, Model, type QueryInterface, type Sequelize } from 'sequelize'
 import { DeletionRequest, SecurityBlock } from '../models/index.js'
 import { USER_AREAS } from '../models/User.js'
+import { LICENSE_SOURCES } from '../models/agents.js'
 
 /**
  * Migraciones versionadas. `sequelize.sync()` crea tablas que faltan pero nunca altera las que ya
@@ -61,6 +62,26 @@ export const MIGRATIONS: readonly Migration[] = [
         }
       }
       await addIndex(q, 'deletion_requests', 'uq_deletion_pending_user', ['pending_user_id'], true)
+    },
+  },
+  {
+    // Las licencias que ya existían quedan como manuales: siguen valiendo, ahora con cupo.
+    id: '2026-12-01-03-licencias-pagadas',
+    up: async (q) => {
+      await addColumn(q, 'agent_licenses', 'source', { type: DataTypes.ENUM(...LICENSE_SOURCES), allowNull: false, defaultValue: 'manual' })
+      await addColumn(q, 'agent_licenses', 'subscription_id', { type: DataTypes.BIGINT.UNSIGNED, allowNull: true })
+      await addColumn(q, 'agent_licenses', 'suspended_at', { type: DataTypes.DATE(3), allowNull: true })
+      await addIndex(q, 'agent_licenses', 'ix_agent_license_subscription', ['subscription_id'])
+    },
+  },
+  {
+    id: '2026-12-02-01-crm-responsables',
+    up: async (q) => {
+      await addColumn(q, 'customers', 'created_by', { type: DataTypes.BIGINT.UNSIGNED, allowNull: true, defaultValue: null })
+      await addIndex(q, 'customers', 'ix_customers_creator', ['tenant_id', 'created_by'])
+      for (const table of ['appointments', 'bookings', 'orders']) {
+        await addColumn(q, table, 'assigned_to', { type: DataTypes.BIGINT.UNSIGNED, allowNull: true })
+      }
     },
   },
 ]

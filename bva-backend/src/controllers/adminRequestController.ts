@@ -4,6 +4,7 @@ import { SuperAdmin } from '../models/SuperAdmin.js'
 import { ClientRequest, REQUEST_STATUSES, REQUEST_TYPES, RequestNote } from '../models/platform.js'
 import { audited } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
+import { withTenantNames } from '../utils/names.js'
 import { escapeLike } from '../utils/sanitize.js'
 import { bodyOf, idParam, oneOf, pageParams, queryText, text } from '../utils/validate.js'
 
@@ -29,7 +30,7 @@ export async function listRequests(req: Request, res: Response): Promise<void> {
       : {}),
   }
   const { rows, count } = await ClientRequest.findAndCountAll({ where, limit, offset, order: [['id', 'DESC']] })
-  res.json({ items: rows, total: count, page, limit })
+  res.json({ items: await withTenantNames(rows), total: count, page, limit })
 }
 
 /** GET /api/admin/requests/:id — la solicitud con sus notas. */

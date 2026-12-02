@@ -21,7 +21,7 @@ export default function LiveLicenses({ tenantId, modules }: { tenantId: Id; modu
         <div className="grid gap-3">
           {warning && <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-700">{warning}</p>}
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <p className="text-sm text-muted">{text.count(licensed, list.length)}</p>
+            <p className="text-sm text-dim">{text.count(licensed, list.length)}</p>
             <SelectField label={text.months} value={String(l.months ?? '')} onChange={(v) => l.setMonths(v ? Number(v) : null)}>
               <option value="">{text.noEnd}</option>
               {MONTHS.map((n) => (
@@ -32,10 +32,10 @@ export default function LiveLicenses({ tenantId, modules }: { tenantId: Id; modu
           <Feedback state={l.state} />
           <ul className="m-0 grid list-none gap-2 p-0">
             {list.map((agent) => (
-              <li key={agent.code} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line p-3 text-sm">
+              <li key={agent.code} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-edge p-3 text-sm">
                 <span className="flex min-w-0 flex-col">
                   <span className="font-semibold">{agent.name}</span>
-                  <span className="text-xs text-muted">
+                  <span className="text-xs text-dim">
                     {!agent.licensed ? text.off : agent.activeUntil ? text.until(formatDay(agent.activeUntil)) : text.forever}
                   </span>
                 </span>

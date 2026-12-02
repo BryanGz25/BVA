@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { useAction, useResource } from './useResource'
+import { fetchTenantOptions } from '../services/adminBillingService'
 import {
   addAdminNote,
   createCampaign,
@@ -60,6 +61,7 @@ export function useAdminCampaigns() {
   const [page, setPage] = useState(1)
   const fetcher = useCallback((signal: AbortSignal) => fetchCampaigns(page, signal), [page])
   const list = useResource(fetcher)
+  const tenants = useResource(fetchTenantOptions)
   const action = useAction(adminLive.saveError)
   const [form, setForm] = useState(EMPTY)
   const change = useCallback((key: keyof typeof EMPTY, value: string) => setForm((f) => ({ ...f, [key]: value })), [])
@@ -77,7 +79,7 @@ export function useAdminCampaigns() {
           ...(form.discount ? { discountPercent: Number(form.discount) } : {}),
           startsAt: `${form.starts}T00:00:00-06:00`,
           endsAt: `${form.ends}T23:59:59-06:00`,
-          ...(form.tenantId.trim() ? { tenantId: form.tenantId.trim() } : {}),
+          ...(form.tenantId ? { tenantId: form.tenantId } : {}),
         }),
       adminLive.campaigns.created,
     )
@@ -96,5 +98,5 @@ export function useAdminCampaigns() {
     if (ok) list.reload()
   }
 
-  return { ...list, page, setPage, pages: Math.max(1, Math.ceil((list.data?.total ?? 0) / 20)), form, change, create, toggle, state: action.state, busy: action.busy }
+  return { ...list, tenants: tenants.data?.items ?? [], page, setPage, pages: Math.max(1, Math.ceil((list.data?.total ?? 0) / 20)), form, change, create, toggle, state: action.state, busy: action.busy }
 }

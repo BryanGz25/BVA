@@ -3,7 +3,7 @@ import { Op, type Transaction } from 'sequelize'
 import { Customer } from '../models/crm.js'
 import { Appointment, Service, Staff } from '../models/serviceModule.js'
 import { findOwned, resolveCustomer } from '../services/ownedRecords.js'
-import { sendCsv } from '../utils/csv.js'
+import { csvLabel, sendCsv } from '../utils/csv.js'
 import { HttpError } from '../utils/httpError.js'
 import { escapeLike } from '../utils/sanitize.js'
 import { decimal, auditedWrite, entry, listParams, maskName, optionalRefId, paged, personal, refId, tenantActor, type TenantActor } from '../utils/tenantData.js'
@@ -95,7 +95,7 @@ export async function listAppointments(req: Request, res: Response): Promise<voi
       { label: 'Cliente', value: (a) => a.customer },
       { label: 'Servicio', value: (a) => a.service },
       { label: 'Profesional', value: (a) => a.staff },
-      { label: 'Estado', value: (a) => a.status },
+      { label: 'Estado', value: (a) => csvLabel(a.status) },
       { label: 'Precio', value: (a) => a.price },
     ], items)
   }
@@ -117,7 +117,7 @@ export async function createAppointment(req: Request, res: Response): Promise<vo
     await assertStaffFree(actor.tenantId, staffId, startsAt, endsAt, null, transaction)
     // El precio lo pone el servidor desde el catálogo, no el navegador.
     const row = await Appointment.create(
-      { tenantId: actor.tenantId, customerId: customer.id, serviceId: service.id, staffId, startsAt, endsAt, price: service.price, notes },
+      { tenantId: actor.tenantId, assignedTo: actor.userId, customerId: customer.id, serviceId: service.id, staffId, startsAt, endsAt, price: service.price, notes },
       { transaction },
     )
     return { result: row, entry: entry(actor, 'agenda.appointment.create', 'appointment', row.id, { startsAt, staffId }) }

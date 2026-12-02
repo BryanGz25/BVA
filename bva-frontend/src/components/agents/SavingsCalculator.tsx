@@ -14,9 +14,9 @@ export default function SavingsCalculator() {
       <div className="flex flex-col gap-4">
         <h2 id="ahorro-title" className="text-[1.5rem]">{text.title}</h2>
         <p className="text-muted">{text.lead}</p>
-        <TextInput id="ahorro-horas" name="hours" type="number" inputMode="decimal" min={0} max={SAVINGS_LIMITS.hours} label={text.hours} value={calc.hours} onChange={(e) => calc.setHours(e.target.value)} />
+        <TextInput id="ahorro-horas" name="hours" type="number" inputMode="decimal" min={0} max={SAVINGS_LIMITS.hours} label={text.hours} onBlur={calc.blurHours} value={calc.hours} onChange={(e) => calc.setHours(e.target.value)} />
         <p className="-mt-2 text-[0.8rem] text-muted">{text.hoursHelp}</p>
-        <TextInput id="ahorro-costo" name="rate" type="number" inputMode="numeric" min={0} max={SAVINGS_LIMITS.rate} step={500} label={text.rate} value={calc.rate} onChange={(e) => calc.setRate(e.target.value)} />
+        <TextInput id="ahorro-costo" name="rate" type="number" inputMode="numeric" min={0} max={SAVINGS_LIMITS.rate} step={500} label={text.rate} onBlur={calc.blurRate} value={calc.rate} onChange={(e) => calc.setRate(e.target.value)} />
         <p className="-mt-2 text-[0.8rem] text-muted">{text.rateHelp}</p>
         <fieldset className="m-0 flex flex-wrap gap-2 border-0 p-0">
           <legend className="mb-2 text-[0.9rem] font-semibold">{text.share}</legend>

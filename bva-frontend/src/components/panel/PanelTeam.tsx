@@ -17,7 +17,7 @@ export default function PanelTeam({ role, selfId }: { role: TenantRole; selfId: 
   return (
     <div className="grid gap-6">
       <AdminCard title={text.title} lead={text.lead}>
-        {roles.length === 0 && <p className="mb-4 rounded-md bg-mist p-3 text-sm">{account.team.readOnly}</p>}
+        {roles.length === 0 && <p className="mb-4 rounded-md bg-subtle p-3 text-sm">{account.team.readOnly}</p>}
         {/* Al recargar tras un cambio, la lista se mantiene para no perder el mensaje de la fila. */}
         <PanelState loading={users.loading && !users.data} error={users.error} empty={false} emptyText="" onRetry={users.reload} />
         {users.data && !users.error && (

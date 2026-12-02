@@ -40,5 +40,5 @@ export async function resolveCustomer(actor: TenantActor, body: Body, transactio
     const existing = await Customer.findOne({ where: { tenantId: actor.tenantId, [Op.or]: contact }, transaction })
     if (existing) return existing
   }
-  return Customer.create({ tenantId: actor.tenantId, fullName, email, phone, source: 'other' }, { transaction })
+  return Customer.create({ tenantId: actor.tenantId, createdBy: actor.userId, fullName, email, phone, source: 'other' }, { transaction })
 }
