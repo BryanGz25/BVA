@@ -13,7 +13,7 @@ Cada tarea tiene una sola persona o agente a cargo. Para que nadie repita trabaj
 | ~~[C5. Pulir la tienda de agentes y la venta en /admin](codex-5-pulir-tienda.md)~~ | Codex | `feat/codex-pulir-tienda` (desde `feat/pagos-agentes`) | `components/panel/PanelAgent*`, `components/admin/LiveAgentSales*`, `es.ts` | hecho por Codex, rama feat/codex-pulir-tienda |
 | ~~[C1. Detalles de las pruebas en navegador](codex-1-detalles-qa.md)~~ | Codex | `fix/codex-detalles-qa` | servicios HTTP del frontend, `LiveAudit`, `LiveSubscriptions`, calculadora, exportación CSV | hecho por Codex, PR #5 |
 | ~~[C2. El colaborador ve solo sus clientes y oportunidades](codex-2-colaborador-sus-clientes.md)~~ | Codex | `feat/codex-colaborador-asignados` | controladores y pruebas del CRM | hecho por Codex, PR #6 |
-| [C3. Flujo de n8n de facturas por correo](codex-3-n8n-facturas.md) | Codex | `feat/codex-n8n-facturas` | `n8n/workflows/`, `docs/automatizaciones.md` | Pendiente |
+| ~~[C3. Flujo de n8n de facturas por correo](codex-3-n8n-facturas.md)~~ | Codex | `feat/codex-n8n-facturas` | `n8n/workflows/`, `docs/automatizaciones.md` | hecho por Codex, PR #7 |
 
 Archivos que **nadie más** debe tocar mientras la compra de agentes esté en curso:
 

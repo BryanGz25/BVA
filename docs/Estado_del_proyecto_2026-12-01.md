@@ -161,7 +161,7 @@ Su documentación no muestra los campos de cliente, algunas rutas de consulta ni
 - Archivos: antivirus, conexión con el agente de facturas y respaldo del volumen.
 - Exigir suscripción vigente en las rutas que la matriz marca así (los pagos de agentes cubren solo los agentes).
 - Validación por middleware en el resto de las rutas.
-- Flujo de n8n para facturas por correo. **Asignado a Codex ([C3](tareas/codex-3-n8n-facturas.md)).**
+- ~~Flujo de n8n para facturas por correo. **Asignado a Codex ([C3](tareas/codex-3-n8n-facturas.md)).**~~ — hecho por Codex, rama feat/codex-n8n-facturas
 - Agente `rag` con documentos propios.
 - Redis para límites con varias instancias; caché de sesiones.
 - Pruebas contra MySQL real y del script `admin`.
