@@ -16,7 +16,7 @@ Cada tarea tiene una sola persona o agente a cargo. Para que nadie repita trabaj
 | ~~[C3. Flujo de n8n de facturas por correo](codex-3-n8n-facturas.md)~~ | Codex | `feat/codex-n8n-facturas` | `n8n/workflows/`, `docs/automatizaciones.md` | hecho por Codex, PR #7 |
 | [C6. Pantallas de /admin para API que ya existen](codex-6-pantallas-admin.md) | Codex | `feat/codex-pantallas-admin` | `components/admin/Live*` nuevos, hooks, servicios, `es.ts` | Pendiente |
 | [C7. Bitácora de agentes global y soporte a usuarios](codex-7-soporte-superadmin.md) | Codex | `feat/codex-soporte-superadmin` | controladores y rutas de `/admin`, pruebas, detalle de empresa | Pendiente |
-| Pruebas contra MySQL real (sesiones, transacciones, cupo, migraciones) | Claude | `test/mysql-real` | `bva-backend/test/mysql/`, script de prueba | En curso |
+| ~~Pruebas contra MySQL real (sesiones, transacciones, cupo, migraciones)~~ | Claude | `test/mysql-real` | `bva-backend/test/mysql/`, script de prueba | hecho por Claude, PR #11; 6/6 en MySQL 8.4 |
 
 Archivos que **nadie más** debe tocar mientras la compra de agentes esté en curso:
 

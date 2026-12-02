@@ -164,7 +164,7 @@ Su documentación no muestra los campos de cliente, algunas rutas de consulta ni
 - ~~Flujo de n8n para facturas por correo. **Asignado a Codex ([C3](tareas/codex-3-n8n-facturas.md)).**~~ — hecho por Codex, rama feat/codex-n8n-facturas
 - Agente `rag` con documentos propios.
 - Redis para límites con varias instancias; caché de sesiones.
-- Pruebas contra MySQL real y del script `admin`.
+- ~~Pruebas contra MySQL real~~ (02/12: `npm run test:mysql`, 6 pruebas; encontraron y se corrigió un interbloqueo con dos compras simultáneas). Falta la del script `admin`.
 - Probar Docker (esta PC no lo tiene) y restaurar un respaldo.
 - Separar `es.ts` por página; blog de SEO local; agente de demostración en el sitio.
 - ~~Trabajar con pull requests en lugar de merges locales.~~ (02/12: PR #2, #3 y #4)
