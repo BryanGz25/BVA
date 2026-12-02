@@ -157,7 +157,7 @@ export async function createBooking(req: Request, res: Response): Promise<void> 
     // El total lo calcula el servidor: noches por precio base.
     const totalAmount = (nights * Number(property.basePrice)).toFixed(2)
     const row = await Booking.create(
-      { tenantId: actor.tenantId, propertyId: property.id, customerId: customer.id, checkIn, checkOut, guests, channel, totalAmount, currency: property.currency, notes },
+      { tenantId: actor.tenantId, assignedTo: actor.userId, propertyId: property.id, customerId: customer.id, checkIn, checkOut, guests, channel, totalAmount, currency: property.currency, notes },
       { transaction },
     )
     return { result: row, entry: entry(actor, 'tourism.booking.create', 'booking', row.id, { checkIn, checkOut, propertyId: property.id }) }

@@ -5,7 +5,8 @@ import { Booking, Property } from '../models/tourism.js'
 import { Order } from '../models/commerce.js'
 import { Receivable } from '../models/receivables.js'
 import { TenantModule } from '../models/platform.js'
-import { findOwned } from '../services/ownedRecords.js'
+import { Op } from 'sequelize'
+import { customerScope, scopedCustomer, leadScope } from './crmScope.js'
 import { sendCsv } from '../utils/csv.js'
 import { HttpError } from '../utils/httpError.js'
 import {
@@ -50,7 +51,7 @@ export async function listCustomers(req: Request, res: Response): Promise<void> 
   const actor = tenantActor(req)
   const p = listParams(req, STATES)
   const where = {
-    tenantId: actor.tenantId,
+    [Op.and]: [await customerScope(actor)],
     ...(p.status ? { isActive: p.status === 'active' } : {}),
     ...rangeWhere('createdAt', p.from, p.to),
     ...(actor.seesPersonal ? searchWhere(p.q, ['fullName', 'email', 'phone']) : searchWhere(p.q, ['fullName'])),
@@ -73,12 +74,12 @@ export async function listCustomers(req: Request, res: Response): Promise<void> 
 /** GET /api/crm/customers/:id — ficha con su historial en los módulos activos de la empresa. */
 export async function getCustomer(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
-  const customer = await findOwned(Customer, actor.tenantId, req.params.id, 'Cliente')
+  const customer = await scopedCustomer(actor, req.params.id)
   const modules = await TenantModule.enabledKeys(actor.tenantId)
   const mine = { tenantId: actor.tenantId, customerId: customer.id }
-  const recent = { where: mine, limit: 10 }
+  const recent = { where: { ...mine, ...(actor.role === 'agent' ? { assignedTo: actor.userId } : {}) }, limit: 10 }
   const [leads, appointments, bookings, orders, receivables] = await Promise.all([
-    Lead.findAll({ ...recent, order: [['createdAt', 'DESC']] }),
+    Lead.findAll({ ...recent, where: { ...mine, ...leadScope(actor) }, order: [['createdAt', 'DESC']] }),
     modules.includes('appointments')
       ? Appointment.findAll({ ...recent, order: [['startsAt', 'DESC']], include: [{ model: Service, attributes: ['name'] }] })
       : [],
@@ -86,7 +87,7 @@ export async function getCustomer(req: Request, res: Response): Promise<void> {
       ? Booking.findAll({ ...recent, order: [['checkIn', 'DESC']], include: [{ model: Property, attributes: ['name'] }] })
       : [],
     modules.includes('commerce') ? Order.findAll({ ...recent, order: [['createdAt', 'DESC']] }) : [],
-    modules.includes('commerce') ? Receivable.findAll({ ...recent, order: [['dueDate', 'DESC']] }) : [],
+    modules.includes('commerce') ? Receivable.findAll({ ...recent, where: mine, order: [['dueDate', 'DESC']] }) : [],
   ])
   const nameOf = (row: unknown, key: 'Service' | 'Property') => (row as Record<string, { name?: string } | undefined>)[key]?.name ?? null
   res.json({
@@ -106,7 +107,7 @@ export async function createCustomer(req: Request, res: Response): Promise<void>
   const actor = tenantActor(req)
   const data = parseCustomer(bodyOf(req), true, actor)
   const created = await auditedWrite(req, async (transaction) => {
-    const row = await Customer.create({ ...data, fullName: data.fullName!, tenantId: actor.tenantId }, { transaction })
+    const row = await Customer.create({ ...data, fullName: data.fullName!, tenantId: actor.tenantId, createdBy: actor.userId }, { transaction })
     return { result: row, entry: entry(actor, 'crm.customer.create', 'customer', row.id) }
   })
   res.status(201).json({ customer: customerView(actor, created) })
@@ -117,7 +118,7 @@ export async function updateCustomer(req: Request, res: Response): Promise<void>
   const actor = tenantActor(req)
   const data = parseCustomer(bodyOf(req), false, actor)
   const updated = await auditedWrite(req, async (transaction) => {
-    const row = await findOwned(Customer, actor.tenantId, req.params.id, 'Cliente', { transaction, lock: transaction.LOCK.UPDATE })
+    const row = await scopedCustomer(actor, req.params.id, { transaction, lock: transaction.LOCK.UPDATE })
     await row.update(data, { transaction })
     return { result: row, entry: entry(actor, 'crm.customer.update', 'customer', row.id, { fields: Object.keys(data) }) }
   })
@@ -128,7 +129,7 @@ export async function updateCustomer(req: Request, res: Response): Promise<void>
 export async function deactivateCustomer(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
   const updated = await auditedWrite(req, async (transaction) => {
-    const row = await findOwned(Customer, actor.tenantId, req.params.id, 'Cliente', { transaction })
+    const row = await scopedCustomer(actor, req.params.id, { transaction })
     await row.update({ isActive: false }, { transaction })
     return { result: row, entry: entry(actor, 'crm.customer.deactivate', 'customer', row.id) }
   })
@@ -140,7 +141,7 @@ export async function lookupCustomers(req: Request, res: Response): Promise<void
   const actor = tenantActor(req)
   const { q } = listParams(req)
   const rows = await Customer.findAll({
-    where: { tenantId: actor.tenantId, isActive: true, ...searchWhere(q, ['fullName', 'email', 'phone']) },
+    where: { [Op.and]: [await customerScope(actor)], isActive: true, ...searchWhere(q, ['fullName', 'email', 'phone']) },
     order: [['fullName', 'ASC']],
     limit: 20,
     attributes: ['id', 'fullName', 'email'],

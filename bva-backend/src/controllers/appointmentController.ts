@@ -117,7 +117,7 @@ export async function createAppointment(req: Request, res: Response): Promise<vo
     await assertStaffFree(actor.tenantId, staffId, startsAt, endsAt, null, transaction)
     // El precio lo pone el servidor desde el catálogo, no el navegador.
     const row = await Appointment.create(
-      { tenantId: actor.tenantId, customerId: customer.id, serviceId: service.id, staffId, startsAt, endsAt, price: service.price, notes },
+      { tenantId: actor.tenantId, assignedTo: actor.userId, customerId: customer.id, serviceId: service.id, staffId, startsAt, endsAt, price: service.price, notes },
       { transaction },
     )
     return { result: row, entry: entry(actor, 'agenda.appointment.create', 'appointment', row.id, { startsAt, staffId }) }

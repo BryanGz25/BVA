@@ -141,7 +141,7 @@ export async function createOrder(req: Request, res: Response): Promise<void> {
       const taxCents = Math.round((cents * taxRate) / 100)
       const order = await Order.create(
         {
-          tenantId: actor.tenantId, customerId: customer.id, orderNumber: await nextOrderNumber(actor.tenantId, transaction),
+          tenantId: actor.tenantId, assignedTo: actor.userId, customerId: customer.id, orderNumber: await nextOrderNumber(actor.tenantId, transaction),
           subtotal: (cents / 100).toFixed(2), tax: (taxCents / 100).toFixed(2), total: ((cents + taxCents) / 100).toFixed(2),
           currency: products[0]?.currency ?? 'CRC', paymentMethod,
         },
