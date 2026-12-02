@@ -3623,7 +3623,25 @@ export const adminLive = {
   nav: 'Secciones del panel',
   closeNotice: 'Cerrar aviso',
   liveNotice: 'Datos reales del servidor. Cada cambio queda en la bitácora.',
+  notes: {
+    title: 'Seguimiento de clientes de BVA', lead: 'Notas internas por empresa. Puede crear y editar el texto; las notas no tienen estado.',
+    filter: 'Filtrar por identificador de empresa', company: 'Identificador de empresa', body: 'Nota', create: 'Crear nota', edit: 'Editar nota', save: 'Guardar nota', cancel: 'Cancelar edición', empty: 'No hay notas con ese filtro.', unknown: 'Sin nombre disponible',
+  },
+  consents: {
+    title: 'Consentimientos agregados', lead: 'Totales por documento y aceptación. El resumen disponible no incluye versiones.',
+    head: ['Documento', 'Aceptados', 'No aceptados', 'Total'], empty: 'No hay consentimientos registrados.',
+  },
+  clients: {
+    title: 'Agente 16: análisis de clientes de BVA', lead: 'Ejecute el análisis interno con cifras agregadas de sus clientes.',
+    head: ['Empresa', 'Riesgo', 'Motivo', 'Acción sugerida'], days: 'Días del análisis (7 a 90)', execute: 'Ejecutar análisis', busy: 'Analizando…',
+    unconfigured: 'Falta configurar la IA para ejecutar este agente. Solicite la configuración a la persona administradora del servidor.',
+    failed: 'No se pudo ejecutar el análisis. Inténtelo de nuevo.',
+    result: 'Resultado del análisis', status: { ok: 'Completado', revisar: 'Requiere revisión', error: 'Error de ejecución' }, noOutput: 'No se recibió contenido del análisis.',
+  },
   tabs: [
+    { id: 'notes', label: 'Seguimiento de clientes' },
+    { id: 'consents', label: 'Consentimientos' },
+    { id: 'clients', label: 'Agente 16' },
     { id: 'overview', label: 'Resumen' },
     { id: 'tenants', label: 'Empresas' },
     { id: 'subscriptions', label: 'Suscripciones' },
