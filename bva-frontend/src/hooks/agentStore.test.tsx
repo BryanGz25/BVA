@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import PanelAgentStore from '../components/panel/PanelAgentStore'
 import LiveAgentSales from '../components/admin/LiveAgentSales'
 import type { Store, Subscription } from '../services/agentStoreService'
@@ -75,15 +75,54 @@ function server(data = store) {
   vi.stubGlobal('fetch', fetcher)
   return fetcher
 }
+function Location() {
+  const location = useLocation()
+  return <output aria-label="ubicaci?n">{location.search}</output>
+}
 function show(role: 'owner' | 'viewer' = 'owner') {
   render(
     <MemoryRouter initialEntries={['/panel?tab=agentes&pago=9']}>
+      <Location />
       <PanelAgentStore role={role} company="BVA" onChange={() => {}} />
     </MemoryRouter>,
   )
 }
 afterEach(() => vi.unstubAllGlobals())
 describe('flujos de la tienda', () => {
+  it('ofrece una sola prueba y env?a el agente seleccionado', async () => {
+    const fetcher = server({
+      ...store,
+      trial: { ...store.trial, available: true },
+      products: [product, { ...product, id: '2', code: 'ventas', name: 'Ventas' }],
+    })
+    show()
+    const select = await screen.findByRole('combobox', { name: text.agent })
+    expect(screen.getAllByRole('button', { name: text.try })).toHaveLength(1)
+    fireEvent.change(select, { target: { value: 'ventas' } })
+    fireEvent.click(screen.getByRole('button', { name: text.try }))
+    await waitFor(() =>
+      expect(fetcher).toHaveBeenCalledWith(
+        expect.stringContaining('/trial'),
+        expect.objectContaining({ body: JSON.stringify({ agentCode: 'ventas' }) }),
+      ),
+    )
+  })
+  it('desplaza la compra y enfoca las condiciones sin aceptarlas', async () => {
+    const scroll = vi.fn()
+    server()
+    show()
+    const buy = await screen.findByRole('button', { name: text.buy })
+    const original = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = scroll
+    try {
+      fireEvent.click(buy)
+      await waitFor(() => expect(screen.getByRole('checkbox')).toHaveFocus())
+      expect(scroll).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' })
+      expect(screen.getByRole('checkbox')).not.toBeChecked()
+    } finally {
+      Element.prototype.scrollIntoView = original
+    }
+  })
   it('el viewer consulta sin botones de compra, cancelacion o simulacion', async () => {
     server()
     show('viewer')
@@ -109,16 +148,23 @@ describe('flujos de la tienda', () => {
       ),
     )
   })
-  it('simula solo la orden pendiente seleccionada', async () => {
+  it.each([
+    ['paid', text.approve],
+    ['failed', text.reject],
+  ])('simula %s y limpia el pago sin perder la pesta?a', async (outcome, label) => {
     const fetcher = server()
     show()
-    fireEvent.click(await screen.findByRole('button', { name: text.approve }))
+    fireEvent.click(await screen.findByRole('button', { name: label }))
     await waitFor(() =>
       expect(fetcher).toHaveBeenCalledWith(
         expect.stringContaining('/orders/9/simulate'),
-        expect.objectContaining({ body: JSON.stringify({ outcome: 'paid' }) }),
+        expect.objectContaining({ body: JSON.stringify({ outcome }) }),
       ),
     )
+    await waitFor(() =>
+      expect(screen.getByLabelText('ubicaci?n')).toHaveTextContent('?tab=agentes'),
+    )
+    expect(screen.queryByRole('button', { name: text.approve })).not.toBeInTheDocument()
   })
   it('oculta simulacion en ONVO y ofrece contacto sin pasarela', async () => {
     server({ ...store, purchase: { enabled: false, provider: 'onvo', mode: 'test' } })

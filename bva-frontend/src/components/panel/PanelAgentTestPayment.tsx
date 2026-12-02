@@ -13,11 +13,7 @@ export default function PanelAgentTestPayment({ a }: { a: AgentStoreState }) {
       </p>
       <div className="mt-3 flex gap-3">
         {(['paid', 'failed'] as const).map((outcome) => (
-          <Button
-            key={outcome}
-            disabled={a.busy}
-            onClick={() => void a.action(`orders/${order.id}/simulate`, { outcome })}
-          >
+          <Button key={outcome} disabled={a.busy} onClick={() => void a.simulate(outcome)}>
             {outcome === 'paid' ? text.approve : text.reject}
           </Button>
         ))}

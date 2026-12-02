@@ -3958,9 +3958,9 @@ export const agentStore = {
   total: 'Total con IVA',
   base: ' + IVA',
   monthly: ' al mes',
-  runs: (n: number) => `${n} ejecuciones`,
+  runs: (n: number) => `${n.toLocaleString('es-CR')} ejecuciones`,
   trialLead: (days: number, runs: number) =>
-    `Pruebe un agente ${days} días con ${runs} ejecuciones.`,
+    `Pruebe un agente ${days} días con ${runs.toLocaleString('es-CR')} ejecuciones.`,
   try: 'Probar gratis',
   savings: (amount: string) => `Ahorra ${amount} frente a comprarlos sueltos.`,
   status: {
@@ -3986,7 +3986,7 @@ export const agentStore = {
   extra: 'Comprar ejecuciones extra',
   blocks: 'Bloques de 100 (1 a 10)',
   used: (used: number, included: number, extra: number) =>
-    `${used} usadas / ${included} incluidas + ${extra} extra`,
+    `${used.toLocaleString('es-CR')} usadas / ${included.toLocaleString('es-CR')} incluidas + ${extra.toLocaleString('es-CR')} extra`,
   continue: 'Continuar pago',
   test: 'Pago de prueba',
   approve: 'Aprobar',
@@ -4008,6 +4008,7 @@ export const adminAgentSales = {
     'Margen',
   ],
   prices: 'Precios',
+  product: 'Producto',
   price: 'Precio sin IVA',
   runs: 'Ejecuciones incluidas',
   active: 'Activo',

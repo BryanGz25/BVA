@@ -20,6 +20,14 @@ export function useAgentStore(company: string, onChange: () => void) {
     agentCode?: string
     quantity: number
   } | null>(null)
+  const [trialCode, setTrialCode] = useState('')
+  const trialProducts =
+    resource.data?.products.filter(
+      (p) =>
+        p.kind === 'agent' && p.isActive && !resource.data?.licensed.some((l) => l.code === p.code),
+    ) ?? []
+  const trialAgent =
+    trialProducts.find((p) => p.code === trialCode)?.code ?? trialProducts[0]?.code ?? ''
   const [accepted, setAccepted] = useState(false)
   const [confirm, setConfirm] = useState<string | null>(null)
   const navigate = useNavigate()
@@ -70,11 +78,12 @@ export function useAgentStore(company: string, onChange: () => void) {
   const choose = (product: Product, agentCode?: string, quantity = 1) => {
     setSelection({ product, agentCode, quantity })
     setAccepted(false)
-    requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
       document
         .getElementById('agent-checkout')
-        ?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }),
-    )
+        ?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+      document.getElementById('agent-checkout-terms')?.focus({ preventScroll: true })
+    })
   }
   const buy = () =>
     act(async () => {
@@ -93,6 +102,18 @@ export function useAgentStore(company: string, onChange: () => void) {
   return {
     ...resource,
     testOrder,
+    trialProducts,
+    trialAgent,
+    setTrialCode,
+    simulate: (outcome: 'paid' | 'failed') =>
+      act(async () => {
+        if (!testOrder) return
+        await storeAction(`orders/${testOrder.id}/simulate`, { outcome })
+        const next = new URLSearchParams(params)
+        next.delete('pago')
+        next.set('tab', 'agentes')
+        navigate({ search: `?${next}` }, { replace: true })
+      }),
     busy,
     message,
     gatewayOff,

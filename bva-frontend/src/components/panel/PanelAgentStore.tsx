@@ -48,6 +48,7 @@ export default function PanelAgentStore({
                 </p>
                 <label className="flex gap-2">
                   <input
+                    id="agent-checkout-terms"
                     type="checkbox"
                     checked={a.accepted}
                     onChange={(e) => a.setAccepted(e.target.checked)}

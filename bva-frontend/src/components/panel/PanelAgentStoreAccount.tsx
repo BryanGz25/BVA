@@ -21,9 +21,15 @@ export default function PanelAgentStoreAccount({
             {data.trial.used.agentName} · {text.trial} · {text.ends(date(data.trial.used.endsAt))}
           </p>
         )}
-        {data.licensed.map((l) => (
-          <p key={l.code}>{l.name}</p>
-        ))}
+        {data.licensed
+          .filter(
+            (l) =>
+              !data.subscriptions.some((s) => s.agents.some((agent) => agent.code === l.code)) &&
+              data.trial.used?.agentCode !== l.code,
+          )
+          .map((l) => (
+            <p key={l.code}>{l.name}</p>
+          ))}
         {data.subscriptions.map((s) => (
           <article key={s.id} className="grid gap-2 border-b border-edge py-3">
             <h3>
@@ -88,8 +94,11 @@ export default function PanelAgentStoreAccount({
         {data.orders.map((o) => (
           <div key={o.id} className="flex flex-wrap items-center gap-3 border-b border-edge py-3">
             <span>
-              {text.order} {o.id} · {o.productCode} · {date(o.createdAt)} · {text.status[o.status]}{' '}
-              · {money(o.total)}
+              {text.order} {o.id} ·{' '}
+              {data.products.find((p) => p.code === o.productCode)?.name ||
+                o.agents.map((agent) => agent.name).join(', ') ||
+                text.agent}{' '}
+              · {date(o.createdAt)} · {text.status[o.status]} · {money(o.total)}
             </span>
             {manage && o.status === 'pending' && o.checkoutUrl && (
               <Button to={o.checkoutUrl}>{text.continue}</Button>

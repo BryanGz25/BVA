@@ -1,3 +1,4 @@
+import { agentStore as text } from '../content/es'
 import { describe, expect, it } from 'vitest'
 import { packSavings, subscriptionLabel, usagePercent } from './agentStore'
 import type { Product } from '../services/agentStoreService'
@@ -15,6 +16,14 @@ const product = (code: string, total: string): Product => ({
   isActive: true,
 })
 describe('tienda de agentes', () => {
+  it('formatea las ejecuciones con separadores de es-CR', () => {
+    const n = (2000).toLocaleString('es-CR')
+    expect(text.runs(2000)).toBe(`${n} ejecuciones`)
+    expect(text.used(2000, 20000, 1000)).toBe(
+      `${n} usadas / ${(20000).toLocaleString('es-CR')} incluidas + ${(1000).toLocaleString('es-CR')} extra`,
+    )
+    expect(text.trialLead(7, 2000)).toContain(n)
+  })
   it('calcula el ahorro con IVA y evita ahorros negativos o incompletos', () => {
     const pack = {
       ...product('pack', '150'),
