@@ -5,6 +5,8 @@ import { httpErrors } from '../content/es'
 /** El servidor respondió 401: la sesión abierta (si la hay) debe cerrarse. */
 export const UNAUTHORIZED_EVENT = 'bva:sesion-no-autorizada'
 
+export const SUBSCRIPTION_INACTIVE_EVENT = 'bva:suscripcion-inactiva'
+
 export class HttpError extends Error {
   readonly status: number
   /** Mensaje que explica el servidor (`{ error }`), apto para mostrar; null si no envió uno. */
@@ -22,6 +24,8 @@ export class HttpError extends Error {
     this.status = status
     this.detail = status === 429 ? httpErrors.tooMany : detail
     this.code = code
+    if (status === 402 && code === 'subscription_inactive' && typeof window !== 'undefined')
+      window.dispatchEvent(new Event(SUBSCRIPTION_INACTIVE_EVENT))
   }
 }
 

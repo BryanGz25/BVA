@@ -172,6 +172,8 @@ test('suscripciones: una vigente por empresa, pagos que renuevan una sola vez e 
   assert.equal((await api('PATCH', `/admin/subscriptions/${id}`, 'sa', { status: 'active' })).status, 409)
   assert.equal(addCycle('2026-01-31', 'monthly'), '2026-02-28')
   assert.equal(addCycle('2028-02-29', 'yearly'), '2029-02-28')
+  await m.Subscription.update({ currentPeriodStart: '2020-01-01', currentPeriodEnd: '2099-01-01' }, { where: { tenantId: ids.company, status: 'active' } })
+  await m.Subscription.create({ tenantId: ids.other, plan: 'starter', status: 'active', price: '100', currentPeriodStart: '2020-01-01', currentPeriodEnd: '2099-01-01' })
 })
 
 test('notas de BVA: solo el super administrador', async () => {

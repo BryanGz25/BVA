@@ -4,7 +4,7 @@ Cada tarea tiene una sola persona o agente a cargo. Para que nadie repita trabaj
 
 - Antes de empezar, confirme aquí que la tarea es suya.
 - Al terminar, táchela (`~~…~~`) y anote el PR.
-- Rama base desde el 02/12: **`integracion/02-12`** (PR #9, que reúne todo lo anterior). Cuando entre, use `develop`.
+- Rama base: **`develop`** (desde el 02/12 `main` y `develop` quedaron iguales; todos los PR anteriores están integrados).
 
 | Tarea | A cargo | Rama | Archivos principales | Estado |
 | --- | --- | --- | --- | --- |
@@ -17,12 +17,11 @@ Cada tarea tiene una sola persona o agente a cargo. Para que nadie repita trabaj
 | ~~[C6. Pantallas de /admin para API que ya existen](codex-6-pantallas-admin.md)~~ | Codex | `feat/codex-pantallas-admin` | `components/admin/Live*` nuevos, hooks, servicios, `es.ts` | hecho por Codex, rama feat/codex-pantallas-admin |
 | ~~[C7. Bitácora de agentes global y soporte a usuarios](codex-7-soporte-superadmin.md)~~ | Codex | `feat/codex-soporte-superadmin` | controladores y rutas de `/admin`, pruebas, detalle de empresa | hecho por Codex, rama feat/codex-soporte-superadmin |
 | ~~Pruebas contra MySQL real (sesiones, transacciones, cupo, migraciones)~~ | Claude | `test/mysql-real` | `bva-backend/test/mysql/`, script de prueba | hecho por Claude, PR #11; 6/6 en MySQL 8.4 |
-
-Archivos que **nadie más** debe tocar mientras la compra de agentes esté en curso:
-
-- modelos y licencias de agentes (`models/agents.ts`, `models/agentCommerce.ts`);
-- `config/payments.ts` y `config/agentCatalog.ts`;
-- `components/panel/PanelAgents*.tsx` (los toca solo Codex en C4);
-- `components/admin/LiveLicenses.tsx`.
+| [C8. WhatsApp: reproceso, consumo y respuestas fijas](codex-8-waha.md) | Codex | `feat/codex-waha` | `wahaService.ts`, `models/waha.ts`, `agents/src/waha*.ts`, migración | Pendiente |
+| [C9. Logística: borrar y rutas de reparto](codex-9-logistica.md) | Codex | `feat/codex-logistica` | `logisticsController.ts`, `routes/crm.ts`, pantalla de Logística, migración | Pendiente |
+| ~~[C10. Suscripción vigente y pruebas del script admin](codex-10-suscripcion-admin.md)~~ | Codex | `feat/codex-suscripcion-vigente` | middleware nuevo, rutas de la matriz, `scripts/admin.ts` | hecho por Codex, rama feat/codex-suscripcion-vigente |
+| Validación por middleware en el resto de rutas | — | después de C8–C10, en solitario | casi todas las rutas | En espera |
+| Separar `es.ts` por página | — | después, en solitario | todo el frontend | En espera |
+| `POST /pages`, mapa de flota, expediente de pacientes | equipo | — | — | Falta decisión del equipo |
 
 Las migraciones nuevas van al final de la lista; si dos ramas agregan una, se ordenan al integrar.
