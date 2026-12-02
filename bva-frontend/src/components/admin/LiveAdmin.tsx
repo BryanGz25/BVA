@@ -1,3 +1,6 @@
+import LivePlatformNotes from './LivePlatformNotes'
+import LiveConsents from './LiveConsents'
+import LivePlatformClients from './LivePlatformClients'
 import { useState } from 'react'
 import LiveAgentRuns from './LiveAgentRuns'
 import AdminShell from './AdminShell'
@@ -15,6 +18,9 @@ import AdminDeletions from './AdminDeletions'
 import { adminLive } from '../../content/es'
 
 const SECTIONS: Record<string, () => React.JSX.Element> = {
+  notes: LivePlatformNotes,
+  consents: LiveConsents,
+  clients: LivePlatformClients,
   overview: LiveOverview,
   agentRuns: LiveAgentRuns,
   agentSales: LiveAgentSales,

@@ -1,4 +1,4 @@
-import { Op, type Transaction } from 'sequelize'
+import { Op, UniqueConstraintError, type Transaction } from 'sequelize'
 import { config } from '../config/env.js'
 import { Agent, AgentLicense, AgentOrder, AgentPayment, AgentSubscription, PaymentEvent } from '../models/index.js'
 import type { GatewayName, PauseReason } from '../models/agentCommerce.js'
@@ -166,6 +166,16 @@ async function onPaymentReversal(event: GatewayEvent, provider: GatewayName, tra
  * en una transacción: o se registra el aviso y su efecto, o nada.
  */
 export async function processGatewayEvent(event: GatewayEvent, provider: GatewayName): Promise<EventResult> {
+  try {
+    return await applyGatewayEvent(event, provider)
+  } catch (error) {
+    // El mismo aviso llegó dos veces a la vez: el segundo choca con el id único y se deshace entero.
+    if (error instanceof UniqueConstraintError) return 'ignored'
+    throw error
+  }
+}
+
+function applyGatewayEvent(event: GatewayEvent, provider: GatewayName): Promise<EventResult> {
   const sequelize = AgentOrder.sequelize!
   return sequelize.transaction(async (transaction) => {
     if (await PaymentEvent.findOne({ where: { provider, eventId: event.id }, transaction })) return 'ignored'

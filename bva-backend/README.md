@@ -15,6 +15,21 @@ npm start        # node dist/server.js
 En desarrollo, al arrancar se aplican las migraciones y Sequelize crea las tablas que falten (ver «Migraciones»).
 `npm test` corre las pruebas con SQLite (en memoria; las de concurrencia, en un archivo temporal), sin necesitar MySQL.
 
+`npm run test:mysql` corre aparte las pruebas que solo MySQL reproduce: filas contadas al actualizar, aislamiento entre transacciones, bloqueos de fila, interbloqueos y migraciones. Usa una base de pruebas **vacía y propia**, que se borra entera; su nombre debe incluir `test`. Lo más simple es una instancia aparte, sin tocar la de trabajo:
+
+```powershell
+# Una sola vez: instancia vacía con root sin contraseña, solo en 127.0.0.1
+& "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysqld.exe" --initialize-insecure --datadir="C:\Users\<usuario>\mysql-test-data"
+# Cada vez: arrancarla en el puerto 3307 (en otra ventana)
+& "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysqld.exe" --datadir="C:\Users\<usuario>\mysql-test-data" --port=3307 --bind-address=127.0.0.1 --mysqlx=OFF --console
+# Una sola vez: crear la base
+& "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" -h 127.0.0.1 -P 3307 -u root -e "CREATE DATABASE bva_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci"
+# Correr las pruebas
+$env:DB_HOST='127.0.0.1'; $env:DB_PORT='3307'; $env:DB_USER='root'; $env:DB_PASSWORD=''; $env:MYSQL_TEST_DB='bva_test'; npm run test:mysql
+```
+
+Sin `MYSQL_TEST_DB`, esas pruebas se saltan.
+
 ## Estructura
 
 | Carpeta | Contenido |
