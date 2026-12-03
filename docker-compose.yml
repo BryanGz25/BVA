@@ -1,6 +1,7 @@
 # Pila completa de BVA en un servidor (VPS): MySQL, API, sitio (Nginx) y n8n.
 #   cp deploy/.env.example deploy/.env   (y llene los valores)
-#   docker compose --env-file deploy/.env up -d --build
+#   docker compose --env-file deploy/.env up -d --build      (sitio en Cloudflare Pages)
+#   docker compose --env-file deploy/.env --profile nginx up -d --build   (sitio con Nginx en el mismo VPS)
 # HTTPS: ponga delante un proxy con certificado (Caddy, Cloudflare Tunnel o certbot). Ver docs/despliegue.md.
 
 services:
@@ -29,13 +30,18 @@ services:
       TRUST_PROXY: ${TRUST_PROXY:-2}
       N8N_WEBHOOK_URL: http://n8n:5678/webhook/bva-eventos
       FILES_DIR: /data/files
+    # Solo dentro del servidor: Caddy la publica como https://api.bva.cr (sitio en Cloudflare Pages).
+    ports:
+      - "127.0.0.1:4000:4000"
     volumes:
       # Archivos subidos por las empresas: persistentes (inclúyalos en el respaldo del servidor).
       - files-data:/data/files
     depends_on:
       mysql: { condition: service_healthy }
 
+  # Sitio con Nginx: solo si NO se usa Cloudflare Pages. Se activa con --profile nginx.
   web:
+    profiles: [nginx]
     build:
       context: .
       dockerfile: bva-frontend/Dockerfile
@@ -44,9 +50,14 @@ services:
         VITE_API_URL: /api
         VITE_CONTACT_EMAIL: ${VITE_CONTACT_EMAIL:-}
         VITE_CONTACT_WHATSAPP: ${VITE_CONTACT_WHATSAPP:-}
+        VITE_LEGAL_COMPANY: ${VITE_LEGAL_COMPANY:-}
+        VITE_LEGAL_ID: ${VITE_LEGAL_ID:-}
+        VITE_LEGAL_ADDRESS: ${VITE_LEGAL_ADDRESS:-}
+        VITE_LEGAL_HOSTING: ${VITE_LEGAL_HOSTING:-}
+        VITE_BOOKING_URL: ${VITE_BOOKING_URL:-}
     restart: unless-stopped
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:80"
     depends_on: [api]
 
   n8n:
@@ -61,6 +72,8 @@ services:
       BVA_TEAM_EMAIL: ${BVA_TEAM_EMAIL:?Falta BVA_TEAM_EMAIL}
       BVA_MAIL_FROM: ${MAIL_FROM:?Falta MAIL_FROM}
       WEBHOOK_URL: ${N8N_PUBLIC_URL:-}
+      # El flujo de facturas por correo llama a la API por la red interna.
+      BVA_API_URL: http://api:4000
     ports:
       - "127.0.0.1:5678:5678"
     volumes:
@@ -72,12 +85,17 @@ services:
     restart: unless-stopped
     environment:
       MYSQL_PWD: ${DB_PASSWORD}
-    entrypoint: ["/bin/sh", "-c"]
+    # pipefail: si mysqldump falla, no queda un .gz vacío que parezca un respaldo bueno.
+    entrypoint: ["/bin/bash", "-o", "pipefail", "-c"]
     command:
       - |
         while true; do
           f=/backups/bva-$$(date +%F).sql.gz
-          mysqldump -h mysql -u ${DB_USER:-bva_app} --single-transaction --no-tablespaces ${DB_NAME:-bva_saas} | gzip > $$f && echo "respaldo $$f"
+          if mysqldump -h mysql -u ${DB_USER:-bva_app} --single-transaction --no-tablespaces ${DB_NAME:-bva_saas} | gzip > $$f; then
+            echo "respaldo $$f"
+          else
+            rm -f $$f; echo "ERROR: falló el respaldo $$f" >&2
+          fi
           find /backups -name 'bva-*.sql.gz' -mtime +14 -delete
           sleep 86400
         done

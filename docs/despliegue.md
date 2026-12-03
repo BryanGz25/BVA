@@ -1,5 +1,50 @@
 # Despliegue de BVA
 
+## Arquitectura elegida (dic 2026)
+
+```
+Visitante → Cloudflare (DNS + HTTPS)
+  ├─ bva.cr          → Cloudflare Pages (sitio React)
+  ├─ api.bva.cr      → VPS OVHcloud → Caddy → API (127.0.0.1:4000) → MySQL
+  └─ n8n.bva.cr      → VPS OVHcloud → Caddy → n8n (127.0.0.1:5678)
+```
+
+La cookie de sesión funciona porque `bva.cr` y `api.bva.cr` son el mismo sitio: no hay que tocarla.
+
+**1. Sitio en Cloudflare Pages.** Conecte el repositorio de GitHub. Carpeta raíz `bva-frontend`, comando
+`npm run build`, salida `dist`. Variables: `NODE_VERSION=22`, `VITE_SITE_URL=https://bva.cr`,
+`VITE_API_URL=https://api.bva.cr/api`, `VITE_CONTACT_EMAIL`, `VITE_CONTACT_WHATSAPP` y los cuatro `VITE_LEGAL_*`.
+Sin `VITE_API_URL`, el login pediría `/api` a Pages y recibiría el HTML del sitio. El build agrega
+`api.bva.cr` a `connect-src` solo. En las vistas previas `*.pages.dev` el login no funciona (no está en `CORS_ORIGIN`).
+
+**2. VPS (OVHcloud, región EE. UU.).** Instale Docker y clone el repositorio. Luego:
+
+```bash
+cp deploy/.env.example deploy/.env       # y llene los valores y secretos nuevos
+export COMPOSE_ENV_FILES=deploy/.env     # así todos los comandos de compose leen el .env
+docker compose run --rm api node dist/scripts/migrate.js
+docker compose up -d --build             # MySQL, API, n8n y respaldo (sin el sitio: va en Pages)
+docker compose exec -e ADMIN_PASSWORD='…' api node dist/scripts/admin.js create correo@bva.cr "Nombre"
+```
+
+Caddy (`/etc/caddy/Caddyfile`), con `TRUST_PROXY=2` (Cloudflare + Caddy):
+
+```
+api.bva.cr {
+  reverse_proxy 127.0.0.1:4000
+}
+n8n.bva.cr {
+  reverse_proxy 127.0.0.1:5678
+}
+```
+
+**3. DNS en Cloudflare:** `api` y `n8n` como registros A hacia la IP del VPS. Compruebe
+`https://api.bva.cr/api/health/ready`.
+
+**4. Respaldos fuera del VPS:** copie a otro lado el volumen `mysql-backups` y también `files-data`.
+
+Las secciones siguientes describen las dos opciones generales.
+
 Hay dos caminos. Los dos dejan el sitio y la API **en el mismo dominio**, así la cookie de sesión funciona y la CSP queda en `connect-src 'self'`.
 
 > Los Dockerfile y el `docker-compose.yml` no se han probado en esta máquina porque no tiene Docker. Hay que probarlos la primera vez en el servidor.
@@ -12,15 +57,15 @@ Sirve cualquier VPS con 2 GB de RAM (Hetzner, DigitalOcean, Contabo) y un domini
 2. `cp deploy/.env.example deploy/.env` y complete los valores. Genere los secretos con:
    `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`
    Hace falta uno distinto para `JWT_SECRET`, `TRACKING_SECRET`, `N8N_WEBHOOK_SECRET`, `N8N_ENCRYPTION_KEY` y las contraseñas de MySQL.
-3. `docker compose --env-file deploy/.env up -d --build`. Esto levanta:
+3. `docker compose --env-file deploy/.env --profile nginx up -d --build` (el perfil `nginx` incluye el sitio). Esto levanta:
    - MySQL.
    - La API.
    - El sitio con Nginx en `:8080`, que reenvía `/api` a la API.
    - n8n, solo en `127.0.0.1:5678`.
    - El respaldo diario de MySQL, con 14 días de retención. Los archivos subidos viven en el volumen `files-data`, que ese respaldo **no** incluye: cópielo aparte.
 4. Aplique las migraciones y cree el superadmin:
-   - `docker compose run --rm api node dist/scripts/migrate.js` (la API no arranca si faltan migraciones).
-   - `docker compose exec -e ADMIN_PASSWORD='…' api node dist/scripts/admin.js create correo@bva.cr "Nombre"`
+   - `docker compose --env-file deploy/.env run --rm api node dist/scripts/migrate.js` (la API no arranca si faltan migraciones).
+   - `docker compose --env-file deploy/.env exec -e ADMIN_PASSWORD='…' api node dist/scripts/admin.js create correo@bva.cr "Nombre"`
 5. **HTTPS:** ponga delante un proxy con certificado. La forma más simple es Caddy:
    ```
    bva.cr {

@@ -42,8 +42,11 @@ const sessionIdleMinutes = integer('SESSION_IDLE_MINUTES', 5, 1, 5)
 
 // Automatización (n8n): la API avisa de cada solicitud nueva. Es opcional; la URL nunca va al navegador.
 const n8nUrl = process.env.N8N_WEBHOOK_URL?.trim() || null
-if (n8nUrl && isProduction && !n8nUrl.startsWith('https://')) {
-  throw new Error('En producción N8N_WEBHOOK_URL debe usar https')
+// Dentro del servidor (docker-compose: http://n8n:5678) el tráfico no sale a internet: se permite http.
+const N8N_INTERNAL_HOSTS = ['n8n', 'localhost', '127.0.0.1']
+const n8nInternal = n8nUrl ? N8N_INTERNAL_HOSTS.includes(new URL(n8nUrl).hostname) : false
+if (n8nUrl && isProduction && !n8nUrl.startsWith('https://') && !n8nInternal) {
+  throw new Error('En producción N8N_WEBHOOK_URL debe usar https (o el servicio interno http://n8n:5678)')
 }
 const n8nSecret = process.env.N8N_WEBHOOK_SECRET?.trim() || null
 // En producción n8n solo acepta avisos firmados: sin secreto cualquiera podría fabricar uno.

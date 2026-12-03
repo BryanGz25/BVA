@@ -363,6 +363,9 @@ test('en producción se exigen N8N_WEBHOOK_SECRET (si hay webhook) y TRACKING_SE
   assert.doesNotThrow(() => load({ N8N_WEBHOOK_SECRET: '', N8N_WEBHOOK_URL: '' }))
   assert.throws(() => load({ TRACKING_SECRET: '' }), /TRACKING_SECRET/)
   assert.throws(() => load({ TRACKING_SECRET: 'corta' }), /al menos 32/)
+  // n8n dentro del mismo servidor (docker-compose) puede ir por http; hacia afuera, solo https.
+  assert.doesNotThrow(() => load({ N8N_WEBHOOK_URL: 'http://n8n:5678/webhook/bva-eventos' }))
+  assert.throws(() => load({ N8N_WEBHOOK_URL: 'http://n8n.ejemplo.cr/webhook/bva' }), /debe usar https/)
 })
 
 /* ───────── Errores del ORM ───────── */
