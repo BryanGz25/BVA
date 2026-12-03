@@ -4,14 +4,21 @@ import { BTN_LINE, BTN_MAIN, INPUT, Feedback, Pager, formatMoment } from './Live
 import { usePlatformNotes } from '../../hooks/usePlatformNotes'
 import { adminLive } from '../../content/es'
 const text = adminLive.notes
-export default function LivePlatformNotes() {
-  const a = usePlatformNotes()
+export default function LivePlatformNotes({ tenantId }: { tenantId?: string }) {
+  const a = usePlatformNotes(tenantId)
   return (
     <AdminCard title={text.title} lead={text.lead}>
-      <label className="mb-4 grid gap-1 text-sm text-fg">
-        {text.filter}
-        <input className={INPUT} value={a.tenantId} onChange={(e) => a.filter(e.target.value)} />
-      </label>
+      {!tenantId && (
+        <label className="mb-4 grid gap-1 text-sm text-fg">
+          {text.filter}
+          <select className={INPUT} value={a.tenantId} onChange={(e) => a.filter(e.target.value)}>
+            <option value="">{text.allCompanies}</option>
+            {a.tenants.map((t) => (
+              <option key={t.id} value={String(t.id)}>{t.name}</option>
+            ))}
+          </select>
+        </label>
+      )}
       <form
         className="mb-6 grid gap-3"
         onSubmit={(e) => {
@@ -19,17 +26,23 @@ export default function LivePlatformNotes() {
           void a.save()
         }}
       >
-        <label className="grid gap-1 text-sm text-fg">
-          {text.company}
-          <input
-            className={INPUT}
-            required
-            pattern="[0-9]+"
-            value={a.company}
-            disabled={!!a.editing || a.action.busy}
-            onChange={(e) => a.setCompany(e.target.value)}
-          />
-        </label>
+        {!tenantId && (
+          <label className="grid gap-1 text-sm text-fg">
+            {text.company}
+            <select
+              className={INPUT}
+              required
+              value={a.company}
+              disabled={!!a.editing || a.action.busy}
+              onChange={(e) => a.setCompany(e.target.value)}
+            >
+              <option value="">{text.choose}</option>
+              {a.tenants.map((t) => (
+                <option key={t.id} value={String(t.id)}>{t.name}</option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="grid gap-1 text-sm text-fg">
           {text.body}
           <textarea
@@ -68,7 +81,7 @@ export default function LivePlatformNotes() {
             className="mb-3 grid gap-2 rounded-md border border-edge bg-surface p-4 text-fg"
           >
             <p className="text-sm text-dim">
-              {note.tenant ?? text.unknown} ? {note.tenantId} ? {note.author ?? text.unknown} ?{' '}
+              {note.tenant ?? text.unknown} · {note.author ?? text.unknown} ·{' '}
               {formatMoment(note.updatedAt)}
             </p>
             <p className="whitespace-pre-wrap wrap-break-word">{note.body}</p>

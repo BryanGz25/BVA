@@ -10,21 +10,27 @@ import { adminLive } from '../content/es'
 const text = adminLive.billing
 
 /** Lista paginada con filtro por estado. */
-function useStatusList<T>(fetchPage: (q: ListQuery, signal: AbortSignal) => Promise<{ items: T[]; pages: number }>) {
-  const [status, setStatus] = useState('')
+function useStatusList<T>(fetchPage: (q: ListQuery, signal: AbortSignal) => Promise<{ items: T[]; pages: number }>, initial: { status?: string; due?: string; tenantId?: string } = {}) {
+  const { tenantId } = initial
+  const [status, setStatus] = useState(initial.status ?? '')
+  const [due, setDue] = useState(initial.due ?? '')
   const [page, setPage] = useState(1)
-  const fetcher = useCallback((signal: AbortSignal) => fetchPage({ status, page }, signal), [fetchPage, status, page])
+  const fetcher = useCallback((signal: AbortSignal) => fetchPage({ status, page, due, tenantId }, signal), [fetchPage, status, page, due, tenantId])
   const list = useResource(fetcher)
   const filter = useCallback((value: string) => {
     setStatus(value)
     setPage(1)
   }, [])
-  return { ...list, status, filter, page, setPage, pages: list.data?.pages ?? 1 }
+  const filterDue = useCallback((value: string) => {
+    setDue(value)
+    setPage(1)
+  }, [])
+  return { ...list, status, filter, due, filterDue, page, setPage, pages: list.data?.pages ?? 1 }
 }
 
 /** Suscripciones: lista, cancelar o reactivar y la que está recibiendo un pago. */
-export function useAdminSubscriptions() {
-  const list = useStatusList<ApiSubscription>(fetchSubscriptions)
+export function useAdminSubscriptions(initialDue = '', tenantId?: string, onChanged?: () => void) {
+  const list = useStatusList<ApiSubscription>(fetchSubscriptions, { due: initialDue, tenantId })
   const action = useAction(adminLive.saveError)
   const [cancelling, setCancelling] = useState<ApiSubscription | null>(null)
   const [paying, setPaying] = useState<ApiSubscription | null>(null)
@@ -34,27 +40,29 @@ export function useAdminSubscriptions() {
     if (await action.run(() => setSubscriptionStatus(subscription.id, next), adminLive.saved)) {
       setCancelling(null)
       list.reload()
+      onChanged?.()
     }
   }
   const paid = () => {
     setPaying(null)
     list.reload()
+    onChanged?.()
   }
   return { ...list, paying, setPaying, paid, cancelling, setCancelling, toggle, state: action.state, busy: action.busy }
 }
 
 /** Alta de una suscripción. */
-export function useNewSubscription(onCreated: () => void) {
+export function useNewSubscription(onCreated: () => void, tenantId = '') {
   const tenants = useResource(fetchTenantOptions)
   const action = useAction(adminLive.saveError)
-  const [form, setForm] = useState<SubscriptionForm>(EMPTY_SUBSCRIPTION)
+  const [form, setForm] = useState<SubscriptionForm>({ ...EMPTY_SUBSCRIPTION, tenantId })
   const change = useCallback((key: keyof SubscriptionForm, value: string) => setForm((f) => ({ ...f, [key]: value })), [])
 
   const create = async () => {
     const input = toSubscription(form)
     if (typeof input === 'string') return action.fail(input)
     if (await action.run(() => createSubscription(input), text.created)) {
-      setForm(EMPTY_SUBSCRIPTION)
+      setForm({ ...EMPTY_SUBSCRIPTION, tenantId })
       onCreated()
     }
   }
@@ -76,11 +84,14 @@ export function useRegisterPayment(subscription: ApiSubscription, onSaved: () =>
 }
 
 /** Pagos: historial y resolución de los pendientes. */
-export function useAdminPayments() {
-  const list = useStatusList<ApiPayment>(fetchPayments)
+export function useAdminPayments(initialStatus = '', tenantId?: string, onChanged?: () => void) {
+  const list = useStatusList<ApiPayment>(fetchPayments, { status: initialStatus, tenantId })
   const action = useAction(adminLive.saveError)
   const resolve = async (payment: ApiPayment, status: 'paid' | 'rejected', renew = false) => {
-    if (await action.run(() => resolvePayment(payment.id, status, renew), adminLive.saved)) list.reload()
+    if (await action.run(() => resolvePayment(payment.id, status, renew), adminLive.saved)) {
+      list.reload()
+      onChanged?.()
+    }
   }
   return { ...list, resolve, state: action.state, busy: action.busy }
 }

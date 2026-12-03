@@ -2,7 +2,7 @@
 #   docker build -f bva-backend/Dockerfile -t bva-api .
 # Variables: las mismas de bva-backend/.env.example (nunca se copian a la imagen).
 
-FROM node:20-bookworm-slim AS build
+FROM node:22-bookworm-slim AS build
 WORKDIR /app
 COPY agents/package.json agents/package-lock.json* agents/
 RUN npm --prefix agents ci
@@ -14,7 +14,7 @@ RUN npm --prefix bva-backend run build \
  && npm --prefix bva-backend prune --omit=dev \
  && npm --prefix agents prune --omit=dev
 
-FROM node:20-bookworm-slim
+FROM node:22-bookworm-slim
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build /app/agents/package.json agents/package.json

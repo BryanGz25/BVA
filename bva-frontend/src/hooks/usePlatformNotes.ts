@@ -6,12 +6,15 @@ import {
   updatePlatformNote,
   type PlatformNote,
 } from '../services/platformNotesService'
+import { fetchTenantOptions } from '../services/adminBillingService'
 import { adminLive } from '../content/es'
-export function usePlatformNotes() {
-  const [tenantId, setTenantId] = useState('')
+/** Notas de seguimiento. Con `fixedTenant` (ficha de empresa) se ven y crean solo las suyas. */
+export function usePlatformNotes(fixedTenant = '') {
+  const [tenantId, setTenantId] = useState(fixedTenant)
   const [page, setPage] = useState(1)
   const [editing, setEditing] = useState<PlatformNote | null>(null)
-  const [company, setCompany] = useState('')
+  const [company, setCompany] = useState(fixedTenant)
+  const options = useResource(fetchTenantOptions)
   const [body, setBody] = useState('')
   const fetcher = useCallback(
     (signal: AbortSignal) => fetchPlatformNotes(tenantId, page, signal),
@@ -21,7 +24,7 @@ export function usePlatformNotes() {
   const action = useAction(adminLive.saveError)
   const cancel = () => {
     setEditing(null)
-    setCompany('')
+    setCompany(fixedTenant)
     setBody('')
   }
   const save = async () => {
@@ -41,6 +44,7 @@ export function usePlatformNotes() {
   return {
     ...resource,
     action,
+    tenants: options.data?.items ?? [],
     tenantId,
     page,
     setPage,

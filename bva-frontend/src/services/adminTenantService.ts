@@ -10,7 +10,20 @@ export type Id = number | string
 export type ApiTenantStatus = 'trial' | 'active' | 'suspended' | 'cancelled'
 export type ApiIndustry = 'services' | 'health' | 'tourism' | 'ecommerce' | 'other'
 
-export type ApiTenant = {
+/** Cobro de la empresa: suscripción sin cancelar, si ya venció y pagos por confirmar. */
+export type TenantBilling = {
+  subscription?: {
+    plan: 'starter' | 'growth' | 'pro'
+    billingCycle: 'monthly' | 'yearly'
+    price: string
+    currency: string
+    currentPeriodEnd: string
+    due: 'grace' | 'expired' | null
+  } | null
+  pendingPayments?: number
+}
+
+export type ApiTenant = TenantBilling & {
   id: Id
   slug: string
   name: string
@@ -37,6 +50,13 @@ export type AdminDashboard = {
   requests: { new: number; open: number }
   campaigns: { active: number }
   security: { activeBlocks: number; openSessions: number; failedLogins24h: number }
+  attention: {
+    pendingPayments: number
+    graceSubscriptions: number
+    expiredSubscriptions: number
+    pendingDeletions: number
+    agentOrdersInReview: number
+  }
   recentActivity: AdminActivity[]
 }
 

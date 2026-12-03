@@ -5,6 +5,7 @@ import { Tenant, User } from '../models/index.js'
 import { TENANT_INDUSTRIES, TENANT_STATUSES } from '../models/Tenant.js'
 import { TenantModule } from '../models/platform.js'
 import { Session } from '../models/security.js'
+import { billingSummaries } from '../services/billingService.js'
 import { audited } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
 import { escapeLike } from '../utils/sanitize.js'
@@ -56,13 +57,15 @@ export async function listTenants(req: Request, res: Response): Promise<void> {
     ...(q ? { [Op.or]: [{ name: { [Op.like]: `%${escapeLike(q)}%` } }, { slug: { [Op.like]: `%${escapeLike(q)}%` } }] } : {}),
   }
   const { rows, count } = await Tenant.findAndCountAll({ where, limit, offset, order: [['createdAt', 'DESC']] })
-  res.json({ items: rows.map(tenantView), total: count, page, limit })
+  const billing = await billingSummaries(rows.map((t) => t.id))
+  res.json({ items: rows.map((t) => ({ ...tenantView(t), ...billing(t.id) })), total: count, page, limit })
 }
 
 /** GET /api/admin/tenants/:id — la empresa con sus módulos. */
 export async function getTenant(req: Request, res: Response): Promise<void> {
   const tenant = await findTenant(req.params.id)
-  res.json({ tenant: tenantView(tenant), modules: await TenantModule.enabledKeys(tenant.id) })
+  const billing = await billingSummaries([tenant.id])
+  res.json({ tenant: { ...tenantView(tenant), ...billing(tenant.id) }, modules: await TenantModule.enabledKeys(tenant.id) })
 }
 
 /**

@@ -1,4 +1,4 @@
-type Tab<T extends string> = { id: T; label: string }
+type Tab<T extends string> = { id: T; label: string; group?: string }
 
 type Props<T extends string> = {
   tabs: readonly Tab<T>[]
@@ -10,6 +10,7 @@ type Props<T extends string> = {
 /**
  * Menú de secciones de un panel (BVA o cliente). Queda fijo bajo la barra del panel mientras el
  * contenido se desplaza: columna lateral en pantallas grandes, fila deslizable en celular.
+ * Con `group`, la columna lateral muestra un título antes de cada grupo (en celular se omiten).
  * La sección activa usa el color de acento (azul de BVA o el color de marca del cliente).
  */
 export default function AdminSidebar<T extends string>({
@@ -24,10 +25,16 @@ export default function AdminSidebar<T extends string>({
       className="sticky top-[calc(var(--spacing-header)+var(--spacing-panelbar))] z-20 -mx-gutter bg-canvas/90 px-gutter py-2 backdrop-blur-md transition-colors duration-300 lg:top-[calc(var(--spacing-header)+var(--spacing-panelbar)+1.5rem)] lg:mx-0 lg:max-h-[calc(100dvh-var(--spacing-header)-var(--spacing-panelbar)-3rem)] lg:self-start lg:overflow-y-auto lg:bg-transparent lg:px-0 lg:py-0 lg:backdrop-blur-none"
     >
       <ul className="flex gap-1 overflow-x-auto rounded-lg border border-edge bg-surface p-2 shadow-sm transition-colors duration-300 lg:flex-col">
-        {tabs.map((t) => {
+        {tabs.map((t, i) => {
           const on = active === t.id
+          const heading = t.group !== tabs[i - 1]?.group ? t.group : undefined
           return (
             <li key={t.id} className="shrink-0">
+              {heading && (
+                <p className="hidden px-3 pt-3 pb-1 text-xs font-semibold tracking-wide text-dim uppercase lg:block">
+                  {heading}
+                </p>
+              )}
               <button
                 type="button"
                 aria-current={on ? 'page' : undefined}

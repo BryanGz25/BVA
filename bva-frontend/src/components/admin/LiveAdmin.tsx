@@ -1,7 +1,8 @@
 import LivePlatformNotes from './LivePlatformNotes'
 import LiveConsents from './LiveConsents'
+import LiveLegal from './LiveLegal'
 import LivePlatformClients from './LivePlatformClients'
-import { useState } from 'react'
+import { useState, type ComponentType } from 'react'
 import LiveAgentRuns from './LiveAgentRuns'
 import AdminShell from './AdminShell'
 import LiveAgentSales from './LiveAgentSales'
@@ -17,9 +18,13 @@ import LiveRevenue from './LiveRevenue'
 import AdminDeletions from './AdminDeletions'
 import { adminLive } from '../../content/es'
 
-const SECTIONS: Record<string, () => React.JSX.Element> = {
+/** `initial`: filtro con el que abre la sección cuando se llega desde «Por atender». */
+type SectionProps = { tenantId?: string; initial?: string; onOpen: (tab: string, filter?: string) => void }
+
+const SECTIONS: Record<string, ComponentType<SectionProps>> = {
   notes: LivePlatformNotes,
   consents: LiveConsents,
+  legal: LiveLegal,
   clients: LivePlatformClients,
   overview: LiveOverview,
   agentRuns: LiveAgentRuns,
@@ -37,11 +42,12 @@ const SECTIONS: Record<string, () => React.JSX.Element> = {
 
 /** Panel conectado al servidor: cada sección carga y guarda sus propios datos. */
 export default function LiveAdmin() {
-  const [tab, setTab] = useState('overview')
-  const Section = SECTIONS[tab] ?? LiveOverview
+  const [view, setView] = useState<{ tab: string; filter?: string }>({ tab: 'overview' })
+  const Section = SECTIONS[view.tab] ?? LiveOverview
+  const open = (tab: string, filter?: string) => setView({ tab, filter })
   return (
-    <AdminShell tabs={adminLive.tabs} current={tab} onTab={setTab}>
-      <Section />
+    <AdminShell tabs={adminLive.tabs} current={view.tab} onTab={open}>
+      <Section initial={view.filter} onOpen={open} />
     </AdminShell>
   )
 }

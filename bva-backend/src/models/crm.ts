@@ -60,6 +60,8 @@ export function initCrm(sequelize: Sequelize): void {
         // Búsqueda al llegar un WhatsApp.
         { fields: ['tenant_id', 'phone'] },
         { fields: ['tenant_id', 'created_at'] },
+        // El mismo que crea la migración 2026-12-02-01: así también existe en una base nueva.
+        { name: 'ix_customers_creator', fields: ['tenant_id', 'created_by'] },
       ],
     },
   )

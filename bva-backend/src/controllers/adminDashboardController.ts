@@ -1,10 +1,23 @@
 import type { Request, Response } from 'express'
 import { Op } from 'sequelize'
-import { Tenant } from '../models/index.js'
+import { AgentOrder, DeletionRequest, Subscription, SubscriptionPayment, Tenant } from '../models/index.js'
 import { AiAgent, Campaign, ClientRequest } from '../models/platform.js'
 import { AuditLog, LoginAttempt, SecurityBlock, Session } from '../models/security.js'
 import { config } from '../config/env.js'
+import { dueWhere } from '../services/billingService.js'
 import { withTenantNames } from '../utils/names.js'
+
+/** Lo que espera una acción del super administrador, además de solicitudes y bloqueos. */
+async function attention() {
+  const [pendingPayments, graceSubscriptions, expiredSubscriptions, pendingDeletions, agentOrdersInReview] = await Promise.all([
+    SubscriptionPayment.count({ where: { status: 'pending' } }),
+    Subscription.count({ where: dueWhere('grace') }),
+    Subscription.count({ where: dueWhere('expired') }),
+    DeletionRequest.count({ where: { status: 'pending' } }),
+    AgentOrder.count({ where: { status: 'review' } }),
+  ])
+  return { pendingPayments, graceSubscriptions, expiredSubscriptions, pendingDeletions, agentOrdersInReview }
+}
 
 /** GET /api/admin/dashboard — resumen para la pantalla de inicio del panel. */
 export async function dashboard(_req: Request, res: Response): Promise<void> {
@@ -30,6 +43,7 @@ export async function dashboard(_req: Request, res: Response): Promise<void> {
   for (const tenant of tenants) byStatus[tenant.status] = (byStatus[tenant.status] ?? 0) + 1
 
   res.json({
+    attention: await attention(),
     tenants: { total: tenants.length, byStatus },
     requests: { new: newRequests, open: openRequests },
     campaigns: { active: activeCampaigns },

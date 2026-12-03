@@ -1,6 +1,23 @@
-import type { SubscriptionPayment } from '../models/billing.js'
-import type { Subscription } from '../models/Subscription.js'
+import { Op, type WhereOptions } from 'sequelize'
+import { daysBefore, SUBSCRIPTION_GRACE_DAYS } from '../middlewares/requireActiveSubscription.js'
+import { SubscriptionPayment } from '../models/billing.js'
+import { Subscription } from '../models/Subscription.js'
+import type { Id } from '../models/shared.js'
 import { decimal, todayIn } from '../utils/tenantData.js'
+
+export const DUE_FILTERS = ['grace', 'expired'] as const
+
+/**
+ * Suscripciones sin cancelar cuyo periodo ya terminó: `grace` sigue dentro de los días de gracia
+ * (la empresa aún trabaja) y `expired` ya los pasó (la empresa quedó sin escritura).
+ */
+export function dueWhere(due: (typeof DUE_FILTERS)[number], today = todayIn('America/Costa_Rica')): WhereOptions {
+  const limit = daysBefore(today, SUBSCRIPTION_GRACE_DAYS)
+  return {
+    status: { [Op.in]: ['active', 'trialing', 'past_due'] },
+    currentPeriodEnd: due === 'grace' ? { [Op.gte]: limit, [Op.lt]: today } : { [Op.lt]: limit },
+  }
+}
 
 /** La referencia de la pasarela de pago no sale de la API. */
 export const subscriptionView = (s: Subscription) => ({
@@ -67,4 +84,27 @@ export function revenueReport(subscriptions: Subscription[], payments: Subscript
       byMonth,
     }
   })
+}
+
+/**
+ * Estado de cobro de cada empresa: su suscripción sin cancelar (si tiene), si ya venció y cuántos
+ * pagos esperan confirmación. Dos consultas para toda la página, no una por empresa.
+ */
+export async function billingSummaries(tenantIds: Id[], today = todayIn('America/Costa_Rica')) {
+  const where = { tenantId: { [Op.in]: tenantIds.map(String) } }
+  const [subscriptions, pending] = await Promise.all([
+    Subscription.findAll({ where: { ...where, status: { [Op.ne]: 'cancelled' } } }),
+    SubscriptionPayment.findAll({ where: { ...where, status: 'pending' }, attributes: ['tenantId'] }),
+  ])
+  const limit = daysBefore(today, SUBSCRIPTION_GRACE_DAYS)
+  return (tenantId: Id) => {
+    const own = subscriptions.find((s) => String(s.tenantId) === String(tenantId))
+    const end = own?.currentPeriodEnd
+    return {
+      subscription: own
+        ? { ...subscriptionView(own), due: end! >= today ? null : end! >= limit ? ('grace' as const) : ('expired' as const) }
+        : null,
+      pendingPayments: pending.filter((p) => String(p.tenantId) === String(tenantId)).length,
+    }
+  }
 }
