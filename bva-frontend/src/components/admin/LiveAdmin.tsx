@@ -1,5 +1,6 @@
 import LivePlatformNotes from './LivePlatformNotes'
 import LiveConsents from './LiveConsents'
+import LiveLegal from './LiveLegal'
 import LivePlatformClients from './LivePlatformClients'
 import { useState, type ComponentType } from 'react'
 import LiveAgentRuns from './LiveAgentRuns'
@@ -23,6 +24,7 @@ type SectionProps = { tenantId?: string; initial?: string; onOpen: (tab: string,
 const SECTIONS: Record<string, ComponentType<SectionProps>> = {
   notes: LivePlatformNotes,
   consents: LiveConsents,
+  legal: LiveLegal,
   clients: LivePlatformClients,
   overview: LiveOverview,
   agentRuns: LiveAgentRuns,
