@@ -616,6 +616,18 @@ export const cta = {
   title: '¿Listo para dejar de hacerlo a mano?',
   lead: 'Cuéntenos qué tarea le quita más tiempo y le decimos cómo automatizarla.',
   button: 'Hablemos',
+  /** Tablero de la banda de cierre: tareas de todos los días que pasan de «a mano» a automáticas. */
+  board: {
+    title: 'Lo que hoy hace a mano',
+    before: 'A mano',
+    done: 'Listo para que el sistema lo haga por usted',
+    tasks: [
+      { label: 'Contestar mensajes de WhatsApp', after: 'Responde el agente' },
+      { label: 'Agendar y confirmar citas', after: 'Recordatorio automático' },
+      { label: 'Hacer la factura electrónica', after: 'Se emite sola' },
+      { label: 'Pasar las ventas a Excel', after: 'Panel al día' },
+    ],
+  },
 }
 
 export const footer = {
