@@ -1,5 +1,6 @@
 import Hero from '../components/hero/Hero'
 import ServicesSection from '../components/services/ServicesSection'
+import PlanCompare from '../components/pricing/PlanCompare'
 import ProcessSection from '../components/process/ProcessSection'
 import TrustSection from '../components/trust/TrustSection'
 import SuccessStories from '../components/stories/SuccessStories'
@@ -10,9 +11,9 @@ import { usePageMeta } from '../hooks/usePageMeta'
 import { pages } from '../content/es'
 
 /**
- * Portada: solo lo que es de la portada (qué hacemos, quiénes somos, cómo trabajamos, para quién
- * y preguntas). Caminos y precios viven en /servicios, la plataforma en /plataforma y el
- * formulario en /contacto: aquí no se repiten, se llega a ellos desde el menú y el cierre.
+ * Portada: qué hacemos, cuánto cuesta (comparación de los tres caminos), quiénes somos, cómo
+ * trabajamos, para quién y preguntas. Solo se deja fuera lo que ya es idéntico en otra pestaña:
+ * los caminos (/servicios), la plataforma (/plataforma) y el formulario (/contacto).
  */
 export default function HomePage() {
   usePageMeta({ description: pages.home.description })
@@ -20,6 +21,7 @@ export default function HomePage() {
     <>
       <Hero />
       <ServicesSection />
+      <PlanCompare />
       <TrustSection />
       <SuccessStories />
       <ProcessSection />

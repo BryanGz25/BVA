@@ -42,7 +42,7 @@
 
   --container-page: 1240px;
 
-  /* Duraciones de marca: 160 ms (fast) y 520 ms (enter); se escriben como duration-160 / duration-[520ms]. */
+  /* Duraciones de marca: 160 ms (fast) y 520 ms (enter); se escriben como duration-160 / duration-520. */
   --ease-brand: cubic-bezier(0.22, 1, 0.36, 1);
 
   --animate-rise: rise 520ms var(--ease-brand) both;
