@@ -23,6 +23,8 @@ export const GALLERY_EXAMPLES: readonly GalleryExample[] = Object.freeze([
   { id: 'belleza-moderno', kind: 'blanca', template: 'belleza', layout: 'moderno', plan: 'premium' },
   { id: 'profesional-editorial', kind: 'blanca', template: 'profesional', layout: 'editorial', plan: 'negocio' },
   { id: 'salud-basica', kind: 'blanca', template: 'salud', layout: 'moderno', plan: 'basica' },
+  { id: 'taller-clasico', kind: 'blanca', template: 'taller', layout: 'clasico', plan: 'premium' },
+  { id: 'turismo-editorial', kind: 'blanca', template: 'turismo', layout: 'editorial', plan: 'negocio' },
   {
     id: 'restaurante-pedidos',
     kind: 'modular',
@@ -54,5 +56,21 @@ export const GALLERY_EXAMPLES: readonly GalleryExample[] = Object.freeze([
     layout: 'moderno',
     business: 'taller',
     modules: ['crm', 'appointments'],
+  },
+  {
+    id: 'profesional-consultas',
+    kind: 'modular',
+    template: 'profesional',
+    layout: 'clasico',
+    business: 'profesional',
+    modules: ['crm', 'appointments', 'ai_agents'],
+  },
+  {
+    id: 'clinica-pacientes',
+    kind: 'modular',
+    template: 'salud',
+    layout: 'editorial',
+    business: 'profesional',
+    modules: ['crm', 'appointments', 'campaigns'],
   },
 ])

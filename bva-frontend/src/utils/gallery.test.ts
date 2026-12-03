@@ -38,6 +38,13 @@ describe('galería de ejemplos', () => {
     expect(new Set(GALLERY_EXAMPLES.map((e) => e.id)).size).toBe(GALLERY_EXAMPLES.length)
   })
 
+  it('hay la misma cantidad de páginas blancas que modulares, en número par', () => {
+    const blancas = GALLERY_EXAMPLES.filter((e) => e.kind === 'blanca').length
+    const modulares = GALLERY_EXAMPLES.filter((e) => e.kind === 'modular').length
+    expect(blancas).toBe(modulares)
+    expect(blancas % 2).toBe(0)
+  })
+
   it('el sitio de un ejemplo modular muestra las secciones de sus módulos', () => {
     const turismo = GALLERY_EXAMPLES.find((e) => e.id === 'turismo-reservas')!
     expect(sectionsFor(exampleSite(turismo))).toEqual(expect.arrayContaining(['promo', 'rooms', 'lead']))

@@ -772,6 +772,13 @@ export const planCompare = {
   ctas: { blanca: 'Armar mi página blanca', modular: 'Armar mi plan', medida: 'Contar mi idea' },
 }
 
+/** Financiamiento: pago en cuotas según el proyecto y propuestas ajustadas al presupuesto. */
+export const financing = {
+  title: 'Financiamiento y pago por meses',
+  text: 'Según el tipo de proyecto, podemos dividir el pago en cuotas mensuales. Nuestros precios son cómodos y nos adaptamos a su presupuesto: cuéntenos cuánto quiere invertir y le armamos una propuesta a la medida.',
+  cta: 'Hablemos de su presupuesto',
+}
+
 /** Señales de confianza: quiénes somos, cómo se paga y la prueba gratis. */
 export const trust = {
   eyebrow: 'Quiénes somos',
@@ -785,7 +792,7 @@ export const trust = {
   },
   payments: {
     title: 'Formas de pago',
-    items: ['SINPE Móvil', 'Tarjeta de débito o crédito'],
+    items: ['SINPE Móvil', 'Tarjeta de débito o crédito', 'Financiamiento por meses según el proyecto'],
     note: 'Emitimos factura electrónica.',
   },
   promises: {
@@ -816,6 +823,10 @@ export const faq = {
     {
       q: '¿Cómo puedo pagar?',
       a: 'Con SINPE Móvil o con tarjeta de débito o crédito. Puede pagar mes a mes o por año adelantado, con 2 meses gratis.',
+    },
+    {
+      q: '¿Ofrecen financiamiento o pago en cuotas?',
+      a: 'Sí. Según el tipo de proyecto, podemos dividir el pago en cuotas mensuales, sobre todo en las soluciones a la medida. Nuestros precios son cómodos y nos adaptamos a su presupuesto: escríbanos, cuéntenos cuánto quiere invertir y le proponemos la mejor forma de hacerlo.',
     },
     {
       q: '¿Hay permanencia o plazo mínimo?',
@@ -2228,7 +2239,7 @@ export const pricing = {
   savings: (amount: string) => `Ahorra ${amount} al año`,
   benefitsTitle: 'Incluye',
   lockedHint: 'Con pago anual',
-  note: 'Precios en colones, IVA no incluido. 14 días de prueba gratis en cualquier plan.',
+  note: 'Precios en colones, IVA no incluido. 14 días de prueba gratis en cualquier plan. Ofrecemos financiamiento y pago por meses según el proyecto: escríbanos y nos adaptamos a su presupuesto.',
   benefits: [
     { id: 'prueba', label: '14 días de prueba gratis', when: 'siempre' },
     {

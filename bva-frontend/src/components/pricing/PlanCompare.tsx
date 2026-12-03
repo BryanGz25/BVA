@@ -1,6 +1,7 @@
 import Button from '../ui/Button'
 import SectionHeading from '../ui/SectionHeading'
 import PlanCompareTable from './PlanCompareTable'
+import FinancingNote from './FinancingNote'
 import { MONTHLY_CAP } from '../../config/pricing'
 import { PATHS } from '../../routing/paths'
 import { formatColones, startingPrice } from '../../utils/pricing'
@@ -30,6 +31,7 @@ export default function PlanCompare() {
           ))}
         </ul>
         <PlanCompareTable />
+        <FinancingNote />
         <p className="text-[0.85rem] text-muted">
           {text.capHint(formatColones(MONTHLY_CAP))} {text.note}
         </p>
