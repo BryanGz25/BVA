@@ -16,7 +16,7 @@ export function attentionItems({ attention, requests, security }: AdminDashboard
     { key: 'graceSubscriptions', count: attention.graceSubscriptions, tab: 'subscriptions', filter: 'grace' },
     { key: 'newRequests', count: requests.new, tab: 'requests', filter: 'new' },
     { key: 'pendingDeletions', count: attention.pendingDeletions, tab: 'deletions' },
-    { key: 'agentOrdersInReview', count: attention.agentOrdersInReview, tab: 'agentSales' },
+    { key: 'agentOrdersInReview', count: attention.agentOrdersInReview, tab: 'agentSales', filter: 'review' },
     { key: 'activeBlocks', count: security.activeBlocks, tab: 'security' },
   ]
   return all.filter((item) => item.count > 0)

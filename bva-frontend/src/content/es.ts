@@ -4132,6 +4132,20 @@ export const adminAgentSales = {
   optionalRuns: 'Ejecuciones (opcional)',
   grant: 'Regalar',
   choose: 'Seleccione una opción',
+  marginNote: 'Margen = cobrado este mes sin IVA menos el costo estimado de la IA (con tarifa de hora pico).',
+  filterCompany: 'Filtrar por empresa',
+  allCompanies: 'Todas las empresas',
+  all: 'Todos',
+  subscriptionStatus: 'Estado de la suscripción',
+  orderStatus: 'Estado de la compra',
+  pauseQuestion: '¿Pausar? La empresa deja de usar estos agentes.',
+  pauseYes: 'Sí, pausar',
+  pauseNo: 'No',
+  ordersLead: 'Las 50 compras más recientes.',
+  usageLead: 'Cupo del periodo; el más gastado primero. Desde 80 % conviene ofrecer ejecuciones extra.',
+  subscriptionHead: ['Empresa', 'Agentes', 'Total', 'Vence', 'Estado', 'Acciones'],
+  orderHead: ['Empresa', 'Producto', 'Total', 'Fecha', 'Estado'],
+  usageHead: ['Empresa', 'Agente', 'Consumo', 'Usado', 'Vence'],
 }
 
 export const httpErrors = { tooMany: 'Hizo muchas acciones seguidas. Espere un minuto e inténtelo de nuevo.' }
