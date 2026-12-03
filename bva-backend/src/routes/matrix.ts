@@ -5,7 +5,7 @@ import { consentSummary } from '../controllers/adminConsentController.js'
 import {
   createSubscription, listPayments, listSubscriptions, registerSubscriptionPayment, revenue, updatePayment, updateSubscription,
 } from '../controllers/adminSubscriptionController.js'
-import { mySubscriptions } from '../controllers/billingController.js'
+import { myStatement, mySubscriptions } from '../controllers/billingController.js'
 import { updateBranding } from '../controllers/brandingController.js'
 import { deleteFile, downloadFile, listFiles, uploadFile } from '../controllers/fileController.js'
 import { listLegal, publishLegal } from '../controllers/legalController.js'
@@ -56,6 +56,7 @@ export function createCompanyMatrixRouter(store?: RateLimitStoreFactory) {
 
   router.get('/roles', governance, listRoles)
   router.get('/subscriptions', managers, mySubscriptions)
+  router.get('/billing/statement', managers, myStatement)
   router.patch('/tenant/branding', managers, updateBranding)
   router.get('/consents', governance, tenantConsents)
 

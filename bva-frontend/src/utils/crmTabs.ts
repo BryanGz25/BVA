@@ -17,7 +17,7 @@ const MODULE: Record<Exclude<CrmTab, 'plan'>, string> = {
 
 export const crmTabsFor = (role: TenantRole, modules: readonly string[]): CrmTab[] =>
   CRM_TABS.filter((tab) => {
-    if (tab === 'plan') return role === 'owner'
+    if (tab === 'plan') return role === 'owner' || role === 'admin'
     // El auditor no participa en las redes sociales (matriz de permisos).
     if (tab === 'redes' && role === 'viewer') return false
     return modules.includes(MODULE[tab])

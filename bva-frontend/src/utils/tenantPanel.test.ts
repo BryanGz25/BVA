@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canManageMember, creatableRoles, myDataFile, tabsFor } from './tenantPanel'
+import { canManageMember, creatableRoles, groupedTabs, myDataFile, tabsFor } from './tenantPanel'
 
 describe('panel de empresas por rol', () => {
   it('cada rol ve solo lo que puede usar', () => {
@@ -29,5 +29,13 @@ describe('panel de empresas por rol', () => {
     const file = myDataFile({ user: { email: 'a@b.cr' } })
     expect(file.name).toMatch(/^mis-datos-bva-\d{4}-\d{2}-\d{2}\.json$/)
     expect(JSON.parse(file.content).user.email).toBe('a@b.cr')
+  })
+})
+
+describe('menú del panel por grupos', () => {
+  it('pone el día a día primero, luego lo contratado con BVA y al final la configuración', () => {
+    const tabs = groupedTabs(['inicio', 'solicitudes', 'clientes', 'plan', 'modulos', 'agentes', 'equipo', 'perfil'])
+    expect(tabs.map((t) => t.id)).toEqual(['inicio', 'solicitudes', 'clientes', 'plan', 'modulos', 'agentes', 'equipo', 'perfil'])
+    expect(groupedTabs(['plan', 'redes', 'perfil']).map((t) => [t.id, t.group])).toEqual([['redes', 'negocio'], ['plan', 'cuenta'], ['perfil', 'ajustes']])
   })
 })

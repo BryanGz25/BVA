@@ -4,6 +4,8 @@ Documento para retomar el trabajo si se corta la sesión.
 
 ## 0. Cómo retomar (léalo primero)
 
+> **Actualización 03/12/2026.** Precios nuevos con IVA; ingreso sin pistas del acceso del equipo BVA; regla de pago (5 días de gracia sin contratar nada, después se apaga la página); «Su página» en la ficha de empresa; **Facturación** en `/panel` para dueño y administrador (plan y agentes en una factura junta o separada, `GET /api/billing/statement`); menú del panel por grupos; resumen del superadmin con ingreso de planes + agentes y empresas al día, en gracia o vencidas; textos legales y despliegue de `develop` unidos a `main`; dependencias sin vulnerabilidades.
+>
 > **Actualización 02/12/2026 (léala primero).** Lo tachado (~~así~~) ya está hecho; no lo repita. Quién hace qué: [`tareas/README.md`](tareas/README.md). Reglas para agentes (Codex y otros): [`../AGENTS.md`](../AGENTS.md).
 >
 > **Estado de Git:**
@@ -190,7 +192,7 @@ Su documentación no muestra los campos de cliente, algunas rutas de consulta ni
 - ~~Vista agregada de la bitácora de agentes y soporte de usuarios para el superadmin (C7).~~ hecho por Codex, rama feat/codex-soporte-superadmin
 - ~~C6: pantallas de notas de BVA, consentimientos agregados y agente 16~~: hecho por Codex, rama feat/codex-pantallas-admin.
   - La API permite editar notas, pero no ofrece estado; el resumen de consentimientos no incluye versiones.
-- Pantallas de textos legales (el sitio usa `content/es.ts`), archivos y bandeja de WhatsApp.
+- ~~Pantallas de textos legales~~ (hecho por Víctor, en `main` el 03/12); faltan archivos y bandeja de WhatsApp.
 - ~~WAHA: reglas fijas, reproceso de mensajes atascados y registro de consumo en `agent_runs`.~~ hecho por Codex, rama feat/codex-waha
 - Archivos: antivirus, conexión con el agente de facturas y respaldo del volumen.
 - ~~Exigir suscripción vigente en las rutas que la matriz marca así (los pagos de agentes cubren solo los agentes).~~ hecho por Codex, rama feat/codex-suscripcion-vigente

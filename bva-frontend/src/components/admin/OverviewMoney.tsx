@@ -1,25 +1,27 @@
 import { StatTiles } from './AdminCard'
 import PanelState from '../panel/PanelState'
 import { useAdminRevenue } from '../../hooks/useAdminBilling'
-import { formatAmount } from '../../utils/billingForm'
+import { recurringTotals } from '../../utils/adminOverview'
+import { money } from '../../utils/crm'
 import { adminLive } from '../../content/es'
 
 const { overview: text } = adminLive
 
-/** Ingreso recurrente y cobrado del mes, por moneda. El detalle vive en «Ingresos». */
-export default function OverviewMoney() {
+/** Ingreso recurrente (planes + agentes de IA) y lo cobrado del mes. El detalle vive en «Ingresos». */
+export default function OverviewMoney({ agentsMonthly }: { agentsMonthly: number }) {
   const { data, loading, error, reload } = useAdminRevenue()
   if (!data) {
     return <PanelState loading={loading} error={error} empty={false} emptyText="" onRetry={reload} />
   }
+  const t = recurringTotals(data.currencies, agentsMonthly)
   return (
-    <section aria-label={text.money}>
-      <StatTiles
-        items={data.currencies.flatMap((c) => [
-          { label: text.mrr(c.currency), value: formatAmount(c.monthlyRecurring, c.currency) },
-          { label: text.collected(c.currency), value: formatAmount(c.collectedThisMonth, c.currency) },
-        ])}
-      />
-    </section>
+    <StatTiles
+      items={[
+        { label: text.totalMrr, value: money(t.total) },
+        { label: text.plansMrr, value: money(t.plans) },
+        { label: text.agentsMrr, value: money(t.agents) },
+        { label: text.collected('CRC'), value: money(t.collected) },
+      ]}
+    />
   )
 }

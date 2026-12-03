@@ -55,3 +55,24 @@ export function myDataFile(data: Record<string, unknown>): { name: string; conte
     content: JSON.stringify({ exportedAt: new Date().toISOString(), ...data }, null, 2),
   }
 }
+
+export type PanelGroup = 'negocio' | 'cuenta' | 'ajustes'
+
+/** Grupo de cada pestaña en el menú: el día a día, lo contratado con BVA y la configuración. */
+const GROUP_OF: Partial<Record<PanelTab, PanelGroup>> = {
+  plan: 'cuenta',
+  modulos: 'cuenta',
+  agentes: 'cuenta',
+  equipo: 'ajustes',
+  marca: 'ajustes',
+  perfil: 'ajustes',
+  privacidad: 'ajustes',
+}
+const GROUP_ORDER: readonly PanelGroup[] = ['negocio', 'cuenta', 'ajustes']
+
+/** Pestañas ordenadas por grupo (estable dentro de cada grupo) para el menú lateral. */
+export function groupedTabs(tabs: readonly PanelTab[]): { id: PanelTab; group: PanelGroup }[] {
+  return tabs
+    .map((id) => ({ id, group: GROUP_OF[id] ?? 'negocio' }))
+    .sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group))
+}

@@ -57,6 +57,10 @@ export type AdminDashboard = {
     pendingDeletions: number
     agentOrdersInReview: number
   }
+  /** Agentes de IA vendidos: lo que suman al mes (CRC, con IVA) y cuántos hay por estado. */
+  agentBilling?: { monthlyRecurring: number; active: number; grace: number; paused: number }
+  /** Empresas con plan según el pago: al día, en sus 5 días de gracia o vencidas. */
+  planStanding?: { upToDate: number; grace: number; expired: number }
   recentActivity: AdminActivity[]
 }
 

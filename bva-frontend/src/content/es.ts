@@ -492,6 +492,7 @@ export const panel = {
   logout: 'Cerrar sesión',
   nav: 'Secciones del panel',
   tabs: { inicio: 'Inicio', solicitudes: 'Solicitudes', modulos: 'Módulos', agentes: 'Agentes de IA', equipo: 'Equipo', marca: 'Marca', privacidad: 'Mis datos y privacidad' },
+  groups: { negocio: 'Su negocio', cuenta: 'Su cuenta con BVA', ajustes: 'Configuración' },
   branding: {
     title: 'Marca de su empresa',
     lead: 'El color y el logo con que se identifica su página.',
@@ -3395,7 +3396,7 @@ export const customIdea = {
 
 /** Módulos operativos del panel de empresas: clientes, agenda, reservas, ventas, cobros, logística y plan. */
 export const crm = {
-  tabs: { clientes: 'Clientes', agenda: 'Agenda', reservas: 'Reservas', ventas: 'Ventas e inventario', cobros: 'Cobros', logistica: 'Logística', redes: 'Redes sociales', plan: 'Plan' },
+  tabs: { clientes: 'Clientes', agenda: 'Agenda', reservas: 'Reservas', ventas: 'Ventas e inventario', cobros: 'Cobros', logistica: 'Logística', redes: 'Redes sociales', plan: 'Facturación' },
   sections: 'Apartados',
   search: 'Buscar',
   status: 'Estado',
@@ -3824,6 +3825,14 @@ export const adminLive = {
     failed: 'Ingresos fallidos (24 h)',
     recent: 'Movimientos recientes',
     money: 'Dinero',
+    groups: { money: 'Ingresos del mes', standing: 'Cobro de las empresas', clients: 'Clientes y actividad' },
+    plansMrr: 'Planes al mes (CRC)',
+    agentsMrr: 'Agentes de IA al mes (CRC)',
+    totalMrr: 'Ingreso recurrente total (CRC)',
+    upToDate: 'Al día',
+    inGrace: 'En gracia (5 días)',
+    expired: 'Vencidas (página apagada)',
+    agentsActive: 'Agentes activos',
     mrr: (currency: string) => `Ingreso mensual recurrente (${currency})`,
     collected: (currency: string) => `Cobrado este mes (${currency})`,
     attentionTitle: 'Por atender',
@@ -4255,4 +4264,48 @@ export const logisticsRoute = {
   confirm: '¿Desea borrar este registro? Si tiene despachos, quedará inactivo para conservar el historial.',
   removed: 'Se eliminó el registro o se desactivó para conservar su historial de despachos.',
   assignedTo: 'Asignar responsable',
+}
+
+/** Facturación del panel de la empresa: plan, módulos y agentes de IA en una factura junta o separada. */
+export const billing = {
+  title: 'Facturación',
+  lead: 'Lo que paga a BVA por su página, sus módulos y sus agentes de IA. Montos con IVA incluido.',
+  summaryTitle: 'Su cuenta con BVA',
+  summaryLink: 'Ver facturación',
+  standing: {
+    al_dia: { label: 'Al día', text: 'Todo está pagado. Puede contratar agentes y módulos cuando quiera.' },
+    gracia: {
+      label: 'Pago pendiente',
+      text: 'Tiene 5 días de gracia: su panel y su página siguen funcionando, pero no puede contratar servicios nuevos hasta ponerse al día.',
+    },
+    vencida: {
+      label: 'Vencida',
+      text: 'Pasaron los 5 días de gracia: su página pública está apagada y el panel no acepta cambios. Al pagar vuelve todo.',
+    },
+    sin_plan: { label: 'Sin plan', text: 'Su cuenta todavía no tiene un plan registrado. Escríbanos para activarlo.' },
+  },
+  kpi: { monthly: 'Paga al mes', next: 'Próximo cobro', plan: 'Página y módulos', agents: 'Agentes de IA', agentsCount: (n: number) => (n === 1 ? '1 agente activo' : `${n} agentes activos`) },
+  mode: { label: 'Cómo ver la factura', junta: 'Una sola factura', separada: 'Por separado' },
+  sections: { all: 'Factura del mes', plan: 'Página y módulos', agents: 'Agentes de IA' },
+  head: ['Concepto', 'Renueva', 'Estado', 'Al mes'],
+  subtotal: 'Subtotal',
+  total: 'Total al mes',
+  note: 'Un plan anual se muestra repartido por mes. Los agentes se cobran aparte, cada uno en su fecha.',
+  yearly: (amount: string) => `Anual: ${amount}`,
+  endsAtPeriod: 'Termina al cierre del periodo',
+  empty: 'Todavía no hay nada facturado.',
+  statuses: { active: 'Activo', trialing: 'En prueba', past_due: 'Pago pendiente', grace: 'En gracia', paused: 'Pausado', cancelled: 'Cancelado' } as Record<string, string>,
+  payments: 'Pagos registrados',
+  paymentsHead: ['Fecha', 'Concepto', 'Estado', 'Monto'],
+  noPayments: 'Todavía no hay pagos registrados.',
+  paymentStatuses: { paid: 'Pagado', pending: 'Por confirmar', rejected: 'Rechazado', failed: 'Fallido', refunded: 'Reembolsado', disputed: 'En disputa' } as Record<string, string>,
+  conceptAgents: 'Agentes de IA',
+  actions: {
+    print: 'Imprimir o guardar en PDF',
+    agents: 'Contratar agentes',
+    modules: 'Sumar módulos',
+    blocked: 'Póngase al día para contratar servicios nuevos.',
+    pay: 'Coordinar el pago por WhatsApp',
+    payMessage: (company: string) => `Hola BVA, soy de ${company} y quiero ponerme al día con el pago.`,
+  },
 }

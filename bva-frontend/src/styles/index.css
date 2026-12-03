@@ -21,6 +21,7 @@
   --color-muted-on-dark: #a1a1aa;
   --color-error: #c4231f;
   --color-success: #0f766e;
+  --color-warning: #b45309; /* aviso (pago pendiente): ámbar con contraste AA sobre blanco */
 
   --font-display: 'Sora', 'Inter', system-ui, sans-serif;
   --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;

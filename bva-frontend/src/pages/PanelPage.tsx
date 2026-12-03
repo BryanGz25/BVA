@@ -19,7 +19,7 @@ import { usePageMeta } from '../hooks/usePageMeta'
 import { useTenantSession } from '../hooks/useTenantSession'
 import { useTabParam } from '../hooks/useTabParam'
 import { buildAccentPalette } from '../utils/accentColor'
-import { tabsFor, type PanelTab } from '../utils/tenantPanel'
+import { groupedTabs, tabsFor, type PanelTab } from '../utils/tenantPanel'
 import { isCrmTab } from '../utils/crmTabs'
 import { account, crm, panel } from '../content/es'
 
@@ -83,7 +83,7 @@ export default function PanelPage() {
       <p className="mt-3 text-xs text-dim">{panel.sessionNote}</p>
 
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
-        <AdminSidebar tabs={tabs.map((t) => ({ id: t, label: TAB_LABELS[t] }))} active={current} onSelect={setTab} label={panel.nav} />
+        <AdminSidebar tabs={groupedTabs(tabs).map((t) => ({ id: t.id, label: TAB_LABELS[t.id], group: panel.groups[t.group] }))} active={current} onSelect={setTab} label={panel.nav} />
         <div key={current} className="min-w-0 animate-panel-in">
           {current === 'inicio' && <PanelHome session={session} tabs={tabs} onTab={setTab} />}
           {current === 'solicitudes' && <PanelRequests canConvert={session.modules.includes('crm')} />}

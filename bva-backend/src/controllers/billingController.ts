@@ -2,6 +2,7 @@ import type { Request, Response } from 'express'
 import { SubscriptionPayment } from '../models/billing.js'
 import { Subscription } from '../models/Subscription.js'
 import { paymentView, subscriptionView } from '../services/billingService.js'
+import { companyStatement } from '../services/billingStatement.js'
 import { tenantActor } from '../utils/tenantData.js'
 
 async function companyBilling(tenantId: string) {
@@ -26,4 +27,12 @@ export async function mySubscriptions(req: Request, res: Response): Promise<void
     SubscriptionPayment.findAll({ where: { tenantId }, order: [['paidOn', 'DESC'], ['id', 'DESC']], limit: 60 }),
   ])
   res.json({ ...billing, payments: payments.map(paymentView) })
+}
+
+/**
+ * GET /api/billing/statement — dueño o administrador: estado de cuenta con el plan y los agentes,
+ * lo que se paga al mes, el próximo cobro, los pagos de ambos y si la cuenta está al día.
+ */
+export async function myStatement(req: Request, res: Response): Promise<void> {
+  res.json(await companyStatement(tenantActor(req).tenantId))
 }

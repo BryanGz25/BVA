@@ -428,3 +428,54 @@ test('admin: cifras, precios editables, pausar y regalar un agente', async () =>
   assert.equal((await api('POST', '/admin/agent-sales/courtesy', { auth: adminSession, body: { tenantId: c.id, agentCode: 'redes', months: 2 } })).status, 409)
   assert.ok(await m.AuditLog.count({ where: { action: 'agents.courtesy.grant' } }))
 })
+
+/* ───────────── Estado de cuenta ───────────── */
+
+test('estado de cuenta: plan y agentes juntos, solo de su empresa y no para el auditor', async () => {
+  const c = await company()
+  await m.Subscription.update({ price: '22500.00' }, { where: { tenantId: c.id } })
+  const order = (await buy(c.owner, { kind: 'agent', code: 'facturas' })).body.order
+  await pay(c.owner, order.id)
+
+  const res = await api('GET', '/billing/statement', { auth: c.owner })
+  assert.equal(res.status, 200)
+  const s = res.body
+  assert.equal(s.standing, 'al_dia')
+  assert.deepEqual(s.lines.map((l: any) => l.concept), ['plan', 'agent'])
+  assert.equal(s.totals.plan, 22500)
+  assert.equal(s.totals.agents, Number(order.total))
+  assert.equal(s.totals.monthly, 22500 + Number(order.total))
+  assert.ok(s.nextCharge)
+  assert.deepEqual(s.payments.map((p: any) => p.concept), ['agent'])
+  // Nada de la pasarela sale de la API.
+  assert.equal(JSON.stringify(s).includes('providerRef'), false)
+
+  assert.equal((await api('GET', '/billing/statement', { auth: c.viewer })).status, 403)
+  const other = await company()
+  const mine = (await api('GET', '/billing/statement', { auth: other.owner })).body
+  assert.deepEqual(mine.lines.map((l: any) => l.concept), ['plan'])
+  assert.equal(mine.payments.length, 0)
+
+  const dashboard = (await api('GET', '/admin/dashboard', { auth: adminSession })).body
+  assert.ok(dashboard.agentBilling.monthlyRecurring >= Number(order.total))
+  assert.ok(dashboard.agentBilling.active >= 1)
+  assert.ok(dashboard.planStanding.upToDate >= 2)
+})
+
+test('estado de cuenta: un plan anual se reparte en 12 y el cálculo es puro', async () => {
+  const { buildStatement } = await import('../src/services/billingStatement.js')
+  const s = buildStatement({
+    standing: 'gracia',
+    plan: { id: '1', plan: 'growth', status: 'active', billingCycle: 'yearly', price: '120000.00', currentPeriodEnd: '2027-01-10' } as any,
+    agents: [{ id: '2', kind: 'agent', productCode: 'facturas', agentCodes: ['facturas'], total: '11300.00', status: 'active', currentPeriodEnd: new Date('2026-12-20T00:00:00Z'), cancelAtPeriodEnd: true } as any],
+    products: new Map([['facturas', 'Agente de facturas']]),
+    planPayments: [{ id: '3', amount: '120000.00', status: 'paid', paidOn: '2026-01-10' } as any],
+    agentPayments: [{ id: '4', total: '11300.00', status: 'paid', paidAt: new Date('2026-11-20T10:00:00Z') } as any],
+  })
+  assert.equal(s.totals.plan, 10000)
+  assert.equal(s.totals.monthly, 21300)
+  assert.equal(s.lines[1]!.label, 'Agente de facturas')
+  // El agente se cancela al fin del periodo: el próximo cobro es el del plan.
+  assert.equal(s.nextCharge, '2027-01-10')
+  assert.deepEqual(s.payments.map((p) => p.date), ['2026-11-20', '2026-01-10'])
+})

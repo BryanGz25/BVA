@@ -14,12 +14,14 @@ const fields: CrmField[] = [
 ]
 
 describe('módulos del panel', () => {
-  it('solo muestra las pestañas de los módulos activos; el plan es del dueño', () => {
+  it('solo muestra las pestañas de los módulos activos; la facturación es del dueño y del administrador', () => {
     expect(crmTabsFor('agent', [])).toEqual([])
     expect(crmTabsFor('viewer', ['appointments'])).toEqual(['agenda'])
     expect(crmTabsFor('owner', ['commerce'])).toEqual(['ventas', 'cobros', 'logistica', 'plan'])
     expect(tabsFor('admin', ['crm'])).toContain('clientes')
-    expect(tabsFor('admin', ['crm'])).not.toContain('plan')
+    expect(tabsFor('admin', ['crm'])).toContain('plan')
+    expect(tabsFor('agent', ['crm'])).not.toContain('plan')
+    expect(tabsFor('viewer', ['crm'])).not.toContain('plan')
   })
 
   it('el visor no tiene acciones de escritura y el agente no elimina', () => {

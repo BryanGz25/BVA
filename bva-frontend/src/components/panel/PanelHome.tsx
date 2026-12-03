@@ -1,6 +1,7 @@
 import Button from '../ui/Button'
 import AdminCard from '../admin/AdminCard'
 import CrmHomeStats from '../crm/CrmHomeStats'
+import PanelAccountSummary from './PanelAccountSummary'
 import PanelIndicators from './PanelIndicators'
 import { MODULE_LABELS, type ModuleKey } from '../../config/adminDemo'
 import { hasWhatsapp, whatsappUrl } from '../../config/site'
@@ -38,6 +39,8 @@ export default function PanelHome({ session, tabs, onTab }: { session: TenantSes
           </div>
         </div>
       </AdminCard>
+
+      {tabs.includes('plan') && <PanelAccountSummary onTab={onTab} />}
 
       <CrmHomeStats />
 
