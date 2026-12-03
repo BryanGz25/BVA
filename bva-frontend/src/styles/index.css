@@ -62,6 +62,50 @@
   --animate-caret: caret 1s steps(1) infinite;
   --animate-granted: granted 1.2s var(--ease-brand) both;
   --animate-slide-in: slide-in 420ms var(--ease-brand) both;
+  /* Panel en miniatura del acceso: cada parte se enciende como un tubo de neón y las barras suben. */
+  --animate-ignite: ignite 760ms linear both;
+  --animate-bar-rise: bar-rise 900ms var(--ease-brand) both;
+  --animate-sweep: sweep 1.2s ease-in-out infinite;
+
+  @keyframes ignite {
+    0% {
+      opacity: 0.15;
+    }
+    8% {
+      opacity: 1;
+    }
+    14% {
+      opacity: 0.25;
+    }
+    24% {
+      opacity: 0.95;
+    }
+    30% {
+      opacity: 0.4;
+    }
+    46%,
+    100% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes bar-rise {
+    from {
+      transform: scaleY(0);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+
+  @keyframes sweep {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(400%);
+    }
+  }
 
   @keyframes aurora {
     0% {

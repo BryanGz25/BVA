@@ -1,5 +1,5 @@
 import { useLocation } from 'react-router-dom'
-import AccessPass from '../components/auth/AccessPass'
+import PanelIgnition from '../components/auth/panel/PanelIgnition'
 import AuthShell from '../components/auth/AuthShell'
 import LoginForm from '../components/auth/LoginForm'
 import { useLoginForm } from '../hooks/useLoginForm'
@@ -10,7 +10,7 @@ import { login, pages, session } from '../content/es'
 /** Llegó aquí porque la sesión se cerró por inactividad (lo indica el panel al cerrarla). */
 const isExpired = (state: unknown) => (state as { expired?: unknown } | null)?.expired === true
 
-/** /ingresar: inicio de sesión de clientes y del equipo de BVA, con la tarjeta de acceso en vivo. */
+/** /ingresar: inicio de sesión de clientes y del equipo de BVA, con su panel que se enciende mientras escribe. */
 export default function LoginPage() {
   usePageMeta({ title: pages.login.title, description: pages.login.description })
   const expired = isExpired(useLocation().state)
@@ -28,7 +28,7 @@ export default function LoginPage() {
       title={login.title}
       lead={login.lead}
       notice={notice}
-      preview={<AccessPass view={loginPass(form)} />}
+      preview={<PanelIgnition view={loginPass(form)} />}
       tab="login"
     >
       <LoginForm form={form} />

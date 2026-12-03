@@ -1,4 +1,4 @@
-import AccessPass from '../components/auth/AccessPass'
+import PanelIgnition from '../components/auth/panel/PanelIgnition'
 import AuthShell from '../components/auth/AuthShell'
 import RegisterForm from '../components/auth/RegisterForm'
 import { usePageMeta } from '../hooks/usePageMeta'
@@ -19,7 +19,7 @@ export default function RegisterPage() {
       eyebrow={text.eyebrow}
       title={text.title}
       lead={text.lead}
-      preview={<AccessPass view={view} />}
+      preview={<PanelIgnition view={view} />}
       tab="register"
     >
       <RegisterForm form={form} />

@@ -109,3 +109,19 @@ export function passStatus(submit: SubmitStatus, filled: number, total: number):
   if (submit !== 'idle') return submit
   return filled >= total ? 'ready' : 'idle'
 }
+
+/** Partes del panel en miniatura: 1 dirección y marca, 2 saludo, 3 cifras y gráfico. */
+export const PANEL_STAGES = 3
+
+/** Cuántas partes del panel están encendidas: según los datos escritos; al entrar, todas. */
+export function litStages(view: Pick<PassView, 'filled' | 'total' | 'status'>): number {
+  if (view.status === 'ok') return PANEL_STAGES
+  if (view.total <= 0) return 0
+  return Math.min(PANEL_STAGES, Math.floor((view.filled * PANEL_STAGES) / view.total))
+}
+
+/** Nombre para el saludo del panel: "ana@cafe.cr" -> "ana"; sin dato, vacío. */
+export function greetName(person: string, placeholder: string): string {
+  if (person === placeholder) return ''
+  return person.split('@')[0]!.trim()
+}

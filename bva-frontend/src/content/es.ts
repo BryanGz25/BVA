@@ -418,14 +418,12 @@ export const login = {
   lead: 'Su panel se enciende mientras escribe. Ingrese con su negocio, su correo y su contraseña.',
   tabs: { nav: 'Tipo de acceso', login: 'Ingresar', register: 'Crear cuenta' },
   pass: {
-    label: 'Vista previa de su acceso',
     host: 'panel.bva.cr/',
     bvaHost: 'admin.bva.cr',
     placeholderSlug: 'su-negocio',
     placeholderName: 'Su negocio',
     bvaName: 'Equipo BVA',
     person: 'Su usuario',
-    progress: (filled: number, total: number) => `${filled} de ${total} datos listos`,
     states: {
       idle: 'Esperando sus datos',
       ready: 'Todo listo',
@@ -435,6 +433,21 @@ export const login = {
     },
     trial: '14 días gratis',
     secure: 'Conexión cifrada · se cierra tras 5 min sin uso',
+    /** Panel en miniatura que se enciende por partes mientras la persona escribe. */
+    panel: {
+      nav: ['Inicio', 'Clientes', 'Citas', 'Ventas', 'Agentes IA'],
+      greeting: (name: string) => `Hola, ${name}`,
+      today: 'Así va su negocio hoy',
+      kpis: [
+        { label: 'Citas hoy', value: '12' },
+        { label: 'Ventas del mes', value: '₡1,2 M' },
+        { label: 'Clientes nuevos', value: '+18' },
+      ],
+      chart: 'Ventas de la semana',
+      days: ['L', 'K', 'M', 'J', 'V', 'S', 'D'],
+      on: 'Panel encendido',
+      hint: 'Mueva el mouse sobre el panel: cada dato que escribe enciende una parte.',
+    },
   },
   form: {
     audience: { label: '¿Cómo ingresa?', client: 'Soy cliente', bva: 'Equipo BVA' },
@@ -3554,7 +3567,7 @@ export const account = {
     meta: { title: 'Crear cuenta', description: 'Registre su empresa en BVA y pruebe la plataforma gratis durante 14 días.' },
     eyebrow: 'Prueba de 14 días',
     title: 'Encienda el panel de su empresa',
-    lead: 'En dos pasos queda como dueño de la cuenta. Mire cómo se arma su acceso mientras escribe.',
+    lead: 'En dos pasos queda como dueño de la cuenta. Mire cómo se enciende su panel mientras escribe.',
     steps: ['Su empresa', 'Su acceso'],
     stepOf: (step: number, total: number) => `Paso ${step} de ${total}`,
     next: 'Continuar',
