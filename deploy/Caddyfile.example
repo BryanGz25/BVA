@@ -1,0 +1,41 @@
+# Caddy en el host del VPS: HTTPS para la API y n8n de BVA.
+# El sitio NO pasa por aquí: va en Cloudflare Pages.
+#
+#   api.<dominio> → 127.0.0.1:4000 (API, contenedor "api")
+#   n8n.<dominio> → 127.0.0.1:5678 (n8n, contenedor "n8n")
+#
+# Instalación (en el VPS, cambie bva.cr por su dominio):
+#   sudo cp /opt/bva/deploy/Caddyfile.example /etc/caddy/Caddyfile
+#   sudo mkdir -p /etc/systemd/system/caddy.service.d
+#   printf '[Service]\nEnvironment=BVA_DOMAIN=bva.cr\n' | sudo tee /etc/systemd/system/caddy.service.d/bva.conf
+#   sudo systemctl daemon-reload
+#   sudo BVA_DOMAIN=bva.cr caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+#   sudo systemctl restart caddy
+#   journalctl -u caddy -f      # ver la emisión de los certificados
+#
+# {$BVA_DOMAIN} se lee de la variable de entorno del servicio al cargar el archivo.
+# Si prefiere no usar la variable, reemplácela con el dominio escrito:
+#   sudo sed -i 's/{\$BVA_DOMAIN}/bva.cr/g' /etc/caddy/Caddyfile
+#
+# Cloudflare delante (nube naranja):
+#   - Caddy obtiene igual su certificado de Let's Encrypt: el reto HTTP-01 llega por el puerto 80 a
+#     través de Cloudflare. El puerto 80 debe estar abierto en UFW (setup-vps.sh lo abre).
+#     Si la primera emisión falla (journalctl -u caddy), ponga los registros api y n8n en nube gris
+#     (solo DNS) unos minutos, reinicie Caddy y, emitido el certificado, vuelva a la nube naranja.
+#   - En Cloudflare → SSL/TLS, use el modo "Full (strict)": Cloudflare valida el certificado real de
+#     Caddy. Nunca "Flexible" (el tramo Cloudflare→VPS iría sin cifrar y habría bucles de redirección).
+#   - Saltos de proxy: Cloudflare + Caddy = 2, por eso deploy/.env lleva TRUST_PROXY=2.
+
+{
+	# Correo para avisos de Let's Encrypt (opcional, recomendado). Descomente y ponga uno real:
+	# email admin@{$BVA_DOMAIN}
+}
+
+api.{$BVA_DOMAIN} {
+	reverse_proxy 127.0.0.1:4000
+}
+
+n8n.{$BVA_DOMAIN} {
+	# n8n usa WebSocket para el editor; reverse_proxy lo maneja sin configuración extra.
+	reverse_proxy 127.0.0.1:5678
+}

@@ -11,6 +11,17 @@ Visitante → Cloudflare (DNS + HTTPS)
 
 La cookie de sesión funciona porque `bva.cr` y `api.bva.cr` son el mismo sitio: no hay que tocarla.
 
+**Scripts del VPS (Ubuntu 24.04), en orden de uso.** Todos reciben el dominio como parámetro y se pueden repetir:
+1. `sudo bash deploy/setup-vps.sh [usuario] [rama]` (como root; cópielo antes con `scp`, el repositorio es privado):
+   la primera vez muestra una llave de despliegue para GitHub → Settings → Deploy keys; luego se corre otra vez. Deja el sistema al día, usuario con llave SSH,
+   SSH endurecido, UFW (22/80/443), fail2ban, swap, Docker, Caddy y el repositorio en `/opt/bva`.
+2. `bash deploy/generar-env.sh <dominio> [correo-del-equipo]`: crea `deploy/.env` con secretos nuevos (no
+   sobrescribe uno existente) y lista lo que falta llenar a mano.
+3. `deploy/Caddyfile.example` → `/etc/caddy/Caddyfile`, con `BVA_DOMAIN` (instrucciones dentro del archivo).
+   En Cloudflare, SSL/TLS en modo "Full (strict)".
+4. `bash deploy/desplegar.sh` (en `/opt/bva`, también para cada actualización): `git pull`, build, migraciones,
+   `up -d` y comprobación de `/api/health/ready`. Los pasos manuales de abajo hacen lo mismo.
+
 **1. Sitio en Cloudflare Pages.** Conecte el repositorio de GitHub. Carpeta raíz `bva-frontend`, comando
 `npm run build`, salida `dist`. Variables: `NODE_VERSION=22`, `VITE_SITE_URL=https://bva.cr`,
 `VITE_API_URL=https://api.bva.cr/api`, `VITE_CONTACT_EMAIL`, `VITE_CONTACT_WHATSAPP` y los cuatro `VITE_LEGAL_*`.
