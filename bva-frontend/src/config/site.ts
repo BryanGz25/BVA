@@ -6,14 +6,22 @@ const env: Partial<Record<string, string>> = import.meta.env ?? {}
 /** Lee una variable pública sin espacios; vacía = no configurada. */
 const read = (name: string): string => (env[name] ?? '').trim()
 
+/** Solo en desarrollo: número de relleno (el build de producción lo rechaza, ver build/envCheck.ts). */
+const DEV_WHATSAPP = '50688888888'
+const isDev = Boolean((import.meta.env as { DEV?: boolean } | undefined)?.DEV)
+
 export const SITE = Object.freeze({
   name: 'BVA Business Solutions',
   shortName: 'BVA',
   tagline: 'Su negocio, en automático.',
   country: 'Costa Rica',
   email: read('VITE_CONTACT_EMAIL') || 'bvabusinessolutions@gmail.com',
-  /** Solo dígitos, con código de país. Vacío = no se muestran enlaces ni el botón de WhatsApp. */
-  whatsapp: read('VITE_CONTACT_WHATSAPP').replace(/\D/g, ''),
+  /**
+   * Solo dígitos, con código de país. Vacío = no se muestran enlaces ni el botón de WhatsApp.
+   * En desarrollo (npm run dev) sin la variable se usa un número de relleno, para que quien jale la
+   * rama vea los botones sin configurar nada. En producción no hay relleno: hace falta el número real.
+   */
+  whatsapp: (read('VITE_CONTACT_WHATSAPP') || (isDev ? DEV_WHATSAPP : '')).replace(/\D/g, ''),
   url: read('VITE_SITE_URL').replace(/\/+$/, ''),
   /** Enlace para agendar una llamada (Calendly, Cal.com, Google Calendar…). Vacío = sin botón. */
   bookingUrl: /^https:\/\//.test(read('VITE_BOOKING_URL')) ? read('VITE_BOOKING_URL') : '',
