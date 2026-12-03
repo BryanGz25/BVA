@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { MotionProvider } from '../context/MotionContext'
 import AdminPage from './AdminPage'
@@ -16,6 +16,7 @@ const dashboard = {
   requests: { new: 2, open: 5 },
   campaigns: { active: 1 },
   security: { activeBlocks: 0, openSessions: 1, failedLogins24h: 0 },
+  attention: { pendingPayments: 1, graceSubscriptions: 0, expiredSubscriptions: 0, pendingDeletions: 0, agentOrdersInReview: 0 },
   recentActivity: [],
 }
 
@@ -43,6 +44,8 @@ function server() {
     if (path === '/admin/tenants/7') return json({ tenant, modules: ['ai_agents'] })
     if (path.startsWith('/admin/subscriptions?')) return json({ items: [subscription], total: 1, page: 1, pages: 1 })
     if (path.startsWith('/admin/payments?')) return json({ items: [payment], total: 1, page: 1, pages: 1 })
+    if (path.startsWith('/platform/notes')) return json({ items: [], pages: 1 })
+    if (path.startsWith('/admin/requests?')) return json({ items: [], total: 0, page: 1 })
     if (path === '/admin/revenue') return json({ currencies: [revenue] })
     return json({ ok: true })
   })
@@ -73,16 +76,41 @@ describe('panel de super administrador con la API', () => {
     expect(screen.getByText(/Datos reales del servidor/)).toBeInTheDocument()
   })
 
+  it('desde «Por atender» abre los pagos ya filtrados por pendientes', async () => {
+    const calls = server()
+    renderAdmin()
+    fireEvent.click(await screen.findByRole('button', { name: /Pagos por confirmar/ }))
+    await waitFor(() => expect(calls.some((c) => c.path.startsWith('/admin/payments?') && c.path.includes('status=pending'))).toBe(true))
+  })
+
   it('abre una empresa, explica que falta licencia y la activa en el servidor', async () => {
     const calls = server()
     renderAdmin()
     fireEvent.click(await screen.findByRole('button', { name: 'Empresas' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Ver Clínica Sonría' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Agentes' }))
     expect(await screen.findByText(/no tiene ningún agente con licencia/)).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Plazo al activar o renovar'), { target: { value: '12' } })
     fireEvent.click(screen.getByRole('button', { name: 'Activar Facturas' }))
     expect(await screen.findByRole('button', { name: 'Terminar Facturas' })).toBeInTheDocument()
     expect(calls.find((c) => c.method === 'PUT')).toEqual({ method: 'PUT', path: '/admin/tenants/7/agent-licenses', body: { agents: { facturas: true }, months: 12 } })
+  })
+
+  it('la ficha de una empresa pide cobros, solicitudes y notas solo de esa empresa', async () => {
+    const calls = server()
+    renderAdmin()
+    fireEvent.click(await screen.findByRole('button', { name: 'Empresas' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver Clínica Sonría' }))
+    const asked = (prefix: string) => waitFor(() => expect(calls.some((c) => c.path.startsWith(prefix) && c.path.includes('tenantId=7'))).toBe(true))
+    fireEvent.click(await screen.findByRole('button', { name: 'Cobros' }))
+    await asked('/admin/subscriptions?')
+    await asked('/admin/payments?')
+    const chips = screen.getByRole('group', { name: 'Secciones de la empresa' })
+    fireEvent.click(within(chips).getByRole('button', { name: 'Solicitudes' }))
+    await asked('/admin/requests?')
+    fireEvent.click(within(chips).getByRole('button', { name: 'Notas' }))
+    await asked('/platform/notes?')
+    expect(screen.queryByLabelText('Filtrar por empresa')).not.toBeInTheDocument()
   })
 
   it('apagar un módulo lo guarda en el servidor', async () => {

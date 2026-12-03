@@ -39,6 +39,8 @@ const BADGE: Record<string, string> = {
   Hospedado: INFO,
   Enviado: INFO,
   'Por vencer': WARN,
+  'En gracia': WARN,
+  'Por confirmar': WARN,
   Pendiente: WARN,
   Calificado: WARN,
   'Por reponer': WARN,

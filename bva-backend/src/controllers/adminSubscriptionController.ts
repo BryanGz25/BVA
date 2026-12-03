@@ -2,7 +2,7 @@ import type { Request, Response } from 'express'
 import { Op, type Transaction, type WhereOptions } from 'sequelize'
 import { Subscription, SubscriptionPayment, Tenant } from '../models/index.js'
 import { PAYMENT_METHODS, PAYMENT_STATUSES } from '../models/billing.js'
-import { addCycle, lastMonths, paymentView, revenueReport, subscriptionView } from '../services/billingService.js'
+import { DUE_FILTERS, addCycle, dueWhere, lastMonths, paymentView, revenueReport, subscriptionView } from '../services/billingService.js'
 import { HttpError } from '../utils/httpError.js'
 import { auditedWrite, dayValue, moneyValue, paged, refId, todayIn } from '../utils/tenantData.js'
 import { bodyOf, boolean, idParam, oneOf, optionalText, pageParams, queryText, type Body } from '../utils/validate.js'
@@ -29,11 +29,13 @@ function listWhere<S extends string>(req: Request, statuses: readonly S[]): Wher
   }
 }
 
-/** GET /api/admin/subscriptions?tenantId=&status=&page= */
+/** GET /api/admin/subscriptions?tenantId=&status=&due=grace|expired&page= */
 export async function listSubscriptions(req: Request, res: Response): Promise<void> {
   const { limit, offset, page } = pageParams(req.query)
+  const due = queryText(req.query.due, 8)
+  const filters = listWhere(req, STATUSES)
   const { rows, count } = await Subscription.findAndCountAll({
-    where: listWhere(req, STATUSES), include: withTenant, order: [['currentPeriodEnd', 'ASC'], ['id', 'ASC']], limit, offset,
+    where: due ? { [Op.and]: [filters, dueWhere(oneOf(due, DUE_FILTERS, 'Vencimiento'))] } : filters, include: withTenant, order: [['currentPeriodEnd', 'ASC'], ['id', 'ASC']], limit, offset,
   })
   res.json(paged(rows.map(adminSubscription), count, page, limit))
 }

@@ -10,8 +10,7 @@ export const BTN_LINE = `${BTN} border-edge bg-surface text-fg hover:border-fg`
 export const BTN_MAIN = `${BTN} border-blue bg-blue text-white hover:bg-blue-strong`
 export const INPUT = 'min-h-10 rounded-md border border-edge bg-surface px-3 text-sm font-normal text-fg focus-visible:border-blue'
 
-export const formatDay = (iso: string) =>
-  new Intl.DateTimeFormat('es-CR', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso))
+export { formatDay } from '../../utils/adminDates'
 export const formatMoment = (iso: string) =>
   new Intl.DateTimeFormat('es-CR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
 

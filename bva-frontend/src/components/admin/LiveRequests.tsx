@@ -8,8 +8,8 @@ import { adminLive } from '../../content/es'
 const { requests: text } = adminLive
 
 /** Bandeja real de solicitudes: filtro por estado y gestión (estado y notas) de cada una. */
-export default function LiveRequests() {
-  const r = useAdminRequests()
+export default function LiveRequests({ initial, tenantId }: { initial?: string; tenantId?: string }) {
+  const r = useAdminRequests(initial, tenantId)
   const items = r.data?.items ?? []
   return (
     <AdminCard title={text.title} lead={text.lead}>

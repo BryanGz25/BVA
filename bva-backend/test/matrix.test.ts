@@ -284,3 +284,39 @@ test('agente 16: lo ejecuta el super administrador sobre la empresa de plataform
   assert.equal(String((await m.AgentRun.findByPk(reply.body.run.id))!.tenantId), ids.bva)
   assert.ok(await m.AuditLog.findOne({ where: { action: 'platform.agent_clients.run' } }))
 })
+
+test('resumen: lo que espera atención y filtro de suscripciones en gracia o vencidas', async () => {
+  const { daysBefore } = await import('../src/middlewares/requireActiveSubscription.js')
+  const { todayIn } = await import('../src/utils/tenantData.js')
+  const today = todayIn('America/Costa_Rica')
+  const attention = async () => (await api('GET', '/admin/dashboard', 'sa')).body.attention
+  const due = async (value: string) => (await api('GET', `/admin/subscriptions?due=${value}`, 'sa')).body.items.map((s: { id: unknown }) => String(s.id))
+  const before = await attention()
+  const row = (end: string, status: 'active' | 'cancelled') =>
+    m.Subscription.create({ tenantId: ids.other, plan: 'starter', status, price: '100', currentPeriodStart: '2020-01-01', currentPeriodEnd: end })
+  const rows = await Promise.all([row(daysBefore(today, 1), 'active'), row(daysBefore(today, 6), 'active'), row(daysBefore(today, 1), 'cancelled')])
+  const [grace, expired, cancelled] = rows.map((r) => String(r.id))
+
+  const after = await attention()
+  assert.equal(after.graceSubscriptions, before.graceSubscriptions + 1)
+  assert.equal(after.expiredSubscriptions, before.expiredSubscriptions + 1)
+  for (const key of ['pendingPayments', 'pendingDeletions', 'agentOrdersInReview']) assert.equal(typeof after[key], 'number')
+  assert.ok((await due('grace')).includes(grace) && !(await due('grace')).includes(expired))
+  assert.ok((await due('expired')).includes(expired) && !(await due('expired')).includes(cancelled))
+  assert.equal((await api('GET', '/admin/subscriptions?due=otra', 'sa')).status, 400)
+  await Promise.all(rows.map((r) => r.destroy()))
+})
+
+test('empresas: la lista y la ficha traen suscripción, vencimiento y pagos por confirmar', async () => {
+  const find = async () => (await api('GET', `/admin/tenants/${ids.other}`, 'sa')).body.tenant
+  await m.Subscription.update({ status: 'cancelled' }, { where: { tenantId: ids.other } })
+  assert.equal((await find()).subscription, null)
+  const row = await m.Subscription.create({ tenantId: ids.other, plan: 'growth', status: 'active', price: '100', currentPeriodStart: '2020-01-01', currentPeriodEnd: '2021-01-01' })
+  const tenant = await find()
+  assert.equal(tenant.subscription.plan, 'growth')
+  assert.equal(tenant.subscription.due, 'expired')
+  assert.equal(typeof tenant.pendingPayments, 'number')
+  const listed = (await api('GET', '/admin/tenants', 'sa')).body.items.find((t: { id: unknown }) => String(t.id) === ids.other)
+  assert.equal(listed.subscription.due, 'expired')
+  await row.destroy()
+})

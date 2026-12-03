@@ -12,7 +12,7 @@ export default function AdminShell({
   onTab,
   children,
 }: {
-  tabs: readonly { id: string; label: string }[]
+  tabs: readonly { id: string; label: string; group?: string }[]
   current: string
   onTab: (id: string) => void
   children: ReactNode

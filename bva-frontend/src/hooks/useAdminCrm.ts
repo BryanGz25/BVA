@@ -17,11 +17,11 @@ import type { Id } from '../services/adminTenantService'
 import { adminLive } from '../content/es'
 
 /** Bandeja de solicitudes de BVA: filtro por estado, páginas y la solicitud abierta. */
-export function useAdminRequests() {
-  const [status, setStatus] = useState('')
+export function useAdminRequests(initialStatus = '', tenantId?: string) {
+  const [status, setStatus] = useState(initialStatus)
   const [page, setPage] = useState(1)
   const [open, setOpen] = useState<Id | null>(null)
-  const fetcher = useCallback((signal: AbortSignal) => fetchAdminRequests({ status, page }, signal), [status, page])
+  const fetcher = useCallback((signal: AbortSignal) => fetchAdminRequests({ status, page, tenantId }, signal), [status, page, tenantId])
   const list = useResource(fetcher)
   const filter = useCallback((value: string) => {
     setStatus(value)

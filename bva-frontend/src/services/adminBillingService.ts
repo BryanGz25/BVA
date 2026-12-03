@@ -63,9 +63,16 @@ export type NewPayment = {
 }
 
 type Page<T> = { items: T[]; total: number; page: number; pages: number }
-export type ListQuery = { status: string; page: number }
+export type ListQuery = { status: string; page: number; due?: string; tenantId?: string }
 
-const query = ({ status, page }: ListQuery) => new URLSearchParams({ page: String(page), limit: '20', ...(status ? { status } : {}) })
+const query = ({ status, page, due, tenantId }: ListQuery) =>
+  new URLSearchParams({
+    page: String(page),
+    limit: '20',
+    ...(status ? { status } : {}),
+    ...(due ? { due } : {}),
+    ...(tenantId ? { tenantId } : {}),
+  })
 
 export const fetchSubscriptions = (q: ListQuery, signal?: AbortSignal) =>
   getJson<Page<ApiSubscription>>(`${base}/subscriptions?${query(q)}`, { ...withCookie, signal })

@@ -8,8 +8,8 @@ import { adminLive } from '../../content/es'
 const { billing: text } = adminLive
 
 /** Pagos reales: historial y confirmación o rechazo de los pendientes. */
-export default function LivePayments() {
-  const p = useAdminPayments()
+export default function LivePayments({ initial, tenantId, onChanged }: { initial?: string; tenantId?: string; onChanged?: () => void }) {
+  const p = useAdminPayments(initial, tenantId, onChanged)
   const items = p.data?.items ?? []
   return (
     <AdminCard title={text.paymentsTitle} lead={text.paymentsLead}>

@@ -10,16 +10,22 @@ import { adminLive, subscriptionConfirmation as confirmation } from '../../conte
 const { billing: text } = adminLive
 
 /** Suscripciones reales: estado, próximo vencimiento, pagos y alta. */
-export default function LiveSubscriptions() {
-  const s = useAdminSubscriptions()
+export default function LiveSubscriptions({ initial, tenantId, onChanged }: { initial?: string; tenantId?: string; onChanged?: () => void }) {
+  const s = useAdminSubscriptions(initial, tenantId, onChanged)
   const items = s.data?.items ?? []
+  // En la ficha de una empresa solo se ofrece el alta si no tiene una suscripción sin cancelar.
+  const canCreate = !tenantId || (!s.loading && !s.error && items.every((row) => row.status === 'cancelled'))
   return (
     <div className="grid gap-6">
       <AdminCard title={text.subscriptionsTitle} lead={text.subscriptionsLead}>
-        <div className="mb-4 max-w-xs">
+        <div className={tenantId ? 'hidden' : 'mb-4 grid max-w-md gap-3 sm:grid-cols-2'}>
           <SelectField label={text.status} value={s.status} onChange={s.filter}>
             <option value="">{text.all}</option>
             {Object.entries(text.subscriptionStatuses).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </SelectField>
+          <SelectField label={text.due} value={s.due} onChange={s.filterDue}>
+            <option value="">{text.all}</option>
+            {Object.entries(text.dueOptions).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </SelectField>
         </div>
         <PanelState loading={s.loading && !s.data} error={s.error} empty={!s.loading && !s.error && items.length === 0} emptyText={text.noSubscriptions} onRetry={s.reload} />
@@ -51,9 +57,11 @@ export default function LiveSubscriptions() {
         <Pager page={s.page} pages={s.pages} onPage={s.setPage} />
       </AdminCard>
       {s.paying && <LiveRegisterPayment key={s.paying.id} subscription={s.paying} onSaved={s.paid} onClose={() => s.setPaying(null)} />}
-      <AdminCard title={text.newTitle} lead={text.newLead}>
-        <LiveNewSubscription onCreated={s.reload} />
-      </AdminCard>
+      {canCreate && (
+        <AdminCard title={text.newTitle} lead={text.newLead}>
+          <LiveNewSubscription tenantId={tenantId} onCreated={() => { s.reload(); onChanged?.() }} />
+        </AdminCard>
+      )}
     </div>
   )
 }

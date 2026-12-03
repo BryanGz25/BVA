@@ -3,9 +3,10 @@ import AdminCard, { Badge, Table } from './AdminCard'
 import LiveCompanyDetail from './LiveCompanyDetail'
 import LiveNewCompany from './LiveNewCompany'
 import PanelState from '../panel/PanelState'
-import { BTN_LINE, BTN_MAIN, INPUT, Pager, formatDay } from './LiveUi'
+import { BTN_LINE, BTN_MAIN, INPUT, Pager } from './LiveUi'
 import { useAdminTenants } from '../../hooks/useAdminTenants'
 import type { Id } from '../../services/adminTenantService'
+import { tenantBillingView } from '../../utils/tenantBilling'
 import { adminLive } from '../../content/es'
 
 const { companies: text, tenantStatus, industries } = adminLive
@@ -52,18 +53,23 @@ export default function LiveCompanies() {
         <>
           <Table paginate={false}
             head={[...text.head]}
-            rows={items.map((c) => [
+            rows={items.map((c) => {
+              const billing = tenantBillingView(c)
+              return [
               <div key="n" className="flex flex-col">
                 <span className="font-semibold">{c.name}</span>
                 <span className="text-xs text-dim">{c.slug}</span>
               </div>,
               industries[c.industry],
               <Badge key="s">{tenantStatus[c.status]}</Badge>,
-              formatDay(c.createdAt),
+              billing.plan,
+              billing.due,
+              <Badge key="p">{billing.state}</Badge>,
               <button key="v" type="button" onClick={() => { setNotice(''); setSelected(c.id) }} aria-label={`${text.view} ${c.name}`} className={BTN_LINE}>
                 {text.view}
               </button>,
-            ])}
+              ]
+            })}
           />
           <p className="mt-3 text-xs text-dim">{text.count(t.data?.total ?? 0)}</p>
           <Pager page={t.page} pages={t.pages} onPage={t.setPage} />
