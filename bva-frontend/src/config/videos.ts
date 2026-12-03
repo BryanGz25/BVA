@@ -12,7 +12,7 @@
  *   hero      "Business people at work meeting"             mixkit.co/free-stock-video/business-people-at-work-meeting-4809/
  *   services  "Person on social media while serving coffee"  mixkit.co/free-stock-video/person-on-social-media-while-serving-coffee-4919/
  *   contact   "Signing a contract"                           mixkit.co/free-stock-video/signing-a-contract-241/
- *   cta       "World map in a digital world"                 mixkit.co/free-stock-video/world-map-in-a-digital-world-12748/
+ *   cta       "Man working on computer in an office at night" mixkit.co/free-stock-video/man-working-on-computer-in-an-office-at-night-39839/
  */
 export type SiteVideo = {
   readonly src: string
@@ -34,6 +34,6 @@ export const VIDEOS = Object.freeze({
   services: clip('services'),
   /** Contacto: firma de un contrato. */
   contact: clip('contact'),
-  /** Llamado a la acción: mapa del mundo digital. */
+  /** Llamado a la acción: alguien quedándose tarde en la oficina, haciendo todo a mano. */
   cta: clip('cta'),
 })
