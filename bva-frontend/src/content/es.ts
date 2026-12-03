@@ -769,14 +769,15 @@ export const planCompare = {
   from: (price: string) => `Desde ${price} al mes`,
   quote: 'Propuesta a la medida, sin compromiso',
   capHint: (cap: string) => `La página modular nunca pasa de ${cap} al mes.`,
-  note: 'Precios en colones, IVA no incluido.',
+  note: 'Precios en colones, IVA incluido.',
   tableCaption: 'Comparación de página blanca, página modular y solución a la medida',
   feature: 'Qué incluye',
   price: 'Mensualidad',
   columns: { blanca: 'Página blanca', modular: 'Página modular', medida: 'A la medida' },
   rows: [
     { label: 'Su página con su marca', blanca: 'Sí', modular: 'Sí', medida: 'Sí' },
-    { label: 'Panel de administración', blanca: 'No', modular: 'Sí', medida: 'Según su proyecto' },
+    { label: 'Panel de administración', blanca: 'Sí, para editar su página', modular: 'Sí, para editar y manejar su negocio', medida: 'Según su proyecto' },
+    { label: 'Cómo se paga', blanca: 'Mensualidad fija según el plan', modular: 'Según los módulos, con tope mensual', medida: 'Según la propuesta' },
     { label: 'Citas, ventas, inventario o clientes', blanca: 'No', modular: 'Los módulos que active', medida: 'Lo que su proceso necesite' },
     { label: 'Agentes de IA', blanca: 'Membresía aparte', modular: 'Como módulo o membresía', medida: 'Según su proyecto' },
     { label: 'Prueba gratis', blanca: '14 días', modular: '14 días', medida: 'Según la propuesta' },
@@ -855,7 +856,7 @@ export const faq = {
     },
     {
       q: '¿Emiten factura electrónica?',
-      a: 'Sí, conforme a la normativa del Ministerio de Hacienda. Los precios del sitio no incluyen el IVA.',
+      a: 'Sí, conforme a la normativa del Ministerio de Hacienda. Los precios de las páginas ya incluyen el IVA.',
     },
   ],
 }
@@ -946,7 +947,7 @@ export const legal = {
         title: '2. Qué servicios ofrecemos',
         paragraphs: ['BVA ofrece, en modalidad de suscripción:'],
         list: [
-          'Página blanca: un sitio listo para usar a partir de una plantilla, que se personaliza con su marca, colores, textos, productos o servicios y datos de contacto.',
+          'Página blanca: un sitio listo para usar a partir de una plantilla, con panel de administración, que se personaliza con su marca, colores, textos, productos o servicios y datos de contacto.',
           'Página modular: un sitio con panel de administración y los módulos que usted elija (por ejemplo citas, reservas, inventario, facturación, CRM, campañas o agentes de inteligencia artificial).',
           'Automatización, asistentes con inteligencia artificial y la plataforma de gestión (CRM) para pymes.',
         ],
@@ -956,7 +957,7 @@ export const legal = {
         title: '3. Vistas previas, simulaciones y precios mostrados',
         paragraphs: [
           'Los asistentes «Pruebe su página blanca» y «Arme su página modular» son demostraciones. Lo que arma en ellos se guarda solo en su navegador, la «publicación» es simulada y no se crea ningún sitio real ni se hace ningún cobro.',
-          'Los precios del sitio están en colones costarricenses y no incluyen el IVA. Son una estimación para el plan que armó: el precio final es el que aparece en la propuesta escrita que le enviamos, que respeta el precio mostrado salvo que usted pida cambios.',
+          'Los precios de las páginas están en colones costarricenses e incluyen el IVA. Son una estimación para el plan que armó: el precio final es el que aparece en la propuesta escrita que le enviamos, que respeta el precio mostrado salvo que usted pida cambios.',
         ],
       },
       {
@@ -1299,37 +1300,40 @@ export type OfferingEntry = {
 export const offerings: { eyebrow: string; title: string; lead: string; items: OfferingEntry[] } = {
   eyebrow: 'Tipos de página',
   title: 'Dos formas de tener su sitio',
-  lead: 'Una base lista para comprar y personalizar, o una solución diseñada desde cero con la lógica de su negocio.',
+  lead: 'Las dos traen su panel de administración. La blanca muestra su negocio con un precio fijo; la modular, además, le ayuda a manejarlo.',
   items: [
     {
       id: 'blanca',
       tag: 'Lista para usar',
       name: 'Página blanca',
       summary:
-        'Una página general que usted compra y personaliza con su marca, sus textos, sus colores y sus productos. Sale al aire en pocos días.',
-      audience: 'Ideal para negocios que quieren presencia en línea rápido y a un costo accesible.',
+        'Una página lista para su tipo de negocio, que personaliza con su marca, textos, colores y productos. Desde su panel la cambia cuando quiera. Sale al aire en pocos días.',
+      audience: 'Ideal para mostrar lo que vende y recibir clientes por WhatsApp, rápido y con una mensualidad fija.',
       points: [
-        'Estructura probada: portada, servicios, contacto y WhatsApp.',
-        'Personalice logo, colores, fotos y textos sin escribir código.',
-        'Adaptada a celular y optimizada para Google.',
-        'Planes mensuales o anuales, con 14 días de prueba gratis.',
+        'Mensualidad fija con IVA incluido: sabe desde el inicio cuánto paga.',
+        'En línea en pocos días, sobre un diseño probado para su rubro.',
+        'Panel de administración para cambiar textos, fotos, productos y precios sin ayuda.',
+        'WhatsApp, horario, ubicación y formulario de contacto listos.',
+        'Se ve bien en celular y Google la encuentra.',
+        'Pago mensual o anual, con 14 días de prueba gratis.',
       ],
       cta: 'Quiero una página blanca',
       previewCta: 'Pruébela en vivo',
     },
     {
       id: 'modular',
-      tag: 'A la medida',
+      tag: 'Maneja su negocio',
       name: 'Página modular',
       summary:
-        'Una solución diseñada con las especificaciones propias de su negocio: usted elige los módulos y nosotros construimos la lógica que los conecta.',
+        'Su página más un panel que trabaja con usted: active solo los módulos que su negocio usa, como citas, reservas, ventas, clientes, promociones o un agente de IA.',
       audience:
-        'Ideal para negocios con procesos propios: reservas, inventario, pagos, clientes o paneles.',
+        'Ideal para negocios con citas, reservas o ventas que quieren dejar de llevarlas en cuadernos, hojas de cálculo o chats sueltos.',
       points: [
-        'Módulos a elección: reservas, inventario, facturación, CRM, pagos.',
-        'Lógica de negocio hecha según sus reglas y su forma de trabajar.',
-        'Integración con WhatsApp, correo y las herramientas que ya usa.',
-        'Crece con su negocio: se agregan módulos cuando los necesite.',
+        'Todo lo de la página blanca, más los módulos que elija.',
+        'Clientes, citas, ventas y reportes en un solo panel, también desde el celular.',
+        'Paga solo lo que activa: descuento desde 3 módulos y un tope mensual.',
+        'Pruebe cada módulo en vivo antes de pagar.',
+        'Active o apague módulos cuando su negocio cambie.',
       ],
       cta: 'Quiero una página modular',
       previewCta: 'Arme su plan mensual',
@@ -2252,7 +2256,7 @@ export const pricing = {
   savings: (amount: string) => `Ahorra ${amount} al año`,
   benefitsTitle: 'Incluye',
   lockedHint: 'Con pago anual',
-  note: 'Precios en colones, IVA no incluido. 14 días de prueba gratis en cualquier plan. Ofrecemos financiamiento y pago por meses según el proyecto: escríbanos y nos adaptamos a su presupuesto.',
+  note: 'Precios en colones, IVA incluido. 14 días de prueba gratis en cualquier plan. Ofrecemos financiamiento y pago por meses según el proyecto: escríbanos y nos adaptamos a su presupuesto.',
   benefits: [
     { id: 'prueba', label: '14 días de prueba gratis', when: 'siempre' },
     {
@@ -2281,6 +2285,7 @@ export const pricing = {
       tagline: 'Para estar en línea ya',
       features: [
         'Página de una sección',
+        'Panel de administración incluido',
         'Dirección sunegocio.bva.cr',
         'Botón de WhatsApp',
         'Hasta 6 productos o servicios',
@@ -2935,6 +2940,7 @@ export const story = {
       text: 'Parte de un diseño probado para su tipo de negocio. Usted pone su logo, colores, fotos, textos y productos, y queda en línea con WhatsApp, horario y ubicación.',
       points: [
         'Sin escribir código: la arma en minutos y la ve en vivo.',
+        'Incluye su panel de administración para editarla cuando quiera.',
         'Se ve bien en celular y Google la encuentra.',
         'Ideal si quiere presencia en línea rápido y a bajo costo.',
       ],
@@ -2943,11 +2949,11 @@ export const story = {
     {
       id: 'modular',
       eyebrow: 'Opción 2 · Página modular',
-      title: 'Su página más un panel para administrar el negocio',
+      title: 'Su página más módulos que manejan su negocio',
       text: 'Elige solo los módulos que usa: citas, reservas, tienda, clientes, promociones o un agente de IA. Paga por lo que activa y lo administra todo desde su panel.',
       points: [
         'Pruebe cada módulo aquí mismo, antes de pagar nada.',
-        'Su mensualidad se calcula al instante y tiene un tope.',
+        'Su mensualidad se calcula al instante, con descuento desde 3 módulos y un tope.',
         'Encienda o apague módulos cuando su negocio cambie.',
       ],
       try: { label: 'Armar mi plan modular', path: 'modularPlan' },
@@ -3016,7 +3022,7 @@ export const paths = {
       id: 'blanca',
       tag: 'La más rápida',
       title: 'Página blanca',
-      text: 'Un sitio listo para su negocio, con su marca, en pocos días.',
+      text: 'Un sitio listo para su negocio, con su marca y su panel, en pocos días.',
       bestFor: 'mostrar lo que vende y recibir clientes por WhatsApp.',
       price: 'Mensualidad fija según el plan',
       cta: 'Armar mi página blanca',

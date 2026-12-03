@@ -1,6 +1,7 @@
 import { blankPreview } from '../../content/es'
 import type { Draft } from '../../utils/blankPreview'
 import { SITE_STYLES, type SiteStyle } from './siteStyles'
+import WhatsAppIcon from '../ui/WhatsAppIcon'
 
 type PreviewContactProps = { draft: Draft; whatsappHref: string | null; style?: SiteStyle }
 
@@ -41,7 +42,7 @@ export default function PreviewContact({
             rel="noopener noreferrer"
             className="inline-flex min-h-12 items-center gap-2 rounded-md bg-[#25d366] px-5 font-semibold text-ink no-underline animate-[rise_420ms_var(--ease-brand)_both] hover:brightness-95"
           >
-            <span aria-hidden="true">●</span>
+            <WhatsAppIcon />
             {site.writeUs}
           </a>
         ) : (

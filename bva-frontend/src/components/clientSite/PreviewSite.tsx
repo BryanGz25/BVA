@@ -2,6 +2,7 @@ import PreviewZone from './PreviewZone'
 import PreviewHeader from './PreviewHeader'
 import { SiteChat, SiteFooter } from './SiteExtrasUi'
 import { SITE_STYLES } from './siteStyles'
+import WhatsAppIcon from '../ui/WhatsAppIcon'
 import { renderSection, type SectionContext } from './sectionRegistry'
 import type { SendLead } from '../../hooks/useSiteLead'
 import { blankPreview, clientSite } from '../../content/es'
@@ -77,9 +78,9 @@ export default function PreviewSite({
           <div className="pointer-events-none sticky bottom-3 z-10 flex justify-end px-3">
             <span
               aria-hidden="true"
-              className="grid size-12 place-items-center rounded-full bg-[#25d366] text-[1.1rem] text-ink shadow-lg animate-[rise_420ms_var(--ease-brand)_both]"
+              className="grid size-12 place-items-center rounded-full bg-[#25d366] text-white shadow-lg animate-[rise_420ms_var(--ease-brand)_both]"
             >
-              ●
+              <WhatsAppIcon className="size-7" />
             </span>
           </div>
         )

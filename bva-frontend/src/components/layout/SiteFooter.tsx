@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
-import { Mail, MessageCircle } from 'lucide-react'
+import { Mail } from 'lucide-react'
+import WhatsAppIcon from '../ui/WhatsAppIcon'
 import BrandLink from '../brand/BrandLink'
 import { FOOTER_GROUPS, LEGAL_LINKS } from '../../config/navigation'
 import { SITE, hasWhatsapp, whatsappUrl } from '../../config/site'
@@ -30,7 +31,7 @@ export default function SiteFooter() {
             </a>
             {hasWhatsapp && (
               <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer" className={PILL}>
-                <MessageCircle aria-hidden="true" className="size-4 shrink-0 text-[#4ade80]" />
+                <WhatsAppIcon className="size-4 text-[#4ade80]" />
                 {footer.whatsapp}
               </a>
             )}

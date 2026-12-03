@@ -4,6 +4,7 @@ import { PATHS } from '../../routing/paths'
 import BookingButton from './BookingButton'
 import { SITE, hasWhatsapp, whatsappLabel, whatsappUrl } from '../../config/site'
 import { reachUs } from '../../content/es'
+import WhatsAppIcon from '../ui/WhatsAppIcon'
 
 const CARD = 'flex flex-col gap-2 rounded-lg border border-line-dark bg-[rgba(255,255,255,0.03)] p-6'
 const LINK = 'mt-auto inline-flex min-h-10 items-center font-semibold text-blue-soft underline-offset-4 hover:underline'
@@ -22,7 +23,7 @@ export default function ReachUs() {
         >
           {hasWhatsapp && (
             <li className={`${CARD} border-[#25D366]/50`}>
-              <span aria-hidden="true" className="grid size-10 place-items-center rounded-full bg-[#25D366] text-ink">●</span>
+              <span aria-hidden="true" className="grid size-10 place-items-center rounded-full bg-[#25D366] text-white"><WhatsAppIcon className="size-6" /></span>
               <h3 className="text-[1.1rem]">{reachUs.whatsapp.title}</h3>
               <p className="text-[0.9rem] text-muted-on-dark">{reachUs.whatsapp.text}</p>
               <a href={whatsappUrl(reachUs.whatsappMessage)} target="_blank" rel="noopener noreferrer" className={LINK}>

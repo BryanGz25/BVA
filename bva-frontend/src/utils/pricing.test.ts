@@ -4,6 +4,7 @@ import {
   MODULAR_BASE_PRICE,
   MODULE_PRICES,
   MONTHLY_CAP,
+  withIva,
 } from '../config/pricing'
 import { modularPlan } from '../content/es'
 import {
@@ -94,8 +95,8 @@ describe('módulo que conviene sumar', () => {
   })
 
   it('con dos módulos sugiere el tercero más barato, que activa el paquete', () => {
-    // crm + citas = 19 700. Con campañas: 9 900 + 13 700 − 10 % (1 400) = 22 200.
-    expect(bestAddOn(['crm', 'appointments'], ALL, 'mensual')).toEqual({ id: 'campaigns', extraPerMonth: 2_500, savedPerMonth: 1_400 })
+    // Precios con IVA. crm + citas = 11 000. Con campañas: 15 400 − 10 % (1 500), así que suma 2 900.
+    expect(bestAddOn(['crm', 'appointments'], ALL, 'mensual')).toEqual({ id: 'campaigns', extraPerMonth: 2_900, savedPerMonth: 1_500 })
   })
 
   it('en el tope, sumar un módulo no sube la mensualidad', () => {
@@ -109,5 +110,13 @@ describe('módulo que conviene sumar', () => {
 
   it('no sugiere un módulo que ya está activo', () => {
     expect(bestAddOn(['crm', 'appointments'], ['crm'], 'mensual')).toBeNull()
+  })
+})
+
+describe('precios con IVA', () => {
+  it('suma el 13 % y redondea a la centena', () => {
+    expect(withIva(7_900)).toBe(8_900)
+    expect(withIva(34_900)).toBe(39_400)
+    expect(BLANK_PLAN_PRICES.basica).toBe(8_900)
   })
 })
