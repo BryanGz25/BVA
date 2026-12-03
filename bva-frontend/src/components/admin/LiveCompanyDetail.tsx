@@ -2,6 +2,7 @@ import AdminCard, { Badge } from './AdminCard'
 import LiveCompanyData from './LiveCompanyData'
 import LiveCompanyUsers from './LiveCompanyUsers'
 import LiveLicenses from './LiveLicenses'
+import LiveSitePreview from './LiveSitePreview'
 import PanelState from '../panel/PanelState'
 import { BTN_LINE, Feedback, SelectField, formatDay } from './LiveUi'
 import { useAdminTenant } from '../../hooks/useAdminTenants'
@@ -55,6 +56,9 @@ export default function LiveCompanyDetail({ id, notice, onBack }: { id: Id; noti
                 )
               })}
             </ul>
+          </AdminCard>
+          <AdminCard title={text.site.title}>
+            <LiveSitePreview tenant={data.tenant} modules={data.modules} />
           </AdminCard>
           <LiveLicenses tenantId={id} modules={data.modules} />
           <LiveCompanyUsers key={String(id)} tenantId={id} />

@@ -9,6 +9,7 @@ import { isBot, type publicRequestSchema } from '../validators/requests.js'
 import { idFromTrackingCode, trackingCodeFor } from '../utils/trackingCode.js'
 import { notifyAutomation } from '../utils/automation.js'
 import { recordRequestConsents } from '../services/consents.js'
+import { paymentStanding } from '../middlewares/requireActiveSubscription.js'
 
 /**
  * GET /api/tenants/:slug/site — lo que la página de un cliente necesita para dibujarse:
@@ -18,6 +19,8 @@ import { recordRequestConsents } from '../services/consents.js'
 export async function getSite(req: Request, res: Response): Promise<void> {
   const tenant = await Tenant.findActiveBySlug(req.params.slug)
   if (!tenant) throw new HttpError(404, 'Negocio no encontrado')
+  // Pasados los días de gracia sin pagar, la página se apaga (igual que una empresa suspendida).
+  if ((await paymentStanding(tenant.id)) === 'vencida') throw new HttpError(404, 'Negocio no encontrado')
   const modules = await TenantModule.enabledKeys(tenant.id)
   const campaigns = modules.includes('campaigns') ? await Campaign.visibleFor(tenant.id) : []
   res.set('Cache-Control', 'public, max-age=60')

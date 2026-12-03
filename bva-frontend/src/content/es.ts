@@ -450,10 +450,8 @@ export const login = {
     },
   },
   form: {
-    audience: { label: '¿Cómo ingresa?', client: 'Soy cliente', bva: 'Equipo BVA' },
     tenant: 'Identificador del negocio',
     tenantHelp: 'El que eligió al crear la cuenta, por ejemplo «cafe-la-esquina».',
-    tenantRequired: 'Escriba el identificador de su negocio.',
     email: 'Correo',
     password: 'Contraseña',
     showPassword: 'Mostrar contraseña',
@@ -3844,6 +3842,15 @@ export const adminLive = {
     modules: 'Módulos',
     modulesLead: 'Lo que la empresa ve en su panel y en su página. Todo nace apagado.',
     statusChanged: (status: string) => `Estado cambiado a «${status}».`,
+    site: {
+      title: 'Así se ve su página',
+      blank: 'Página blanca: sin módulos activos, con las secciones fijas de su plan.',
+      modular: 'Página modular: cada módulo activo agrega su sección. Cambie los módulos y la página se actualiza.',
+      kindBlank: 'Página blanca',
+      kindModular: 'Página modular',
+      open: 'Abrir su página pública',
+      off: 'Su página está apagada: la cuenta no está activa o pasaron los 5 días de gracia sin pagar.',
+    },
   },
   licenses: {
     title: 'Agentes de IA con licencia',

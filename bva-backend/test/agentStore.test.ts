@@ -60,11 +60,16 @@ async function api(method: string, path: string, { auth, body }: { auth?: string
   return { status: response.status, body: parsed, setCookie: response.headers.get('set-cookie') }
 }
 
+/** Fecha `AAAA-MM-DD` a `days` días de hoy. */
+const dayOffset = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10)
+
 let n = 0
 /** Empresa nueva con dueño, administrador y auditor. */
 async function company(status: 'active' | 'trial' | 'suspended' = 'active') {
   n++
   const tenant = await m.Tenant.create({ slug: `empresa-${n}`, name: `Empresa ${n}`, status })
+  // Como al registrarse: con su plan del mes vigente (y al día).
+  await m.Subscription.create({ tenantId: tenant.id, plan: 'starter', status: 'active', price: '0.00', currentPeriodStart: dayOffset(-1), currentPeriodEnd: dayOffset(29) })
   const user = (email: string, role: string) =>
     m.User.createUser({ tenantId: tenant.id, email: `${email}${n}@e.cr`, password: 'ClaveSegura2026', fullName: 'Persona', role }, { rounds: 4 })
   const [owner, viewer] = [await user('duena', 'owner'), await user('auditor', 'viewer')]
@@ -294,6 +299,28 @@ test('una empresa suspendida no compra ni prueba', async () => {
 
 /* ───────────── Renovación, gracia, pausa y cancelación ───────────── */
 
+test('plan sin pagar: 5 días de gracia sin contratar nada; después se apaga la página', async () => {
+  const c = await company()
+  const slug = (await m.Tenant.findByPk(c.id))!.slug
+  assert.equal((await api('GET', `/tenants/${slug}/site`)).status, 200)
+
+  // Venció hace 2 días: sigue en gracia. Trabaja y su página se ve, pero no compra.
+  await m.Subscription.update({ currentPeriodEnd: dayOffset(-2) }, { where: { tenantId: c.id } })
+  const blocked = await buy(c.owner, { kind: 'agent', code: 'facturas' })
+  assert.equal(blocked.status, 402)
+  assert.equal(blocked.body.code, 'payment_pending')
+  assert.equal((await api('GET', `/tenants/${slug}/site`)).status, 200)
+
+  // Pasaron los 5 días de gracia: la página se apaga.
+  await m.Subscription.update({ currentPeriodEnd: dayOffset(-7) }, { where: { tenantId: c.id } })
+  assert.equal((await api('GET', `/tenants/${slug}/site`)).status, 404)
+
+  // Al pagar (periodo nuevo) vuelve todo.
+  await m.Subscription.update({ currentPeriodEnd: dayOffset(30) }, { where: { tenantId: c.id } })
+  assert.equal((await api('GET', `/tenants/${slug}/site`)).status, 200)
+  assert.equal((await buy(c.owner, { kind: 'agent', code: 'facturas' })).status, 201)
+})
+
 test('cobro fallido: días de gracia, después pausa, y al pagar vuelve', async () => {
   const c = await company()
   await pay(c.owner, (await buy(c.owner, { kind: 'agent', code: 'facturas' })).body.order.id)
@@ -301,6 +328,11 @@ test('cobro fallido: días de gracia, después pausa, y al pagar vuelve', async 
   const failed = await api('POST', `/admin/agent-sales/subscriptions/${sub!.id}/simulate`, { auth: adminSession, body: { outcome: 'failed' } })
   assert.equal(failed.body.subscription.status, 'grace')
   assert.equal((await runInvoice(c.owner)).status, 200) // en gracia sigue funcionando
+  // …pero no contrata nada nuevo hasta pagar.
+  const blocked = await buy(c.owner, { kind: 'agent', code: 'contable' })
+  assert.equal(blocked.status, 402)
+  assert.equal(blocked.body.code, 'payment_pending')
+  assert.equal((await api('POST', '/agent-store/trial', { auth: c.owner, body: { agentCode: 'citas' } })).status, 402)
 
   await runBillingSweep(new Date(Date.now() + (config.payments.graceDays + 1) * 86_400_000))
   assert.equal((await sub!.reload()).status, 'paused')

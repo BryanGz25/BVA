@@ -4,6 +4,7 @@ import { AgentOrder, AuditLog, Tenant } from '../models/index.js'
 import { PRODUCT_KINDS, type ProductKind } from '../models/agentCommerce.js'
 import { processGatewayEvent } from '../services/agentBilling.js'
 import { createOrder, orderView, setCancelAtPeriodEnd, startTrial, storeView, subscriptionView } from '../services/agentCommerce.js'
+import { assertPaidUp } from '../middlewares/requireActiveSubscription.js'
 import { auditContext } from '../utils/audit.js'
 import { companyUser } from '../utils/companyUser.js'
 import { HttpError } from '../utils/httpError.js'
@@ -11,10 +12,14 @@ import { bodyOf } from '../utils/validate.js'
 
 const CODE = /^[a-z0-9_]{1,40}$/
 
-/** La empresa debe estar en prueba o activa para comprar o probar. */
+/**
+ * La empresa debe estar en prueba o activa, y al día con sus pagos, para comprar o probar.
+ * Con un pago pendiente (en sus días de gracia) sigue trabajando, pero no contrata nada nuevo.
+ */
 async function sellableTenant(tenantId: string): Promise<void> {
   const tenant = await Tenant.findByPk(tenantId, { attributes: ['status'] })
   if (!tenant || !['trial', 'active'].includes(tenant.status)) throw new HttpError(403, 'Su cuenta no puede contratar agentes en este momento')
+  await assertPaidUp(tenantId)
 }
 
 /** Adónde vuelve el cliente después de pagar: la pestaña de agentes de su panel. */

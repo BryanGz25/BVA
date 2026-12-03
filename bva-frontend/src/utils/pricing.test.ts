@@ -29,8 +29,8 @@ describe('precios: forma de pago', () => {
     })
   })
 
-  it('los planes de página blanca cuestan menos de ₡35 000 al mes y el anual ahorra 2 meses', () => {
-    for (const price of Object.values(BLANK_PLAN_PRICES)) expect(price).toBeLessThan(35_000)
+  it('los planes de página blanca cuestan menos de ₡40 000 al mes y el anual ahorra 2 meses', () => {
+    for (const price of Object.values(BLANK_PLAN_PRICES)) expect(price).toBeLessThan(40_000)
     expect(blankQuote('negocio', 'anual').yearlySavings).toBe(BLANK_PLAN_PRICES.negocio * 2)
     expect(blankQuote('no-existe', 'mensual').monthly).toBe(BLANK_PLAN_PRICES.negocio)
   })
@@ -63,9 +63,11 @@ describe('precios: página modular', () => {
     expect(quote.capSavings).toBeGreaterThan(0)
   })
 
-  it('cada rubro con sus módulos sugeridos queda por debajo de ₡35 000 al mes', () => {
+  it('cada rubro con sus módulos sugeridos queda por debajo de ₡60 000 al mes y del tope', () => {
     for (const business of modularPlan.businesses) {
-      expect(modularQuote(business.suggested, 'mensual').monthly).toBeLessThan(35_000)
+      expect(modularQuote(business.suggested, 'mensual').monthly).toBeLessThan(
+        Math.min(60_000, MONTHLY_CAP),
+      )
     }
   })
 })
@@ -96,12 +98,20 @@ describe('módulo que conviene sumar', () => {
 
   it('con dos módulos sugiere el tercero más barato, que activa el paquete', () => {
     // Precios con IVA. crm + citas = 11 000. Con campañas: 15 400 − 10 % (1 500), así que suma 2 900.
-    expect(bestAddOn(['crm', 'appointments'], ALL, 'mensual')).toEqual({ id: 'campaigns', extraPerMonth: 2_900, savedPerMonth: 1_500 })
+    expect(bestAddOn(['crm', 'appointments'], ALL, 'mensual')).toEqual({
+      id: 'campaigns',
+      extraPerMonth: 5_800,
+      savedPerMonth: 3_100,
+    })
   })
 
   it('en el tope, sumar un módulo no sube la mensualidad', () => {
     const atCap = ['crm', 'appointments', 'tourism', 'commerce', 'ai_agents']
-    expect(bestAddOn(atCap, ALL, 'mensual')).toEqual({ id: 'campaigns', extraPerMonth: 0, savedPerMonth: MODULE_PRICES.campaigns })
+    expect(bestAddOn(atCap, ALL, 'mensual')).toEqual({
+      id: 'campaigns',
+      extraPerMonth: 0,
+      savedPerMonth: MODULE_PRICES.campaigns,
+    })
   })
 
   it('con tres módulos no insiste: el cuarto no cambia el descuento', () => {
@@ -117,6 +127,6 @@ describe('precios con IVA', () => {
   it('suma el 13 % y redondea a la centena', () => {
     expect(withIva(7_900)).toBe(8_900)
     expect(withIva(34_900)).toBe(39_400)
-    expect(BLANK_PLAN_PRICES.basica).toBe(8_900)
+    expect(BLANK_PLAN_PRICES.basica).toBe(16_800)
   })
 })

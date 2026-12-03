@@ -79,7 +79,7 @@ async function seed(t: Transaction, adminId: number | string) {
     MODULE_KEYS.map((moduleKey) => ({ tenantId, moduleKey, enabled: true, updatedBy: adminId })),
     tx,
   )
-  // Plan modular con los 6 módulos: llega al tope mensual de ₡34 900.
+  // Plan modular con los 6 módulos: llega al tope mensual de ₡69 900 sin IVA (₡79 000 con IVA).
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
   const nextMonth = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 1)
   await Subscription.create(
@@ -88,7 +88,7 @@ async function seed(t: Transaction, adminId: number | string) {
       plan: 'growth',
       status: 'active',
       billingCycle: 'monthly',
-      price: '34900',
+      price: '69900',
       currentPeriodStart: monthStart.toISOString().slice(0, 10),
       currentPeriodEnd: nextMonth.toISOString().slice(0, 10),
     },

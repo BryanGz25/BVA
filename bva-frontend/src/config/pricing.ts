@@ -8,36 +8,36 @@
 /** IVA de Costa Rica sobre servicios. */
 export const IVA_RATE = 0.13
 
-/** Monto sin IVA → precio publicado con IVA, redondeado a la centena (7 900 → 8 900). */
+/** Monto sin IVA → precio publicado con IVA, redondeado a la centena (14 900 → 16 800). */
 export const withIva = (net: number): number => Math.round((net * (1 + IVA_RATE)) / 100) * 100
 
 /** Pago anual: se cobran estos meses y se reciben 12 (2 meses gratis). */
 export const ANNUAL_MONTHS_CHARGED = 10
 
 /** Tope de la página modular: aunque active todos los módulos, nunca paga más que esto al mes. */
-export const MONTHLY_CAP = withIva(34_900)
+export const MONTHLY_CAP = withIva(69_900)
 
 /** Planes de la página blanca (todos con su panel de administración). */
 export const BLANK_PLAN_PRICES: Readonly<Record<string, number>> = Object.freeze({
-  basica: withIva(7_900),
-  negocio: withIva(12_900),
-  premium: withIva(17_900),
+  basica: withIva(14_900),
+  negocio: withIva(22_900),
+  premium: withIva(34_900),
 })
 
 /** Página modular: sitio web + panel de administración, siempre incluido. */
-export const MODULAR_BASE_PRICE = withIva(9_900)
+export const MODULAR_BASE_PRICE = withIva(19_900)
 
 /**
  * Mensualidad de cada módulo. Las claves son las del catálogo del backend
  * (bva-backend/src/config/modules.ts), así lo que se vende es lo que se puede activar.
  */
 export const MODULE_PRICES: Readonly<Record<string, number>> = Object.freeze({
-  crm: withIva(4_900),
-  appointments: withIva(4_900),
-  tourism: withIva(6_900),
-  commerce: withIva(6_900),
-  campaigns: withIva(3_900),
-  ai_agents: withIva(7_900),
+  crm: withIva(9_900),
+  appointments: withIva(9_900),
+  tourism: withIva(12_900),
+  commerce: withIva(12_900),
+  campaigns: withIva(7_900),
+  ai_agents: withIva(14_900),
 })
 
 /** Descuento por paquete sobre los módulos, de mayor a menor cantidad. */

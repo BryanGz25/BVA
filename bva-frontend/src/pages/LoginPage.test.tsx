@@ -31,13 +31,25 @@ const submit = () => fireEvent.click(screen.getByRole('button', { name: /Ingresa
 describe('inicio de sesión', () => {
   beforeEach(() => loginMock.mockReset())
 
-  it('el cliente debe indicar su negocio antes de enviar', () => {
+  it('sin correo o contraseña no envía nada', () => {
     renderLogin()
+    type(/Identificador del negocio/, 'hotel-selva-verde')
     type(/Correo/, 'laura@selva.cr')
-    type(/^Contraseña/, 'secreta123')
     submit()
-    expect(screen.getByText('Escriba el identificador de su negocio.')).toBeInTheDocument()
+    expect(screen.getByText('Escriba su correo y su contraseña.')).toBeInTheDocument()
     expect(loginMock).not.toHaveBeenCalled()
+  })
+
+  it('ya no pregunta «¿Cómo ingresa?»: es un solo formulario', () => {
+    renderLogin()
+    expect(screen.queryByText('¿Cómo ingresa?')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Equipo BVA')).not.toBeInTheDocument()
+  })
+
+  it('no deja ver cómo entra el equipo de BVA', () => {
+    renderLogin()
+    type(/Correo/, 'angel@bva.cr')
+    expect(screen.queryByText(/Equipo BVA|admin\.bva\.cr|lo deja vacío/)).not.toBeInTheDocument()
   })
 
   it('el cliente entra a su panel con su negocio', async () => {
@@ -51,11 +63,9 @@ describe('inicio de sesión', () => {
     expect(await screen.findByText('Panel del cliente', {}, { timeout: 2000 })).toBeInTheDocument()
   })
 
-  it('el equipo de BVA no ve el campo del negocio y entra sin él', async () => {
+  it('el equipo de BVA deja el negocio vacío y entra al super administrador', async () => {
     loginMock.mockResolvedValue(undefined)
     renderLogin()
-    fireEvent.click(screen.getByLabelText('Equipo BVA'))
-    expect(screen.queryByLabelText(/Identificador del negocio/)).not.toBeInTheDocument()
     type(/Correo/, 'angel@bva.cr')
     type(/^Contraseña/, 'secreta123')
     submit()
