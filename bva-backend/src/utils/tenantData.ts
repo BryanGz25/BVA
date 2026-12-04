@@ -5,7 +5,6 @@ import type { Id } from '../models/shared.js'
 import { audited } from './audit.js'
 import { HttpError } from './httpError.js'
 import { escapeLike } from './sanitize.js'
-import { pageParams, queryText } from './validate.js'
 
 export type TenantRole = 'owner' | 'admin' | 'agent' | 'viewer'
 
@@ -90,32 +89,6 @@ export function optionalEmail(value: unknown, label = 'Correo'): string | null |
   if (value === null || value === '') return null
   if (typeof value !== 'string' || value.length > 254 || !EMAIL.test(value.trim())) throw bad(`${label} no válido`)
   return value.trim().toLowerCase()
-}
-
-/** Filtros comunes de las listas: página, búsqueda `q`, estado y rango de fechas, y si se pide CSV. */
-export function listParams<S extends string>(req: Request, statuses: readonly S[] = []) {
-  const { limit, offset, page } = pageParams(req.query)
-  const status = queryText(req.query.status, 20)
-  if (status && !(statuses as readonly string[]).includes(status)) throw bad('Estado: valor no válido')
-  const from = queryText(req.query.from, 30)
-  const to = queryText(req.query.to, 30)
-  const asDate = (value: string | undefined, label: string) => {
-    if (!value) return undefined
-    const date = new Date(value)
-    if (Number.isNaN(date.getTime())) throw bad(`${label}: fecha no válida`)
-    return date
-  }
-  const csv = req.query.format === 'csv'
-  return {
-    limit: csv ? CSV_MAX_ROWS : limit,
-    offset: csv ? 0 : offset,
-    page: csv ? 1 : page,
-    q: queryText(req.query.q, 80),
-    status: status as S | undefined,
-    from: asDate(from, 'Desde'),
-    to: asDate(to, 'Hasta'),
-    csv,
-  }
 }
 
 export const CSV_MAX_ROWS = 5000

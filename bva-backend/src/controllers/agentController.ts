@@ -4,7 +4,6 @@ import { findAgent, type AgentDefinition } from 'bva-agents'
 import { Agent, AgentLicense, AgentRun, Tenant, User } from '../models/index.js'
 import type { UserArea } from '../models/User.js'
 import { areaAllowsAgent } from '../services/agentAreas.js'
-import { AGENT_RUN_RESULTS } from '../models/agents.js'
 import { agentsForTenant, callerCanRun, isPlatformTenant } from '../services/agentAccess.js'
 import { executeAgent } from '../services/agentExecution.js'
 import { releaseRun, reserveRun } from '../services/agentQuota.js'
@@ -13,6 +12,9 @@ import { audited } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
 import { companyUser } from '../utils/companyUser.js'
 import type { AgentCaller } from '../types/express.js'
+import { validated, validatedQuery } from '../middlewares/validateRequest.js'
+import type { agentInputSchema } from '../validators/agents.js'
+import type { runListSchema } from '../validators/agentRuns.js'
 
 /** Área del colaborador (rol `agent`); para los demás roles y los tokens no se filtra por área. */
 async function callerArea(caller: AgentCaller): Promise<UserArea | null> {
@@ -100,7 +102,7 @@ export async function runAgentHandler(req: Request, res: Response): Promise<void
       tenant,
       agent,
       catalogEntry,
-      body: req.body,
+      body: validated<typeof agentInputSchema>(res).input,
       platform,
       userId: caller.kind === 'user' ? caller.userId : null,
       tokenId: caller.kind === 'token' ? caller.tokenId : null,
@@ -114,7 +116,6 @@ export async function runAgentHandler(req: Request, res: Response): Promise<void
   res.status(run.result === 'error' ? 502 : 200).json({ run: run.toPublic() })
 }
 
-const MAX_PAGE = 100
 
 /**
  * GET /api/agent-runs?agent=facturas&result=revisar&limit=50&before=123
@@ -122,21 +123,16 @@ const MAX_PAGE = 100
  */
 export async function listRuns(req: Request, res: Response): Promise<void> {
   const user = companyUser(req)
-  const { agent, result, limit, before } = req.query
-  const where: WhereOptions = { tenantId: user.tenantId }
-  if (user.role === 'agent') Object.assign(where, { userId: user.id })
-  if (typeof result === 'string') {
-    if (!(AGENT_RUN_RESULTS as readonly string[]).includes(result)) throw new HttpError(400, 'Resultado no válido')
-    Object.assign(where, { result })
+  const { agent, result, limit: pageSize, before } = validatedQuery<typeof runListSchema>(res)
+  const where: WhereOptions = {
+    tenantId: user.tenantId,
+    ...(user.role === 'agent' ? { userId: user.id } : {}),
+    ...(result ? { result } : {}),
+    ...(before ? { id: { [Op.lt]: before } } : {}),
   }
-  if (typeof before === 'string') {
-    if (!/^\d{1,19}$/.test(before)) throw new HttpError(400, 'Parámetro before no válido')
-    Object.assign(where, { id: { [Op.lt]: before } })
-  }
-  const pageSize = Math.min(Math.max(Number(limit) || 50, 1), MAX_PAGE)
   const runs = await AgentRun.findAll({
     where,
-    include: [{ model: Agent, as: 'agent', attributes: ['code'], ...(typeof agent === 'string' ? { where: { code: agent } } : {}) }],
+    include: [{ model: Agent, as: 'agent', attributes: ['code'], ...(agent ? { where: { code: agent } } : {}) }],
     order: [['id', 'DESC']],
     limit: pageSize,
   })
@@ -149,9 +145,8 @@ const withoutOutput = ({ output: _output, ...rest }: ReturnType<AgentRun['toPubl
 /** POST /api/agent-runs/:id/approve — owner o admin aprueban una salida que quedó en "revisar". */
 export async function approveRun(req: Request, res: Response): Promise<void> {
   const user = companyUser(req)
-  if (!/^\d{1,19}$/.test(String(req.params.id))) throw new HttpError(404, 'Ejecución no encontrada')
   const run = await AgentRun.findOne({
-    where: { tenantId: user.tenantId, id: req.params.id },
+    where: { tenantId: user.tenantId, id: String(req.params.id) },
     include: [{ model: Agent, as: 'agent', attributes: ['code'] }],
   })
   if (!run) throw new HttpError(404, 'Ejecución no encontrada')

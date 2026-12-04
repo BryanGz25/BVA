@@ -196,7 +196,7 @@ Su documentación no muestra los campos de cliente, algunas rutas de consulta ni
 - ~~WAHA: reglas fijas, reproceso de mensajes atascados y registro de consumo en `agent_runs`.~~ hecho por Codex, rama feat/codex-waha
 - Archivos: antivirus, conexión con el agente de facturas y respaldo del volumen.
 - ~~Exigir suscripción vigente en las rutas que la matriz marca así (los pagos de agentes cubren solo los agentes).~~ hecho por Codex, rama feat/codex-suscripcion-vigente
-- Validación por middleware en el resto de las rutas.
+- ~~Validación por middleware en el resto de las rutas.~~ hecho por Claude el 04/12: ningún controlador valida; esquemas por área en `bva-backend/src/validators/`, reglas con base de datos en `src/services/`, y `test/architecture.test.ts` lo vigila.
 - ~~Flujo de n8n para facturas por correo. **Asignado a Codex ([C3](tareas/codex-3-n8n-facturas.md)).**~~ — hecho por Codex, rama feat/codex-n8n-facturas
 - Agente `rag` con documentos propios.
 - Redis para límites con varias instancias; caché de sesiones.

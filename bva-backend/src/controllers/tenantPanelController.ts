@@ -6,7 +6,9 @@ import { audited } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
 import { matchesPassword } from '../utils/password.js'
 import { trackingCodeFor } from '../utils/trackingCode.js'
-import { bodyOf, optionalText, pageParams } from '../utils/validate.js'
+import { validated, validatedQuery } from '../middlewares/validateRequest.js'
+import type { pageSchema } from '../validators/common.js'
+import type { deletionRequestSchema } from '../validators/panel.js'
 
 /** Usuario de empresa con sesión; el tenant sale siempre de la sesión, nunca del cuerpo. */
 function tenantUser(req: Request): { tenantId: string | number; id: string | number; role: string } {
@@ -49,7 +51,7 @@ export async function listUsers(req: Request, res: Response): Promise<void> {
  */
 export async function listMyRequests(req: Request, res: Response): Promise<void> {
   const { tenantId } = tenantUser(req)
-  const { limit, offset, page } = pageParams(req.query)
+  const { limit, offset, page } = validatedQuery<typeof pageSchema>(res)
   const { rows, count } = await ClientRequest.findAndCountAll({ where: { tenantId }, order: [['createdAt', 'DESC']], limit, offset })
   res.json({
     page,
@@ -77,10 +79,9 @@ const publicDeletion = (d: DeletionRequest) => ({ id: d.id, status: d.status, re
  */
 export async function createDeletionRequest(req: Request, res: Response): Promise<void> {
   const me = tenantUser(req)
-  const body = bodyOf(req)
-  const reason = optionalText(body.reason, 'Motivo', 500) ?? null
+  const { password, reason } = validated<typeof deletionRequestSchema>(res)
   const user = await User.scope('withPassword').findOne({ where: { tenantId: me.tenantId, id: me.id } })
-  if (!(await matchesPassword(user?.passwordHash, body.password)) || !user) {
+  if (!(await matchesPassword(user?.passwordHash, password)) || !user) {
     throw new HttpError(403, 'La contraseña no es correcta')
   }
   if (user.role === 'owner') {

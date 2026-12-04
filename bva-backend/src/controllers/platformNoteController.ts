@@ -1,8 +1,9 @@
 import type { Request, Response } from 'express'
 import { PlatformNote, SuperAdmin, Tenant } from '../models/index.js'
 import { HttpError } from '../utils/httpError.js'
-import { auditedWrite, paged, refId } from '../utils/tenantData.js'
-import { bodyOf, idParam, pageParams, queryText, text } from '../utils/validate.js'
+import { auditedWrite, paged } from '../utils/tenantData.js'
+import { validated, validatedQuery } from '../middlewares/validateRequest.js'
+import type { newNoteSchema, noteChangesSchema, noteListSchema } from '../validators/platformNotes.js'
 
 const include = [
   { model: Tenant, attributes: ['name'] },
@@ -23,11 +24,10 @@ function noteView(note: PlatformNote) {
 }
 
 /** GET /api/platform/notes?tenantId=&page= — notas internas de BVA sobre sus clientes. */
-export async function listPlatformNotes(req: Request, res: Response): Promise<void> {
-  const { limit, offset, page } = pageParams(req.query)
-  const tenantId = queryText(req.query.tenantId, 18)
+export async function listPlatformNotes(_req: Request, res: Response): Promise<void> {
+  const { limit, offset, page, tenantId } = validatedQuery<typeof noteListSchema>(res)
   const { rows, count } = await PlatformNote.findAndCountAll({
-    where: tenantId ? { tenantId: idParam(tenantId, 'Empresa') } : {},
+    where: tenantId ? { tenantId } : {},
     include,
     order: [['id', 'DESC']],
     limit,
@@ -38,9 +38,7 @@ export async function listPlatformNotes(req: Request, res: Response): Promise<vo
 
 /** POST /api/platform/notes { tenantId, body } */
 export async function createPlatformNote(req: Request, res: Response): Promise<void> {
-  const input = bodyOf(req)
-  const tenantId = refId(input.tenantId, 'Empresa')
-  const body = text(input.body, 'Nota', 2000)
+  const { tenantId, body } = validated<typeof newNoteSchema>(res)
   if (!(await Tenant.findByPk(tenantId))) throw new HttpError(404, 'Empresa no encontrada')
   const note = await auditedWrite(req, async (transaction) => {
     const created = await PlatformNote.create({ tenantId, authorId: req.user!.id, body }, { transaction })
@@ -52,8 +50,8 @@ export async function createPlatformNote(req: Request, res: Response): Promise<v
 
 /** PATCH /api/platform/notes/:id { body } */
 export async function updatePlatformNote(req: Request, res: Response): Promise<void> {
-  const body = text(bodyOf(req).body, 'Nota', 2000)
-  const note = await PlatformNote.findByPk(idParam(req.params.id, 'Nota'))
+  const { body } = validated<typeof noteChangesSchema>(res)
+  const note = await PlatformNote.findByPk(String(req.params.id))
   if (!note) throw new HttpError(404, 'Nota no encontrada')
   await auditedWrite(req, async (transaction) => {
     await note.update({ body }, { transaction })

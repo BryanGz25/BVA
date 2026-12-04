@@ -2,21 +2,15 @@ import type { Request, Response } from 'express'
 import { Op, type Transaction } from 'sequelize'
 import { Customer, Lead } from '../models/crm.js'
 import { ClientRequest } from '../models/platform.js'
-import { User } from '../models/User.js'
 import { findOwned } from '../services/ownedRecords.js'
 import { csvLabel, sendCsv } from '../utils/csv.js'
 import { HttpError } from '../utils/httpError.js'
-import {
-  decimal, auditedWrite, entry, listParams, maskName, moneyValue, optionalEmail, optionalRefId, paged, personal, phoneValue, rangeWhere,
-  searchWhere, tenantActor, type TenantActor,
-} from '../utils/tenantData.js'
-import { bodyOf, oneOf, optionalText, pick, text } from '../utils/validate.js'
-import { leadScope, scopedLead, customerScope } from './crmScope.js'
+import { decimal, auditedWrite, entry, maskName, paged, personal, rangeWhere, searchWhere, tenantActor, type TenantActor } from '../utils/tenantData.js'
+import { defined, validated, validatedQuery } from '../middlewares/validateRequest.js'
+import { checkAssignee, leadScope, scopedLead, customerScope, tolerantPhone } from '../services/crmScope.js'
+import { LEAD_STATUSES as STATUSES, type convertRequestSchema, type leadChangesSchema, type leadListSchema, type newLeadSchema } from '../validators/crm.js'
 import { customerView } from './crmCustomerController.js'
 
-const STATUSES = ['new', 'contacted', 'qualified', 'won', 'lost'] as const
-const SOURCES = ['web', 'whatsapp', 'facebook', 'instagram', 'referral', 'other'] as const
-const FIELDS = ['fullName', 'email', 'phone', 'source', 'status', 'estimatedValue', 'notes', 'assignedTo'] as const
 const OPEN = ['new', 'contacted', 'qualified'] as const
 
 const leadView = (actor: TenantActor, l: Lead) => ({
@@ -33,29 +27,14 @@ const leadView = (actor: TenantActor, l: Lead) => ({
   createdAt: l.createdAt,
 })
 
-/** El responsable debe ser un usuario activo de la misma empresa; un colaborador solo se asigna a sí mismo. */
-async function parseAssignee(actor: TenantActor, value: unknown): Promise<string | null | undefined> {
-  const id = optionalRefId(value, 'Responsable')
-  if (id === undefined || id === null) return id
-  if (!actor.canManage && id !== String(actor.userId)) throw new HttpError(403, 'Solo puede asignarse prospectos a usted')
-  const user = await User.findOne({ where: { id, tenantId: actor.tenantId, status: 'active' } })
-  if (!user) throw new HttpError(400, 'Responsable: no es un usuario activo de su empresa')
-  return id
-}
+type LeadInput = ReturnType<typeof validated<typeof leadChangesSchema>>
 
-async function parseLead(actor: TenantActor, raw: Record<string, unknown>, creating: boolean) {
-  const body = pick(raw, FIELDS)
-  const data: Partial<Pick<Lead, 'fullName' | 'email' | 'phone' | 'source' | 'status' | 'estimatedValue' | 'notes' | 'assignedTo'>> = {}
-  if (creating || body.fullName !== undefined) data.fullName = text(body.fullName, 'Nombre', 150)
-  if (body.email !== undefined) data.email = optionalEmail(body.email) ?? null
-  if (body.phone !== undefined) data.phone = phoneValue(body.phone) ?? null
-  if (body.source !== undefined) data.source = oneOf(body.source, SOURCES, 'Origen')
-  if (body.status !== undefined) data.status = oneOf(body.status, STATUSES, 'Estado')
-  if (body.estimatedValue !== undefined) {
-    data.estimatedValue = body.estimatedValue === null || body.estimatedValue === '' ? null : moneyValue(body.estimatedValue, 'Valor estimado')
-  }
-  if (body.notes !== undefined) data.notes = optionalText(body.notes, 'Notas', 2000) ?? null
-  const assignee = await parseAssignee(actor, body.assignedTo)
+/** Reglas de negocio del responsable: el colaborador siempre queda como responsable de lo suyo. */
+async function leadChanges(actor: TenantActor, values: LeadInput, creating: boolean) {
+  // El responsable no se copia tal cual: pasa por checkAssignee.
+  const rest = defined({ ...values, assignedTo: undefined })
+  const data: Partial<Pick<Lead, 'fullName' | 'email' | 'phone' | 'source' | 'status' | 'estimatedValue' | 'notes' | 'assignedTo'>> = rest
+  const assignee = await checkAssignee(actor, values.assignedTo)
   if (actor.role === 'agent') data.assignedTo = actor.userId
   else if (assignee !== undefined) data.assignedTo = assignee
   else if (creating && !actor.canManage) data.assignedTo = actor.userId
@@ -65,7 +44,7 @@ async function parseLead(actor: TenantActor, raw: Record<string, unknown>, creat
 /** GET /api/crm/leads?q=&status=&from=&to=&page=&format=csv */
 export async function listLeads(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
-  const p = listParams(req, STATUSES)
+  const p = validatedQuery<typeof leadListSchema>(res)
   const where = {
     ...leadScope(actor),
     ...(p.status ? { status: p.status } : {}),
@@ -104,7 +83,7 @@ export async function leadFunnel(req: Request, res: Response): Promise<void> {
 /** POST /api/crm/leads */
 export async function createLead(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
-  const data = await parseLead(actor, bodyOf(req), true)
+  const data = await leadChanges(actor, validated<typeof newLeadSchema>(res), true)
   const created = await auditedWrite(req, async (transaction) => {
     const row = await Lead.create({ ...data, fullName: data.fullName!, tenantId: actor.tenantId }, { transaction })
     return { result: row, entry: entry(actor, 'crm.lead.create', 'lead', row.id, { status: row.status }) }
@@ -115,7 +94,7 @@ export async function createLead(req: Request, res: Response): Promise<void> {
 /** PATCH /api/crm/leads/:id — editar o mover en el embudo. */
 export async function updateLead(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
-  const data = await parseLead(actor, bodyOf(req), false)
+  const data = await leadChanges(actor, validated<typeof leadChangesSchema>(res), false)
   const updated = await auditedWrite(req, async (transaction) => {
     const row = await scopedLead(actor, req.params.id, { transaction, lock: transaction.LOCK.UPDATE })
     const before = row.status
@@ -134,15 +113,6 @@ export async function deleteLead(req: Request, res: Response): Promise<void> {
     return { result: null, entry: entry(actor, 'crm.lead.delete', 'lead', row.id) }
   })
   res.status(204).end()
-}
-
-/** El teléfono de una solicitud pública puede venir en cualquier formato: si no es válido, se omite. */
-function tolerantPhone(value: string | null | undefined): string | null {
-  try {
-    return phoneValue(value ?? undefined) ?? null
-  } catch {
-    return null
-  }
 }
 
 /** Cliente de la empresa con ese correo o teléfono, o uno nuevo. */
@@ -176,7 +146,7 @@ export async function convertLead(req: Request, res: Response): Promise<void> {
  */
 export async function convertRequest(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
-  const as = oneOf(bodyOf(req).as, ['customer', 'lead'] as const, 'Convertir en')
+  const { as } = validated<typeof convertRequestSchema>(res)
   const result = await auditedWrite(req, async (transaction) => {
     const request = await findOwned(ClientRequest, actor.tenantId, req.params.id, 'Solicitud', { transaction, lock: transaction.LOCK.UPDATE })
     const contact = { fullName: request.name.slice(0, 150), email: request.email.toLowerCase(), phone: tolerantPhone(request.phone) }

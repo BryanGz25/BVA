@@ -7,15 +7,12 @@ import { clearSessionCookie } from '../utils/cookies.js'
 import { HttpError } from '../utils/httpError.js'
 import { loginWithPassword } from '../utils/loginFlow.js'
 import { rehashIfWeak } from '../utils/password.js'
-import { bodyOf } from '../utils/validate.js'
-
-const isText = (value: unknown, max: number): value is string =>
-  typeof value === 'string' && value.length > 0 && value.length <= max
+import { validated } from '../middlewares/validateRequest.js'
+import type { adminLoginSchema } from '../validators/auth.js'
 
 /** POST /api/admin/auth/login  { email, password } — ingreso del super administrador. */
 export async function adminLogin(req: Request, res: Response): Promise<void> {
-  const { email, password } = bodyOf(req)
-  if (!isText(email, 254) || !isText(password, 200)) throw new HttpError(400, 'Indique el correo y la contraseña')
+  const { email, password } = validated<typeof adminLoginSchema>(res)
 
   const admin = await SuperAdmin.findForLogin(email)
   await loginWithPassword(req, res, {

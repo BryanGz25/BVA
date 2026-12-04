@@ -9,7 +9,7 @@ import { clearSessionCookie } from '../utils/cookies.js'
 import { HttpError } from '../utils/httpError.js'
 import { loginWithPassword } from '../utils/loginFlow.js'
 import { rehashIfWeak } from '../utils/password.js'
-import { validated } from '../middlewares/validateBody.js'
+import { validated } from '../middlewares/validateRequest.js'
 import type { loginSchema } from '../validators/auth.js'
 
 /**

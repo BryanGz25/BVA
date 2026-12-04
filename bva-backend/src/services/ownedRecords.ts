@@ -1,8 +1,8 @@
 import { Op, type Attributes, type FindOptions, type Model, type ModelStatic, type Transaction, type WhereOptions } from 'sequelize'
 import { Customer } from '../models/crm.js'
 import { HttpError } from '../utils/httpError.js'
-import { optionalEmail, phoneValue, refId, type TenantActor } from '../utils/tenantData.js'
-import { text, type Body } from '../utils/validate.js'
+import { refId, type TenantActor } from '../utils/tenantData.js'
+import type { CustomerInput } from '../validators/common.js'
 
 /**
  * Busca un registro por id DENTRO de la empresa. Si es de otra empresa responde 404 igual que si
@@ -22,23 +22,15 @@ export async function findOwned<M extends Model>(
 }
 
 /**
- * Cliente de una operación (cita, reserva, pedido, cobro): un `customerId` de la empresa o un
- * `customer` nuevo { fullName, email?, phone? }. Si ya existe uno con ese correo o teléfono, se reutiliza.
+ * Cliente de una operación (cita, reserva, pedido, cobro), ya validado por `customerInput`: uno de
+ * la empresa por id, o uno nuevo. Si ya existe uno con ese correo o teléfono, se reutiliza.
  */
-export async function resolveCustomer(actor: TenantActor, body: Body, transaction: Transaction): Promise<Customer> {
-  if (body.customerId !== undefined && body.customerId !== null && body.customerId !== '') {
-    return findOwned(Customer, actor.tenantId, body.customerId, 'Cliente', { transaction })
-  }
-  const raw = body.customer
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new HttpError(400, 'Cliente: elija uno o escriba sus datos')
-  const data = raw as Body
-  const fullName = text(data.fullName, 'Nombre del cliente', 150)
-  const email = optionalEmail(data.email) ?? null
-  const phone = phoneValue(data.phone) ?? null
-  const contact = [...(email ? [{ email }] : []), ...(phone ? [{ phone }] : [])]
+export async function resolveCustomer(actor: TenantActor, input: CustomerInput, transaction: Transaction): Promise<Customer> {
+  if ('id' in input) return findOwned(Customer, actor.tenantId, input.id, 'Cliente', { transaction })
+  const contact = [...(input.email ? [{ email: input.email }] : []), ...(input.phone ? [{ phone: input.phone }] : [])]
   if (contact.length) {
     const existing = await Customer.findOne({ where: { tenantId: actor.tenantId, [Op.or]: contact }, transaction })
     if (existing) return existing
   }
-  return Customer.create({ tenantId: actor.tenantId, createdBy: actor.userId, fullName, email, phone, source: 'other' }, { transaction })
+  return Customer.create({ tenantId: actor.tenantId, createdBy: actor.userId, ...input, source: 'other' }, { transaction })
 }

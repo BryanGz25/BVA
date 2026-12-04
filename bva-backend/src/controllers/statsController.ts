@@ -10,8 +10,8 @@ import { Booking } from '../models/tourism.js'
 import { Tenant } from '../models/Tenant.js'
 import { addDays, dayBounds, tenantActor, todayIn } from '../utils/tenantData.js'
 import { SOLD } from './orderController.js'
-import { LOW_STOCK_DEFAULT } from './productController.js'
-import { occupancyFor } from './tourismController.js'
+import { LOW_STOCK_DEFAULT } from '../validators/commerce.js'
+import { occupancyFor } from '../services/tourism.js'
 
 const WEEKS = 8
 const DAY_MS = 86_400_000

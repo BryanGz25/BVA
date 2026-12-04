@@ -1,4 +1,4 @@
-import type { FieldRule } from '../middlewares/validateBody.js'
+import type { FieldRule } from '../middlewares/validateRequest.js'
 import { isResetTokenShape } from '../services/passwordReset.js'
 import { HttpError } from '../utils/httpError.js'
 import { text } from '../utils/validate.js'
@@ -43,3 +43,18 @@ export const resetSchema = {
 
 /** PATCH /auth/me */
 export const profileSchema = { fullName: ((value) => text(value, 'Nombre', 120, 2)) satisfies FieldRule<string> }
+
+const ADMIN_LOGIN = 'Indique el correo y la contraseña'
+/** POST /admin/auth/login */
+export const adminLoginSchema = { email: required(254, ADMIN_LOGIN), password: required(200, ADMIN_LOGIN) }
+
+/** POST /auth/password { currentPassword, newPassword } — la actual se compara con la guardada; la nueva pasa por la política del modelo. */
+export const passwordChangeSchema = {
+  currentPassword: (value: unknown) => value,
+  newPassword: (value: unknown) => value,
+}
+export const passwordChangeOptions = {
+  check: ({ currentPassword, newPassword }: { currentPassword: unknown; newPassword: unknown }) => {
+    if (newPassword === currentPassword) throw new HttpError(400, 'La contraseña nueva debe ser distinta de la actual')
+  },
+}

@@ -2,13 +2,14 @@ import type { Request, Response } from 'express'
 import { Tenant } from '../models/index.js'
 import { TenantModule } from '../models/platform.js'
 import { isPlatformTenant } from '../services/agentAccess.js'
-import { endLicenses, grantLicenses, isLicenseMonths, licensableCodes, listTenantLicenses } from '../services/agentLicenseService.js'
+import { assertLicensable, endLicenses, grantLicenses, listTenantLicenses } from '../services/agentLicenseService.js'
 import { audited } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
-import { bodyOf, boolean, idParam } from '../utils/validate.js'
+import { validated } from '../middlewares/validateRequest.js'
+import type { agentLicensesSchema } from '../validators/agentLicenses.js'
 
-async function findTenant(idValue: unknown): Promise<Tenant> {
-  const tenant = await Tenant.findByPk(idParam(idValue, 'Empresa'))
+async function findTenant(id: unknown): Promise<Tenant> {
+  const tenant = await Tenant.findByPk(String(id))
   if (!tenant) throw new HttpError(404, 'Empresa no encontrada')
   return tenant
 }
@@ -31,18 +32,8 @@ export async function getAgentLicenses(req: Request, res: Response): Promise<voi
  */
 export async function setAgentLicenses(req: Request, res: Response): Promise<void> {
   const tenant = await findTenant(req.params.id)
-  const body = bodyOf(req)
-  const raw = body.agents
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new HttpError(400, 'Indique los agentes')
-  const wanted = Object.entries(raw as Record<string, unknown>)
-  const allowed = licensableCodes(isPlatformTenant(tenant))
-  if (wanted.length === 0 || wanted.length > allowed.length) throw new HttpError(400, 'Indique los agentes')
-  for (const [code, value] of wanted) {
-    if (!allowed.includes(code)) throw new HttpError(400, `Agente no válido: ${code.slice(0, 40)}`)
-    boolean(value, `Agente ${code}`)
-  }
-  const months = body.months === undefined ? null : body.months
-  if (!isLicenseMonths(months)) throw new HttpError(400, 'Plazo: un entero de 1 a 36 meses, o null sin vencimiento')
+  const { agents: wanted, months } = validated<typeof agentLicensesSchema>(res)
+  assertLicensable(wanted.map(([code]) => code), isPlatformTenant(tenant))
 
   const grant = wanted.filter(([, on]) => on === true).map(([code]) => code)
   const end = wanted.filter(([, on]) => on === false).map(([code]) => code)

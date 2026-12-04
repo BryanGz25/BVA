@@ -9,12 +9,6 @@ export const bodyOf = (req: Request): Body =>
 
 const bad = (message: string) => new HttpError(400, message)
 
-/** Id numérico de una ruta (/tenants/12). Solo dígitos: nada de texto que llegue a la consulta. */
-export function idParam(value: unknown, label = 'Identificador'): string {
-  if (typeof value !== 'string' || !/^[1-9]\d{0,17}$/.test(value)) throw bad(`${label} no válido`)
-  return value
-}
-
 export function text(value: unknown, label: string, max: number, min = 1): string {
   if (typeof value !== 'string') throw bad(`${label}: indique un texto`)
   const trimmed = value.trim()
@@ -86,17 +80,3 @@ export function integer(value: unknown, label: string, min: number, max: number)
 /** Una cadena de la query (?q=abc). Si viene repetida o como objeto, se ignora. */
 export const queryText = (value: unknown, max = 100): string | undefined =>
   typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : undefined
-
-/** Página pedida (?page=2&limit=25). Máximo 100 por página. */
-export function pageParams(query: Request['query']): { limit: number; offset: number; page: number } {
-  const page = Math.min(Math.max(Number.parseInt(String(queryText(query.page, 6) ?? '1'), 10) || 1, 1), 100_000)
-  const limit = Math.min(Math.max(Number.parseInt(String(queryText(query.limit, 4) ?? '25'), 10) || 25, 1), 100)
-  return { limit, offset: (page - 1) * limit, page }
-}
-
-/** Solo copia las claves permitidas: lo demás que mande el cliente se ignora (sin asignación masiva). */
-export function pick<T extends Body, K extends string>(body: T, keys: readonly K[]): Partial<Record<K, unknown>> {
-  const out: Partial<Record<K, unknown>> = {}
-  for (const key of keys) if (key in body) out[key] = body[key]
-  return out
-}

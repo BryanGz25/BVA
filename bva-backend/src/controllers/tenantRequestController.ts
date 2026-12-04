@@ -1,11 +1,12 @@
 import type { Request, Response } from 'express'
 import { Op } from 'sequelize'
-import { ClientRequest, REQUEST_STATUSES } from '../models/platform.js'
+import { ClientRequest } from '../models/platform.js'
 import { RequestAssignment, TenantRequestNote, User } from '../models/index.js'
 import { audited } from '../utils/audit.js'
 import { companyUser } from '../utils/companyUser.js'
 import { HttpError } from '../utils/httpError.js'
-import { bodyOf, idParam, oneOf, text } from '../utils/validate.js'
+import { validated } from '../middlewares/validateRequest.js'
+import type { tenantRequestChangesSchema, tenantRequestNoteSchema } from '../validators/tenantRequests.js'
 
 /** Roles que atienden solicitudes: también son los únicos que se pueden asignar. */
 const HANDLER_ROLES = ['owner', 'admin', 'agent'] as const
@@ -14,8 +15,8 @@ const HANDLER_ROLES = ['owner', 'admin', 'agent'] as const
  * La solicitud solo se busca dentro de la empresa de la sesión: una de otra empresa responde 404
  * igual que una que no existe (sin IDOR ni pistas de que existe).
  */
-async function findOwnRequest(tenantId: string, idValue: unknown): Promise<ClientRequest> {
-  const request = await ClientRequest.findOne({ where: { id: idParam(idValue, 'Solicitud'), tenantId } })
+async function findOwnRequest(tenantId: string, id: unknown): Promise<ClientRequest> {
+  const request = await ClientRequest.findOne({ where: { id: String(id), tenantId } })
   if (!request) throw new HttpError(404, 'Solicitud no encontrada')
   return request
 }
@@ -77,16 +78,11 @@ export async function listAssignees(req: Request, res: Response): Promise<void> 
 export async function updateTenantRequest(req: Request, res: Response): Promise<void> {
   const user = companyUser(req)
   const request = await findOwnRequest(user.tenantId, req.params.id)
-  const body = bodyOf(req)
-  const status = body.status === undefined ? undefined : oneOf(body.status, REQUEST_STATUSES, 'Estado')
-  let assignee: string | null | undefined
-  if (body.assignedTo === null) assignee = null
-  else if (body.assignedTo !== undefined) {
-    assignee = idParam(String(body.assignedTo), 'Responsable')
+  const { status, assignedTo: assignee } = validated<typeof tenantRequestChangesSchema>(res)
+  if (assignee) {
     const target = await User.findOne({ where: { id: assignee, tenantId: user.tenantId, status: 'active', role: { [Op.in]: [...HANDLER_ROLES] } } })
     if (!target) throw new HttpError(404, 'Responsable no encontrado')
   }
-  if (status === undefined && assignee === undefined) throw new HttpError(400, 'No hay cambios que guardar')
 
   const previous = await RequestAssignment.findOne({ where: { tenantId: user.tenantId, requestId: request.id } })
   const before = { status: request.status, assignedTo: previous ? String(previous.userId) : null }
@@ -113,7 +109,7 @@ export async function updateTenantRequest(req: Request, res: Response): Promise<
 export async function addTenantRequestNote(req: Request, res: Response): Promise<void> {
   const user = companyUser(req)
   const request = await findOwnRequest(user.tenantId, req.params.id)
-  const body = text(bodyOf(req).body, 'Nota', 2000)
+  const { body } = validated<typeof tenantRequestNoteSchema>(res)
   const note = await audited(req, async (transaction) => {
     const created = await TenantRequestNote.create({ tenantId: user.tenantId, requestId: request.id, authorId: user.id, body }, { transaction })
     return {

@@ -27,15 +27,25 @@ import { adminAgentLicenseRouter, tenantExtrasRouter } from './panelExtras.js'
 import { crmRouter } from './crm.js'
 import { adminMatrixRouter, createCompanyMatrixRouter, createPlatformRouter } from './matrix.js'
 import { getPublicLegal } from '../controllers/legalController.js'
-import { validateBody } from '../middlewares/validateBody.js'
-import { loginSchema } from '../validators/auth.js'
-import { isBot, publicRequestSchema } from '../validators/requests.js'
+import { validateBody, validateIds, validateQuery } from '../middlewares/validateRequest.js'
+import { adminLoginSchema, loginSchema } from '../validators/auth.js'
+import { pageSchema } from '../validators/common.js'
+import { adminRunListSchema } from '../validators/agentRuns.js'
+import * as tenantsV from '../validators/tenants.js'
+import * as securityV from '../validators/security.js'
+import * as campaignsV from '../validators/campaigns.js'
+import * as requestsV from '../validators/supportRequests.js'
+import * as aiAgentsV from '../validators/aiAgents.js'
+import * as governanceV from '../validators/governance.js'
+import * as auditV from '../validators/audit.js'
+import { publicRequestOptions, publicRequestSchema, trackSchema } from '../validators/requests.js'
 import { newUserSchema } from '../validators/users.js'
+import { deletionRequestSchema } from '../validators/panel.js'
 
 /** Todas las rutas de la API. Cada grupo declara qué middleware lo protege. */
 export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimitStoreFactory) {
   const limiters = createRateLimiters(limits, store)
-  const router = Router()
+  const router = validateIds(Router())
 
   // Antes de límites y bloqueos: el orquestador consulta la disponibilidad aunque la base falle.
   router.get('/health/ready', noStore, ready)
@@ -49,8 +59,8 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   // ── Públicas ──
   router.get('/tenants/:slug/theme', getTheme)
   router.get('/tenants/:slug/site', getSite)
-  router.post('/requests', limiters.publicForm, validateBody(publicRequestSchema, { skip: isBot }), createRequest)
-  router.post('/requests/track', noStore, limiters.tracking, trackRequest)
+  router.post('/requests', limiters.publicForm, validateBody(publicRequestSchema, publicRequestOptions), createRequest)
+  router.post('/requests/track', noStore, limiters.tracking, validateBody(trackSchema), trackRequest)
   router.get('/public/legal/:documento', getPublicLegal)
 
   // ── Cuenta, equipo, registro y consentimientos (públicas y con sesión) ──
@@ -64,46 +74,46 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   router.post('/auth/logout', noStore, verifyToken, logout)
 
   // ── Super administrador ──
-  const admin = Router()
+  const admin = validateIds(Router())
   admin.use(noStore)
-  admin.post('/auth/login', limiters.login, adminLogin)
+  admin.post('/auth/login', limiters.login, validateBody(adminLoginSchema), adminLogin)
   // De aquí en adelante: sesión válida de super administrador y límite por cuenta.
   admin.use(verifyToken, requireSuperAdmin, limiters.admin)
   admin.post('/auth/logout', adminLogout)
   admin.get('/auth/me', adminMe)
   admin.get('/dashboard', dashboard)
-  admin.get('/agent-runs', listAdminRuns)
+  admin.get('/agent-runs', validateQuery(adminRunListSchema), listAdminRuns)
   admin.get('/tenants/:id/users', listTenantUsers)
-  admin.patch('/tenants/:id/users/:userId', updateTenantUser)
+  admin.patch('/tenants/:id/users/:userId', validateBody(governanceV.tenantUserStatusSchema, governanceV.tenantUserStatusOptions), updateTenantUser)
   admin.post('/tenants/:id/users/:userId/password-link', sendTenantUserPasswordLink)
   admin.get('/modules', moduleCatalog)
-  admin.get('/tenants', listTenants)
-  admin.post('/tenants', createTenant)
+  admin.get('/tenants', validateQuery(tenantsV.tenantListSchema), listTenants)
+  admin.post('/tenants', validateBody(tenantsV.newTenantSchema), createTenant)
   admin.get('/tenants/:id', getTenant)
-  admin.patch('/tenants/:id', updateTenant)
-  admin.put('/tenants/:id/modules', setTenantModules)
-  admin.get('/audit-logs', listAuditLogs)
-  admin.get('/logins', listLogins)
-  admin.get('/security/blocks', listBlocks)
-  admin.post('/security/blocks', createBlock)
+  admin.patch('/tenants/:id', validateBody(tenantsV.tenantChangesSchema, tenantsV.tenantChangesOptions), updateTenant)
+  admin.put('/tenants/:id/modules', validateBody(tenantsV.tenantModulesSchema), setTenantModules)
+  admin.get('/audit-logs', validateQuery(auditV.auditListSchema), listAuditLogs)
+  admin.get('/logins', validateQuery(auditV.loginListSchema), listLogins)
+  admin.get('/security/blocks', validateQuery(securityV.blockListSchema), listBlocks)
+  admin.post('/security/blocks', validateBody(securityV.newBlockSchema), createBlock)
   admin.delete('/security/blocks/:id', releaseBlock)
-  admin.get('/security/sessions', listSessions)
-  admin.delete('/security/sessions/:id', revokeSession)
-  admin.get('/campaigns', listCampaigns)
-  admin.post('/campaigns', createCampaign)
-  admin.patch('/campaigns/:id', updateCampaign)
+  admin.get('/security/sessions', validateQuery(pageSchema), listSessions)
+  admin.delete('/security/sessions/:sessionId', revokeSession)
+  admin.get('/campaigns', validateQuery(campaignsV.campaignListSchema), listCampaigns)
+  admin.post('/campaigns', validateBody(campaignsV.newCampaignSchema), createCampaign)
+  admin.patch('/campaigns/:id', validateBody(campaignsV.campaignChangesSchema, campaignsV.campaignChangesOptions), updateCampaign)
   admin.delete('/campaigns/:id', pauseCampaign)
-  admin.get('/requests', listRequests)
+  admin.get('/requests', validateQuery(requestsV.requestListSchema), listRequests)
   admin.get('/requests/:id', getRequest)
-  admin.patch('/requests/:id', updateRequest)
-  admin.post('/requests/:id/notes', addNote)
-  admin.get('/ai-agents', listAgents)
-  admin.post('/ai-agents', createAgent)
+  admin.patch('/requests/:id', validateBody(requestsV.requestChangesSchema, requestsV.requestChangesOptions), updateRequest)
+  admin.post('/requests/:id/notes', validateBody(requestsV.requestNoteSchema), addNote)
+  admin.get('/ai-agents', validateQuery(aiAgentsV.aiAgentListSchema), listAgents)
+  admin.post('/ai-agents', validateBody(aiAgentsV.newAiAgentSchema), createAgent)
   admin.get('/ai-agents/:id', getAgent)
-  admin.patch('/ai-agents/:id', updateAgent)
+  admin.patch('/ai-agents/:id', validateBody(aiAgentsV.aiAgentChangesSchema, aiAgentsV.aiAgentChangesOptions), updateAgent)
   admin.delete('/ai-agents/:id', pauseAgent)
-  admin.get('/deletion-requests', listDeletionRequests)
-  admin.patch('/deletion-requests/:id', resolveDeletionRequest)
+  admin.get('/deletion-requests', validateQuery(governanceV.deletionListSchema), listDeletionRequests)
+  admin.patch('/deletion-requests/:id', validateBody(governanceV.deletionResolutionSchema), resolveDeletionRequest)
   admin.use(adminAgentLicenseRouter)
   admin.use(adminAgentSalesRouter)
   admin.use(adminMatrixRouter)
@@ -118,11 +128,11 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   router.get('/tenant', getMyTenant)
   router.get('/tenant/modules', myModules)
   // Datos personales de los clientes de la empresa: el visor no los ve.
-  router.get('/tenant/requests', requireRole('owner', 'admin', 'agent'), listMyRequests)
+  router.get('/tenant/requests', requireRole('owner', 'admin', 'agent'), validateQuery(pageSchema), listMyRequests)
   router.get('/users', requireRole('owner', 'admin', 'viewer'), listUsers)
   router.post('/users', requireRole('owner', 'admin'), validateBody(newUserSchema), createUser)
   router.get('/account/deletion-requests', myDeletionRequests)
-  router.post('/account/deletion-requests', limiters.publicForm, createDeletionRequest)
+  router.post('/account/deletion-requests', limiters.publicForm, validateBody(deletionRequestSchema), createDeletionRequest)
   router.use('/agent-runs', agentRunRouter)
   router.use('/agent-tokens', agentTokenRouter)
   router.use(agentStoreRouter)

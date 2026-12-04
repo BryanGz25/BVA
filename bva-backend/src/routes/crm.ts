@@ -1,5 +1,5 @@
 import { requireActiveSubscription } from '../middlewares/requireActiveSubscription.js'
-import { listStops, writeStops } from '../controllers/logisticsStopsController.js'
+import { addStop, listStops, reorderStops, setStopStatus } from '../controllers/logisticsStopsController.js'
 import { Router, type RequestHandler } from 'express'
 import { createService, createStaff, listServices, listStaff, updateService, updateStaff } from '../controllers/agendaCatalogController.js'
 import { cancelAppointment, createAppointment, listAppointments, updateAppointment } from '../controllers/appointmentController.js'
@@ -18,6 +18,12 @@ import type { ModuleKey } from '../config/modules.js'
 import { requireModule, requireRole } from '../middlewares/requireRole.js'
 import { TenantModule } from '../models/platform.js'
 import { HttpError } from '../utils/httpError.js'
+import { validateBody, validateIds, validateQuery } from '../middlewares/validateRequest.js'
+import * as v from '../validators/crm.js'
+import * as agendaV from '../validators/agenda.js'
+import * as tourismV from '../validators/tourism.js'
+import * as commerceV from '../validators/commerce.js'
+import * as logisticsV from '../validators/logistics.js'
 
 /** Lectura: todos los roles de la empresa (al visor se le ocultan los datos personales). */
 const read = requireRole('owner', 'admin', 'agent', 'viewer')
@@ -39,71 +45,71 @@ const requireAnyModule =
  * Módulos operativos de la empresa. Se monta después de verifyToken: cada ruta declara su módulo
  * y su rol. Cobros y logística forman parte del módulo de comercio.
  */
-export const crmRouter = Router()
+export const crmRouter = validateIds(Router())
 
 const crm = requireModule('crm')
-crmRouter.get('/crm/customers', crm, read, listCustomers)
-crmRouter.post('/crm/customers', crm, write, requireActiveSubscription, createCustomer)
+crmRouter.get('/crm/customers', crm, read, validateQuery(v.customerListSchema), listCustomers)
+crmRouter.post('/crm/customers', crm, write, requireActiveSubscription, validateBody(v.newCustomerSchema), createCustomer)
 crmRouter.get('/crm/customers/:id', crm, read, getCustomer)
-crmRouter.patch('/crm/customers/:id', crm, write, requireActiveSubscription, updateCustomer)
+crmRouter.patch('/crm/customers/:id', crm, write, requireActiveSubscription, validateBody(v.customerChangesSchema), updateCustomer)
 crmRouter.delete('/crm/customers/:id', crm, manage, requireActiveSubscription, deactivateCustomer)
-crmRouter.get('/crm/leads', crm, read, listLeads)
+crmRouter.get('/crm/leads', crm, read, validateQuery(v.leadListSchema), listLeads)
 crmRouter.get('/crm/leads/funnel', crm, read, leadFunnel)
-crmRouter.post('/crm/leads', crm, write, requireActiveSubscription, createLead)
-crmRouter.patch('/crm/leads/:id', crm, write, requireActiveSubscription, updateLead)
+crmRouter.post('/crm/leads', crm, write, requireActiveSubscription, validateBody(v.newLeadSchema), createLead)
+crmRouter.patch('/crm/leads/:id', crm, write, requireActiveSubscription, validateBody(v.leadChangesSchema), updateLead)
 crmRouter.delete('/crm/leads/:id', crm, manage, requireActiveSubscription, deleteLead)
 crmRouter.post('/crm/leads/:id/convert', crm, write, requireActiveSubscription, convertLead)
-crmRouter.post('/crm/requests/:id/convert', crm, write, requireActiveSubscription, convertRequest)
-crmRouter.get('/customers/lookup', requireAnyModule(['crm', 'appointments', 'tourism', 'commerce']), write, lookupCustomers)
+crmRouter.post('/crm/requests/:id/convert', crm, write, requireActiveSubscription, validateBody(v.convertRequestSchema), convertRequest)
+crmRouter.get('/customers/lookup', requireAnyModule(['crm', 'appointments', 'tourism', 'commerce']), write, validateQuery(v.lookupSchema), lookupCustomers)
 
 const agenda = requireModule('appointments')
-crmRouter.get('/agenda/appointments', agenda, read, listAppointments)
-crmRouter.post('/agenda/appointments', agenda, write, requireActiveSubscription, createAppointment)
-crmRouter.patch('/agenda/appointments/:id', agenda, write, requireActiveSubscription, updateAppointment)
+crmRouter.get('/agenda/appointments', agenda, read, validateQuery(agendaV.appointmentListSchema, agendaV.appointmentListOptions), listAppointments)
+crmRouter.post('/agenda/appointments', agenda, write, requireActiveSubscription, validateBody(agendaV.newAppointmentSchema, agendaV.newAppointmentOptions), createAppointment)
+crmRouter.patch('/agenda/appointments/:id', agenda, write, requireActiveSubscription, validateBody(agendaV.appointmentChangesSchema, agendaV.appointmentChangesOptions), updateAppointment)
 crmRouter.post('/agenda/appointments/:id/cancel', agenda, manage, requireActiveSubscription, cancelAppointment)
 crmRouter.get('/agenda/services', agenda, read, listServices)
-crmRouter.post('/agenda/services', agenda, manage, requireActiveSubscription, createService)
-crmRouter.patch('/agenda/services/:id', agenda, manage, requireActiveSubscription, updateService)
+crmRouter.post('/agenda/services', agenda, manage, requireActiveSubscription, validateBody(agendaV.newServiceSchema), createService)
+crmRouter.patch('/agenda/services/:id', agenda, manage, requireActiveSubscription, validateBody(agendaV.serviceChangesSchema), updateService)
 crmRouter.get('/agenda/staff', agenda, read, listStaff)
-crmRouter.post('/agenda/staff', agenda, manage, requireActiveSubscription, createStaff)
-crmRouter.patch('/agenda/staff/:id', agenda, manage, requireActiveSubscription, updateStaff)
+crmRouter.post('/agenda/staff', agenda, manage, requireActiveSubscription, validateBody(agendaV.newStaffSchema), createStaff)
+crmRouter.patch('/agenda/staff/:id', agenda, manage, requireActiveSubscription, validateBody(agendaV.staffChangesSchema), updateStaff)
 
 const tourism = requireModule('tourism')
 crmRouter.get('/tourism/properties', tourism, read, listProperties)
-crmRouter.post('/tourism/properties', tourism, manage, requireActiveSubscription, createProperty)
-crmRouter.patch('/tourism/properties/:id', tourism, manage, requireActiveSubscription, updateProperty)
-crmRouter.get('/tourism/bookings', tourism, read, listBookings)
-crmRouter.post('/tourism/bookings', tourism, write, requireActiveSubscription, createBooking)
-crmRouter.patch('/tourism/bookings/:id', tourism, write, requireActiveSubscription, updateBooking)
-crmRouter.get('/tourism/availability', tourism, read, availability)
-crmRouter.get('/tourism/occupancy', tourism, read, occupancy)
+crmRouter.post('/tourism/properties', tourism, manage, requireActiveSubscription, validateBody(tourismV.newPropertySchema), createProperty)
+crmRouter.patch('/tourism/properties/:id', tourism, manage, requireActiveSubscription, validateBody(tourismV.propertyChangesSchema), updateProperty)
+crmRouter.get('/tourism/bookings', tourism, read, validateQuery(tourismV.bookingListSchema), listBookings)
+crmRouter.post('/tourism/bookings', tourism, write, requireActiveSubscription, validateBody(tourismV.newBookingSchema, tourismV.newBookingOptions), createBooking)
+crmRouter.patch('/tourism/bookings/:id', tourism, write, requireActiveSubscription, validateBody(tourismV.bookingChangesSchema), updateBooking)
+crmRouter.get('/tourism/availability', tourism, read, validateQuery(tourismV.availabilitySchema, tourismV.availabilityOptions), availability)
+crmRouter.get('/tourism/occupancy', tourism, read, validateQuery(tourismV.occupancySchema), occupancy)
 
 const commerce = requireModule('commerce')
-crmRouter.get('/commerce/products', commerce, read, listProducts)
-crmRouter.post('/commerce/products', commerce, manage, requireActiveSubscription, createProduct)
-crmRouter.patch('/commerce/products/:id', commerce, manage, requireActiveSubscription, updateProduct)
-crmRouter.post('/commerce/products/:id/stock', commerce, write, requireActiveSubscription, moveStock)
+crmRouter.get('/commerce/products', commerce, read, validateQuery(commerceV.productListSchema), listProducts)
+crmRouter.post('/commerce/products', commerce, manage, requireActiveSubscription, validateBody(commerceV.newProductSchema), createProduct)
+crmRouter.patch('/commerce/products/:id', commerce, manage, requireActiveSubscription, validateBody(commerceV.productChangesSchema), updateProduct)
+crmRouter.post('/commerce/products/:id/stock', commerce, write, requireActiveSubscription, validateBody(commerceV.stockMoveSchema), moveStock)
 crmRouter.get('/commerce/products/:id/movements', commerce, read, productMovements)
-crmRouter.get('/commerce/low-stock', commerce, read, lowStock)
-crmRouter.get('/commerce/orders', commerce, read, listOrders)
-crmRouter.post('/commerce/orders', commerce, write, requireActiveSubscription, createOrder)
+crmRouter.get('/commerce/low-stock', commerce, read, validateQuery(commerceV.lowStockSchema), lowStock)
+crmRouter.get('/commerce/orders', commerce, read, validateQuery(commerceV.orderListSchema), listOrders)
+crmRouter.post('/commerce/orders', commerce, write, requireActiveSubscription, validateBody(commerceV.newOrderSchema), createOrder)
 crmRouter.get('/commerce/orders/:id', commerce, read, getOrder)
-crmRouter.patch('/commerce/orders/:id', commerce, write, requireActiveSubscription, updateOrderStatus)
+crmRouter.patch('/commerce/orders/:id', commerce, write, requireActiveSubscription, validateBody(commerceV.orderStatusSchema), updateOrderStatus)
 
-crmRouter.get('/receivables', commerce, read, listReceivables)
-crmRouter.post('/receivables', commerce, write, requireActiveSubscription, createReceivable)
-crmRouter.post('/receivables/:id/payments', commerce, write, requireActiveSubscription, registerPayment)
+crmRouter.get('/receivables', commerce, read, validateQuery(commerceV.receivableListSchema), listReceivables)
+crmRouter.post('/receivables', commerce, write, requireActiveSubscription, validateBody(commerceV.newReceivableSchema, commerceV.newReceivableOptions), createReceivable)
+crmRouter.post('/receivables/:id/payments', commerce, write, requireActiveSubscription, validateBody(commerceV.receivablePaymentSchema), registerPayment)
 crmRouter.post('/receivables/:id/cancel', commerce, manage, requireActiveSubscription, cancelReceivable)
 
 crmRouter.get('/logistics/vehicles', commerce, read, listVehicles)
-crmRouter.post('/logistics/vehicles', commerce, manage, requireActiveSubscription, createVehicle)
-crmRouter.patch('/logistics/vehicles/:id', commerce, write, requireActiveSubscription, updateVehicle)
+crmRouter.post('/logistics/vehicles', commerce, manage, requireActiveSubscription, validateBody(logisticsV.newVehicleSchema), createVehicle)
+crmRouter.patch('/logistics/vehicles/:id', commerce, write, requireActiveSubscription, validateBody(logisticsV.vehicleChangesSchema), updateVehicle)
 crmRouter.get('/logistics/drivers', commerce, read, listDrivers)
-crmRouter.post('/logistics/drivers', commerce, manage, requireActiveSubscription, createDriver)
-crmRouter.patch('/logistics/drivers/:id', commerce, write, requireActiveSubscription, updateDriver)
-crmRouter.get('/logistics/dispatches', commerce, read, listDispatches)
-crmRouter.post('/logistics/dispatches', commerce, write, requireActiveSubscription, createDispatch)
-crmRouter.patch('/logistics/dispatches/:id', commerce, write, requireActiveSubscription, updateDispatch)
+crmRouter.post('/logistics/drivers', commerce, manage, requireActiveSubscription, validateBody(logisticsV.newDriverSchema), createDriver)
+crmRouter.patch('/logistics/drivers/:id', commerce, write, requireActiveSubscription, validateBody(logisticsV.driverChangesSchema), updateDriver)
+crmRouter.get('/logistics/dispatches', commerce, read, validateQuery(logisticsV.dispatchListSchema), listDispatches)
+crmRouter.post('/logistics/dispatches', commerce, write, requireActiveSubscription, validateBody(logisticsV.newDispatchSchema), createDispatch)
+crmRouter.patch('/logistics/dispatches/:id', commerce, write, requireActiveSubscription, validateBody(logisticsV.dispatchChangesSchema), updateDispatch)
 
 // Plan y cifras del inicio: no dependen de un módulo concreto.
 crmRouter.get('/billing/subscription', requireRole('owner'), mySubscription)
@@ -112,8 +118,8 @@ crmRouter.get('/tenant/stats', read, tenantStats)
 crmRouter.delete('/logistics/vehicles/:id', commerce, manage, requireActiveSubscription, deleteVehicle)
 crmRouter.delete('/logistics/drivers/:id', commerce, manage, requireActiveSubscription, deleteDriver)
 crmRouter.get('/logistics/dispatches/:id/stops', commerce, read, listStops)
-crmRouter.post('/logistics/dispatches/:id/stops', commerce, write, requireActiveSubscription, writeStops)
-crmRouter.patch('/logistics/dispatches/:id/stops/reorder', commerce, write, requireActiveSubscription, writeStops)
-crmRouter.patch('/logistics/dispatches/:id/stops/:stopId', commerce, write, requireActiveSubscription, writeStops)
+crmRouter.post('/logistics/dispatches/:id/stops', commerce, write, requireActiveSubscription, validateBody(logisticsV.newStopSchema, logisticsV.newStopOptions), addStop)
+crmRouter.patch('/logistics/dispatches/:id/stops/reorder', commerce, write, requireActiveSubscription, validateBody(logisticsV.stopOrderSchema), reorderStops)
+crmRouter.patch('/logistics/dispatches/:id/stops/:stopId', commerce, write, requireActiveSubscription, validateBody(logisticsV.stopStatusSchema), setStopStatus)
 
 crmRouter.get('/logistics/assignees', commerce, manage, listDispatchAssignees)

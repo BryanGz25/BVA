@@ -5,6 +5,8 @@ import { Agent, Tenant } from '../models/index.js'
 import { AuditLog } from '../models/security.js'
 import { executeAgent } from '../services/agentExecution.js'
 import { auditContext } from '../utils/audit.js'
+import { validated } from '../middlewares/validateRequest.js'
+import type { agentInputSchema } from '../validators/agents.js'
 import { HttpError } from '../utils/httpError.js'
 
 /**
@@ -21,7 +23,7 @@ export async function runClientFollowUp(req: Request, res: Response): Promise<vo
   if (!agent || !catalogEntry) throw new HttpError(404, 'Ese agente no existe')
   if (!tenant) throw new HttpError(409, 'No hay una empresa de plataforma configurada')
   const run = await executeAgent({
-    tenant, agent, catalogEntry, body: req.body, platform: true, userId: null, tokenId: null, trigger: 'user',
+    tenant, agent, catalogEntry, body: validated<typeof agentInputSchema>(res).input, platform: true, userId: null, tokenId: null, trigger: 'user',
   })
   await AuditLog.record(auditContext(req), {
     action: 'platform.agent_clients.run', tenantId: tenant.id, entityType: 'agent_run', entityId: run.id, metadata: { result: run.result },

@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express'
 import { UniqueConstraintError } from 'sequelize'
-import { AuditLog, User, ValidationError } from '../models/index.js'
-import { validated } from '../middlewares/validateBody.js'
+import { AuditLog, User } from '../models/index.js'
+import { validated } from '../middlewares/validateRequest.js'
 import type { newUserSchema } from '../validators/users.js'
 import { auditContext } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
@@ -32,7 +32,6 @@ export async function createUser(req: Request, res: Response): Promise<void> {
     })
     res.status(201).json({ user })
   } catch (error) {
-    if (error instanceof ValidationError) throw new HttpError(400, error.message)
     if (error instanceof UniqueConstraintError) {
       throw new HttpError(409, 'Ese correo ya está registrado')
     }

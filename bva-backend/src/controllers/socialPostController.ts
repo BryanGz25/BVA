@@ -1,11 +1,11 @@
 import type { Request, Response } from 'express'
 import { Op } from 'sequelize'
 import { SocialPost, User } from '../models/index.js'
-import { SOCIAL_NETWORKS, SOCIAL_STATUSES } from '../models/social.js'
 import { findOwned } from '../services/ownedRecords.js'
 import { HttpError } from '../utils/httpError.js'
-import { auditedWrite, entry, listParams, paged, rangeWhere, searchWhere, tenantActor, type TenantActor } from '../utils/tenantData.js'
-import { bodyOf, dateValue, oneOf, optionalText, optionalUrl, text, type Body } from '../utils/validate.js'
+import { auditedWrite, entry, paged, rangeWhere, searchWhere, tenantActor, type TenantActor } from '../utils/tenantData.js'
+import { defined, validated, validatedQuery } from '../middlewares/validateRequest.js'
+import type { newPostSchema, postChangesSchema, postListSchema, postReviewSchema } from '../validators/social.js'
 
 const EDITABLE_BY_AUTHOR: readonly string[] = ['draft', 'rejected']
 
@@ -23,15 +23,6 @@ const view = (p: SocialPost) => ({
   createdBy: String(p.createdBy),
 })
 
-function readContent(body: Body, creating: boolean) {
-  const data: Partial<Pick<SocialPost, 'network' | 'title' | 'body' | 'mediaUrl'>> = {}
-  if (creating || body.network !== undefined) data.network = oneOf(body.network, SOCIAL_NETWORKS, 'Red social')
-  if (creating || body.title !== undefined) data.title = text(body.title, 'Título', 120)
-  if (creating || body.body !== undefined) data.body = text(body.body, 'Texto', 3000)
-  if (body.mediaUrl !== undefined) data.mediaUrl = optionalUrl(body.mediaUrl, 'Imagen o video', { httpsOnly: true }) ?? null
-  return data
-}
-
 /** El colaborador solo ve y toca sus propias publicaciones: las ajenas responden 404. */
 async function findPost(actor: TenantActor, id: unknown): Promise<SocialPost> {
   const post = await findOwned(SocialPost, actor.tenantId, id, 'Publicación', { include })
@@ -42,7 +33,7 @@ async function findPost(actor: TenantActor, id: unknown): Promise<SocialPost> {
 /** GET /api/social-posts?status=&from=&to=&q= — con fechas, es el calendario (por fecha programada). */
 export async function listSocialPosts(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
-  const p = listParams(req, SOCIAL_STATUSES)
+  const p = validatedQuery<typeof postListSchema>(res)
   const calendar = Boolean(p.from || p.to)
   const { rows, count } = await SocialPost.findAndCountAll({
     where: {
@@ -65,10 +56,10 @@ export async function listSocialPosts(req: Request, res: Response): Promise<void
 /** POST /api/social-posts { network, title, body, mediaUrl? } — nace como borrador. */
 export async function createSocialPost(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
-  const data = readContent(bodyOf(req), true)
+  const data = defined(validated<typeof newPostSchema>(res))
   const post = await auditedWrite(req, async (transaction) => {
     const created = await SocialPost.create(
-      { ...data, network: data.network!, title: data.title!, body: data.body!, tenantId: actor.tenantId, createdBy: actor.userId },
+      { ...data, tenantId: actor.tenantId, createdBy: actor.userId },
       { transaction },
     )
     return { result: created, entry: entry(actor, 'social_post.create', 'social_post', created.id, { network: created.network }) }
@@ -80,8 +71,7 @@ export async function createSocialPost(req: Request, res: Response): Promise<voi
 /** PATCH /api/social-posts/:id — cambiar el contenido devuelve la publicación a borrador. */
 export async function updateSocialPost(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
-  const data = readContent(bodyOf(req), false)
-  if (Object.keys(data).length === 0) throw new HttpError(400, 'No hay cambios que guardar')
+  const data = defined(validated<typeof postChangesSchema>(res))
   const post = await findPost(actor, req.params.id)
   if (!actor.canManage && !EDITABLE_BY_AUTHOR.includes(post.status)) {
     throw new HttpError(409, 'Solo puede editar borradores o publicaciones rechazadas')
@@ -119,11 +109,7 @@ export async function submitSocialPost(req: Request, res: Response): Promise<voi
  */
 export async function reviewSocialPost(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
-  const body = bodyOf(req)
-  const decision = body.decision === undefined ? 'approve' : oneOf(body.decision, ['approve', 'reject'] as const, 'Decisión')
-  const note = optionalText(body.note, 'Nota', 500) ?? null
-  const scheduledFor = body.scheduledFor === undefined || body.scheduledFor === null || body.scheduledFor === '' ? null : dateValue(body.scheduledFor, 'Programar para')
-  if (scheduledFor && scheduledFor.getTime() <= Date.now()) throw new HttpError(400, 'Programar para: elija una fecha futura')
+  const { decision, note, scheduledFor } = validated<typeof postReviewSchema>(res)
   const post = await findPost(actor, req.params.id)
   if (decision === 'reject') {
     if (post.status === 'rejected') throw new HttpError(409, 'La publicación ya está rechazada')

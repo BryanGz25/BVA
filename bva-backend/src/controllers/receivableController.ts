@@ -2,21 +2,16 @@ import type { Request, Response } from 'express'
 import { Op } from 'sequelize'
 import { Customer } from '../models/crm.js'
 import { Order } from '../models/commerce.js'
-import { Receivable, RECEIVABLE_STATUSES } from '../models/receivables.js'
+import { Receivable } from '../models/receivables.js'
 import { Tenant } from '../models/Tenant.js'
 import { findOwned, resolveCustomer } from '../services/ownedRecords.js'
+import { receivablePayment } from '../services/commerce.js'
 import { csvLabel, sendCsv } from '../utils/csv.js'
 import { HttpError } from '../utils/httpError.js'
-import {
-  decimal, auditedWrite, dayValue, entry, listParams, maskName, moneyValue, optionalRefId, paged, rangeWhere, searchWhere, tenantActor, todayIn,
-  type TenantActor,
-} from '../utils/tenantData.js'
-import { bodyOf, text } from '../utils/validate.js'
+import { decimal, auditedWrite, entry, maskName, paged, rangeWhere, searchWhere, tenantActor, todayIn, type TenantActor } from '../utils/tenantData.js'
+import { validated, validatedQuery } from '../middlewares/validateRequest.js'
+import type { newReceivableSchema, receivableListSchema, receivablePaymentSchema } from '../validators/commerce.js'
 
-/** Monto como se lee en pantalla (₡40 000,00), para los mensajes que ve la persona. */
-const formatAmount = (value: number, currency: string) => new Intl.NumberFormat('es-CR', { style: 'currency', currency }).format(value)
-
-const FILTERS = [...RECEIVABLE_STATUSES, 'overdue'] as const
 const OPEN = ['open', 'partial'] as const
 
 type Row = Receivable & { Customer?: Customer }
@@ -41,7 +36,7 @@ const tenantToday = async (tenantId: string) => todayIn((await Tenant.findByPk(t
 /** GET /api/receivables?q=&status=open|partial|paid|cancelled|overdue&from=&to=&format=csv */
 export async function listReceivables(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
-  const p = listParams(req, FILTERS)
+  const p = validatedQuery<typeof receivableListSchema>(res)
   const today = await tenantToday(actor.tenantId)
   const where = {
     tenantId: actor.tenantId,
@@ -71,15 +66,9 @@ export async function listReceivables(req: Request, res: Response): Promise<void
 /** POST /api/receivables { customerId | customer, number, issuedAt, dueDate, amount, orderId? } */
 export async function createReceivable(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
-  const body = bodyOf(req)
-  const number = text(body.number, 'Número de factura', 40)
-  const issuedAt = dayValue(body.issuedAt, 'Emisión')
-  const dueDate = dayValue(body.dueDate, 'Vencimiento')
-  if (dueDate < issuedAt) throw new HttpError(400, 'El vencimiento no puede ser antes de la emisión')
-  const amount = moneyValue(body.amount, 'Monto', { min: 0.01 })
-  const orderId = optionalRefId(body.orderId, 'Pedido') ?? null
+  const { number, issuedAt, dueDate, amount, orderId, customer: customerInput } = validated<typeof newReceivableSchema>(res)
   const created = await auditedWrite(req, async (transaction) => {
-    const customer = await resolveCustomer(actor, body, transaction)
+    const customer = await resolveCustomer(actor, customerInput, transaction)
     if (orderId) await findOwned(Order, actor.tenantId, orderId, 'Pedido', { transaction })
     const row = await Receivable.create({ tenantId: actor.tenantId, customerId: customer.id, orderId, number, issuedAt, dueDate, amount }, { transaction })
     return { result: row, entry: entry(actor, 'receivable.create', 'receivable', row.id, { number, amount }) }
@@ -94,14 +83,11 @@ export async function createReceivable(req: Request, res: Response): Promise<voi
  */
 export async function registerPayment(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
-  const payment = moneyValue(bodyOf(req).amount, 'Abono', { min: 0.01 })
+  const { amount: payment } = validated<typeof receivablePaymentSchema>(res)
   const updated = await auditedWrite(req, async (transaction) => {
     const row = await findOwned(Receivable, actor.tenantId, req.params.id, 'Cuenta por cobrar', { transaction, lock: transaction.LOCK.UPDATE })
     if (!(OPEN as readonly string[]).includes(row.status)) throw new HttpError(409, 'Esta cuenta ya está cerrada')
-    const paidCents = Math.round(Number(row.paidAmount ?? 0) * 100) + Math.round(Number(payment) * 100)
-    const totalCents = Math.round(Number(row.amount) * 100)
-    if (paidCents > totalCents) throw new HttpError(400, `El abono supera el saldo (${formatAmount((totalCents - paidCents) / 100 + Number(payment), row.currency)})`)
-    await row.update({ paidAmount: (paidCents / 100).toFixed(2), status: paidCents === totalCents ? 'paid' : 'partial' }, { transaction })
+    await row.update(receivablePayment(row, payment), { transaction })
     return { result: row, entry: entry(actor, 'receivable.payment', 'receivable', row.id, { amount: payment, paidAmount: row.paidAmount }) }
   })
   const full = await Receivable.findOne({ where: { id: updated.id, tenantId: actor.tenantId }, include: [{ model: Customer, attributes: ['id', 'fullName'] }] })

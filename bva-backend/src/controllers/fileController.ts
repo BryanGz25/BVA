@@ -3,14 +3,16 @@ import type { Request, Response } from 'express'
 import { StoredFile, Tenant, User } from '../models/index.js'
 import { AuditLog } from '../models/security.js'
 import {
-  TENANT_MAX_BYTES, TENANT_MAX_FILES, decodeContent, detectKind, newStoredName, readContent, removeContent, safeName, saveContent,
+  TENANT_MAX_BYTES, TENANT_MAX_FILES, newStoredName, readContent, removeContent, safeName, saveContent,
 } from '../services/fileStorage.js'
 import { findOwned } from '../services/ownedRecords.js'
 import { auditContext } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
 import { logger } from '../utils/logger.js'
 import { auditedWrite, entry, paged, tenantActor } from '../utils/tenantData.js'
-import { bodyOf, pageParams, text } from '../utils/validate.js'
+import { validated, validatedQuery } from '../middlewares/validateRequest.js'
+import type { pageSchema } from '../validators/common.js'
+import type { uploadSchema } from '../validators/files.js'
 
 const view = (file: StoredFile) => ({
   id: file.id,
@@ -24,7 +26,7 @@ const view = (file: StoredFile) => ({
 /** GET /api/files?page= — archivos de la empresa (el auditor ve la lista, no descarga). */
 export async function listFiles(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
-  const { limit, offset, page } = pageParams(req.query)
+  const { limit, offset, page } = validatedQuery<typeof pageSchema>(res)
   const { rows, count } = await StoredFile.findAndCountAll({
     where: { tenantId: actor.tenantId },
     include: [{ model: User, as: 'uploader', attributes: ['fullName'] }],
@@ -38,10 +40,7 @@ export async function listFiles(req: Request, res: Response): Promise<void> {
 /** POST /api/files { name, contentBase64 } — PDF, PNG, JPG o XML de hasta 2 MB. */
 export async function uploadFile(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
-  const body = bodyOf(req)
-  const name = text(body.name, 'Nombre', 150)
-  const data = decodeContent(body.contentBase64)
-  const kind = detectKind(data)
+  const { name, contentBase64: { data, kind } } = validated<typeof uploadSchema>(res)
   const storedName = newStoredName(kind)
   let written = false
   try {

@@ -8,11 +8,10 @@ import { productView } from '../services/agentCatalog.js'
 import { activeLicenseSources, grantCourtesy, orderView, quotaView, subscriptionView } from '../services/agentCommerce.js'
 import { audited } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
-import { bodyOf } from '../utils/validate.js'
+import { defined, validated } from '../middlewares/validateRequest.js'
+import type { courtesySchema, productChangesSchema, simulateSchema } from '../validators/agentStore.js'
 import type { Id } from '../models/shared.js'
 
-const ID = /^\d{1,19}$/
-const CODE = /^[a-z0-9_]{1,40}$/
 
 const monthStart = (now: Date) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))
 
@@ -77,24 +76,7 @@ export async function getAgentSales(_req: Request, res: Response): Promise<void>
 
 /** PUT /api/admin/agent-sales/products/:id  { price?, includedRuns?, isActive? } — sin IVA. */
 export async function putProduct(req: Request, res: Response): Promise<void> {
-  if (!ID.test(String(req.params.id))) throw new HttpError(404, 'Producto no encontrado')
-  const body = bodyOf(req)
-  const changes: Partial<Pick<AgentProduct, 'price' | 'includedRuns' | 'isActive'>> = {}
-  if (body.price !== undefined) {
-    const price = Number(body.price)
-    if (!Number.isFinite(price) || price < 0 || price > 10_000_000) throw new HttpError(400, 'Precio no válido')
-    changes.price = price.toFixed(2)
-  }
-  if (body.includedRuns !== undefined) {
-    const runs = Number(body.includedRuns)
-    if (!Number.isInteger(runs) || runs < 0 || runs > 1_000_000) throw new HttpError(400, 'Ejecuciones no válidas')
-    changes.includedRuns = runs
-  }
-  if (body.isActive !== undefined) {
-    if (typeof body.isActive !== 'boolean') throw new HttpError(400, 'isActive debe ser verdadero o falso')
-    changes.isActive = body.isActive
-  }
-  if (!Object.keys(changes).length) throw new HttpError(400, 'Nada que cambiar')
+  const changes = defined(validated<typeof productChangesSchema>(res))
   const product = await audited(req, async (transaction) => {
     const p = await AgentProduct.findByPk(req.params.id as string, { transaction })
     if (!p) throw new HttpError(404, 'Producto no encontrado')
@@ -107,7 +89,6 @@ export async function putProduct(req: Request, res: Response): Promise<void> {
 
 /** POST /api/admin/agent-sales/subscriptions/:id/pause y /resume — decisión de BVA. */
 export const postPause = (pause: boolean) => async (req: Request, res: Response): Promise<void> => {
-  if (!ID.test(String(req.params.id))) throw new HttpError(404, 'Suscripción no encontrada')
   const sub = await audited(req, async (transaction) => {
     const s = await AgentSubscription.findByPk(req.params.id as string, { transaction, lock: transaction.LOCK.UPDATE })
     if (!s || s.status === 'cancelled') throw new HttpError(404, 'Suscripción no encontrada')
@@ -125,15 +106,7 @@ export const postPause = (pause: boolean) => async (req: Request, res: Response)
 
 /** POST /api/admin/agent-sales/courtesy  { tenantId, agentCode, months (1–12), runs? } — regalar un agente. */
 export async function postCourtesy(req: Request, res: Response): Promise<void> {
-  const body = bodyOf(req)
-  const tenantId = String(body.tenantId ?? '')
-  const agentCode = String(body.agentCode ?? '')
-  const months = Number(body.months)
-  const runs = body.runs === undefined || body.runs === null ? null : Number(body.runs)
-  if (!ID.test(tenantId)) throw new HttpError(400, 'Empresa no válida')
-  if (!CODE.test(agentCode)) throw new HttpError(400, 'Agente no válido')
-  if (!Number.isInteger(months) || months < 1 || months > 12) throw new HttpError(400, 'Meses: de 1 a 12')
-  if (runs !== null && (!Number.isInteger(runs) || runs < 1 || runs > 100_000)) throw new HttpError(400, 'Ejecuciones no válidas')
+  const { tenantId, agentCode, months, runs } = validated<typeof courtesySchema>(res)
   if (!(await Tenant.findByPk(tenantId))) throw new HttpError(404, 'Empresa no encontrada')
   if ((await activeLicenseSources(tenantId)).has(agentCode)) throw new HttpError(409, 'La empresa ya tiene este agente activo')
   const license = await audited(req, async (transaction) => {
@@ -148,10 +121,8 @@ export async function postCourtesy(req: Request, res: Response): Promise<void> {
  * Solo con la pasarela simulada: simula el cobro de renovación para probar gracia y pausa.
  */
 export async function postSimulateRenewal(req: Request, res: Response): Promise<void> {
-  const outcome = bodyOf(req).outcome
-  if (outcome !== 'paid' && outcome !== 'failed') throw new HttpError(400, 'Resultado no válido')
-  if (!ID.test(String(req.params.id))) throw new HttpError(404, 'Suscripción no encontrada')
-  const sub = await AgentSubscription.findOne({ where: { id: req.params.id, provider: 'simulated' } })
+  const { outcome } = validated<typeof simulateSchema>(res)
+  const sub = await AgentSubscription.findOne({ where: { id: String(req.params.id), provider: 'simulated' } })
   if (!sub) throw new HttpError(404, 'Suscripción no encontrada')
   const at = new Date()
   await processGatewayEvent(

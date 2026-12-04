@@ -4,15 +4,13 @@ import type { Id } from '../models/shared.js'
 import { audited } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
 import { accountEmails, withTenantNames } from '../utils/names.js'
-import { bodyOf, idParam, oneOf, pageParams, queryText, text } from '../utils/validate.js'
-
-const IPV4 = /^(\d{1,3}\.){3}\d{1,3}$/
-const IPV6 = /^[0-9a-fA-F:]{2,45}$/
+import { validated, validatedQuery } from '../middlewares/validateRequest.js'
+import type { blockListSchema, newBlockSchema } from '../validators/security.js'
+import type { pageSchema } from '../validators/common.js'
 
 /** GET /api/admin/security/blocks?active=true — bloqueos por IP y por cuenta. */
-export async function listBlocks(req: Request, res: Response): Promise<void> {
-  const { limit, offset, page } = pageParams(req.query)
-  const onlyActive = queryText(req.query.active, 5) !== 'false'
+export async function listBlocks(_req: Request, res: Response): Promise<void> {
+  const { limit, offset, page, onlyActive } = validatedQuery<typeof blockListSchema>(res)
   const { rows, count } = await SecurityBlock.findAndCountAll({
     where: onlyActive ? { releasedAt: null } : {},
     limit,
@@ -24,11 +22,7 @@ export async function listBlocks(req: Request, res: Response): Promise<void> {
 
 /** POST /api/admin/security/blocks  { kind: 'ip', ip, reason } — bloqueo manual de una IP. */
 export async function createBlock(req: Request, res: Response): Promise<void> {
-  const body = bodyOf(req)
-  oneOf(body.kind, ['ip'] as const, 'Tipo')
-  const ip = text(body.ip, 'IP', 45)
-  if (!IPV4.test(ip) && !IPV6.test(ip)) throw new HttpError(400, 'IP: formato no válido')
-  const reason = text(body.reason, 'Motivo', 200)
+  const { ip, reason } = validated<typeof newBlockSchema>(res)
 
   // Bloqueo y bitácora en la misma transacción; si la IP ya estaba bloqueada no se registra nada.
   await audited(req, async (transaction) => {
@@ -45,7 +39,7 @@ export async function createBlock(req: Request, res: Response): Promise<void> {
  * Solo el super administrador puede hacerlo (toda esta ruta exige su sesión).
  */
 export async function releaseBlock(req: Request, res: Response): Promise<void> {
-  const id = idParam(req.params.id, 'Bloqueo')
+  const id = req.params.id as string
   const block = await audited(req, async (transaction) => {
     const released = await SecurityBlock.release(id, req.user!.id, { transaction })
     if (!released) throw new HttpError(404, 'Bloqueo no encontrado o ya liberado')
@@ -63,8 +57,8 @@ export async function releaseBlock(req: Request, res: Response): Promise<void> {
  * actividad reciente y dentro de su vida máxima) se filtra en la consulta, antes de paginar:
  * así el total y las páginas cuadran.
  */
-export async function listSessions(req: Request, res: Response): Promise<void> {
-  const { limit, offset, page } = pageParams(req.query)
+export async function listSessions(_req: Request, res: Response): Promise<void> {
+  const { limit, offset, page } = validatedQuery<typeof pageSchema>(res)
   const { rows, count } = await Session.findAndCountAll({ where: Session.activeWhere(), limit, offset, order: [['lastActivityAt', 'DESC']] })
   const idsOf = (kind: SubjectKind) => rows.filter((row) => row.kind === kind).map((row) => row.subjectId)
   const [items, users, admins] = await Promise.all([withTenantNames(rows), accountEmails('user', idsOf('user')), accountEmails('super_admin', idsOf('super_admin'))])
@@ -72,9 +66,9 @@ export async function listSessions(req: Request, res: Response): Promise<void> {
   res.json({ items: items.map((item) => ({ ...item, email: email(item) })), total: count, page, limit })
 }
 
-/** DELETE /api/admin/security/sessions/:id — cierra una sesión a la fuerza. */
+/** DELETE /api/admin/security/sessions/:sessionId — cierra una sesión a la fuerza. */
 export async function revokeSession(req: Request, res: Response): Promise<void> {
-  const sessionId = text(req.params.id, 'Sesión', 36)
+  const sessionId = req.params.sessionId as string
   await audited(req, async () => {
     await Session.revoke(sessionId, 'admin')
     return { result: null, entry: { action: 'security.session.revoke', entityType: 'session', entityId: sessionId } }

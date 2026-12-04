@@ -1,6 +1,12 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { Op, type Transaction } from 'sequelize'
+import type { Request } from 'express'
 import { PasswordResetToken } from '../models/account.js'
+import { User } from '../models/User.js'
+import { audited } from '../utils/audit.js'
+import { HttpError } from '../utils/httpError.js'
+import { INVALID_LINK } from '../validators/auth.js'
+import { revokeUserSessions } from './userAccess.js'
 import type { Id } from '../models/shared.js'
 import { appUrl, sendMail } from './mailer.js'
 
@@ -58,4 +64,24 @@ export async function issuePasswordReset(
   if (transaction) transaction.afterCommit(() => void sendMail(mail))
   else void sendMail(mail)
   return true
+}
+
+/**
+ * Cambia la contraseña con un enlace de un solo uso (actualización condicional), cierra todas las
+ * sesiones del usuario y anula sus demás enlaces. Un enlace vencido, usado o de una cuenta
+ * inactiva responde 400 con el mismo mensaje, sin decir cuál fue el caso.
+ */
+export async function resetWithToken(req: Request, token: string, passwordHash: string): Promise<void> {
+  const now = new Date()
+  const stored = await PasswordResetToken.findOne({ where: { tokenHash: hashResetToken(token), usedAt: null, expiresAt: { [Op.gt]: now } } })
+  if (!stored) throw new HttpError(400, INVALID_LINK)
+  await audited(req, async (transaction) => {
+    const [claimed] = await PasswordResetToken.update({ usedAt: now }, { where: { id: stored.id, usedAt: null }, transaction })
+    if (claimed !== 1) throw new HttpError(400, INVALID_LINK)
+    const [changed] = await User.update({ passwordHash }, { where: { id: stored.userId, tenantId: stored.tenantId, status: 'active' }, transaction })
+    if (changed !== 1) throw new HttpError(400, INVALID_LINK)
+    await PasswordResetToken.update({ usedAt: now }, { where: { userId: stored.userId, usedAt: null }, transaction })
+    await revokeUserSessions(stored.userId, 'password_reset', transaction)
+    return { result: null, entry: { action: 'auth.password_reset', tenantId: stored.tenantId, entityType: 'user', entityId: stored.userId } }
+  })
 }

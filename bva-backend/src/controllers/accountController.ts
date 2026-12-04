@@ -1,9 +1,8 @@
 import type { Request, Response } from 'express'
-import { Op } from 'sequelize'
-import { Tenant, User, ValidationError } from '../models/index.js'
+import { Tenant, User } from '../models/index.js'
 import { Consent, PasswordResetToken } from '../models/account.js'
 import { DeletionRequest } from '../models/governance.js'
-import { issuePasswordReset, hashResetToken } from '../services/passwordReset.js'
+import { issuePasswordReset, resetWithToken } from '../services/passwordReset.js'
 import { revokeUserSessions } from '../services/userAccess.js'
 import { RETAINED_AFTER_DELETION } from '../services/dataRetention.js'
 import { audited } from '../utils/audit.js'
@@ -11,21 +10,12 @@ import { clientIp } from '../utils/clientIp.js'
 import { companyUser } from '../utils/companyUser.js'
 import { HttpError } from '../utils/httpError.js'
 import { matchesPassword } from '../utils/password.js'
-import { bodyOf, pageParams } from '../utils/validate.js'
-import { validated } from '../middlewares/validateBody.js'
-import { INVALID_LINK, type forgotSchema, type profileSchema, type resetSchema } from '../validators/auth.js'
+import { validatedQuery } from '../middlewares/validateRequest.js'
+import type { pageSchema } from '../validators/common.js'
+import { validated } from '../middlewares/validateRequest.js'
+import type { forgotSchema, passwordChangeSchema, profileSchema, resetSchema } from '../validators/auth.js'
 
 const FORGOT_REPLY = { ok: true, message: 'Si los datos corresponden a una cuenta activa, enviamos un enlace a su correo. Vence en 30 minutos.' }
-
-/** Convierte un error de política de contraseña en 400. */
-async function hashOr400(password: unknown): Promise<string> {
-  try {
-    return await User.hashPassword(password)
-  } catch (error) {
-    if (error instanceof ValidationError) throw new HttpError(400, error.message)
-    throw error
-  }
-}
 
 /**
  * POST /api/auth/forgot  { tenantSlug, email }
@@ -57,20 +47,8 @@ export async function forgotPassword(req: Request, res: Response): Promise<void>
  */
 export async function resetPassword(req: Request, res: Response): Promise<void> {
   const { token, password } = validated<typeof resetSchema>(res)
-  const passwordHash = await hashOr400(password)
-  const now = new Date()
-  const stored = await PasswordResetToken.findOne({ where: { tokenHash: hashResetToken(token), usedAt: null, expiresAt: { [Op.gt]: now } } })
-  if (!stored) throw new HttpError(400, INVALID_LINK)
-
-  await audited(req, async (transaction) => {
-    const [claimed] = await PasswordResetToken.update({ usedAt: now }, { where: { id: stored.id, usedAt: null }, transaction })
-    if (claimed !== 1) throw new HttpError(400, INVALID_LINK)
-    const [changed] = await User.update({ passwordHash }, { where: { id: stored.userId, tenantId: stored.tenantId, status: 'active' }, transaction })
-    if (changed !== 1) throw new HttpError(400, INVALID_LINK)
-    await PasswordResetToken.update({ usedAt: now }, { where: { userId: stored.userId, usedAt: null }, transaction })
-    await revokeUserSessions(stored.userId, 'password_reset', transaction)
-    return { result: null, entry: { action: 'auth.password_reset', tenantId: stored.tenantId, entityType: 'user', entityId: stored.userId } }
-  })
+  // La política de la contraseña (ValidationError → 400) se aplica antes de tocar el enlace.
+  await resetWithToken(req, token, await User.hashPassword(password))
   res.json({ ok: true })
 }
 
@@ -93,13 +71,12 @@ export async function updateMe(req: Request, res: Response): Promise<void> {
  */
 export async function changePassword(req: Request, res: Response): Promise<void> {
   const me = companyUser(req)
-  const body = bodyOf(req)
+  const { currentPassword, newPassword } = validated<typeof passwordChangeSchema>(res)
   const user = await User.scope('withPassword').findOne({ where: { tenantId: me.tenantId, id: me.id } })
-  if (!user || !(await matchesPassword(user.passwordHash, body.currentPassword))) {
+  if (!user || !(await matchesPassword(user.passwordHash, currentPassword))) {
     throw new HttpError(403, 'La contraseña actual no es correcta')
   }
-  if (body.newPassword === body.currentPassword) throw new HttpError(400, 'La contraseña nueva debe ser distinta de la actual')
-  const passwordHash = await hashOr400(body.newPassword)
+  const passwordHash = await User.hashPassword(newPassword)
   await audited(req, async (transaction) => {
     await user.update({ passwordHash }, { transaction })
     await revokeUserSessions(me.id, 'password_change', transaction, me.sessionId)
@@ -122,7 +99,7 @@ export async function myConsents(req: Request, res: Response): Promise<void> {
  */
 export async function tenantConsents(req: Request, res: Response): Promise<void> {
   const me = companyUser(req)
-  const { limit, offset, page } = pageParams(req.query)
+  const { limit, offset, page } = validatedQuery<typeof pageSchema>(res)
   const { rows, count } = await Consent.findAndCountAll({ where: { tenantId: me.tenantId }, order: [['createdAt', 'DESC']], limit, offset })
   const userIds = rows.filter((row) => row.subjectKind === 'user').map((row) => row.subjectId)
   const users = userIds.length ? await User.findAll({ where: { tenantId: me.tenantId, id: userIds }, attributes: ['id', 'fullName'] }) : []

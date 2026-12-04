@@ -1,4 +1,4 @@
-import { optional, type FieldRule, type Validated } from '../middlewares/validateBody.js'
+import { optional, type FieldRule, type Validated } from '../middlewares/validateRequest.js'
 import { ROLES, USER_AREAS, type UserArea } from '../models/User.js'
 import { HttpError } from '../utils/httpError.js'
 import { oneOf, text } from '../utils/validate.js'
@@ -40,4 +40,15 @@ export const userChangesSchema = {
 
 export function requireChanges(values: Validated<typeof userChangesSchema>): void {
   if (Object.values(values).every((value) => value === undefined)) throw fail('No hay cambios que guardar')
+}
+
+/** PATCH /users/:id/role (matriz de permisos): solo el rol; lo demás que venga se ignora. */
+export const roleChangeSchema = {
+  fullName: () => undefined,
+  role: ((value) => {
+    if (value === undefined) throw fail('Rol: valor no válido')
+    return oneOf(value, ROLES, 'Rol')
+  }) satisfies FieldRule<(typeof ROLES)[number]>,
+  status: () => undefined,
+  area: () => undefined,
 }

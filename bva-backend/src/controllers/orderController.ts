@@ -1,18 +1,15 @@
 import type { Request, Response } from 'express'
-import { Op, type Transaction } from 'sequelize'
 import { Customer } from '../models/crm.js'
-import { InventoryLog, Order, OrderItem, Product } from '../models/commerce.js'
+import { Order, OrderItem, Product } from '../models/commerce.js'
 import { findOwned, resolveCustomer } from '../services/ownedRecords.js'
+import { assertPaymentMethod, moveOrderStock, nextOrderNumber, orderProducts } from '../services/commerce.js'
 import { csvLabel, sendCsv } from '../utils/csv.js'
 import { HttpError } from '../utils/httpError.js'
-import { decimal, auditedWrite, entry, listParams, maskName, paged, rangeWhere, refId, searchWhere, tenantActor, type TenantActor } from '../utils/tenantData.js'
-import { bodyOf, integer, oneOf, type Body } from '../utils/validate.js'
+import { decimal, auditedWrite, entry, maskName, paged, rangeWhere, searchWhere, tenantActor, type TenantActor } from '../utils/tenantData.js'
+import { validated, validatedQuery } from '../middlewares/validateRequest.js'
+import { ORDER_STATUSES as STATUSES, type newOrderSchema, type orderListSchema, type orderStatusSchema } from '../validators/commerce.js'
 
-const STATUSES = ['pending', 'paid', 'shipped', 'delivered', 'cancelled', 'refunded'] as const
 type Status = (typeof STATUSES)[number]
-const PAYMENTS = ['sinpe', 'card', 'cash', 'transfer', 'other'] as const
-/** Tarifas de IVA de Costa Rica (%). */
-const TAX_RATES = [0, 1, 2, 4, 13]
 /** Cambios de estado permitidos. Cancelar o reembolsar devuelve la mercadería al inventario. */
 const NEXT: Record<Status, Status[]> = {
   pending: ['paid', 'cancelled'],
@@ -43,48 +40,10 @@ const orderView = (actor: TenantActor, o: Row) => ({
   createdAt: o.createdAt,
 })
 
-/** Líneas pedidas: productos de la empresa, sin repetir, con cantidad entera positiva. */
-function parseItems(raw: unknown): Map<string, number> {
-  if (!Array.isArray(raw) || raw.length === 0) throw new HttpError(400, 'Agregue al menos un producto')
-  if (raw.length > 50) throw new HttpError(400, 'Máximo 50 líneas por pedido')
-  const lines = new Map<string, number>()
-  for (const item of raw) {
-    const line = (item && typeof item === 'object' ? item : {}) as Body
-    const productId = refId(line.productId, 'Producto')
-    lines.set(productId, (lines.get(productId) ?? 0) + integer(line.quantity, 'Cantidad', 1, 10_000))
-  }
-  return lines
-}
-
-/** Consecutivo visible por empresa y año: CV-2026-000123. */
-async function nextOrderNumber(tenantId: string, transaction: Transaction): Promise<string> {
-  const prefix = `CV-${new Date().getUTCFullYear()}-`
-  const count = await Order.count({ where: { tenantId, orderNumber: { [Op.like]: `${prefix}%` } }, transaction })
-  return `${prefix}${String(count + 1).padStart(6, '0')}`
-}
-
-/** Mueve el inventario de las líneas de un pedido (venta resta, devolución suma) y lo deja en el kardex. */
-async function moveOrderStock(actor: TenantActor, order: Order, items: OrderItem[], sign: 1 | -1, transaction: Transaction) {
-  const ids = [...new Set(items.map((i) => String(i.productId)))].sort()
-  const products = await Product.findAll({ where: { tenantId: actor.tenantId, id: ids }, order: [['id', 'ASC']], lock: transaction.LOCK.UPDATE, transaction })
-  const byId = new Map(products.map((p) => [String(p.id), p]))
-  for (const item of items) {
-    const product = byId.get(String(item.productId))
-    if (!product) throw new HttpError(400, 'Producto: no encontrado')
-    const stockAfter = product.stock + sign * item.quantity
-    if (stockAfter < 0) throw new HttpError(409, `No hay suficiente existencia de «${product.name}» (quedan ${product.stock})`)
-    await product.update({ stock: stockAfter }, { transaction })
-    await InventoryLog.create(
-      { tenantId: actor.tenantId, productId: product.id, orderId: order.id, userId: actor.userId, changeQty: sign * item.quantity, stockAfter, reason: sign < 0 ? 'sale' : 'return' },
-      { transaction },
-    )
-  }
-}
-
 /** GET /api/commerce/orders?q=&status=&from=&to=&format=csv */
 export async function listOrders(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
-  const p = listParams(req, STATUSES)
+  const p = validatedQuery<typeof orderListSchema>(res)
   const where = { tenantId: actor.tenantId, ...(p.status ? { status: p.status } : {}), ...rangeWhere('createdAt', p.from, p.to), ...searchWhere(p.q, ['orderNumber']) }
   const { rows, count } = await Order.findAndCountAll({
     where, include: [{ model: Customer, attributes: ['id', 'fullName'] }], order: [['createdAt', 'DESC']], limit: p.limit, offset: p.offset,
@@ -125,18 +84,12 @@ export async function getOrder(req: Request, res: Response): Promise<void> {
  */
 export async function createOrder(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
-  const body = bodyOf(req)
-  const lines = parseItems(body.items)
-  const taxRate = body.taxRate === undefined ? 13 : Number(body.taxRate)
-  if (!TAX_RATES.includes(taxRate)) throw new HttpError(400, 'IVA: use 0, 1, 2, 4 o 13 %')
-  const paymentMethod = body.paymentMethod === undefined || body.paymentMethod === null ? null : oneOf(body.paymentMethod, PAYMENTS, 'Forma de pago')
+  const { items: lines, taxRate, paymentMethod, customer: customerInput } = validated<typeof newOrderSchema>(res)
 
   const attempt = () =>
     auditedWrite(req, async (transaction) => {
-      const customer = await resolveCustomer(actor, body, transaction)
-      const ids = [...lines.keys()].sort()
-      const products = await Product.findAll({ where: { tenantId: actor.tenantId, id: ids, isActive: true }, transaction })
-      if (products.length !== ids.length) throw new HttpError(400, 'Algún producto no existe o no está activo')
+      const customer = await resolveCustomer(actor, customerInput, transaction)
+      const products = await orderProducts(actor.tenantId, lines, transaction)
       const cents = products.reduce((sum, p) => sum + Math.round(Number(p.price) * 100) * lines.get(String(p.id))!, 0)
       const taxCents = Math.round((cents * taxRate) / 100)
       const order = await Order.create(
@@ -171,9 +124,7 @@ export async function createOrder(req: Request, res: Response): Promise<void> {
 /** PATCH /api/commerce/orders/:id { status, paymentMethod? } — avanzar, cancelar o reembolsar. */
 export async function updateOrderStatus(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
-  const body = bodyOf(req)
-  const status = oneOf(body.status, STATUSES, 'Estado')
-  const paymentMethod = body.paymentMethod === undefined ? undefined : oneOf(body.paymentMethod, PAYMENTS, 'Forma de pago')
+  const { status, paymentMethod } = validated<typeof orderStatusSchema>(res)
   if (RESTOCK.includes(status) && !actor.canManage) throw new HttpError(403, 'Solo el dueño o un administrador puede cancelar o reembolsar')
   const updated = await auditedWrite(req, async (transaction) => {
     const order = await findOwned(Order, actor.tenantId, req.params.id, 'Pedido', { transaction, lock: transaction.LOCK.UPDATE })
@@ -182,7 +133,7 @@ export async function updateOrderStatus(req: Request, res: Response): Promise<vo
     const changes: Partial<Pick<Order, 'status' | 'paymentMethod' | 'paidAt'>> = { status }
     if (paymentMethod) changes.paymentMethod = paymentMethod
     if (status === 'paid') {
-      if (!paymentMethod && !order.paymentMethod) throw new HttpError(400, 'Indique la forma de pago')
+      assertPaymentMethod(order, paymentMethod)
       changes.paidAt = new Date()
     }
     if (RESTOCK.includes(status)) {

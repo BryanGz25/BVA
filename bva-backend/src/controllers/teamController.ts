@@ -8,8 +8,7 @@ import { audited } from '../utils/audit.js'
 import { clientIp } from '../utils/clientIp.js'
 import { companyUser, type CompanyUser } from '../utils/companyUser.js'
 import { HttpError } from '../utils/httpError.js'
-import { idParam } from '../utils/validate.js'
-import { validated } from '../middlewares/validateBody.js'
+import { validated } from '../middlewares/validateRequest.js'
 import type { userChangesSchema } from '../validators/users.js'
 
 type Role = (typeof ROLES)[number]
@@ -21,7 +20,7 @@ const ANONYMIZED_DOMAIN = '@anonimo.invalid'
 
 /** Usuario del equipo de la misma empresa. Otro tenant responde 404, igual que si no existiera. */
 async function findMember(me: CompanyUser, rawId: unknown, transaction?: Transaction): Promise<User> {
-  const target = await User.findOne({ where: { tenantId: me.tenantId, id: idParam(rawId, 'Usuario') }, transaction })
+  const target = await User.findOne({ where: { tenantId: me.tenantId, id: String(rawId) }, transaction })
   if (!target) throw new HttpError(404, 'Usuario no encontrado')
   return target
 }

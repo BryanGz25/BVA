@@ -2,6 +2,7 @@ import type { Transaction } from 'sequelize'
 import { AGENTS } from 'bva-agents'
 import { Agent, AgentLicense } from '../models/index.js'
 import type { Id } from '../models/shared.js'
+import { HttpError } from '../utils/httpError.js'
 
 /** Vista de la licencia de un agente para una empresa (lo que ve el super administrador). */
 export type LicenseView = {
@@ -23,6 +24,14 @@ export const isLicenseMonths = (value: unknown): value is number | null =>
 
 /** Códigos de agente que puede tener la empresa: los internos de BVA solo para la empresa de BVA. */
 export const licensableCodes = (platform: boolean): string[] => AGENTS.filter((a) => platform || !a.platformOnly).map((a) => a.code)
+
+/** Los agentes pedidos deben poder licenciarse para esta empresa (los internos, solo para BVA). */
+export function assertLicensable(codes: string[], platform: boolean) {
+  const allowed = licensableCodes(platform)
+  if (codes.length > allowed.length) throw new HttpError(400, 'Indique los agentes')
+  const unknown = codes.find((code) => !allowed.includes(code))
+  if (unknown) throw new HttpError(400, `Agente no válido: ${unknown.slice(0, 40)}`)
+}
 
 /** Licencias vigentes de la empresa, por código de agente. */
 async function activeByCode(tenantId: Id, now: Date, transaction?: Transaction): Promise<Map<string, AgentLicense>> {

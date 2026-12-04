@@ -1,42 +1,13 @@
 import type { Request, Response } from 'express'
-import { Tenant } from '../models/index.js'
-import { AiAgent, AGENT_PROVIDERS, AGENT_STATUSES } from '../models/platform.js'
+import { AiAgent } from '../models/platform.js'
 import { audited } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
-import { bodyOf, idParam, oneOf, optionalText, optionalUrl, pageParams, queryText, text } from '../utils/validate.js'
+import { assertTenantExists } from '../services/platformTenant.js'
+import { defined, validated, validatedQuery } from '../middlewares/validateRequest.js'
+import type { aiAgentChangesSchema, aiAgentListSchema, newAiAgentSchema } from '../validators/aiAgents.js'
 
-type AgentInput = Partial<Pick<AiAgent, 'tenantId' | 'name' | 'description' | 'provider' | 'model' | 'systemPrompt' | 'webhookUrl' | 'credentialRef' | 'status'>>
-
-const CREDENTIAL_REF = /^[A-Za-z0-9_.-]{1,80}$/
-
-async function parseAgent(body: Record<string, unknown>, creating: boolean): Promise<AgentInput> {
-  const out: AgentInput = {}
-  if (creating || body.name !== undefined) out.name = text(body.name, 'Nombre', 120)
-  if (body.description !== undefined) out.description = optionalText(body.description, 'Descripción', 500) ?? null
-  if (creating || body.provider !== undefined) out.provider = oneOf(body.provider, AGENT_PROVIDERS, 'Proveedor')
-  if (body.model !== undefined) out.model = optionalText(body.model, 'Modelo', 80) ?? null
-  if (creating || body.systemPrompt !== undefined) out.systemPrompt = text(body.systemPrompt, 'Instrucciones del agente', 8000)
-  // El webhook (p. ej. n8n) debe ser https: el servidor nunca llama a direcciones sin cifrar.
-  if (body.webhookUrl !== undefined) out.webhookUrl = optionalUrl(body.webhookUrl, 'Webhook', { httpsOnly: true }) ?? null
-  if (body.credentialRef !== undefined) {
-    const ref = optionalText(body.credentialRef, 'Referencia de credencial', 80)
-    if (ref && !CREDENTIAL_REF.test(ref)) throw new HttpError(400, 'Referencia de credencial: solo letras, números, punto, guion y guion bajo')
-    out.credentialRef = ref ?? null
-  }
-  if (body.status !== undefined) out.status = oneOf(body.status, AGENT_STATUSES, 'Estado')
-  if (body.tenantId !== undefined) {
-    if (body.tenantId === null) out.tenantId = null
-    else {
-      const tenantId = idParam(String(body.tenantId), 'Empresa')
-      if (!(await Tenant.findByPk(tenantId))) throw new HttpError(404, 'Empresa no encontrada')
-      out.tenantId = tenantId
-    }
-  }
-  return out
-}
-
-async function findAgent(idValue: unknown): Promise<AiAgent> {
-  const agent = await AiAgent.findByPk(idParam(idValue, 'Agente'))
+async function findAgent(id: unknown): Promise<AiAgent> {
+  const agent = await AiAgent.findByPk(String(id))
   if (!agent) throw new HttpError(404, 'Agente no encontrado')
   return agent
 }
@@ -48,13 +19,11 @@ const listView = (agent: AiAgent) => {
 }
 
 /** GET /api/admin/ai-agents?status=&tenantId=&page= */
-export async function listAgents(req: Request, res: Response): Promise<void> {
-  const { limit, offset, page } = pageParams(req.query)
-  const status = queryText(req.query.status, 12)
-  const tenantId = queryText(req.query.tenantId, 18)
+export async function listAgents(_req: Request, res: Response): Promise<void> {
+  const { limit, offset, page, status, tenantId } = validatedQuery<typeof aiAgentListSchema>(res)
   const where = {
-    ...(status ? { status: oneOf(status, AGENT_STATUSES, 'Estado') } : {}),
-    ...(tenantId ? { tenantId: idParam(tenantId, 'Empresa') } : {}),
+    ...(status ? { status } : {}),
+    ...(tenantId ? { tenantId } : {}),
   }
   const { rows, count } = await AiAgent.findAndCountAll({ where, limit, offset, order: [['id', 'DESC']] })
   res.json({ items: rows.map(listView), total: count, page, limit })
@@ -67,9 +36,10 @@ export async function getAgent(req: Request, res: Response): Promise<void> {
 
 /** POST /api/admin/ai-agents */
 export async function createAgent(req: Request, res: Response): Promise<void> {
-  const input = await parseAgent(bodyOf(req), true)
+  const input = defined(validated<typeof newAiAgentSchema>(res))
+  await assertTenantExists(input.tenantId)
   const agent = await audited(req, async (transaction) => {
-    const created = await AiAgent.create({ ...(input as Required<Pick<AgentInput, 'name' | 'provider' | 'systemPrompt'>>), createdBy: req.user!.id }, { transaction })
+    const created = await AiAgent.create({ ...input, createdBy: req.user!.id }, { transaction })
     return {
       result: created,
       entry: { action: 'ai_agent.create', tenantId: created.tenantId, entityType: 'ai_agent', entityId: created.id, metadata: { ...input, systemPrompt: undefined } },
@@ -81,8 +51,8 @@ export async function createAgent(req: Request, res: Response): Promise<void> {
 /** PATCH /api/admin/ai-agents/:id */
 export async function updateAgent(req: Request, res: Response): Promise<void> {
   const agent = await findAgent(req.params.id)
-  const input = await parseAgent(bodyOf(req), false)
-  if (Object.keys(input).length === 0) throw new HttpError(400, 'No hay cambios que guardar')
+  const input = defined(validated<typeof aiAgentChangesSchema>(res))
+  await assertTenantExists(input.tenantId)
   const changed = Object.keys(input)
   const updated = await audited(req, async (transaction) => {
     await agent.update(input, { transaction })

@@ -1,16 +1,14 @@
 import type { Request, Response } from 'express'
 import { Op, type Transaction, type WhereOptions } from 'sequelize'
 import { Subscription, SubscriptionPayment, Tenant } from '../models/index.js'
-import { PAYMENT_METHODS, PAYMENT_STATUSES } from '../models/billing.js'
-import { DUE_FILTERS, addCycle, dueWhere, lastMonths, paymentView, revenueReport, subscriptionView } from '../services/billingService.js'
+import { addCycle, dueWhere, lastMonths, paymentView, revenueReport, subscriptionView } from '../services/billingService.js'
 import { HttpError } from '../utils/httpError.js'
-import { auditedWrite, dayValue, moneyValue, paged, refId, todayIn } from '../utils/tenantData.js'
-import { bodyOf, boolean, idParam, oneOf, optionalText, pageParams, queryText, type Body } from '../utils/validate.js'
+import { auditedWrite, paged } from '../utils/tenantData.js'
+import { defined, validated, validatedQuery } from '../middlewares/validateRequest.js'
+import type {
+  newPaymentSchema, newSubscriptionSchema, paymentListSchema, paymentResolutionSchema, subscriptionChangesSchema, subscriptionListSchema,
+} from '../validators/subscriptions.js'
 
-const PLANS = ['starter', 'growth', 'pro'] as const
-const STATUSES = ['trialing', 'active', 'past_due', 'cancelled'] as const
-const CYCLES = ['monthly', 'yearly'] as const
-const CURRENCIES = ['CRC', 'USD'] as const
 const MAX_ROWS = 20_000
 const ONE_ACTIVE = 'La empresa ya tiene una suscripción sin cancelar'
 
@@ -19,37 +17,20 @@ const tenantName = (row: unknown) => (row as { Tenant?: { name: string } | null 
 const adminSubscription = (s: Subscription) => ({ ...subscriptionView(s), tenantId: s.tenantId, tenant: tenantName(s) })
 const adminPayment = (p: SubscriptionPayment) => ({ ...paymentView(p), tenantId: p.tenantId, tenant: tenantName(p) })
 
-/** Filtros comunes: empresa y estado. */
-function listWhere<S extends string>(req: Request, statuses: readonly S[]): WhereOptions {
-  const tenantId = queryText(req.query.tenantId, 18)
-  const status = queryText(req.query.status, 12)
-  return {
-    ...(tenantId ? { tenantId: idParam(tenantId, 'Empresa') } : {}),
-    ...(status ? { status: oneOf(status, statuses, 'Estado') } : {}),
-  }
-}
+/** Filtros comunes: empresa y estado (ya validados). */
+const listWhere = ({ tenantId, status }: { tenantId?: string; status?: string }): WhereOptions => ({
+  ...(tenantId ? { tenantId } : {}),
+  ...(status ? { status } : {}),
+})
 
 /** GET /api/admin/subscriptions?tenantId=&status=&due=grace|expired&page= */
-export async function listSubscriptions(req: Request, res: Response): Promise<void> {
-  const { limit, offset, page } = pageParams(req.query)
-  const due = queryText(req.query.due, 8)
-  const filters = listWhere(req, STATUSES)
+export async function listSubscriptions(_req: Request, res: Response): Promise<void> {
+  const { limit, offset, page, due, ...rest } = validatedQuery<typeof subscriptionListSchema>(res)
+  const filters = listWhere(rest)
   const { rows, count } = await Subscription.findAndCountAll({
-    where: due ? { [Op.and]: [filters, dueWhere(oneOf(due, DUE_FILTERS, 'Vencimiento'))] } : filters, include: withTenant, order: [['currentPeriodEnd', 'ASC'], ['id', 'ASC']], limit, offset,
+    where: due ? { [Op.and]: [filters, dueWhere(due)] } : filters, include: withTenant, order: [['currentPeriodEnd', 'ASC'], ['id', 'ASC']], limit, offset,
   })
   res.json(paged(rows.map(adminSubscription), count, page, limit))
-}
-
-function readSubscription(body: Body) {
-  const data: Partial<Pick<Subscription, 'plan' | 'status' | 'billingCycle' | 'price' | 'currency' | 'currentPeriodStart' | 'currentPeriodEnd'>> = {}
-  if (body.plan !== undefined) data.plan = oneOf(body.plan, PLANS, 'Plan')
-  if (body.status !== undefined) data.status = oneOf(body.status, STATUSES, 'Estado')
-  if (body.billingCycle !== undefined) data.billingCycle = oneOf(body.billingCycle, CYCLES, 'Forma de cobro')
-  if (body.price !== undefined) data.price = moneyValue(body.price, 'Precio')
-  if (body.currency !== undefined) data.currency = oneOf(body.currency, CURRENCIES, 'Moneda')
-  if (body.currentPeriodStart !== undefined) data.currentPeriodStart = dayValue(body.currentPeriodStart, 'Inicio del periodo')
-  if (body.currentPeriodEnd !== undefined) data.currentPeriodEnd = dayValue(body.currentPeriodEnd, 'Fin del periodo')
-  return data
 }
 
 /** Bloquea la fila de la empresa: dos altas a la vez no dejan dos suscripciones vigentes. */
@@ -61,14 +42,12 @@ async function assertNoLive(tenantId: string | number, transaction: Transaction,
 
 /** POST /api/admin/subscriptions { tenantId, plan, price, currentPeriodStart, currentPeriodEnd, ... } */
 export async function createSubscription(req: Request, res: Response): Promise<void> {
-  const body = bodyOf(req)
-  const tenant = await Tenant.findByPk(refId(body.tenantId, 'Empresa'))
+  const { tenantId, ...values } = validated<typeof newSubscriptionSchema>(res)
+  const tenant = await Tenant.findByPk(tenantId)
   if (!tenant) throw new HttpError(404, 'Empresa no encontrada')
-  const data = readSubscription(body)
-  const { plan, price, currentPeriodStart, currentPeriodEnd } = data
-  if (!plan || price === undefined || !currentPeriodStart || !currentPeriodEnd) {
-    throw new HttpError(400, 'Indique el plan, el precio y las fechas del periodo')
-  }
+  const data = defined(values)
+  // El esquema ya exige plan, precio y periodo.
+  const { plan, price, currentPeriodStart, currentPeriodEnd } = data as Required<typeof data>
   const row = await auditedWrite(req, async (transaction) => {
     if (data.status !== 'cancelled') await assertNoLive(tenant.id, transaction)
     const created = await Subscription.create(
@@ -84,15 +63,14 @@ export async function createSubscription(req: Request, res: Response): Promise<v
 }
 
 async function findSubscription(id: unknown, transaction?: Transaction): Promise<Subscription> {
-  const row = await Subscription.findByPk(idParam(id, 'Suscripción'), { transaction })
+  const row = await Subscription.findByPk(String(id), { transaction })
   if (!row) throw new HttpError(404, 'Suscripción no encontrada')
   return row
 }
 
 /** PATCH /api/admin/subscriptions/:id — plan, precio, estado o periodo. Cancelar guarda la fecha. */
 export async function updateSubscription(req: Request, res: Response): Promise<void> {
-  const changes = readSubscription(bodyOf(req))
-  if (Object.keys(changes).length === 0) throw new HttpError(400, 'No hay cambios que guardar')
+  const changes = defined(validated<typeof subscriptionChangesSchema>(res))
   const row = await auditedWrite(req, async (transaction) => {
     const subscription = await findSubscription(req.params.id, transaction)
     const before = subscriptionView(subscription)
@@ -119,21 +97,12 @@ async function renew(subscription: Subscription, transaction: Transaction): Prom
   )
 }
 
-const renewFlag = (body: Body) => (body.renew === undefined ? false : boolean(body.renew, 'Renovar'))
-
 /**
  * POST /api/admin/subscriptions/:id/payments { amount, method, status?, paidOn?, reference?, renew? }
  * Con `renew` (solo pagos recibidos) la suscripción pasa al siguiente periodo y queda activa.
  */
 export async function registerSubscriptionPayment(req: Request, res: Response): Promise<void> {
-  const body = bodyOf(req)
-  const amount = moneyValue(body.amount, 'Monto', { min: 0.01 })
-  const method = oneOf(body.method, PAYMENT_METHODS, 'Forma de pago')
-  const status = body.status === undefined ? 'paid' : oneOf(body.status, PAYMENT_STATUSES, 'Estado')
-  const paidOn = body.paidOn === undefined ? todayIn('America/Costa_Rica') : dayValue(body.paidOn, 'Fecha')
-  const reference = optionalText(body.reference, 'Comprobante', 100) ?? null
-  const renews = renewFlag(body)
-  if (renews && status !== 'paid') throw new HttpError(400, 'Solo un pago recibido renueva el periodo')
+  const { amount, method, status, paidOn, reference, renew: renews } = validated<typeof newPaymentSchema>(res)
   const payment = await auditedWrite(
     req,
     async (transaction) => {
@@ -154,22 +123,19 @@ export async function registerSubscriptionPayment(req: Request, res: Response): 
 }
 
 /** GET /api/admin/payments?tenantId=&status=&page= */
-export async function listPayments(req: Request, res: Response): Promise<void> {
-  const { limit, offset, page } = pageParams(req.query)
+export async function listPayments(_req: Request, res: Response): Promise<void> {
+  const { limit, offset, page, ...rest } = validatedQuery<typeof paymentListSchema>(res)
   const { rows, count } = await SubscriptionPayment.findAndCountAll({
-    where: listWhere(req, PAYMENT_STATUSES), include: withTenant, order: [['paidOn', 'DESC'], ['id', 'DESC']], limit, offset,
+    where: listWhere(rest), include: withTenant, order: [['paidOn', 'DESC'], ['id', 'DESC']], limit, offset,
   })
   res.json(paged(rows.map(adminPayment), count, page, limit))
 }
 
 /** PATCH /api/admin/payments/:id { status: paid | rejected, renew? } — resuelve un pago pendiente. */
 export async function updatePayment(req: Request, res: Response): Promise<void> {
-  const body = bodyOf(req)
-  const status = oneOf(body.status, ['paid', 'rejected'] as const, 'Estado')
-  const renews = renewFlag(body)
-  if (renews && status !== 'paid') throw new HttpError(400, 'Solo un pago recibido renueva el periodo')
+  const { status, renew: renews } = validated<typeof paymentResolutionSchema>(res)
   const payment = await auditedWrite(req, async (transaction) => {
-    const row = await SubscriptionPayment.findByPk(idParam(req.params.id, 'Pago'), { transaction })
+    const row = await SubscriptionPayment.findByPk(String(req.params.id), { transaction })
     if (!row) throw new HttpError(404, 'Pago no encontrado')
     // UPDATE condicional: dos confirmaciones a la vez no renuevan dos periodos.
     const [affected] = await SubscriptionPayment.update({ status }, { where: { id: row.id, status: 'pending' }, transaction })

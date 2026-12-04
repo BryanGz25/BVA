@@ -1,42 +1,39 @@
 import type { Request, Response } from 'express'
 import { Op, type Transaction, type WhereOptions } from 'sequelize'
 import { Agent, AgentRun, Tenant, User } from '../models/index.js'
-import { AGENT_RUN_RESULTS } from '../models/agents.js'
 import { issuePasswordReset } from '../services/passwordReset.js'
 import { revokeUserAccess } from '../services/userAccess.js'
 import { audited } from '../utils/audit.js'
 import { clientIp } from '../utils/clientIp.js'
 import { HttpError } from '../utils/httpError.js'
-import { bodyOf, idParam, oneOf } from '../utils/validate.js'
+import { validated, validatedQuery } from '../middlewares/validateRequest.js'
+import type { adminRunListSchema } from '../validators/agentRuns.js'
+import type { tenantUserStatusSchema } from '../validators/governance.js'
 
 async function tenantFor(req: Request, transaction?: Transaction) {
-  const tenant = await Tenant.findByPk(idParam(req.params.id, 'Empresa'), { transaction, ...(transaction ? { lock: transaction.LOCK.UPDATE } : {}) })
+  const tenant = await Tenant.findByPk(String(req.params.id), { transaction, ...(transaction ? { lock: transaction.LOCK.UPDATE } : {}) })
   if (!tenant) throw new HttpError(404, 'Empresa no encontrada')
   return tenant
 }
 
 async function memberFor(req: Request, tenantId: string | number, transaction?: Transaction) {
-  const user = await User.findOne({ where: { tenantId, id: idParam(req.params.userId, 'Usuario') }, transaction })
+  const user = await User.findOne({ where: { tenantId, id: String(req.params.userId) }, transaction })
   if (!user) throw new HttpError(404, 'Usuario no encontrado')
   return user
 }
 
 /** Vista global de soporte: la salida nunca se consulta ni se serializa. */
-export async function listAdminRuns(req: Request, res: Response): Promise<void> {
-  const { tenantId, agent, result, before, limit } = req.query
-  const where: WhereOptions = {}
-  if (tenantId !== undefined) Object.assign(where, { tenantId: idParam(tenantId, 'Empresa') })
-  if (result !== undefined) Object.assign(where, { result: oneOf(result, AGENT_RUN_RESULTS, 'Resultado') })
-  if (before !== undefined) {
-    if (typeof before !== 'string' || !/^\d{1,19}$/.test(before)) throw new HttpError(400, 'Parámetro before no válido')
-    Object.assign(where, { id: { [Op.lt]: before } })
+export async function listAdminRuns(_req: Request, res: Response): Promise<void> {
+  const { tenantId, agent, result, before, limit } = validatedQuery<typeof adminRunListSchema>(res)
+  const where: WhereOptions = {
+    ...(tenantId ? { tenantId } : {}),
+    ...(result ? { result } : {}),
+    ...(before ? { id: { [Op.lt]: before } } : {}),
   }
-  if (agent !== undefined && (typeof agent !== 'string' || !/^[a-z]{1,40}$/.test(agent))) throw new HttpError(400, 'Agente no válido')
-  if (limit !== undefined && (typeof limit !== 'string' || !/^\d{1,3}$/.test(limit))) throw new HttpError(400, 'Límite no válido')
   const runs = await AgentRun.findAll({
     where, attributes: { exclude: ['output'] },
     include: [{ model: Agent, as: 'agent', attributes: ['code'], ...(agent ? { where: { code: agent } } : {}) }],
-    order: [['id', 'DESC']], limit: Math.min(Math.max(Number(limit) || 50, 1), 100),
+    order: [['id', 'DESC']], limit,
   })
   const tenants = await Tenant.findAll({ where: { id: { [Op.in]: [...new Set(runs.map((run) => run.tenantId))] } }, attributes: ['id', 'name'] })
   const names = new Map(tenants.map((tenant) => [String(tenant.id), tenant.name]))
@@ -53,9 +50,7 @@ export async function listTenantUsers(req: Request, res: Response): Promise<void
 }
 
 export async function updateTenantUser(req: Request, res: Response): Promise<void> {
-  const body = bodyOf(req)
-  if (Object.keys(body).some((key) => key !== 'status')) throw new HttpError(400, 'Solo se permite cambiar el estado')
-  const status = oneOf(body.status, ['active', 'disabled'] as const, 'Estado')
+  const { status } = validated<typeof tenantUserStatusSchema>(res)
   const user = await audited(req, async (transaction) => {
     const tenant = await tenantFor(req, transaction)
     const target = await memberFor(req, tenant.id, transaction)

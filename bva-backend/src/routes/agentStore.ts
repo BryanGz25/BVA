@@ -4,25 +4,27 @@ import { getStore, postCancel, postOrder, postSimulate, postTrial } from '../con
 import { noStore } from '../middlewares/httpSecurity.js'
 import { requireRole } from '../middlewares/requireRole.js'
 import { HttpError } from '../utils/httpError.js'
+import { validateBody, validateIds } from '../middlewares/validateRequest.js'
+import * as storeV from '../validators/agentStore.js'
 
 /** /api/agent-store — tienda de agentes de la empresa (va después de verifyToken). */
-export const agentStoreRouter = Router()
+export const agentStoreRouter = validateIds(Router())
 const managers = requireRole('owner', 'admin')
 agentStoreRouter.get('/agent-store', requireRole('owner', 'admin', 'viewer'), getStore)
-agentStoreRouter.post('/agent-store/orders', managers, postOrder)
-agentStoreRouter.post('/agent-store/orders/:id/simulate', managers, postSimulate)
-agentStoreRouter.post('/agent-store/trial', managers, postTrial)
+agentStoreRouter.post('/agent-store/orders', managers, validateBody(storeV.newOrderSchema), postOrder)
+agentStoreRouter.post('/agent-store/orders/:id/simulate', managers, validateBody(storeV.simulateSchema), postSimulate)
+agentStoreRouter.post('/agent-store/trial', managers, validateBody(storeV.trialSchema), postTrial)
 agentStoreRouter.post('/agent-store/subscriptions/:id/cancel', managers, postCancel(true))
 agentStoreRouter.post('/agent-store/subscriptions/:id/resume', managers, postCancel(false))
 
 /** /api/admin/agent-sales — venta de agentes para el super administrador (va dentro de /admin). */
-export const adminAgentSalesRouter = Router()
+export const adminAgentSalesRouter = validateIds(Router())
 adminAgentSalesRouter.get('/agent-sales', getAgentSales)
-adminAgentSalesRouter.put('/agent-sales/products/:id', putProduct)
+adminAgentSalesRouter.put('/agent-sales/products/:id', validateBody(storeV.productChangesSchema, storeV.productChangesOptions), putProduct)
 adminAgentSalesRouter.post('/agent-sales/subscriptions/:id/pause', postPause(true))
 adminAgentSalesRouter.post('/agent-sales/subscriptions/:id/resume', postPause(false))
-adminAgentSalesRouter.post('/agent-sales/subscriptions/:id/simulate', postSimulateRenewal)
-adminAgentSalesRouter.post('/agent-sales/courtesy', postCourtesy)
+adminAgentSalesRouter.post('/agent-sales/subscriptions/:id/simulate', validateBody(storeV.simulateSchema), postSimulateRenewal)
+adminAgentSalesRouter.post('/agent-sales/courtesy', validateBody(storeV.courtesySchema), postCourtesy)
 
 export const PAYMENT_WEBHOOK_PATH = '/api/webhooks/payments/:provider'
 

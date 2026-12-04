@@ -1,5 +1,6 @@
 import { config } from '../config/env.js'
 import { Tenant } from '../models/index.js'
+import { HttpError } from '../utils/httpError.js'
 import { logger } from '../utils/logger.js'
 
 /**
@@ -38,6 +39,11 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
 
 export const isReservedSlug = (slug: string) => RESERVED_SLUGS.has(slug.trim().toLowerCase())
 
+/** Un identificador reservado no se asigna; la empresa que ya lo tiene (`current`) lo conserva. */
+export function assertSlugAllowed(slug: string, current?: string) {
+  if (slug !== current && isReservedSlug(slug)) throw new HttpError(400, 'Ese identificador está reservado; elija otro')
+}
+
 /** ¿Es la empresa de BVA? Solo ella ve y ejecuta los agentes internos (platformOnly). */
 export const isPlatformTenant = (tenant: { isPlatform?: boolean | null } | null | undefined) => tenant?.isPlatform === true
 
@@ -59,4 +65,9 @@ export async function ensurePlatformTenant(): Promise<string | null> {
   const marked = await Tenant.findOne({ where: { slug: config.agents.platformTenantSlug } })
   logger.info('Empresa de plataforma marcada', { tenantId: marked?.id ?? null })
   return marked ? String(marked.id) : null
+}
+
+/** Un registro dirigido a una empresa (campaña, agente…) exige que esa empresa exista. */
+export async function assertTenantExists(tenantId: string | null | undefined) {
+  if (tenantId && !(await Tenant.findByPk(tenantId))) throw new HttpError(404, 'Empresa no encontrada')
 }

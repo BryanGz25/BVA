@@ -255,7 +255,7 @@ Las casillas marcadas se comprobaron en el código de la rama `feat/matriz-waha-
 - WAHA: reglas fijas, reproceso de mensajes `pending` o `processing` tras un reinicio y registro del consumo en `agent_runs`.
 - Archivos: antivirus, conexión con el agente de facturas y respaldo del volumen.
 - Exigir suscripción vigente en las rutas que la matriz marca así (hoy solo cuentan el estado de la empresa, el módulo y las licencias).
-- Validación por middleware en el resto de las rutas.
+- ~~Validación por middleware en el resto de las rutas.~~ (hecho el 04/12)
 - Flujo de n8n para facturas por correo.
 - `rag` con documentos propios.
 - Redis para los límites con varias instancias; caché de sesiones.

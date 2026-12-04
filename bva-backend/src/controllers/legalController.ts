@@ -2,9 +2,8 @@ import type { Request, Response } from 'express'
 import { LEGAL_DOCUMENT_KEYS, LegalDocument } from '../models/platformContent.js'
 import { HttpError } from '../utils/httpError.js'
 import { auditedWrite } from '../utils/tenantData.js'
-import { bodyOf, oneOf, text } from '../utils/validate.js'
-
-const MAX_BODY = 40_000
+import { validated, validatedParams } from '../middlewares/validateRequest.js'
+import type { legalDocumentParams, legalVersionSchema } from '../validators/legal.js'
 
 const legalView = (row: LegalDocument) => ({
   document: row.document, version: row.version, title: row.title, body: row.body, publishedAt: row.createdAt,
@@ -30,12 +29,8 @@ export async function listLegal(_req: Request, res: Response): Promise<void> {
  * plano). Las versiones anteriores no se editan ni se borran.
  */
 export async function publishLegal(req: Request, res: Response): Promise<void> {
-  const document = oneOf(req.params.documento, LEGAL_DOCUMENT_KEYS, 'Documento')
-  const body = bodyOf(req)
-  const version = text(body.version, 'Versión', 40)
-  if (!/^[\w.-]+$/.test(version)) throw new HttpError(400, 'Versión: use letras, números, punto y guion')
-  const title = text(body.title, 'Título', 150)
-  const content = text(body.body, 'Texto', MAX_BODY)
+  const { documento: document } = validatedParams<typeof legalDocumentParams>(res)
+  const { version, title, body: content } = validated<typeof legalVersionSchema>(res)
   const row = await auditedWrite(
     req,
     async (transaction) => {

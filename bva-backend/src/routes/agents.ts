@@ -4,6 +4,9 @@ import { createAgentToken, listAgentTokens, revokeAgentToken } from '../controll
 import { verifyAgentAuth } from '../middlewares/verifyAgentAuth.js'
 import { makeLimiter, type RateLimitStoreFactory } from '../middlewares/rateLimiters.js'
 import { requireRole } from '../middlewares/requireRole.js'
+import { validateBody, validateIds, validateQuery } from '../middlewares/validateRequest.js'
+import { agentInputSchema, newAgentTokenSchema } from '../validators/agents.js'
+import { runListSchema } from '../validators/agentRuns.js'
 
 /** /api/agents — acepta la sesión del usuario (JWT) o un token de agente. */
 export function createAgentRouter(store?: RateLimitStoreFactory) {
@@ -21,19 +24,19 @@ export function createAgentRouter(store?: RateLimitStoreFactory) {
   const router = Router()
   router.use(verifyAgentAuth)
   router.get('/', listAgents)
-  router.post('/rag/ask', runLimiter, askRag)
-  router.post('/:slug/run', runLimiter, runAgentHandler)
+  router.post('/rag/ask', runLimiter, validateBody(agentInputSchema), askRag)
+  router.post('/:slug/run', runLimiter, validateBody(agentInputSchema), runAgentHandler)
   return router
 }
 
 /** /api/agent-runs — bitácora. Solo con sesión (va después de verifyToken). */
-export const agentRunRouter = Router()
-agentRunRouter.get('/', requireRole('owner', 'admin', 'agent', 'viewer'), listRuns)
+export const agentRunRouter = validateIds(Router())
+agentRunRouter.get('/', requireRole('owner', 'admin', 'agent', 'viewer'), validateQuery(runListSchema), listRuns)
 agentRunRouter.post('/:id/approve', requireRole('owner', 'admin'), approveRun)
 
 /** /api/agent-tokens — gestión de tokens desde la plataforma. Solo owner o admin con sesión. */
-export const agentTokenRouter = Router()
+export const agentTokenRouter = validateIds(Router())
 agentTokenRouter.use(requireRole('owner', 'admin'))
 agentTokenRouter.get('/', listAgentTokens)
-agentTokenRouter.post('/', createAgentToken)
+agentTokenRouter.post('/', validateBody(newAgentTokenSchema), createAgentToken)
 agentTokenRouter.delete('/:id', revokeAgentToken)

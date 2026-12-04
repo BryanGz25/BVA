@@ -5,7 +5,8 @@ import { Appointment, Staff } from '../models/serviceModule.js'
 import { Booking } from '../models/tourism.js'
 import { Order } from '../models/commerce.js'
 import { HttpError } from '../utils/httpError.js'
-import { refId, type TenantActor } from '../utils/tenantData.js'
+import { User } from '../models/User.js'
+import { phoneValue, refId, type TenantActor } from '../utils/tenantData.js'
 
 export const leadScope = (actor: TenantActor) => ({
   tenantId: actor.tenantId,
@@ -45,4 +46,25 @@ export async function scopedDispatch(actor: TenantActor, id: unknown, options: F
   const row = await Dispatch.findOne({ ...options, where: { ...dispatchScope(actor), id: refId(id, 'Despacho') } })
   if (!row) throw new HttpError(404, 'Despacho: no encontrado')
   return row
+}
+
+/**
+ * Responsable de un prospecto: un usuario activo de la misma empresa. Un colaborador solo puede
+ * asignarse a sí mismo. Recibe el id ya validado por el esquema (o null para quitarlo).
+ */
+export async function checkAssignee(actor: TenantActor, id: string | null | undefined): Promise<string | null | undefined> {
+  if (id === undefined || id === null) return id
+  if (!actor.canManage && id !== String(actor.userId)) throw new HttpError(403, 'Solo puede asignarse prospectos a usted')
+  const user = await User.findOne({ where: { id, tenantId: actor.tenantId, status: 'active' }, attributes: ['id'] })
+  if (!user) throw new HttpError(400, 'Responsable: no es un usuario activo de su empresa')
+  return id
+}
+
+/** El teléfono de una solicitud pública puede venir en cualquier formato: si no es válido, se omite. */
+export function tolerantPhone(value: string | null | undefined): string | null {
+  try {
+    return phoneValue(value ?? undefined) ?? null
+  } catch {
+    return null
+  }
 }

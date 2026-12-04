@@ -4,6 +4,7 @@ import { wahaWebhook } from '../controllers/wahaController.js'
 import { noStore } from '../middlewares/httpSecurity.js'
 import { createRateLimiters, type RateLimits, type RateLimitStoreFactory } from '../middlewares/rateLimiters.js'
 import type { WahaSender } from '../services/wahaService.js'
+import { rawBody } from '../middlewares/signedWebhook.js'
 
 export const WAHA_PATH = '/api/webhooks/waha'
 export const WAHA_BODY_LIMIT = '64kb'
@@ -19,6 +20,6 @@ type Options = { rateLimits?: Partial<RateLimits>; rateLimitStore?: RateLimitSto
 export function createWebhookRouter(waha: WahaConfig, { rateLimits, rateLimitStore, sender }: Options = {}) {
   const router = Router()
   const limiters = createRateLimiters(rateLimits, rateLimitStore)
-  router.post(WAHA_PATH, noStore, limiters.waha, express.raw({ type: () => true, limit: WAHA_BODY_LIMIT }), wahaWebhook(waha, sender))
+  router.post(WAHA_PATH, noStore, limiters.waha, express.raw({ type: () => true, limit: WAHA_BODY_LIMIT }), rawBody, wahaWebhook(waha, sender))
   return router
 }

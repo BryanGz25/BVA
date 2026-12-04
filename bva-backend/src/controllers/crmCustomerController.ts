@@ -6,18 +6,12 @@ import { Order } from '../models/commerce.js'
 import { Receivable } from '../models/receivables.js'
 import { TenantModule } from '../models/platform.js'
 import { Op } from 'sequelize'
-import { customerScope, scopedCustomer, leadScope } from './crmScope.js'
+import { customerScope, scopedCustomer, leadScope } from '../services/crmScope.js'
 import { csvLabel, sendCsv } from '../utils/csv.js'
 import { HttpError } from '../utils/httpError.js'
-import {
-  decimal, auditedWrite, entry, listParams, maskName, optionalEmail, paged, personal, phoneValue, rangeWhere, searchWhere, tenantActor,
-  type TenantActor,
-} from '../utils/tenantData.js'
-import { bodyOf, boolean, oneOf, optionalText, pick, text } from '../utils/validate.js'
-
-const SOURCES = ['web', 'whatsapp', 'referral', 'walk_in', 'other'] as const
-const STATES = ['active', 'inactive'] as const
-const FIELDS = ['fullName', 'email', 'phone', 'source', 'notes', 'isActive'] as const
+import { decimal, auditedWrite, entry, maskName, paged, personal, rangeWhere, searchWhere, tenantActor, type TenantActor } from '../utils/tenantData.js'
+import { defined, validated, validatedQuery } from '../middlewares/validateRequest.js'
+import type { customerChangesSchema, customerListSchema, lookupSchema, newCustomerSchema } from '../validators/crm.js'
 
 export const customerView = (actor: TenantActor, c: Customer) => ({
   id: c.id,
@@ -30,26 +24,17 @@ export const customerView = (actor: TenantActor, c: Customer) => ({
   createdAt: c.createdAt,
 })
 
-/** Valida solo los campos permitidos: lo demás que mande el cliente (tenantId, id...) se ignora. */
-function parseCustomer(raw: Record<string, unknown>, creating: boolean, actor: TenantActor) {
-  const body = pick(raw, FIELDS)
-  const data: Partial<Pick<Customer, 'fullName' | 'email' | 'phone' | 'source' | 'notes' | 'isActive'>> = {}
-  if (creating || body.fullName !== undefined) data.fullName = text(body.fullName, 'Nombre', 150)
-  if (body.email !== undefined) data.email = optionalEmail(body.email) ?? null
-  if (body.phone !== undefined) data.phone = phoneValue(body.phone) ?? null
-  if (body.source !== undefined) data.source = oneOf(body.source, SOURCES, 'Origen')
-  if (body.notes !== undefined) data.notes = optionalText(body.notes, 'Notas', 2000) ?? null
-  if (body.isActive !== undefined) {
-    if (!actor.canManage) throw new HttpError(403, 'Solo el dueño o un administrador puede desactivar clientes')
-    data.isActive = boolean(body.isActive, 'Activo')
-  }
+/** Permiso, no validación: desactivar un cliente es del dueño o un administrador. */
+function customerChanges<T extends { isActive?: boolean }>(values: T, actor: TenantActor) {
+  const data = defined(values)
+  if (values.isActive !== undefined && !actor.canManage) throw new HttpError(403, 'Solo el dueño o un administrador puede desactivar clientes')
   return data
 }
 
 /** GET /api/crm/customers?q=&status=active|inactive&from=&to=&page=&format=csv */
 export async function listCustomers(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
-  const p = listParams(req, STATES)
+  const p = validatedQuery<typeof customerListSchema>(res)
   const where = {
     [Op.and]: [await customerScope(actor)],
     ...(p.status ? { isActive: p.status === 'active' } : {}),
@@ -105,7 +90,7 @@ export async function getCustomer(req: Request, res: Response): Promise<void> {
 /** POST /api/crm/customers */
 export async function createCustomer(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
-  const data = parseCustomer(bodyOf(req), true, actor)
+  const data = customerChanges(validated<typeof newCustomerSchema>(res), actor)
   const created = await auditedWrite(req, async (transaction) => {
     const row = await Customer.create({ ...data, fullName: data.fullName!, tenantId: actor.tenantId, createdBy: actor.userId }, { transaction })
     return { result: row, entry: entry(actor, 'crm.customer.create', 'customer', row.id) }
@@ -116,7 +101,7 @@ export async function createCustomer(req: Request, res: Response): Promise<void>
 /** PATCH /api/crm/customers/:id */
 export async function updateCustomer(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
-  const data = parseCustomer(bodyOf(req), false, actor)
+  const data = customerChanges(validated<typeof customerChangesSchema>(res), actor)
   const updated = await auditedWrite(req, async (transaction) => {
     const row = await scopedCustomer(actor, req.params.id, { transaction, lock: transaction.LOCK.UPDATE })
     await row.update(data, { transaction })
@@ -139,7 +124,7 @@ export async function deactivateCustomer(req: Request, res: Response): Promise<v
 /** GET /api/customers/lookup?q= — selector de clientes para citas, reservas, pedidos y cobros. */
 export async function lookupCustomers(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
-  const { q } = listParams(req)
+  const { q } = validatedQuery<typeof lookupSchema>(res)
   const rows = await Customer.findAll({
     where: { [Op.and]: [await customerScope(actor)], isActive: true, ...searchWhere(q, ['fullName', 'email', 'phone']) },
     order: [['fullName', 'ASC']],

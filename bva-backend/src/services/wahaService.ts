@@ -1,5 +1,5 @@
 import { Op, UniqueConstraintError } from 'sequelize'
-import { createWahaClient, runWahaAutomation, type WahaAgentAccess, type WahaAutomationStore, type WahaInbox, type WahaIncomingMessage } from 'bva-agents'
+import { createWahaClient, receiveWahaWebhook, runWahaAutomation, type WahaAgentAccess, type WahaAutomationStore, type WahaInbox, type WahaIncomingMessage } from 'bva-agents'
 import type { WahaConfig } from '../config/waha.js'
 import { Agent, AgentLicense, AgentRun, Tenant } from '../models/index.js'
 import { TenantModule } from '../models/platform.js'
@@ -78,6 +78,19 @@ async function authorize(config: WahaConfig, tenantId: string, session: string):
 }
 
 const keyOf = ({ tenantId, session, messageId }: WahaIncomingMessage) => ({ tenantId, session, messageId })
+
+/**
+ * Recibe un evento de WAHA: comprueba la firma (X-Webhook-Hmac) sobre el cuerpo crudo y guarda
+ * los mensajes. 401 si la firma falta o es falsa; 400 si el evento no tiene la forma esperada.
+ * Devuelve los mensajes nuevos para responderlos después de contestar a WAHA.
+ */
+export async function receiveSignedWaha(config: WahaConfig, raw: Buffer, signature: string | null): Promise<WahaIncomingMessage[]> {
+  const stored: WahaIncomingMessage[] = []
+  const result = await receiveWahaWebhook(raw, signature, config.secret, createWahaInbox(config, (message) => stored.push(message)))
+  if (result === 'unauthorized') throw new HttpError(401, 'Firma no válida')
+  if (result === 'invalid') throw new HttpError(400, 'Evento no válido')
+  return stored
+}
 
 export function createWahaStore(config: WahaConfig): WahaAutomationStore {
   let reservation: RunReservation = null

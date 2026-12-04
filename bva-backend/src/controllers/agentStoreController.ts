@@ -1,16 +1,14 @@
 import type { Request, Response } from 'express'
 import { config } from '../config/env.js'
 import { AgentOrder, AuditLog, Tenant } from '../models/index.js'
-import { PRODUCT_KINDS, type ProductKind } from '../models/agentCommerce.js'
 import { processGatewayEvent } from '../services/agentBilling.js'
 import { createOrder, orderView, setCancelAtPeriodEnd, startTrial, storeView, subscriptionView } from '../services/agentCommerce.js'
 import { assertPaidUp } from '../middlewares/requireActiveSubscription.js'
 import { auditContext } from '../utils/audit.js'
 import { companyUser } from '../utils/companyUser.js'
 import { HttpError } from '../utils/httpError.js'
-import { bodyOf } from '../utils/validate.js'
-
-const CODE = /^[a-z0-9_]{1,40}$/
+import { validated } from '../middlewares/validateRequest.js'
+import type { newOrderSchema, simulateSchema, trialSchema } from '../validators/agentStore.js'
 
 /**
  * La empresa debe estar en prueba o activa, y al día con sus pagos, para comprar o probar.
@@ -37,15 +35,7 @@ export async function getStore(req: Request, res: Response): Promise<void> {
  */
 export async function postOrder(req: Request, res: Response): Promise<void> {
   const user = companyUser(req)
-  const body = bodyOf(req)
-  if (body.termsAccepted !== true) throw new HttpError(400, 'Debe aceptar las condiciones de contratación')
-  const kind = String(body.kind ?? '') as ProductKind
-  if (!(PRODUCT_KINDS as readonly string[]).includes(kind)) throw new HttpError(400, 'Tipo de producto no válido')
-  const code = String(body.code ?? '')
-  if (!CODE.test(code)) throw new HttpError(400, 'Producto no válido')
-  const agentCode = body.agentCode === undefined ? undefined : String(body.agentCode)
-  if (agentCode !== undefined && !CODE.test(agentCode)) throw new HttpError(400, 'Agente no válido')
-  const quantity = body.quantity === undefined ? undefined : Number(body.quantity)
+  const { kind, code, agentCode, quantity, termsVersion } = validated<typeof newOrderSchema>(res)
   await sellableTenant(user.tenantId)
 
   const order = await createOrder({
@@ -55,7 +45,7 @@ export async function postOrder(req: Request, res: Response): Promise<void> {
     code,
     agentCode,
     quantity,
-    termsVersion: String(body.termsVersion ?? ''),
+    termsVersion,
     returnUrl: returnUrl(),
   })
   await AuditLog.record(auditContext(req), {
@@ -71,8 +61,7 @@ export async function postOrder(req: Request, res: Response): Promise<void> {
 /** POST /api/agent-store/trial  { agentCode } — prueba gratuita (una por empresa). */
 export async function postTrial(req: Request, res: Response): Promise<void> {
   const user = companyUser(req)
-  const agentCode = String(bodyOf(req).agentCode ?? '')
-  if (!CODE.test(agentCode)) throw new HttpError(400, 'Agente no válido')
+  const { agentCode } = validated<typeof trialSchema>(res)
   await sellableTenant(user.tenantId)
   const trial = await startTrial(user.tenantId, user.id, agentCode)
   await AuditLog.record(auditContext(req), { action: 'agents.trial.start', tenantId: user.tenantId, entityType: 'agent_trial', entityId: trial.id, metadata: { agentCode } })
@@ -99,10 +88,8 @@ export const postCancel = (cancel: boolean) => async (req: Request, res: Respons
  */
 export async function postSimulate(req: Request, res: Response): Promise<void> {
   const user = companyUser(req)
-  const outcome = bodyOf(req).outcome
-  if (outcome !== 'paid' && outcome !== 'failed') throw new HttpError(400, 'Resultado no válido')
-  if (!/^\d{1,19}$/.test(String(req.params.id))) throw new HttpError(404, 'Compra no encontrada')
-  const order = await AgentOrder.findOne({ where: { id: req.params.id, tenantId: user.tenantId, provider: 'simulated' } })
+  const { outcome } = validated<typeof simulateSchema>(res)
+  const order = await AgentOrder.findOne({ where: { id: String(req.params.id), tenantId: user.tenantId, provider: 'simulated' } })
   if (!order || !order.providerRef) throw new HttpError(404, 'Compra no encontrada')
   await processGatewayEvent(
     {

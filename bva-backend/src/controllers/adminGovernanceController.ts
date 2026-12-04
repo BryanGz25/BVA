@@ -2,7 +2,7 @@ import type { Request, Response } from 'express'
 import { randomBytes } from 'node:crypto'
 import { Tenant, User } from '../models/index.js'
 import { revokeUserAccess } from '../services/userAccess.js'
-import { DELETION_STATUSES, DeletionRequest } from '../models/governance.js'
+import { DeletionRequest } from '../models/governance.js'
 import { DELETION_NOTICE_SUBJECT, RETAINED_AFTER_DELETION, deletionNoticeText } from '../services/dataRetention.js'
 import { sendMail } from '../services/mailer.js'
 import { accountEmails, withTenantNames } from '../utils/names.js'
@@ -10,13 +10,13 @@ import { audited } from '../utils/audit.js'
 import { notifyAutomation } from '../utils/automation.js'
 import { HttpError } from '../utils/httpError.js'
 import { hashPassword } from '../utils/password.js'
-import { bodyOf, idParam, oneOf, pageParams, queryText } from '../utils/validate.js'
+import { validated, validatedQuery } from '../middlewares/validateRequest.js'
+import type { deletionListSchema, deletionResolutionSchema } from '../validators/governance.js'
 
 /** GET /api/admin/deletion-requests?status= — solicitudes de baja de todas las empresas. */
-export async function listDeletionRequests(req: Request, res: Response): Promise<void> {
-  const { limit, offset, page } = pageParams(req.query)
-  const status = queryText(req.query.status, 12)
-  const where = status ? { status: oneOf(status, DELETION_STATUSES, 'Estado') } : {}
+export async function listDeletionRequests(_req: Request, res: Response): Promise<void> {
+  const { limit, offset, page, status } = validatedQuery<typeof deletionListSchema>(res)
+  const where = status ? { status } : {}
   const { rows, count } = await DeletionRequest.findAndCountAll({ where, order: [['createdAt', 'DESC']], limit, offset })
   const [items, emails] = await Promise.all([withTenantNames(rows), accountEmails('user', rows.map((r) => r.userId))])
   res.json({ page, total: count, items: items.map((item) => ({ ...item, userEmail: emails.get(String(item.userId)) ?? null })) })
@@ -31,10 +31,10 @@ export async function listDeletionRequests(req: Request, res: Response): Promise
 export async function resolveDeletionRequest(req: Request, res: Response): Promise<void> {
   if (req.user?.kind !== 'super_admin') throw new HttpError(403, 'No tiene permiso para esta acción')
   const adminId = req.user.id
-  const request = await DeletionRequest.findByPk(idParam(req.params.id, 'Solicitud'))
+  const request = await DeletionRequest.findByPk(String(req.params.id))
   if (!request) throw new HttpError(404, 'Solicitud no encontrada')
   if (request.status !== 'pending') throw new HttpError(409, 'La solicitud ya fue resuelta')
-  const status = oneOf(bodyOf(req).status, ['completed', 'rejected'] as const, 'Estado')
+  const { status } = validated<typeof deletionResolutionSchema>(res)
   // Datos de contacto tomados ANTES de anonimizar: con ellos se avisa al usuario cómo terminó.
   const [user, tenant] = await Promise.all([
     User.findOne({ where: { id: request.userId, tenantId: request.tenantId } }),

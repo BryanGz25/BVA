@@ -3,9 +3,8 @@ import { Tenant } from '../models/index.js'
 import { Campaign, ClientRequest, TenantModule } from '../models/platform.js'
 import { audited } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
-import { bodyOf, optionalText, text } from '../utils/validate.js'
-import { validated } from '../middlewares/validateBody.js'
-import { isBot, type publicRequestSchema } from '../validators/requests.js'
+import { skippedBody, validated } from '../middlewares/validateRequest.js'
+import type { publicRequestSchema, trackSchema } from '../validators/requests.js'
 import { idFromTrackingCode, trackingCodeFor } from '../utils/trackingCode.js'
 import { notifyAutomation } from '../utils/automation.js'
 import { recordRequestConsents } from '../services/consents.js'
@@ -47,13 +46,6 @@ export async function getSite(req: Request, res: Response): Promise<void> {
   })
 }
 
-/** Versión de un documento legal aceptado (p. ej. "2026-11-30"): texto corto, opcional. */
-function legalVersion(value: unknown, label: string): string | null {
-  const version = optionalText(value, label, 40) ?? null
-  if (version && !/^[\w.-]+$/.test(version)) throw new HttpError(400, `${label}: formato no válido`)
-  return version
-}
-
 /**
  * POST /api/requests — formulario de contacto público (de la web de BVA o de la de un cliente).
  * Pide consentimiento expreso (Ley 8968) y tiene un campo trampa `website` para bots.
@@ -61,27 +53,22 @@ function legalVersion(value: unknown, label: string): string | null {
  * aceptar los términos. Responde con el código para darle seguimiento en /seguimiento.
  */
 export async function createRequest(req: Request, res: Response): Promise<void> {
-  const body = bodyOf(req)
   // Un bot rellena todos los campos: se responde "recibido" sin guardar nada.
-  if (isBot(body)) {
+  if (skippedBody(res)) {
     res.status(202).json({ ok: true })
     return
   }
-  const { name, email: address, phone, message, businessType, offering } = validated<typeof publicRequestSchema>(res)
+  const { name, email: address, phone, message, businessType, offering, tenantSlug, intent: type, termsAccepted, privacyVersion, ...legal } =
+    validated<typeof publicRequestSchema>(res)
 
   let tenantId: string | number | null = null
-  if (body.tenantSlug !== undefined && body.tenantSlug !== null) {
-    const tenant = await Tenant.findActiveBySlug(text(body.tenantSlug, 'Negocio', 63))
+  if (tenantSlug !== null) {
+    const tenant = await Tenant.findActiveBySlug(tenantSlug)
     if (!tenant) throw new HttpError(404, 'Negocio no encontrado')
     tenantId = tenant.id
   }
 
-  const type = body.intent === 'purchase' ? 'purchase' : 'contact'
-  if (type === 'purchase' && body.termsAccepted !== true) {
-    throw new HttpError(400, 'Para contratar debe aceptar los términos y condiciones')
-  }
-  const privacyVersion = legalVersion(body.privacyVersion, 'Versión de la política')
-  const termsVersion = type === 'purchase' || body.termsAccepted === true ? legalVersion(body.termsVersion, 'Versión de los términos') : null
+  const termsVersion = type === 'purchase' || termsAccepted ? legal.termsVersion : null
 
   // La solicitud y la prueba del consentimiento (qué versión aceptó y cuándo, en la bitácora que no
   // se puede alterar) se guardan en una sola transacción: o quedan las dos o ninguna.
@@ -101,7 +88,7 @@ export async function createRequest(req: Request, res: Response): Promise<void> 
       },
     }
   })
-  await recordRequestConsents(req, request, { privacyVersion, termsAccepted: body.termsAccepted === true, termsVersion })
+  await recordRequestConsents(req, request, { privacyVersion, termsAccepted, termsVersion })
   const trackingCode = trackingCodeFor(request.id)
   // Sin await: n8n se entera después; la respuesta no espera a la automatización.
   void notifyAutomation('request.created', { trackingCode, type, offering, tenantId, name, email: address, phone, businessType, message })
@@ -114,10 +101,9 @@ export async function createRequest(req: Request, res: Response): Promise<void> 
  * Código falso, firma mala o correo distinto responden lo mismo (404) para no revelar nada.
  * Solo devuelve el estado y fechas: nunca notas internas, responsable ni datos de contacto.
  */
-export async function trackRequest(req: Request, res: Response): Promise<void> {
-  const body = bodyOf(req)
-  const id = idFromTrackingCode(body.code)
-  const address = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
+export async function trackRequest(_req: Request, res: Response): Promise<void> {
+  const { code, email: address } = validated<typeof trackSchema>(res)
+  const id = idFromTrackingCode(code)
   const request = id ? await ClientRequest.findByPk(id) : null
   if (!request || request.email !== address) throw new HttpError(404, 'No encontramos una solicitud con ese código y correo')
   res.json({

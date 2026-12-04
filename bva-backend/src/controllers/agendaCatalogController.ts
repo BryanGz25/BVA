@@ -1,8 +1,9 @@
 import type { Request, Response } from 'express'
 import { Service, Staff } from '../models/serviceModule.js'
 import { findOwned } from '../services/ownedRecords.js'
-import { decimal, auditedWrite, entry, moneyValue, optionalEmail, personal, phoneValue, tenantActor, type TenantActor } from '../utils/tenantData.js'
-import { bodyOf, boolean, integer, optionalText, pick, text } from '../utils/validate.js'
+import { decimal, auditedWrite, entry, personal, tenantActor, type TenantActor } from '../utils/tenantData.js'
+import { defined, validated } from '../middlewares/validateRequest.js'
+import type { newServiceSchema, newStaffSchema, serviceChangesSchema, staffChangesSchema } from '../validators/agenda.js'
 
 const serviceView = (s: Service) => ({
   id: s.id,
@@ -23,28 +24,6 @@ const staffView = (actor: TenantActor, s: Staff) => ({
   isActive: s.isActive,
 })
 
-function parseService(raw: Record<string, unknown>, creating: boolean) {
-  const body = pick(raw, ['name', 'description', 'durationMin', 'price', 'isActive'] as const)
-  const data: Partial<Pick<Service, 'name' | 'description' | 'durationMin' | 'price' | 'isActive'>> = {}
-  if (creating || body.name !== undefined) data.name = text(body.name, 'Nombre', 120)
-  if (body.description !== undefined) data.description = optionalText(body.description, 'Descripción', 1000) ?? null
-  if (creating || body.durationMin !== undefined) data.durationMin = integer(body.durationMin, 'Duración (minutos)', 5, 1440)
-  if (creating || body.price !== undefined) data.price = moneyValue(body.price, 'Precio')
-  if (body.isActive !== undefined) data.isActive = boolean(body.isActive, 'Activo')
-  return data
-}
-
-function parseStaff(raw: Record<string, unknown>, creating: boolean) {
-  const body = pick(raw, ['fullName', 'specialty', 'email', 'phone', 'isActive'] as const)
-  const data: Partial<Pick<Staff, 'fullName' | 'specialty' | 'email' | 'phone' | 'isActive'>> = {}
-  if (creating || body.fullName !== undefined) data.fullName = text(body.fullName, 'Nombre', 150)
-  if (body.specialty !== undefined) data.specialty = optionalText(body.specialty, 'Especialidad', 120) ?? null
-  if (body.email !== undefined) data.email = optionalEmail(body.email) ?? null
-  if (body.phone !== undefined) data.phone = phoneValue(body.phone) ?? null
-  if (body.isActive !== undefined) data.isActive = boolean(body.isActive, 'Activo')
-  return data
-}
-
 /** GET /api/agenda/services */
 export async function listServices(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
@@ -55,7 +34,7 @@ export async function listServices(req: Request, res: Response): Promise<void> {
 /** POST /api/agenda/services — catálogo: solo owner o admin. */
 export async function createService(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
-  const data = parseService(bodyOf(req), true)
+  const data = defined(validated<typeof newServiceSchema>(res))
   const row = await auditedWrite(req, async (transaction) => {
     const created = await Service.create({ ...data, name: data.name!, durationMin: data.durationMin!, price: data.price!, tenantId: actor.tenantId }, { transaction })
     return { result: created, entry: entry(actor, 'agenda.service.create', 'service', created.id) }
@@ -66,7 +45,7 @@ export async function createService(req: Request, res: Response): Promise<void> 
 /** PATCH /api/agenda/services/:id */
 export async function updateService(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
-  const data = parseService(bodyOf(req), false)
+  const data = defined(validated<typeof serviceChangesSchema>(res))
   const row = await auditedWrite(req, async (transaction) => {
     const service = await findOwned(Service, actor.tenantId, req.params.id, 'Servicio', { transaction })
     await service.update(data, { transaction })
@@ -85,7 +64,7 @@ export async function listStaff(req: Request, res: Response): Promise<void> {
 /** POST /api/agenda/staff — solo owner o admin. */
 export async function createStaff(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
-  const data = parseStaff(bodyOf(req), true)
+  const data = defined(validated<typeof newStaffSchema>(res))
   const row = await auditedWrite(req, async (transaction) => {
     const created = await Staff.create({ ...data, fullName: data.fullName!, tenantId: actor.tenantId }, { transaction })
     return { result: created, entry: entry(actor, 'agenda.staff.create', 'staff', created.id) }
@@ -96,7 +75,7 @@ export async function createStaff(req: Request, res: Response): Promise<void> {
 /** PATCH /api/agenda/staff/:id */
 export async function updateStaff(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
-  const data = parseStaff(bodyOf(req), false)
+  const data = defined(validated<typeof staffChangesSchema>(res))
   const row = await auditedWrite(req, async (transaction) => {
     const staff = await findOwned(Staff, actor.tenantId, req.params.id, 'Profesional', { transaction })
     await staff.update(data, { transaction })
