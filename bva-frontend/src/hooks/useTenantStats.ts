@@ -7,7 +7,7 @@ const { stats: text } = crm
 
 /** Cifras de los módulos activos, listas para mostrar en tarjetas. */
 export function statTiles(stats: TenantStats): { label: string; value: string }[] {
-  const { crm: clients, appointments, tourism, commerce, receivables, logistics } = stats
+  const { crm: clients, appointments, tourism, commerce, receivables, logistics, whatsapp } = stats
   const tile = (label: string, value: string | number) => ({ label, value: String(value) })
   return [
     ...(clients ? [tile(text.customers, clients.customers), tile(text.openLeads, clients.openLeads), tile(text.newRequests, clients.newRequests)] : []),
@@ -16,6 +16,7 @@ export function statTiles(stats: TenantStats): { label: string; value: string }[
     ...(commerce ? [tile(text.monthSales, money(commerce.monthSales)), tile(text.monthOrders, commerce.monthOrders), tile(text.lowStock, commerce.lowStock)] : []),
     ...(receivables ? [tile(text.overdue, receivables.overdue), tile(text.overdueBalance, money(receivables.overdueBalance))] : []),
     ...(logistics ? [tile(text.dispatches, logistics.dispatchesToday)] : []),
+    ...(whatsapp ? [tile(text.whatsappToAttend, whatsapp.toAttend)] : []),
   ]
 }
 

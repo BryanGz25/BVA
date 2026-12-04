@@ -16,6 +16,7 @@ import LiveSubscriptions from './LiveSubscriptions'
 import LivePayments from './LivePayments'
 import LiveRevenue from './LiveRevenue'
 import AdminDeletions from './AdminDeletions'
+import LiveReceivedInvoices from './LiveReceivedInvoices'
 import { adminLive } from '../../content/es'
 
 /** `initial`: filtro con el que abre la sección cuando se llega desde «Por atender». */
@@ -33,6 +34,7 @@ const SECTIONS: Record<string, ComponentType<SectionProps>> = {
   subscriptions: LiveSubscriptions,
   payments: LivePayments,
   income: LiveRevenue,
+  invoices: LiveReceivedInvoices,
   requests: LiveRequests,
   campaigns: LiveCampaigns,
   audit: LiveAudit,

@@ -192,6 +192,7 @@ export function initModels(connection: Sequelize) {
   // Bandeja de WhatsApp.
   ownedByTenant(WahaMessage)
   ownedByTenant(WahaRule)
+  WahaMessage.belongsTo(User, { as: 'handler', foreignKey: 'handledBy', ...restrict })
   // Pagos de las suscripciones.
   ownedByTenant(SubscriptionPayment)
   SubscriptionPayment.belongsTo(Subscription, { foreignKey: 'subscriptionId', ...restrict })

@@ -140,6 +140,22 @@ export async function getJson<T>(
   }
 }
 
+/** Descarga un archivo (Blob) por GET, con el mismo manejo de errores y tiempo límite. */
+export async function getBlob(
+  url: string,
+  { timeoutMs = 30000, credentials }: { timeoutMs?: number; credentials?: RequestCredentials } = {},
+): Promise<Blob> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    const response = await fetch(url, { credentials, signal: controller.signal })
+    if (!response.ok) throw await failure(response)
+    return await response.blob()
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 type SendOptions = { timeoutMs?: number; credentials?: RequestCredentials }
 
 /** PUT y DELETE: mismo manejo de errores y tiempo límite. Una respuesta vacía (204) devuelve null. */
