@@ -37,7 +37,68 @@ export class LegalDocument extends Model<InferAttributes<LegalDocument>, InferCr
   }
 }
 
+/* ───────────── Facturas recibidas en el buzón de BVA (n8n) ───────────── */
+
+export const INVOICE_FORMATS = ['xml', 'pdf'] as const
+export const RECEIVED_INVOICE_STATUSES = ['pending', 'reviewed', 'discarded'] as const
+export type ReceivedInvoiceStatus = (typeof RECEIVED_INVOICE_STATUSES)[number]
+
+/**
+ * Factura que n8n leyó del buzón de BVA (XML de Hacienda o texto de un PDF). Es de BVA, no de una
+ * empresa cliente: la revisa el super administrador. `eventId` es único: un aviso repetido de n8n
+ * no crea otra fila. En un PDF los campos quedan en null hasta revisarlo y se guarda su texto.
+ */
+export class ReceivedInvoice extends Model<InferAttributes<ReceivedInvoice>, InferCreationAttributes<ReceivedInvoice>> {
+  declare id: CreationOptional<Id>
+  declare eventId: string
+  declare format: (typeof INVOICE_FORMATS)[number]
+  declare issuer: string | null
+  declare taxId: string | null
+  declare number: string | null
+  declare issuedAt: string | null
+  declare total: string | null
+  declare currency: string | null
+  declare text: string | null
+  declare status: CreationOptional<ReceivedInvoiceStatus>
+  declare receivedAt: Date
+  declare reviewedBy: CreationOptional<Id | null>
+  declare reviewedAt: CreationOptional<Date | null>
+  declare createdAt: CreationOptional<Date>
+  declare updatedAt: CreationOptional<Date>
+}
+
 export function initPlatformContent(sequelize: Sequelize): void {
+  ReceivedInvoice.init(
+    {
+      id: primaryKey,
+      eventId: { type: DataTypes.STRING(64), allowNull: false },
+      format: { type: DataTypes.ENUM(...INVOICE_FORMATS), allowNull: false },
+      issuer: { type: DataTypes.STRING(200), allowNull: true },
+      taxId: { type: DataTypes.STRING(20), allowNull: true },
+      number: { type: DataTypes.STRING(50), allowNull: true },
+      // Tal como viene en el documento (fecha con zona horaria de Hacienda).
+      issuedAt: { type: DataTypes.STRING(40), allowNull: true },
+      total: { type: DataTypes.DECIMAL(20, 5), allowNull: true },
+      currency: { type: DataTypes.CHAR(3), allowNull: true },
+      text: { type: DataTypes.TEXT, allowNull: true },
+      status: { type: DataTypes.ENUM(...RECEIVED_INVOICE_STATUSES), allowNull: false, defaultValue: 'pending' },
+      receivedAt: { type: DataTypes.DATE(3), allowNull: false },
+      reviewedBy: foreignKey(true),
+      reviewedAt: { type: DataTypes.DATE(3), allowNull: true },
+      createdAt: DataTypes.DATE(3),
+      updatedAt: DataTypes.DATE(3),
+    },
+    {
+      sequelize,
+      underscored: true,
+      tableName: 'received_invoices',
+      indexes: [
+        { unique: true, fields: ['event_id'], name: 'uq_received_invoices_event' },
+        { fields: ['status', 'id'], name: 'ix_received_invoices_status' },
+      ],
+    },
+  )
+
   PlatformNote.init(
     {
       id: primaryKey,

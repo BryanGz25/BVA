@@ -148,6 +148,12 @@ export const config = Object.freeze({
     /** disabled (recomendado para agentes), enabled u omit (proveedores que no conocen el parámetro). */
     thinking: parseThinking(process.env.AGENTS_LLM_THINKING),
     /**
+     * Tiempo máximo de una ejecución pedida por HTTP. Cloudflare (nube naranja) corta a los 100 s
+     * con un 524: por debajo de eso el cliente siempre recibe la respuesta, y una ejecución que se
+     * pasa termina en error y se devuelve al cupo en vez de cobrarse sin que nadie la vea.
+     */
+    runDeadlineMs: integer('AGENTS_RUN_DEADLINE_MS', 90_000, 1_000, 150_000),
+    /**
      * Slug de la empresa de BVA. Solo sirve para MARCARLA al arrancar (`isPlatform`) si todavía
      * ninguna lo está; el acceso a los agentes internos se decide por `tenants.is_platform`.
      */
