@@ -10,13 +10,14 @@ import {
 import type { ModuleKey } from '../config/modules.js'
 import type { Id } from '../models/shared.js'
 import { addCycle } from '../services/billingService.js'
+import { modularMonthly } from '../config/pricing.js'
 
 const DAY_MS = 86_400_000
 const day = (offset: number, now: Date) => new Date(now.getTime() + offset * DAY_MS).toISOString().slice(0, 10)
 /** Una hora fija (UTC) de un día relativo a hoy: 15:00 UTC son las 9 a. m. en Costa Rica. */
 const at = (offset: number, hour: number, now: Date) => new Date(`${day(offset, now)}T${String(hour).padStart(2, '0')}:00:00Z`)
 
-type Context = { tenantId: Id; slug: string; now: Date; transaction: Transaction }
+type Context = { tenantId: Id; slug: string; modules: readonly ModuleKey[]; now: Date; transaction: Transaction }
 
 async function customers({ tenantId, slug, transaction }: Context): Promise<void> {
   const people = [['María Solano Rojas', 'maria'], ['José Pérez Mora', 'jose'], ['Sofía Chaves León', 'sofia']] as const
@@ -115,17 +116,19 @@ async function social(ctx: Context): Promise<void> {
   )
 }
 
-async function billing({ tenantId, now, transaction }: Context): Promise<void> {
+/** Suscripción de ejemplo con la mensualidad que el sitio cotiza para esos módulos (con IVA). */
+async function billing({ tenantId, modules, now, transaction }: Context): Promise<void> {
   const tenant = await Tenant.findByPk(tenantId, { transaction })
   const trial = tenant?.status === 'trial'
   const start = day(-10, now)
+  const price = modularMonthly(modules).toFixed(2)
   const subscription = await Subscription.create(
-    { tenantId, plan: 'growth', status: trial ? 'trialing' : 'active', price: '30000.00', currentPeriodStart: start, currentPeriodEnd: addCycle(start, 'monthly') },
+    { tenantId, plan: 'growth', status: trial ? 'trialing' : 'active', price, currentPeriodStart: start, currentPeriodEnd: addCycle(start, 'monthly') },
     { transaction },
   )
   if (trial) return
   await SubscriptionPayment.create(
-    { tenantId, subscriptionId: subscription.id, amount: '30000.00', method: 'sinpe', paidOn: start, reference: 'DEMO-0001' },
+    { tenantId, subscriptionId: subscription.id, amount: price, method: 'sinpe', paidOn: start, reference: 'DEMO-0001' },
     { transaction },
   )
 }
@@ -154,7 +157,7 @@ export async function seedSamples(tenant: Tenant, modules: readonly ModuleKey[],
     if (group.needs && !group.needs.some((key) => modules.includes(key))) continue
     await sequelize.transaction(async (transaction) => {
       if ((await group.model.count({ where: { tenantId: tenant.id }, transaction })) > 0) return
-      await group.create({ tenantId: tenant.id, slug: tenant.slug, now, transaction })
+      await group.create({ tenantId: tenant.id, slug: tenant.slug, modules, now, transaction })
     })
   }
 }
