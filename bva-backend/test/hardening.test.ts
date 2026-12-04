@@ -351,6 +351,8 @@ test('en producción se exigen N8N_WEBHOOK_SECRET (si hay webhook) y TRACKING_SE
       env: {
         ...process.env,
         NODE_ENV: 'production',
+        // Fijo aquí: el .env de cada computadora puede traer la pasarela simulada (prohibida en producción).
+        PAYMENTS_PROVIDER: 'onvo',
         CORS_ORIGIN: 'https://bva.cr',
         N8N_WEBHOOK_SECRET: 'secreto-de-n8n-para-las-pruebas-123',
         TRACKING_SECRET: 'llave-de-seguimiento-de-mas-de-32-caracteres',

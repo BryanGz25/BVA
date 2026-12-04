@@ -18,7 +18,7 @@ import { Consent, PasswordResetToken, initAccount } from './account.js'
 import { RequestAssignment, TenantRequestNote, initTenantRequests } from './tenantRequests.js'
 import { WahaMessage, WahaRule, initWaha } from './waha.js'
 import { SubscriptionPayment, initBilling } from './billing.js'
-import { LegalDocument, PlatformNote, initPlatformContent } from './platformContent.js'
+import { LegalDocument, PlatformNote, ReceivedInvoice, initPlatformContent } from './platformContent.js'
 import { SocialPost, initSocial } from './social.js'
 import { StoredFile, initFiles } from './files.js'
 import {
@@ -35,7 +35,7 @@ export { Vehicle, Driver, Dispatch, DispatchStop, Receivable }
 export { Consent, PasswordResetToken }
 export { RequestAssignment, TenantRequestNote }
 export { WahaMessage, WahaRule }
-export { SubscriptionPayment, PlatformNote, LegalDocument, SocialPost, StoredFile }
+export { SubscriptionPayment, PlatformNote, LegalDocument, ReceivedInvoice, SocialPost, StoredFile }
 export { AgentOrder, AgentPayment, AgentProduct, AgentQuota, AgentSubscription, AgentTrial, PaymentCustomer, PaymentEvent }
 export { ValidationError } from './User.js'
 
@@ -199,6 +199,7 @@ export function initModels(connection: Sequelize) {
   ownedByTenant(PlatformNote)
   PlatformNote.belongsTo(SuperAdmin, { as: 'author', foreignKey: 'authorId', ...restrict })
   LegalDocument.belongsTo(SuperAdmin, { as: 'publisher', foreignKey: 'publishedBy', ...restrict })
+  ReceivedInvoice.belongsTo(SuperAdmin, { as: 'reviewer', foreignKey: 'reviewedBy', ...restrict })
   // Redes sociales y archivos de las empresas.
   ownedByTenant(SocialPost)
   SocialPost.belongsTo(User, { as: 'author', foreignKey: 'createdBy', ...restrict })
@@ -211,7 +212,7 @@ export function initModels(connection: Sequelize) {
     SuperAdmin, Session, LoginAttempt, SecurityBlock, AuditLog, TenantModule, Campaign, ClientRequest, RequestNote, AiAgent,
     DeletionRequest, Agent, AgentLicense, AgentToken, AgentRun, Vehicle, Driver, Dispatch, DispatchStop, Receivable,
     Consent, PasswordResetToken, RequestAssignment, TenantRequestNote,
-    WahaRule, WahaMessage, SubscriptionPayment, PlatformNote, LegalDocument, SocialPost, StoredFile,
+    WahaRule, WahaMessage, SubscriptionPayment, PlatformNote, LegalDocument, ReceivedInvoice, SocialPost, StoredFile,
     AgentProduct, AgentOrder, AgentSubscription, AgentPayment, PaymentEvent, AgentQuota, AgentTrial, PaymentCustomer,
   }
 }

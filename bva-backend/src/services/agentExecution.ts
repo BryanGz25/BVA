@@ -1,4 +1,5 @@
 import { AgentInputError, runAgent, type AgentDefinition } from 'bva-agents'
+import { config } from '../config/env.js'
 import { AgentRun, type Agent, type Tenant } from '../models/index.js'
 import type { Id } from '../models/shared.js'
 import { HttpError } from '../utils/httpError.js'
@@ -48,6 +49,7 @@ export async function executeAgent({ tenant, agent, catalogEntry, body, platform
       data: createAgentDataPort(tenant.id, { platform, timezone: tenant.timezone }),
     },
     llm,
+    { deadlineMs: config.agents.runDeadlineMs },
   )
   if (outcome.internalError) {
     logger.error('fallo interno de un agente', { agent: agent.code, tenantId: String(tenant.id), error: outcome.internalError })

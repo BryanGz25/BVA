@@ -11,6 +11,7 @@ import { deleteFile, downloadFile, listFiles, uploadFile } from '../controllers/
 import { listLegal, publishLegal } from '../controllers/legalController.js'
 import { runClientFollowUp } from '../controllers/platformAgentController.js'
 import { createPlatformNote, listPlatformNotes, updatePlatformNote } from '../controllers/platformNoteController.js'
+import { getReceivedInvoice, listReceivedInvoices, reviewReceivedInvoice } from '../controllers/receivedInvoiceController.js'
 import { listRoles } from '../controllers/rolesController.js'
 import {
   createSocialPost, deleteSocialPost, listSocialPosts, reviewSocialPost, submitSocialPost, updateSocialPost,
@@ -23,6 +24,7 @@ import { validateBody, validateIds, validateParams, validateQuery } from '../mid
 import * as subsV from '../validators/subscriptions.js'
 import * as legalV from '../validators/legal.js'
 import * as notesV from '../validators/platformNotes.js'
+import * as invoicesV from '../validators/invoices.js'
 import { brandingOptions, brandingSchema } from '../validators/branding.js'
 import { agentInputSchema } from '../validators/agents.js'
 import * as socialV from '../validators/social.js'
@@ -50,6 +52,10 @@ export function createPlatformRouter(limiters: ReturnType<typeof createRateLimit
   router.get('/notes', validateQuery(notesV.noteListSchema), listPlatformNotes)
   router.post('/notes', validateBody(notesV.newNoteSchema), createPlatformNote)
   router.patch('/notes/:id', validateBody(notesV.noteChangesSchema), updatePlatformNote)
+  // Facturas que n8n recibió en el buzón de BVA.
+  router.get('/invoices', validateQuery(invoicesV.receivedInvoiceListSchema), listReceivedInvoices)
+  router.get('/invoices/:id', getReceivedInvoice)
+  router.patch('/invoices/:id', validateBody(invoicesV.invoiceReviewSchema), reviewReceivedInvoice)
   // Cada ejecución gasta saldo del proveedor de IA.
   const runs = makeLimiter({ name: 'platformRuns', windowMs: 60_000, limit: 10 }, store)
   router.post('/agents/clients/run', runs, validateBody(agentInputSchema), runClientFollowUp)
