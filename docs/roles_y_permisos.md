@@ -66,7 +66,7 @@ Todas las rutas cuelgan de `/api`. Estados: **Hecho** (misma ruta), **Equivalent
 | Webhooks de n8n | `POST /webhooks/n8n/:flujo` | No aplica | Ver abajo |
 | Páginas legales | `GET /public/legal/:documento` | Hecho | `terminos`, `privacidad`, `cookies`; SA publica con `PUT /admin/legal/:documento`. El sitio todavía muestra el texto de `content/es.ts` y no hay pantalla de edición |
 
-Fuera de la matriz: `POST /api/webhooks/waha` (mensajes de WhatsApp firmados, ver [`../agents/WAHA.md`](../agents/WAHA.md)).
+Fuera de la matriz: `POST /api/webhooks/waha` (mensajes de WhatsApp firmados, ver [`whatsapp-waha.md`](whatsapp-waha.md)).
 
 ## Por qué no hay webhook entrante de n8n
 

@@ -195,7 +195,7 @@ Ver la equivalencia de roles en [`../docs/roles_y_permisos.md`](../docs/roles_y_
 
 ### WhatsApp (WAHA)
 
-`/webhooks/waha` se monta antes de CORS, CSRF y del lector de JSON, y es la única ruta sin comprobación de `Origin`. Cuerpo en crudo (64 kB), HMAC-SHA512, tabla `waha_messages` con índice único y borrado a los 90 días. Detalle en [`../agents/WAHA.md`](../agents/WAHA.md).
+`/webhooks/waha` se monta antes de CORS, CSRF y del lector de JSON, y es la única ruta sin comprobación de `Origin`. Cuerpo en crudo (64 kB), HMAC-SHA512, tabla `waha_messages` con índice único y borrado a los 90 días. Detalle en [`docs/whatsapp-waha.md`](../docs/whatsapp-waha.md).
 
 ## Automatización (n8n)
 

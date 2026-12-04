@@ -132,7 +132,7 @@ Límites a tener en cuenta con DeepSeek: no lee ni genera imágenes (el lector d
 
 ## Comandos
 
-El canal de WhatsApp tiene una [integración WAHA para el backend de BVA](WAHA.md).
+El canal de WhatsApp tiene una [integración WAHA para el backend de BVA](../docs/whatsapp-waha.md).
 
 ```bash
 npm install
@@ -150,4 +150,4 @@ npm run build   # genera dist/, que es lo que importa el backend
 
 ## Contacto verificado desde la API
 
-`contactoVerificado` en `POST /api/agents/support/run` solo debe enviarlo una integración del servidor que haya comprobado el canal. El webhook de WhatsApp del backend lo arma con el número firmado por WAHA (ver `WAHA.md`).
+`contactoVerificado` en `POST /api/agents/support/run` solo debe enviarlo una integración del servidor que haya comprobado el canal. El webhook de WhatsApp del backend lo arma con el número firmado por WAHA (ver [docs/whatsapp-waha.md](../docs/whatsapp-waha.md)).

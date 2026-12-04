@@ -8,7 +8,7 @@ Tres proyectos, todos en TypeScript:
 
 Los agentes viven en `agents/` (paquete aparte, no en `bva-backend/src/services/`) porque no dependen de Express ni de la base de datos: reciben un puerto de datos filtrado por empresa y se prueban solos.
 
-Documentos: [roles y permisos](docs/roles_y_permisos.md) · [despliegue](docs/despliegue.md) · [automatizaciones](docs/automatizaciones.md) · [WhatsApp con WAHA](agents/WAHA.md) · [pendientes](docs/auditoria/Pendientes_revision_2026-11-30.md).
+Documentos: [roles y permisos](docs/roles_y_permisos.md) · [despliegue](docs/despliegue.md) · [automatizaciones](docs/automatizaciones.md) · [WhatsApp con WAHA](docs/whatsapp-waha.md) · [pendientes](docs/auditoria/Pendientes_revision_2026-11-30.md).
 
 ## Arranque local
 
