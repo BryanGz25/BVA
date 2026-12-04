@@ -14,6 +14,8 @@ import PanelPrivacy from '../components/panel/PanelPrivacy'
 import CrmPanel from '../components/crm/CrmPanel'
 import PanelProfile from '../components/panel/PanelProfile'
 import PanelBranding from '../components/panel/PanelBranding'
+import PanelFiles from '../components/panel/PanelFiles'
+import PanelWhatsapp from '../components/panel/PanelWhatsapp'
 import { useAdminTheme } from '../hooks/useAdminTheme'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { useTenantSession } from '../hooks/useTenantSession'
@@ -87,7 +89,9 @@ export default function PanelPage() {
         <div key={current} className="min-w-0 animate-panel-in">
           {current === 'inicio' && <PanelHome session={session} tabs={tabs} onTab={setTab} />}
           {current === 'solicitudes' && <PanelRequests canConvert={session.modules.includes('crm')} />}
+          {current === 'whatsapp' && <PanelWhatsapp role={user.role} />}
           {isCrmTab(current) && <CrmPanel tab={current} role={user.role} company={tenant.name} modules={session.modules} />}
+          {current === 'archivos' && <PanelFiles role={user.role} />}
           {current === 'modulos' && <PanelModules active={session.modules} company={tenant.name} />}
           {current === 'agentes' && <PanelAgents role={user.role} modules={session.modules} company={tenant.name} />}
           {current === 'equipo' && <PanelTeam role={user.role} selfId={user.id} />}

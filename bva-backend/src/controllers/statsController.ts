@@ -12,6 +12,8 @@ import { addDays, dayBounds, tenantActor, todayIn } from '../utils/tenantData.js
 import { SOLD } from './orderController.js'
 import { LOW_STOCK_DEFAULT } from '../validators/commerce.js'
 import { occupancyFor } from '../services/tourism.js'
+import { WahaMessage } from '../models/waha.js'
+import { toAttendWhere } from './wahaMessageController.js'
 
 const WEEKS = 8
 const DAY_MS = 86_400_000
@@ -91,6 +93,8 @@ export async function tenantStats(req: Request, res: Response): Promise<void> {
     ...(has('appointments') ? { appointments: await agendaStats(tenantId, dayBounds(today, timezone).start) } : {}),
     ...(has('tourism') ? { tourism: await tourismStats(tenantId, today) } : {}),
     ...(has('commerce') ? await commerceStats(tenantId, today, timezone) : {}),
+    // WhatsApp va con los agentes de IA: mensajes que el bot no respondió y nadie atendió.
+    ...(has('ai_agents') ? { whatsapp: { toAttend: await WahaMessage.count({ where: toAttendWhere(tenantId) }) } } : {}),
   }
   res.json({ modules, stats })
 }
