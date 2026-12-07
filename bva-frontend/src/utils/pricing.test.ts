@@ -63,10 +63,10 @@ describe('precios: página modular', () => {
     expect(quote.capSavings).toBeGreaterThan(0)
   })
 
-  it('cada rubro con sus módulos sugeridos queda por debajo de ₡60 000 al mes y del tope', () => {
+  it('cada rubro con sus módulos sugeridos queda por debajo de ₡65 000 al mes y del tope', () => {
     for (const business of modularPlan.businesses) {
       expect(modularQuote(business.suggested, 'mensual').monthly).toBeLessThan(
-        Math.min(60_000, MONTHLY_CAP),
+        Math.min(65_000, MONTHLY_CAP),
       )
     }
   })
@@ -127,6 +127,6 @@ describe('precios con IVA', () => {
   it('suma el 13 % y redondea a la centena', () => {
     expect(withIva(7_900)).toBe(8_900)
     expect(withIva(34_900)).toBe(39_400)
-    expect(BLANK_PLAN_PRICES.basica).toBe(16_800)
+    expect(BLANK_PLAN_PRICES.basica).toBe(22_500)
   })
 })

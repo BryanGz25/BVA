@@ -2322,6 +2322,7 @@ export const pricing = {
   note: 'Precios en colones, IVA incluido. 14 días de prueba gratis en cualquier plan. Ofrecemos financiamiento y pago por meses según el proyecto: escríbanos y nos adaptamos a su presupuesto.',
   benefits: [
     { id: 'prueba', label: '14 días de prueba gratis', when: 'siempre' },
+    { id: 'servidor', label: 'Su propio servidor y base de datos, solo para su negocio', when: 'siempre' },
     {
       id: 'hosting',
       label: 'Hosting, certificado de seguridad y respaldos diarios',
@@ -2370,10 +2371,10 @@ export const pricing = {
     {
       id: 'premium',
       name: 'Premium',
-      tagline: 'Para crecer sin límites',
+      tagline: 'Para crecer con su negocio',
       features: [
-        'Secciones ilimitadas',
-        'Catálogo ilimitado con fotos',
+        'Hasta 8 secciones',
+        'Catálogo de hasta 100 productos con fotos',
         'Blog o noticias',
         '2 cambios de diseño al mes incluidos',
         'Posicionamiento local en Google',
