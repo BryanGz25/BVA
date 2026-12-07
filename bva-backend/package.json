@@ -18,6 +18,7 @@
     "seed": "tsx src/scripts/seed.ts",
     "demo": "tsx src/scripts/demo.ts",
     "migrate": "tsx src/scripts/migrate.ts",
+    "correo:probar": "tsx src/scripts/mailCheck.ts",
     "agents:build": "npm --prefix ../agents run build",
     "agents:license": "tsx src/scripts/grantAgentLicense.ts",
     "predev": "npm run agents:build",

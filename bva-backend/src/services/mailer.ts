@@ -1,20 +1,32 @@
 import nodemailer, { type Transporter } from 'nodemailer'
 import { config } from '../config/env.js'
+import { plainTextHtml } from './mailTemplates.js'
 
-/** Correo saliente de la plataforma (texto plano: sin HTML que pueda inyectarse). */
-export type Mail = { to: string; subject: string; text: string }
+/**
+ * Correo saliente de la plataforma. Siempre lleva texto plano; el HTML sale del formato de BVA
+ * (mailTemplates.ts), que escapa cada dato. Sin `html`, se arma a partir del texto.
+ */
+export type Mail = { to: string; subject: string; text: string; html?: string }
 
 type SmtpSettings = { host: string; port: number; user: string | null; pass: string | null; from: string }
 
 /** Lee el SMTP del entorno. Sin SMTP_HOST no hay transporte (en desarrollo el correo va a la consola). */
 function readSmtp(env: NodeJS.ProcessEnv = process.env): SmtpSettings | null {
   const host = env.SMTP_HOST?.trim()
-  if (!host) return null
+  // Bajo `node --test` nunca hay SMTP: las pruebas leen el .env y no deben mandar correos reales.
+  if (!host || env.NODE_TEST_CONTEXT) return null
   const port = Number(env.SMTP_PORT ?? 587)
   if (!Number.isInteger(port) || port < 1 || port > 65_535) throw new Error('SMTP_PORT debe ser un puerto válido')
   const from = env.MAIL_FROM?.trim()
   if (!from) throw new Error('Falta MAIL_FROM (remitente de los correos)')
-  return { host, port, user: env.SMTP_USER?.trim() || null, pass: env.SMTP_PASS || null, from }
+  const user = env.SMTP_USER?.trim() || null
+  // Gmail entrega la contraseña de aplicación con espacios («abcd efgh ijkl mnop»): se quitan.
+  const pass = env.SMTP_PASS?.replace(/\s+/g, '') || null
+  if (user && !pass) {
+    console.warn(`[correo] Falta SMTP_PASS para ${user}: los correos no se envían hasta configurarla`)
+    return null
+  }
+  return { host, port, user, pass, from }
 }
 
 const smtp = readSmtp()
@@ -37,6 +49,13 @@ function getTransporter(settings: SmtpSettings): Transporter {
   return transporter
 }
 
+/** Prueba la conexión y el usuario con el servidor SMTP. Lanza el error del servidor si falla. */
+export async function verifySmtp(): Promise<{ host: string; port: number; user: string | null; from: string }> {
+  if (!smtp) throw new Error('SMTP no configurado: complete SMTP_HOST, SMTP_USER, SMTP_PASS y MAIL_FROM en el .env')
+  await getTransporter(smtp).verify()
+  return { host: smtp.host, port: smtp.port, user: smtp.user, from: smtp.from }
+}
+
 /** Correos enviados sin SMTP en desarrollo y pruebas (los últimos 50). En producción queda vacío. */
 export const devOutbox: Mail[] = []
 
@@ -56,7 +75,9 @@ export async function sendMail(mail: Mail): Promise<boolean> {
     return true
   }
   try {
-    await getTransporter(smtp).sendMail({ from: smtp.from, to: mail.to, subject: mail.subject, text: mail.text })
+    await getTransporter(smtp).sendMail({
+      from: smtp.from, to: mail.to, subject: mail.subject, text: mail.text, html: mail.html ?? plainTextHtml(mail.subject, mail.text),
+    })
     return true
   } catch (error) {
     console.error('[correo] no se pudo enviar:', (error as Error).message)

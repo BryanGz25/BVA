@@ -3,6 +3,7 @@ import { Customer } from '../models/crm.js'
 import { Order, OrderItem, Product } from '../models/commerce.js'
 import { findOwned, resolveCustomer } from '../services/ownedRecords.js'
 import { assertPaymentMethod, moveOrderStock, nextOrderNumber, orderProducts } from '../services/commerce.js'
+import { sendOrderMails } from '../services/orderMails.js'
 import { csvLabel, sendCsv } from '../utils/csv.js'
 import { HttpError } from '../utils/httpError.js'
 import { decimal, auditedWrite, entry, maskName, paged, rangeWhere, searchWhere, tenantActor, type TenantActor } from '../utils/tenantData.js'
@@ -119,6 +120,8 @@ export async function createOrder(req: Request, res: Response): Promise<void> {
   }
   const full = await Order.findOne({ where: { id: order.id, tenantId: actor.tenantId }, include: [{ model: Customer, attributes: ['id', 'fullName'] }] })
   res.status(201).json({ order: orderView(actor, full as Row) })
+  // Aviso al negocio y confirmación al cliente, con el formato de correo de BVA; nunca frena el pedido.
+  void sendOrderMails(actor.tenantId, order.id, actor.userId)
 }
 
 /** PATCH /api/commerce/orders/:id { status, paymentMethod? } — avanzar, cancelar o reembolsar. */

@@ -41,7 +41,10 @@ export const LEGAL = Object.freeze({
   privacyEmail: SITE.email,
   /** Fecha en que entran a regir los documentos (texto visible). */
   updatedAt: '30 de noviembre de 2026',
-  /** Versiones aceptadas por las personas (se guardan con cada solicitud). */
+  /**
+   * Versiones de los textos fijos. Rigen mientras BVA no publique otra desde /admin (ver
+   * services/legalService.ts). Si cambian aquí, cambie también STATIC_LEGAL_VERSIONS del backend.
+   */
   privacyVersion: '2026-11-30',
   termsVersion: '2026-11-30',
   /** Dónde se alojan los datos (servidor de la API y base de datos). */

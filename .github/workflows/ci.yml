@@ -1,0 +1,118 @@
+# Verificaciones de BVA en cada pull request y en cada cambio de main y develop.
+# Son las mismas de CLAUDE.md y AGENTS.md: un PR se une solo si todo pasa.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+# Un PR nuevo cancela la corrida anterior del mismo PR.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '22'
+
+jobs:
+  agents:
+    name: Agentes de IA
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: agents
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: agents/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  backend:
+    name: Backend (con MySQL real)
+    runs-on: ubuntu-latest
+    services:
+      # Base vacía y propia para test:mysql (su nombre debe incluir «test»).
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-solo-pruebas
+          MYSQL_DATABASE: bva_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-solo-pruebas"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    defaults:
+      run:
+        working-directory: bva-backend
+    env:
+      # Solo para las pruebas: ningún secreto real vive en el repositorio ni en la CI.
+      JWT_SECRET: secreto-de-ci-con-mas-de-32-caracteres-para-pruebas
+      BCRYPT_ROUNDS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            agents/package-lock.json
+            bva-backend/package-lock.json
+      - run: npm ci --prefix ../agents
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Pruebas contra MySQL 8.4
+        run: npm run test:mysql
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: '3306'
+          DB_USER: root
+          DB_PASSWORD: ci-solo-pruebas
+          MYSQL_TEST_DB: bva_test
+      - run: npm run build
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bva-frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: bva-frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      # Sin VITE_SITE_URL https el build no es estricto: comprueba que compila, no que tenga datos reales.
+      - run: npm run build
+
+  docker:
+    name: Imágenes Docker y compose
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: El compose es válido con el .env de ejemplo
+        run: |
+          cp deploy/.env.example deploy/.env
+          # Valores de relleno solo para validar la sintaxis (el compose exige que existan).
+          sed -i 's/^DB_PASSWORD=$/DB_PASSWORD=x/; s/^MYSQL_ROOT_PASSWORD=$/MYSQL_ROOT_PASSWORD=x/; s/^N8N_ENCRYPTION_KEY=$/N8N_ENCRYPTION_KEY=x/; s/^N8N_WEBHOOK_SECRET=$/N8N_WEBHOOK_SECRET=x/; s/^BVA_TEAM_EMAIL=$/BVA_TEAM_EMAIL=ci@bva.cr/' deploy/.env
+          docker compose --env-file deploy/.env config --quiet
+          docker compose --env-file deploy/.env --profile nginx config --quiet
+      - name: Imagen de la API
+        run: docker build -f bva-backend/Dockerfile -t bva-api:ci .
+      - name: Imagen del sitio (perfil nginx)
+        run: docker build -f bva-frontend/Dockerfile -t bva-web:ci .
