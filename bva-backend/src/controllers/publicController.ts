@@ -2,6 +2,7 @@ import type { Request, Response } from 'express'
 import { Tenant } from '../models/index.js'
 import { Campaign, ClientRequest, TenantModule } from '../models/platform.js'
 import { audited } from '../utils/audit.js'
+import { assertCurrentLegal } from '../services/legalVersions.js'
 import { HttpError } from '../utils/httpError.js'
 import { skippedBody, validated } from '../middlewares/validateRequest.js'
 import type { publicRequestSchema, trackSchema } from '../validators/requests.js'
@@ -69,6 +70,8 @@ export async function createRequest(req: Request, res: Response): Promise<void> 
   }
 
   const termsVersion = type === 'purchase' || termsAccepted ? legal.termsVersion : null
+  // Se guarda la versión que vio la persona; si ya no rige, se pide recargar.
+  await assertCurrentLegal({ terms: termsVersion, privacy: privacyVersion })
 
   // La solicitud y la prueba del consentimiento (qué versión aceptó y cuándo, en la bitácora que no
   // se puede alterar) se guardan en una sola transacción: o quedan las dos o ninguna.

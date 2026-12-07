@@ -979,6 +979,7 @@ const owner = `${LEGAL.brand} (${LEGAL.company}, cédula ${LEGAL.idNumber}, con 
 
 export const legal = {
   updatedAt: `Vigente desde el ${LEGAL.updatedAt}`,
+  publishedLead: (version: string, date: string) => `Versión ${version}, vigente desde el ${date}`,
   reviewNotice:
     'Antes de publicar el sitio, complete los datos entre corchetes en src/config/legal.ts y pida a un abogado que revise estos documentos.',
   navLabel: 'Documentos legales',
@@ -3760,7 +3761,7 @@ export const adminLive = {
   legal: {
     title: 'Textos legales',
     lead: 'Cada publicación es una versión nueva. Las anteriores no se editan ni se borran, para probar qué aceptó cada persona.',
-    siteWarning: 'Atención: el sitio público todavía muestra su texto fijo. Publicar aquí guarda la versión, pero no cambia lo que ven los visitantes.',
+    siteWarning: 'Al publicar, esta versión reemplaza en el sitio público al texto fijo y es la que aceptan desde ese momento quienes se registran o envían un formulario. Quien tenga la página abierta con la versión anterior deberá recargarla.',
     documents: { terminos: 'Términos y condiciones', privacidad: 'Privacidad', cookies: 'Cookies' },
     current: (version: string, date: string) => `Versión vigente: ${version}, publicada el ${date}.`,
     never: 'Este documento todavía no se ha publicado.',

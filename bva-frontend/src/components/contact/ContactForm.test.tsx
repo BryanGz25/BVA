@@ -42,8 +42,13 @@ describe('formulario de contacto y contratación', () => {
   })
 
   it('envía la compra a la API con las versiones legales y muestra el código de seguimiento', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ ok: true, trackingCode: 'BVA-7-ABCD2345' }), { status: 201 }),
+    // Como la API: los textos legales no están publicados (404) y la solicitud devuelve su código.
+    const fetchMock = vi.fn((url: string) =>
+      Promise.resolve(
+        String(url).includes('/public/legal/')
+          ? new Response(JSON.stringify({ error: 'Documento no publicado' }), { status: 404 })
+          : new Response(JSON.stringify({ ok: true, trackingCode: 'BVA-7-ABCD2345' }), { status: 201 }),
+      ),
     )
     vi.stubGlobal('fetch', fetchMock)
     renderForm(purchase)
@@ -52,7 +57,7 @@ describe('formulario de contacto y contratación', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Enviar mi solicitud' }))
 
     expect(await screen.findByText('BVA-7-ABCD2345')).toBeInTheDocument()
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    const [url, init] = fetchMock.mock.calls.find(([u]) => /\/requests$/.test(String(u))) as unknown as [string, RequestInit]
     expect(url).toMatch(/\/requests$/)
     const body = JSON.parse(String(init.body))
     expect(body).toMatchObject({ intent: 'purchase', offering: 'modular', consent: true, termsAccepted: true })

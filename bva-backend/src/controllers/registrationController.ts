@@ -6,6 +6,7 @@ import { recordConsents, type ConsentItem } from '../services/consents.js'
 import { sendMail, appUrl } from '../services/mailer.js'
 import { audited } from '../utils/audit.js'
 import { notifyAutomation } from '../utils/automation.js'
+import { assertCurrentLegal } from '../services/legalVersions.js'
 import { HttpError } from '../utils/httpError.js'
 import { validated } from '../middlewares/validateRequest.js'
 import type { registrationSchema } from '../validators/registration.js'
@@ -33,6 +34,8 @@ export async function registerTenant(req: Request, res: Response): Promise<void>
   const { termsVersion, privacyVersion, companyName, slug, sector: industry, fullName, email: address, password, marketingAccepted } =
     validated<typeof registrationSchema>(res)
   if (RESERVED_SLUGS.has(slug)) throw new HttpError(409, 'Ese identificador no está disponible')
+  // Se guarda la versión que vio la persona; si ya no rige, se pide recargar.
+  await assertCurrentLegal({ terms: termsVersion, privacy: privacyVersion })
   // Política de la contraseña: ValidationError → 400 en el manejador de errores.
   const passwordHash = await User.hashPassword(password)
 

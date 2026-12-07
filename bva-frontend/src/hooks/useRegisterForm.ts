@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { registerTenant, type RegisterReply, type Sector } from '../services/accountService'
 import { companyProblem, registerProblem, slugify } from '../utils/account'
-import { LEGAL } from '../config/legal'
+import { currentLegalVersions, forgetLegalVersions } from '../services/legalService'
 import { useSubmit } from './useSubmit'
 
 const EMPTY = {
@@ -57,13 +57,16 @@ export function useRegisterForm() {
     if (problem) return fail(problem)
     const { terms, privacy, marketing, ...data } = values
     await run(async () => {
+      const legal = await currentLegalVersions()
       const reply = await registerTenant({
         ...data,
         termsAccepted: terms,
         privacyAccepted: privacy,
         marketingAccepted: marketing,
-        termsVersion: LEGAL.termsVersion,
-        privacyVersion: LEGAL.privacyVersion,
+        ...legal,
+      }).catch((error: unknown) => {
+        forgetLegalVersions(error)
+        throw error
       })
       setCreated(reply.tenant)
     })
