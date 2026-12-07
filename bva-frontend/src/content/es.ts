@@ -3,6 +3,7 @@
  * Centralizados aquí para poder traducirlos cuando BVA salga de Costa Rica.
  */
 import { LEGAL } from '../config/legal'
+import { TRIAL_DAYS } from '../config/pricing'
 import { ANALYTICS } from '../config/site'
 
 export const hero = {
@@ -236,7 +237,7 @@ export const journey = {
     {
       id: 'publicada',
       title: 'La publicamos y le enseñamos a usarla',
-      text: 'Le damos acceso a su panel con una guía corta. Empiezan sus 14 días de prueba gratis.',
+      text: `Le damos acceso a su panel con una guía corta. Empiezan sus ${TRIAL_DAYS} días de prueba gratis.`,
       when: 'Cuando usted la aprueba',
     },
     {
@@ -431,7 +432,7 @@ export const login = {
       ok: 'Acceso concedido',
       error: 'Revise sus datos',
     },
-    trial: '14 días gratis',
+    trial: `${TRIAL_DAYS} días gratis`,
     secure: 'Conexión cifrada · se cierra tras 5 min sin uso',
     /** Panel en miniatura que se enciende por partes mientras la persona escribe. */
     panel: {
@@ -828,7 +829,7 @@ export const booking = {
 export const planCompare = {
   eyebrow: 'Precios claros',
   title: 'Cuánto cuesta, sin letra pequeña',
-  lead: 'Mensualidad en colones, sin permanencia en el plan mensual y con 14 días de prueba gratis desde que publicamos su página.',
+  lead: `Mensualidad en colones, sin permanencia en el plan mensual y con ${TRIAL_DAYS} días de prueba gratis desde que publicamos su página.`,
   from: (price: string) => `Desde ${price} al mes`,
   quote: 'Propuesta a la medida, sin compromiso',
   capHint: (cap: string) => `La página modular nunca pasa de ${cap} al mes.`,
@@ -843,7 +844,7 @@ export const planCompare = {
     { label: 'Cómo se paga', blanca: 'Mensualidad fija según el plan', modular: 'Según los módulos, con tope mensual', medida: 'Según la propuesta' },
     { label: 'Citas, ventas, inventario o clientes', blanca: 'No', modular: 'Los módulos que active', medida: 'Lo que su proceso necesite' },
     { label: 'Agentes de IA', blanca: 'Membresía aparte', modular: 'Como módulo o membresía', medida: 'Según su proyecto' },
-    { label: 'Prueba gratis', blanca: '14 días', modular: '14 días', medida: 'Según la propuesta' },
+    { label: 'Prueba gratis', blanca: `${TRIAL_DAYS} días`, modular: `${TRIAL_DAYS} días`, medida: 'Según la propuesta' },
     { label: 'Ideal para', blanca: 'Mostrar lo que vende y recibir clientes', modular: 'Negocios con citas, reservas o ventas', medida: 'Procesos propios o ideas nuevas' },
   ],
   ctas: { blanca: 'Armar mi página blanca', modular: 'Armar mi plan', medida: 'Contar mi idea' },
@@ -863,7 +864,7 @@ export const trust = {
   lead: 'BVA Business Solutions ayuda a pymes y empresarios de Costa Rica con páginas web, automatización e inteligencia artificial. Le acompañamos en español antes y después de publicar.',
   legalId: (company: string, id: string) => `${company} · cédula ${id}`,
   trial: {
-    title: '14 días de prueba gratis',
+    title: `${TRIAL_DAYS} días de prueba gratis`,
     text: 'Desde que publicamos su página. Si cancela dentro de la prueba, no paga ese primer período.',
     cta: 'Empezar mi prueba',
   },
@@ -911,7 +912,7 @@ export const faq = {
     },
     {
       q: '¿Cómo cancelo?',
-      a: `Escríbanos y lo cancelamos: el cambio rige desde el siguiente período. Si cancela dentro de los 14 días de prueba, no se le cobra ese primer período. Tiene ${LEGAL.exportWindowDays} días para pedir una copia de sus datos.`,
+      a: `Escríbanos y lo cancelamos: el cambio rige desde el siguiente período. Si cancela dentro de los ${TRIAL_DAYS} días de prueba, no se le cobra ese primer período. Tiene ${LEGAL.exportWindowDays} días para pedir una copia de sus datos.`,
     },
     {
       q: '¿Puedo usar mi propio dominio y correo?',
@@ -1039,7 +1040,7 @@ export const legal = {
         title: '5. Precios, pagos, prueba gratis y facturación',
         paragraphs: [
           'Puede pagar mes a mes o por año adelantado. El pago anual tiene el descuento y los beneficios que se indican al armar el plan.',
-          'Todo plan nuevo tiene 14 días de prueba gratis desde la publicación. Si cancela dentro de la prueba, no se le cobra el primer período, o se le devuelve completo si ya lo pagó.',
+          `Todo plan nuevo tiene ${TRIAL_DAYS} días de prueba gratis desde la publicación. Si cancela dentro de la prueba, no se le cobra el primer período, o se le devuelve completo si ya lo pagó.`,
           'Emitimos factura electrónica conforme a la normativa del Ministerio de Hacienda. Los precios pueden cambiar para períodos futuros con aviso de al menos 30 días; el período ya pagado se respeta.',
         ],
       },
@@ -1378,7 +1379,7 @@ export const offerings: { eyebrow: string; title: string; lead: string; items: O
         'Panel de administración para cambiar textos, fotos, productos y precios sin ayuda.',
         'WhatsApp, horario, ubicación y formulario de contacto listos.',
         'Se ve bien en celular y Google la encuentra.',
-        'Pago mensual o anual, con 14 días de prueba gratis.',
+        `Pago mensual o anual, con ${TRIAL_DAYS} días de prueba gratis.`,
       ],
       cta: 'Quiero una página blanca',
       previewCta: 'Pruébela en vivo',
@@ -2319,9 +2320,9 @@ export const pricing = {
   savings: (amount: string) => `Ahorra ${amount} al año`,
   benefitsTitle: 'Incluye',
   lockedHint: 'Con pago anual',
-  note: 'Precios en colones, IVA incluido. 14 días de prueba gratis en cualquier plan. Ofrecemos financiamiento y pago por meses según el proyecto: escríbanos y nos adaptamos a su presupuesto.',
+  note: `Precios en colones, IVA incluido. ${TRIAL_DAYS} días de prueba gratis en cualquier plan. Ofrecemos financiamiento y pago por meses según el proyecto: escríbanos y nos adaptamos a su presupuesto.`,
   benefits: [
-    { id: 'prueba', label: '14 días de prueba gratis', when: 'siempre' },
+    { id: 'prueba', label: `${TRIAL_DAYS} días de prueba gratis`, when: 'siempre' },
     { id: 'servidor', label: 'Su propio servidor y base de datos, solo para su negocio', when: 'siempre' },
     {
       id: 'hosting',
@@ -2879,7 +2880,7 @@ export const admin = {
   },
   newCompany: {
     title: 'Agregar empresa',
-    lead: 'Empieza con 14 días de prueba. Al terminar, se cobra según la forma de pago.',
+    lead: `Empieza con ${TRIAL_DAYS} días de prueba. Al terminar, se cobra según la forma de pago.`,
     name: 'Nombre de la empresa',
     email: 'Correo del responsable',
     business: 'Tipo de negocio',
@@ -3041,7 +3042,7 @@ export const story = {
       text: 'Elija la opción que elija, el camino es el mismo: le contactamos, armamos su solución con usted, la publicamos y le acompañamos cada mes. Con su código de seguimiento ve en qué va.',
       points: [
         'Respuesta en 1 día hábil.',
-        '14 días de prueba gratis en las páginas.',
+        `${TRIAL_DAYS} días de prueba gratis en las páginas.`,
         'Soporte por WhatsApp y respaldos diarios.',
       ],
     },
@@ -3635,8 +3636,8 @@ export const account = {
     name: 'Escriba su nombre completo.',
   },
   register: {
-    meta: { title: 'Crear cuenta', description: 'Registre su empresa en BVA y pruebe la plataforma gratis durante 14 días.' },
-    eyebrow: 'Prueba de 14 días',
+    meta: { title: 'Crear cuenta', description: `Registre su empresa en BVA y pruebe la plataforma gratis durante ${TRIAL_DAYS} días.` },
+    eyebrow: `Prueba de ${TRIAL_DAYS} días`,
     title: 'Encienda el panel de su empresa',
     lead: 'En dos pasos queda como dueño de la cuenta. Mire cómo se enciende su panel mientras escribe.',
     steps: ['Su empresa', 'Su acceso'],

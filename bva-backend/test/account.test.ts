@@ -121,7 +121,7 @@ test('registro: exige términos y privacidad, reserva slugs y crea empresa en pr
   assert.equal(made.body.user.role, 'owner')
   assert.equal(made.body.cookie, undefined)
   const days = (new Date(made.body.tenant.trialEndsAt).getTime() - Date.now()) / 86_400_000
-  assert.ok(days > 12 && days <= 14)
+  assert.ok(days > 2 && days <= 4)
   const tenant = await m.Tenant.findOne({ where: { slug: 'panaderia-sol' } })
   assert.equal(await m.Subscription.count({ where: { tenantId: tenant!.id, status: 'trialing' } }), 1)
   assert.ok(devOutbox.some((mail) => mail.to === 'sofia@sol.cr'))

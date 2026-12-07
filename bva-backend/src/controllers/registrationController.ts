@@ -11,7 +11,7 @@ import { validated } from '../middlewares/validateRequest.js'
 import type { registrationSchema } from '../validators/registration.js'
 
 /** Días de prueba gratuita de una empresa que se registra sola. */
-export const TRIAL_DAYS = 14
+export const TRIAL_DAYS = 4
 
 /** Identificadores que nunca se entregan: rutas de la plataforma y la empresa de BVA. */
 const RESERVED_SLUGS = new Set([
@@ -27,7 +27,7 @@ const isoDate = (date: Date) => date.toISOString().slice(0, 10)
  * { companyName, slug, sector, fullName, email, password, termsAccepted, privacyAccepted,
  *   termsVersion, privacyVersion, marketingAccepted? }
  * Crea en una sola transacción la empresa (en prueba), su dueño, la suscripción de prueba de
- * 14 días y la constancia de los consentimientos. No inicia sesión: el dueño ingresa después.
+ * TRIAL_DAYS días y la constancia de los consentimientos. No inicia sesión: el dueño ingresa después.
  */
 export async function registerTenant(req: Request, res: Response): Promise<void> {
   const { termsVersion, privacyVersion, companyName, slug, sector: industry, fullName, email: address, password, marketingAccepted } =
