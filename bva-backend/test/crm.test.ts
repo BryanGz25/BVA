@@ -9,6 +9,8 @@ process.env.BCRYPT_ROUNDS = '4'
 process.env.TRUST_PROXY = '1'
 process.env.RATE_LIMIT_LOGIN = '1000'
 process.env.CORS_ORIGIN = 'http://localhost:5173'
+process.env.MAIL_LOG = 'off'
+delete process.env.SMTP_HOST
 
 const { initModels } = await import('../src/models/index.js')
 const sequelize = new Sequelize({ dialect: 'sqlite', storage: ':memory:', logging: false })
@@ -16,6 +18,7 @@ const m = initModels(sequelize)
 const { createApp } = await import('../src/app.js')
 const { config } = await import('../src/config/env.js')
 const { csvCell } = await import('../src/utils/csv.js')
+const { devOutbox } = await import('../src/services/mailer.js')
 
 const ORIGIN = 'http://localhost:5173'
 const PASSWORD = 'ClaveSegura2026'
@@ -488,4 +491,28 @@ test('C9: cerrar un despacho no reactiva recursos desactivados por historial', a
   assert.equal((await m.Vehicle.findByPk(truck.id))!.status, 'inactive')
   assert.equal((await m.Driver.findByPk(driver.id))!.status, 'inactive')
   assert.equal((await call('POST', `${path}/stops`, { cookie: a.agent, body: { address: 'Cerrada' } })).status, 409)
+})
+
+test('pedido nuevo: aviso al dueño y confirmación al cliente con el formato de correo de BVA', async () => {
+  const hat = await create('/commerce/products', 'product', a.owner, { sku: 'GOR-1', name: 'Gorra <negra>', price: 8000, stock: 20 })
+  const customer = { fullName: 'Cliente Gorras', email: 'gorras@correo.cr', phone: '8888-0000' }
+  const order = await create('/commerce/orders', 'order', a.agent, { customer, items: [{ productId: hat.id, quantity: 3 }], paymentMethod: 'sinpe' })
+  const find = (to: string) => devOutbox.find((mail) => mail.to === to && mail.subject.includes(order.orderNumber))
+  for (let i = 0; i < 50 && !(find('gorras@correo.cr') && find('owner@crm-a.cr')); i++) await new Promise((r) => setTimeout(r, 20))
+
+  const notice = find('owner@crm-a.cr')!
+  assert.match(notice.subject, /^Nuevo pedido #/)
+  assert.match(notice.text, /Teléfono: 88880000/)
+  assert.match(notice.text, /3 × Gorra <negra>/)
+  assert.match(notice.html!, /3 × Gorra &lt;negra&gt;/, 'los datos van escapados en el HTML')
+  assert.doesNotMatch(notice.html!, /<negra>/)
+  assert.match(notice.html!, /SINPE Móvil/)
+  assert.match(notice.text, /Total: ₡27 120\n/)
+
+  const confirmation = find('gorras@correo.cr')!
+  assert.match(confirmation.subject, /^Recibimos su pedido #/)
+  assert.match(confirmation.text, /Hola, Cliente Gorras:/)
+  assert.doesNotMatch(confirmation.text, /Teléfono/, 'al cliente no se le repiten sus datos de contacto')
+  // Quien registró el pedido no recibe el aviso de su propio pedido.
+  assert.equal(devOutbox.some((mail) => mail.to === 'agent@crm-a.cr' && mail.subject.includes(order.orderNumber)), false)
 })

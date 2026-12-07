@@ -1,8 +1,12 @@
 import nodemailer, { type Transporter } from 'nodemailer'
 import { config } from '../config/env.js'
+import { plainTextHtml } from './mailTemplates.js'
 
-/** Correo saliente de la plataforma (texto plano: sin HTML que pueda inyectarse). */
-export type Mail = { to: string; subject: string; text: string }
+/**
+ * Correo saliente de la plataforma. Siempre lleva texto plano; el HTML sale del formato de BVA
+ * (mailTemplates.ts), que escapa cada dato. Sin `html`, se arma a partir del texto.
+ */
+export type Mail = { to: string; subject: string; text: string; html?: string }
 
 type SmtpSettings = { host: string; port: number; user: string | null; pass: string | null; from: string }
 
@@ -56,7 +60,9 @@ export async function sendMail(mail: Mail): Promise<boolean> {
     return true
   }
   try {
-    await getTransporter(smtp).sendMail({ from: smtp.from, to: mail.to, subject: mail.subject, text: mail.text })
+    await getTransporter(smtp).sendMail({
+      from: smtp.from, to: mail.to, subject: mail.subject, text: mail.text, html: mail.html ?? plainTextHtml(mail.subject, mail.text),
+    })
     return true
   } catch (error) {
     console.error('[correo] no se pudo enviar:', (error as Error).message)
