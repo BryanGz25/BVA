@@ -44,6 +44,8 @@ export type TenantStats = {
   commerce?: { monthSales: string; monthOrders: number; lowStock: number }
   receivables?: { overdue: number; overdueBalance: string }
   logistics?: { dispatchesToday: number }
+  /** Con agentes de IA: mensajes de WhatsApp que el bot no respondió y nadie atendió. */
+  whatsapp?: { toAttend: number }
 }
 
 export const fetchStats = async (signal?: AbortSignal) => (await crmGet<{ stats: TenantStats }>('/tenant/stats', signal)).stats

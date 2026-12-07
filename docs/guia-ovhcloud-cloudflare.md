@@ -204,8 +204,10 @@ Las instrucciones de `deploy/Caddyfile.example` dicen lo mismo. **Por confirmar:
    - **Minimum TLS Version: TLS 1.2**.
    - **Automatic HTTPS Rewrites**.
 3. **HSTS en Cloudflare: déjelo apagado.** El sitio ya envía `Strict-Transport-Security` desde `bva-frontend/public/_headers`.
-4. Tiempo límite: con la nube naranja, Cloudflare corta una petición si el servidor tarda más de 100 s en responder (error 524). Téngalo en cuenta para los agentes de IA más lentos:
+4. Tiempo límite: con la nube naranja, Cloudflare corta una petición si el servidor tarda más de 100 s en responder (error 524):
    https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-524/
+   La API ya lo tiene en cuenta: una ejecución de un agente de IA dura como máximo `AGENTS_RUN_DEADLINE_MS` (90 s por
+   defecto). Si se pasa, termina en error y la ejecución se devuelve al cupo. No suba ese valor por encima de 95 000.
 
 ## 6. Cloudflare Pages (sitio React)
 

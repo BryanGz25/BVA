@@ -35,7 +35,9 @@ Cómo funciona la venta de agentes, cómo probarla sin llaves y qué falta para 
 | `config/payments.ts` | Lee y valida las variables. Sin las tres llaves de ONVO, la compra queda deshabilitada |
 | `config/agentCatalog.ts` | Paquetes, bloque de extras y versión de los términos (`AGENT_TERMS_VERSION`) |
 | `models/agentCommerce.ts` | Productos, compras, suscripciones, pagos, avisos recibidos, cupos, pruebas y clientes de la pasarela |
-| `services/paymentGateway.ts` | Interfaz de pasarela: la simulada y la de ONVO, pendiente |
+| `services/paymentGateway.ts` | Interfaz de pasarela (crear el cobro, dejar de renovar y volver a renovar) y la simulada |
+| `services/onvo.ts` | ONVO Pay: Checkout, precio recurrente, cancelar y reanudar, firma y traducción de avisos |
+| `controllers/paymentWebhookController.ts` | Recibe el webhook de ONVO, verifica la firma y aplica el aviso |
 | `services/agentCatalog.ts` | Crea el catálogo que falte (sin pisar lo editado) y calcula los montos con IVA |
 | `services/agentCommerce.ts` | Compra, prueba, cancelar, cortesía y lo que ve la tienda |
 | `services/agentBilling.ts` | Procesa cada aviso una sola vez y en una transacción; barrido horario |
@@ -55,30 +57,80 @@ El contrato completo de la API está en [`tareas/codex-4-pagos-frontend.md`](tar
 - La ejecución reservada se devuelve si el agente no corrió por un fallo que no es del cliente (entrada inválida, IA sin configurar, error del proveedor).
 - Nunca se guardan datos de tarjeta.
 
-## Para activar ONVO Pay
+## ONVO Pay
 
-Hoy la pasarela de ONVO responde **503** en la compra y en el webhook: su documentación no deja claros algunos puntos y no se adivinan. Pasos:
+Programado según la documentación pública (docs.onvopay.com, consultada el 04/12/2026) y comprobado en parte con la cuenta de pruebas de BVA (ver «Comprobado con la cuenta de pruebas»). Las pruebas automáticas, con avisos firmados, están en `test/onvo.test.ts`.
 
-1. **Cuenta de pruebas en ONVO.** Ponga las llaves en `bva-backend/.env`, nunca en el chat ni en Git:
+### Cómo cobra
+
+| Compra | En ONVO | Medios de pago |
+| --- | --- | --- |
+| Agente o paquete (mensual) | Precio `recurring` mensual en CRC con IVA incluido, creado una vez por producto y monto y guardado en `agent_products.provider_prices`. **El primer mes** se paga en la página de Checkout de ONVO (`POST /v1/checkout/sessions/one-time-link` con `priceId`), que lo cobra como pago único y guarda la tarjeta en el cliente de ONVO. **Desde el segundo mes:** al llegar el aviso, BVA crea el cargo recurrente (`POST /v1/subscriptions`) con esa tarjeta y `trialPeriodDays` hasta el fin del mes pagado, para no cobrar doble | Tarjeta (SINPE Móvil no admite cargos recurrentes) |
+| Ejecuciones extra | Monto único en la misma página de Checkout | Tarjeta y SINPE Móvil |
+
+- El cliente vuelve a `/panel?tab=agentes&pago=<compra>`. **Volver no activa nada**: solo el aviso firmado.
+- Cancelar en la tienda: `POST /v1/subscriptions/{id}` con `cancelAtPeriodEnd: true` (`false` para reanudar). ONVO no avisa la cancelación; el barrido horario de BVA cierra la suscripción al fin del periodo.
+- Crear el cargo recurrente (`linkPendingRecurring` en `services/agentBilling.ts`):
+  - Corre justo después del aviso de pago y en cada barrido horario, así un fallo de ONVO se reintenta solo.
+  - Antes de crear, busca en ONVO uno ya creado para esa suscripción (`metadata.bvaSubscriptionId`), porque crear no es idempotente.
+  - No crea nada para una suscripción que se cancela al fin del periodo.
+  - Mientras no existe, la suscripción tiene una referencia provisional que termina en `_sub`.
+- La renovación de ₡0 con que ONVO registra el periodo de prueba se ignora: no adelanta el mes.
+- Montos en la unidad menor: ₡16 837,00 se envía como `1683700`.
+
+### Avisos (webhook firmado)
+
+`POST /api/webhooks/payments/onvo`. La cabecera `X-Onvo-Signature: t=<unix>,v1=<hex>` es el HMAC-SHA256 de `t.cuerpo-crudo` con `ONVO_WEBHOOK_SECRET`. Se acepta con 5 minutos de tolerancia y se compara en tiempo constante; durante una rotación del secreto se aceptan dos `v1`.
+
+| Evento de ONVO | En BVA |
+| --- | --- |
+| `checkout_session.succeeded` | Compra pagada: activa el agente o suma las extra |
+| `subscription_renewal.succeeded` | Renovación cobrada: periodo y cupo nuevos (sale de la gracia) |
+| `subscription_renewal.failed` | Gracia de `AGENTS_GRACE_DAYS` días; después se pausa |
+| `refund.succeeded` | Reembolso: se pausa |
+| `dispute.created` | Disputa: se pausa |
+| `payment_intent.*`, `webhook_endpoint.test` y otros | Se ignoran con 200 |
+
+Respuestas:
+- 200: también cuando el aviso se ignora o la compra no existe.
+- 401: firma inválida. 400: cuerpo inválido.
+- 503: ONVO no está configurado. 5xx: falla la base. En los dos casos ONVO reintenta.
+- Un aviso de otro modo (pruebas o real) se ignora.
+
+### Comprobado con la cuenta de pruebas (04/12/2026)
+
+- Checkout acepta un precio `recurring`, pero **lo cobra como pago único**: `paymentMode: "payment"`, `subscriptionId: null` y ningún cargo recurrente creado. ONVO rechaza el campo `paymentMode` al crear la sesión ("property paymentMode should not exist"). Por eso BVA crea el cargo recurrente aparte.
+- Checkout crea un cliente y **guarda la tarjeta** como método de pago activo del cliente.
+- El `metadata` de la sesión se copia a la intención de pago.
+- `redirectUrl` es lo que la sesión muestra como `successUrl`, y el cliente vuelve ahí al pagar.
+
+### Por confirmar con la cuenta de pruebas
+
+- Que el cargo recurrente creado con `trialPeriodDays` y la tarjeta guardada cobre al terminar la prueba (para verlo rápido, usar un precio diario).
+- Que `refund.succeeded` y `dispute.created` traigan el mismo `paymentIntentId` que guardó la compra.
+- Reintentos de renovación: ONVO reintenta 3 veces (~1 día entre intentos) y deja el cargo `unpaid`. BVA pausa al vencer la gracia. Para reactivar a un cliente moroso habrá que cobrar con `POST /v1/subscriptions/{id}/confirm`, que no está programado.
+
+### Para activarlo
+
+1. **Cuenta de pruebas en ONVO.** Las llaves de prueba salen al registrarse. Póngalas en `bva-backend/.env`, nunca en el chat ni en Git:
    ```
    PAYMENTS_PROVIDER=onvo
-   ONVO_SECRET_KEY=onvo_test_...
-   ONVO_PUBLISHABLE_KEY=onvo_test_...
+   ONVO_SECRET_KEY=onvo_test_secret_key_...
+   ONVO_PUBLISHABLE_KEY=onvo_test_publishable_key_...
    ONVO_WEBHOOK_SECRET=whsec_...
    ```
-2. **Verificar con la cuenta de pruebas:**
-   - qué campos pide para crear el cliente;
-   - cómo se crea un cobro recurrente y a qué URL vuelve (`redirectUrl` frente a `successUrl`);
-   - cuál de los dos formatos de webhook manda y cómo firma;
-   - las rutas para consultar un cobro;
-   - los dominios que hay que permitir en la CSP del frontend.
-3. **Implementar** `onvoGateway` en `services/paymentGateway.ts`:
-   - `createCheckout` y `cancelRecurring`;
-   - un `parseWebhook` que verifique la firma con el cuerpo crudo y traduzca cada aviso a `GatewayEvent`.
-   - Después, en `routes/agentStore.ts`, cambie el 503 por `processGatewayEvent`.
-   - Agregue pruebas con avisos firmados reales de la cuenta de pruebas.
-4. **Registrar el webhook** en el panel de ONVO: `https://<dominio>/api/webhooks/payments/onvo`. Necesita HTTPS público.
-5. **En producción:** llaves `onvo_live_`. La API se niega a arrancar con llaves de prueba en producción, salvo `PAYMENTS_ALLOW_TEST_IN_PRODUCTION=true` en un entorno de ensayo.
+2. **Webhook** en ONVO → Desarrolladores → Webhooks (formato firmado):
+   - URL: `https://<dominio>/api/webhooks/payments/onvo`, con los eventos de la tabla de arriba.
+   - Necesita HTTPS público. Antes del VPS se puede probar con un túnel hacia la API local.
+   - Use «Probar conexión».
+3. **Prueba de punta a punta:**
+   - Comprar un agente con la tarjeta `4242 4242 4242 4242` (rechazo: `4000 0000 0000 0002`).
+   - Comprar extra con SINPE Móvil de prueba (`+50688888888`).
+   - Cancelar y reanudar desde el panel de BVA, y reembolsar desde el panel de ONVO.
+   - Para ver una renovación sin esperar un mes, use temporalmente un precio diario.
+4. **Producción:**
+   - Completar la afiliación de ONVO y usar llaves `onvo_live_`, con un webhook aparte y su propio `whsec_`.
+   - La API se niega a arrancar con llaves de prueba en producción, salvo `PAYMENTS_ALLOW_TEST_IN_PRODUCTION=true` en un entorno de ensayo.
 
 ## Antes de cobrar de verdad
 

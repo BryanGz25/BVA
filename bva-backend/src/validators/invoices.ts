@@ -1,6 +1,9 @@
 /** Esquema del evento de factura que envía n8n (XML de Hacienda o PDF con texto extraído). */
 import type { FieldRule } from '../middlewares/validateRequest.js'
+import { RECEIVED_INVOICE_STATUSES, type ReceivedInvoiceStatus } from '../models/platformContent.js'
 import { HttpError } from '../utils/httpError.js'
+import { oneOf } from '../utils/validate.js'
+import { pageSchema, queryOneOf } from './common.js'
 
 const invalid = () => new HttpError(400, 'Datos de factura inválidos')
 const bounded = (value: unknown, max: number): value is string => typeof value === 'string' && value.trim().length > 0 && value.length <= max
@@ -58,4 +61,13 @@ export const invoiceEventSchema = {
     return value
   }) satisfies FieldRule<string>,
   data: invoiceData,
+}
+
+/* ───────────── Revisión de facturas recibidas (super administrador) ───────────── */
+
+/** GET /platform/invoices?status=pending&page= */
+export const receivedInvoiceListSchema = { ...pageSchema, status: queryOneOf(RECEIVED_INVOICE_STATUSES, 'Estado') }
+/** PATCH /platform/invoices/:id { status } */
+export const invoiceReviewSchema = {
+  status: ((value) => oneOf(value, RECEIVED_INVOICE_STATUSES, 'Estado')) satisfies FieldRule<ReceivedInvoiceStatus>,
 }

@@ -1,5 +1,5 @@
 import { DataTypes, Model, type QueryInterface, type Sequelize } from 'sequelize'
-import { DeletionRequest, SecurityBlock } from '../models/index.js'
+import { DeletionRequest, ReceivedInvoice, SecurityBlock } from '../models/index.js'
 import { USER_AREAS } from '../models/User.js'
 import { WahaRule } from '../models/waha.js'
 import { DispatchStop } from '../models/logistics.js'
@@ -97,6 +97,21 @@ export const MIGRATIONS: readonly Migration[] = [
       await addColumn(q, 'dispatches', 'assigned_to', { type: DataTypes.BIGINT.UNSIGNED, allowNull: true })
       await addIndex(q, 'dispatches', 'ix_dispatch_assignee', ['tenant_id', 'assigned_to'])
       if (await hasTable(q, 'dispatches')) await DispatchStop.sync()
+    },
+  },
+  {
+    // Facturas del buzón de BVA (n8n) en su propia tabla, sin duplicados por id de aviso.
+    // En una base vacía aún no existe `super_admins`: el sync() final crea la tabla en orden.
+    id: '2026-12-04-01-facturas-recibidas',
+    up: async (q) => { if (await hasTable(q, 'super_admins')) await ReceivedInvoice.sync() },
+  },
+  {
+    // Bandeja de WhatsApp: quién marcó atendido un mensaje que el bot no respondió, y cuándo.
+    id: '2026-12-04-02-whatsapp-atendidos',
+    up: async (q) => {
+      await addColumn(q, 'waha_messages', 'handled_at', { type: DataTypes.DATE(3), allowNull: true })
+      await addColumn(q, 'waha_messages', 'handled_by', { type: DataTypes.BIGINT.UNSIGNED, allowNull: true })
+      await addIndex(q, 'waha_messages', 'ix_waha_tenant_handled', ['tenant_id', 'handled_at'])
     },
   },
 ]

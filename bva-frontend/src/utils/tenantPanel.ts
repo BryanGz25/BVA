@@ -5,7 +5,7 @@
 import type { TenantRole } from '../services/tenantPanelService'
 import { CRM_TABS, crmTabsFor } from './crmTabs'
 
-export const PANEL_TABS = ['inicio', 'solicitudes', ...CRM_TABS, 'modulos', 'agentes', 'equipo', 'marca', 'perfil', 'privacidad'] as const
+export const PANEL_TABS = ['inicio', 'solicitudes', 'whatsapp', ...CRM_TABS, 'archivos', 'modulos', 'agentes', 'equipo', 'marca', 'perfil', 'privacidad'] as const
 export type PanelTab = (typeof PANEL_TABS)[number]
 
 type BaseTab = Exclude<PanelTab, (typeof CRM_TABS)[number]>
@@ -14,6 +14,10 @@ const ACCESS: Record<BaseTab, readonly TenantRole[]> = {
   inicio: ['owner', 'admin', 'agent', 'viewer'],
   // Datos personales de los clientes de la empresa: el visor no los ve (GET /tenant/requests).
   solicitudes: ['owner', 'admin', 'agent'],
+  // Números y textos de clientes: el visor tampoco ve la bandeja (lo mismo que la API).
+  whatsapp: ['owner', 'admin', 'agent'],
+  // El auditor ve la lista, pero no sube ni descarga (lo mismo que la API).
+  archivos: ['owner', 'admin', 'agent', 'viewer'],
   // El colaborador no gestiona lo contratado por la empresa.
   modulos: ['owner', 'admin', 'viewer'],
   agentes: ['owner', 'admin', 'agent', 'viewer'],
@@ -24,9 +28,13 @@ const ACCESS: Record<BaseTab, readonly TenantRole[]> = {
   privacidad: ['owner', 'admin', 'agent', 'viewer'],
 }
 
+/** Pestañas que además exigen un módulo contratado (la API responde 403 sin él). */
+const NEEDS_MODULE: Partial<Record<BaseTab, string>> = { whatsapp: 'ai_agents', archivos: 'ai_agents' }
+
 export function tabsFor(role: TenantRole, modules: readonly string[] = []): PanelTab[] {
   const operational: readonly PanelTab[] = crmTabsFor(role, modules)
-  return PANEL_TABS.filter((t) => (t in ACCESS ? ACCESS[t as BaseTab].includes(role) : operational.includes(t)))
+  const allowed = (t: BaseTab) => ACCESS[t].includes(role) && (!NEEDS_MODULE[t] || modules.includes(NEEDS_MODULE[t]))
+  return PANEL_TABS.filter((t) => (t in ACCESS ? allowed(t as BaseTab) : operational.includes(t)))
 }
 
 /** Roles que puede crear cada rol: solo un dueño crea otro dueño (igual que el servidor). */
