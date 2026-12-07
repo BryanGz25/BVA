@@ -300,3 +300,31 @@ test('consentimientos y bajas: el formulario público deja constancia y owner/ad
   assert.equal(list.body.items[0].userName, 'Usuario eliminado')
   assert.equal((await call('GET', '/tenant/deletion-requests', { cookie: agent.cookie })).status, 401)
 })
+
+/* ───────── Versión de los textos legales ───────── */
+
+test('la constancia guarda la versión vigente: si BVA publicó otra, el formulario viejo debe recargar', async () => {
+  const body = { companyName: 'Ferretería Luz', slug: 'ferreteria-luz', sector: 'ecommerce', fullName: 'Luz Mora', email: 'luz@ferre.cr', password: 'ClaveSegura2026', termsAccepted: true, privacyAccepted: true }
+  const published = await m.LegalDocument.bulkCreate([
+    { document: 'terminos', version: '2026-12-15', title: 'Términos', body: 'Texto nuevo de los términos.' },
+    { document: 'privacidad', version: '2026-12-15', title: 'Privacidad', body: 'Texto nuevo de la política.' },
+  ])
+  try {
+    const old = await call('POST', '/tenants/register', { body: { ...body, ...LEGAL } })
+    assert.equal(old.status, 409)
+    assert.equal(old.body.code, 'legal_outdated')
+    const lead = { name: 'Cliente', email: 'c@luz.cr', message: 'Hola', consent: true }
+    assert.equal((await call('POST', '/requests', { body: { ...lead, ...LEGAL } })).status, 409)
+
+    const current = { termsVersion: '2026-12-15', privacyVersion: '2026-12-15' }
+    assert.equal((await call('POST', '/tenants/register', { body: { ...body, ...current } })).status, 201)
+    assert.equal((await call('POST', '/requests', { body: { ...lead, ...current } })).status, 201)
+    const tenant = await m.Tenant.findOne({ where: { slug: 'ferreteria-luz' } })
+    const owner = await login('ferreteria-luz', 'luz@ferre.cr', 'ClaveSegura2026')
+    const consents = (await call('GET', '/account/consents', { cookie: owner })).body.items as any[]
+    assert.ok(tenant)
+    assert.ok(consents.every((c) => c.version === '2026-12-15'))
+  } finally {
+    await m.LegalDocument.destroy({ where: { id: published.map((p) => p.id) } })
+  }
+})

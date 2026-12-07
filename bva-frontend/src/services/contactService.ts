@@ -1,6 +1,6 @@
 import { postJson } from './httpClient'
 import { API_URL } from './apiBase'
-import { LEGAL } from '../config/legal'
+import { currentLegalVersions, forgetLegalVersions } from './legalService'
 
 /** Lo que la persona armó antes de escribir (si vino de un asistente). */
 export type Offering = 'white_page' | 'modular' | 'custom' | 'agents'
@@ -25,8 +25,11 @@ export type ContactRequest = {
  * Envía la solicitud a la API de BVA, que la guarda en el CRM del panel y devuelve el código de
  * seguimiento. La API avisa a n8n por su cuenta (N8N_WEBHOOK_URL del backend).
  */
-export async function sendContactRequest(data: ContactRequest): Promise<{ trackingCode: string | null }> {
+export async function sendContactRequest(
+  data: ContactRequest,
+): Promise<{ trackingCode: string | null }> {
   const purchase = isPurchase(data.offering)
+  const legal = await currentLegalVersions()
   const payload = {
     name: data.name.trim(),
     email: data.email.trim(),
@@ -37,14 +40,20 @@ export async function sendContactRequest(data: ContactRequest): Promise<{ tracki
     offering: purchase ? data.offering : null,
     intent: purchase ? 'purchase' : 'contact',
     consent: true,
-    privacyVersion: LEGAL.privacyVersion,
+    privacyVersion: legal.privacyVersion,
     termsAccepted: purchase && data.termsAccepted,
-    termsVersion: purchase ? LEGAL.termsVersion : null,
+    termsVersion: purchase ? legal.termsVersion : null,
   }
 
-  const reply = await postJson(`${API_URL}/requests`, payload)
+  const reply = await postJson(`${API_URL}/requests`, payload).catch((error: unknown) => {
+    forgetLegalVersions(error)
+    throw error
+  })
   const trackingCode =
-    reply && typeof reply === 'object' && 'trackingCode' in reply && typeof reply.trackingCode === 'string'
+    reply &&
+    typeof reply === 'object' &&
+    'trackingCode' in reply &&
+    typeof reply.trackingCode === 'string'
       ? reply.trackingCode
       : null
   // El aviso a n8n lo envía la API (firmado y con tiempo límite): su URL nunca llega al navegador.
