@@ -4,6 +4,7 @@
  * Funciones puras: `today` se recibe como fecha AAAA-MM-DD para poder probarlas.
  */
 import type { DemoTenant, ModuleKey, TenantStatus } from '../config/adminDemo'
+import { TRIAL_DAYS } from '../config/pricing'
 import { admin, modularPlan, pricing } from '../content/es'
 import { blankQuote, formatColones, modularQuote, type Billed, type Billing } from './pricing'
 import { draftFromTemplate, type Draft } from './blankPreview'
@@ -27,7 +28,6 @@ export type Payment = {
 
 /** Días antes del cobro en que la suscripción pasa a "Por vencer". */
 const DUE_SOON_DAYS = 7
-const TRIAL_DAYS = 14
 const METHODS: PaymentMethod[] = ['SINPE Móvil', 'Tarjeta', 'Transferencia']
 
 export const todayIso = (): string => new Date().toISOString().slice(0, 10)
@@ -221,7 +221,7 @@ export function tenantPlanState(t: DemoTenant): PlanState {
   }
 }
 
-/** Empresa nueva en periodo de prueba de 14 días, con la plantilla de su rubro para la vista previa. */
+/** Empresa nueva en periodo de prueba (TRIAL_DAYS), con la plantilla de su rubro para la vista previa. */
 export function createTenant(
   input: NewCompanyInput,
   id: number,

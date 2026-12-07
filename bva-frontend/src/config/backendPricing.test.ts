@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { MODULAR_BASE_PRICE, MODULE_PRICES, MONTHLY_CAP, withIva } from './pricing'
+import { MODULAR_BASE_PRICE, MODULE_PRICES, MONTHLY_CAP, TRIAL_DAYS, withIva } from './pricing'
 
 /**
  * El backend usa los mismos precios (sin IVA) para los datos de ejemplo: así la factura de una
@@ -19,5 +19,14 @@ describe('precios del backend', () => {
     const block = source().match(/MODULE_NET_PRICES[^{]*\{([^}]*)\}/)?.[1] ?? ''
     const backend = Object.fromEntries([...block.matchAll(/(\w+): ([\d_]+)/g)].map(([, key, value]) => [key, withIva(Number(value.replace(/_/g, '')))]))
     expect(backend).toEqual(MODULE_PRICES)
+  })
+})
+
+const BACKEND_REGISTRATION = resolve(process.cwd(), '../bva-backend/src/controllers/registrationController.ts')
+
+describe('días de prueba del backend', () => {
+  it.skipIf(!existsSync(BACKEND_REGISTRATION))('coinciden con los que promete el sitio', () => {
+    const days = Number(readFileSync(BACKEND_REGISTRATION, 'utf8').match(/TRIAL_DAYS = (\d+)/)?.[1])
+    expect(days).toBe(TRIAL_DAYS)
   })
 })

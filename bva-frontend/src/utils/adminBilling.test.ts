@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEMO_TENANTS, type DemoTenant } from '../config/adminDemo'
+import { TRIAL_DAYS } from '../config/pricing'
 import {
   addDays,
   buildPayments,
@@ -97,7 +98,7 @@ describe('panel: agregar empresa', () => {
     )
   })
 
-  it('la empresa nueva empieza en prueba de 14 días', () => {
+  it('la empresa nueva empieza en prueba', () => {
     const t = createTenant(input, 99, TODAY, 'cafeteria')
     expect(t).toMatchObject({
       id: 99,
@@ -105,6 +106,6 @@ describe('panel: agregar empresa', () => {
       slug: 'ferreteria-el-tornillo',
       since: TODAY,
     })
-    expect(t.nextCharge).toBe(addDays(TODAY, 14))
+    expect(t.nextCharge).toBe(addDays(TODAY, TRIAL_DAYS))
   })
 })
