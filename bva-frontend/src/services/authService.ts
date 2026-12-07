@@ -1,20 +1,29 @@
 import { HttpError, getJson, postJson } from './httpClient'
 import { API_URL } from './apiBase'
 
-export type LoginRequest = { tenant: string; email: string; password: string }
+/**
+ * `tenantSlug`: solo después de elegir negocio, cuando el correo tiene cuenta en varios.
+ * null = eligió el equipo de BVA.
+ */
+export type LoginRequest = { email: string; password: string; tenantSlug?: string | null }
+/** Negocio que se puede elegir (slug null = equipo de BVA). Solo llega tras validar la contraseña. */
+export type LoginChoice = { slug: string | null; name: string }
+export type LoginReply = { kind: 'user' | 'super_admin' } | { kind: 'choose'; tenants: LoginChoice[] }
 
 /**
- * Inicia sesión. Sin negocio entra como administrador de BVA; con negocio, como usuario de ese cliente.
+ * Inicia sesión con el correo y la contraseña; el servidor decide si es un cliente o el equipo de BVA.
  * La sesión queda en una cookie HttpOnly que pone el servidor: aquí nunca se ve ni se guarda un token.
  */
-export async function login({ tenant, email, password }: LoginRequest): Promise<void> {
-  const slug = tenant.trim().toLowerCase()
-  const body = slug
-    ? { tenantSlug: slug, email: email.trim(), password }
-    : { email: email.trim(), password }
-  await postJson(`${API_URL}${slug ? '/auth/login' : '/admin/auth/login'}`, body, {
+export async function login({ email, password, tenantSlug }: LoginRequest): Promise<LoginReply> {
+  const body = { email: email.trim(), password }
+  if (tenantSlug === null) {
+    await postJson(`${API_URL}/admin/auth/login`, body, { credentials: 'include' })
+    return { kind: 'super_admin' }
+  }
+  const reply = (await postJson(`${API_URL}/auth/login`, tenantSlug ? { ...body, tenantSlug } : body, {
     credentials: 'include',
-  })
+  })) as LoginReply | null
+  return reply?.kind === 'choose' || reply?.kind === 'super_admin' ? reply : { kind: 'user' }
 }
 
 /** Super administrador con sesión abierta (lo que devuelve /admin/auth/me). */

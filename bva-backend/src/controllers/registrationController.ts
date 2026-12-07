@@ -4,6 +4,7 @@ import { config } from '../config/env.js'
 import { Subscription, Tenant, User } from '../models/index.js'
 import { recordConsents, type ConsentItem } from '../services/consents.js'
 import { sendMail, appUrl } from '../services/mailer.js'
+import { freeSlugFor } from '../services/platformTenant.js'
 import { audited } from '../utils/audit.js'
 import { notifyAutomation } from '../utils/automation.js'
 import { HttpError } from '../utils/httpError.js'
@@ -24,15 +25,17 @@ const isoDate = (date: Date) => date.toISOString().slice(0, 10)
 
 /**
  * POST /api/tenants/register — alta pública de una empresa (RF-02).
- * { companyName, slug, sector, fullName, email, password, termsAccepted, privacyAccepted,
+ * { companyName, slug?, sector, fullName, email, password, termsAccepted, privacyAccepted,
  *   termsVersion, privacyVersion, marketingAccepted? }
  * Crea en una sola transacción la empresa (en prueba), su dueño, la suscripción de prueba de
  * TRIAL_DAYS días y la constancia de los consentimientos. No inicia sesión: el dueño ingresa después.
  */
 export async function registerTenant(req: Request, res: Response): Promise<void> {
-  const { termsVersion, privacyVersion, companyName, slug, sector: industry, fullName, email: address, password, marketingAccepted } =
+  const { termsVersion, privacyVersion, companyName, slug: requested, sector: industry, fullName, email: address, password, marketingAccepted } =
     validated<typeof registrationSchema>(res)
-  if (RESERVED_SLUGS.has(slug)) throw new HttpError(409, 'Ese identificador no está disponible')
+  if (requested && RESERVED_SLUGS.has(requested)) throw new HttpError(409, 'Ese identificador no está disponible')
+  // Ya no se pide al registrarse: sale del nombre y solo se usa en la dirección de su página pública.
+  const slug = requested ?? (await freeSlugFor(companyName, RESERVED_SLUGS))
   // Política de la contraseña: ValidationError → 400 en el manejador de errores.
   const passwordHash = await User.hashPassword(password)
 
@@ -62,7 +65,7 @@ export async function registerTenant(req: Request, res: Response): Promise<void>
       }
     })
   } catch (error) {
-    if (error instanceof UniqueConstraintError) throw new HttpError(409, 'Ese identificador ya está en uso')
+    if (error instanceof UniqueConstraintError) throw new HttpError(409, requested ? 'Ese identificador ya está en uso' : 'No se pudo crear la cuenta; intente de nuevo')
     throw error
   }
 
@@ -78,7 +81,7 @@ export async function registerTenant(req: Request, res: Response): Promise<void>
       `Hola, ${owner.fullName}:`,
       '',
       `Su empresa ${tenant.name} ya está registrada. Tiene ${TRIAL_DAYS} días de prueba, hasta el ${trialEndsAt}.`,
-      `Ingrese con el identificador «${slug}» y su correo en ${appUrl}/ingresar`,
+      `Ingrese con su correo y su contraseña en ${appUrl}/ingresar`,
       '',
       'BVA Business Solutions',
     ].join('\n'),

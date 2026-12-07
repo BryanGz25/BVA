@@ -300,3 +300,78 @@ test('consentimientos y bajas: el formulario público deja constancia y owner/ad
   assert.equal(list.body.items[0].userName, 'Usuario eliminado')
   assert.equal((await call('GET', '/tenant/deletion-requests', { cookie: agent.cookie })).status, 401)
 })
+
+/* ───────── Ingreso solo con correo (sin identificador del negocio) ───────── */
+
+test('ingreso: basta el correo y la contraseña, también para el super administrador', async () => {
+  const { owner } = await makeTenant('solo-correo')
+  const user = await call('POST', '/auth/login', { body: { email: owner.email, password: 'ClaveSegura2026' } })
+  assert.equal(user.status, 200, JSON.stringify(user.body))
+  assert.equal(user.body.kind, 'user')
+  assert.ok(user.cookie)
+  assert.equal((await call('GET', '/auth/me', { cookie: user.cookie })).body.user.email, owner.email)
+
+  const admin = await call('POST', '/auth/login', { body: ADMIN })
+  assert.equal(admin.status, 200, JSON.stringify(admin.body))
+  assert.equal(admin.body.kind, 'super_admin')
+  assert.equal((await call('GET', '/admin/auth/me', { cookie: admin.cookie })).status, 200)
+
+  const wrong = await call('POST', '/auth/login', { body: { email: owner.email, password: 'NoEsLaClave2026' } })
+  assert.equal(wrong.status, 401)
+  assert.equal(wrong.cookie, null)
+  const unknown = await call('POST', '/auth/login', { body: { email: 'nadie@nada.cr', password: 'ClaveSegura2026' } })
+  assert.equal(unknown.status, 401)
+  assert.equal(unknown.body.error, wrong.body.error, 'el mismo mensaje: no revela si el correo existe')
+})
+
+test('ingreso: con cuenta en dos negocios gana la contraseña; si es la misma, se elige el negocio después', async () => {
+  const email = 'ana@dos-negocios.cr'
+  const one = await m.Tenant.create({ slug: 'negocio-uno', name: 'Negocio Uno', status: 'active' })
+  const two = await m.Tenant.create({ slug: 'negocio-dos', name: 'Negocio Dos', status: 'trial' })
+  await m.User.createUser({ tenantId: one.id, email, password: 'ClaveDelUno2026', fullName: 'Ana', role: 'owner' }, { rounds: 4 })
+  const second = await m.User.createUser({ tenantId: two.id, email, password: 'ClaveDelDos2026', fullName: 'Ana', role: 'owner' }, { rounds: 4 })
+
+  const byPassword = await call('POST', '/auth/login', { body: { email, password: 'ClaveDelDos2026' } })
+  assert.equal(byPassword.status, 200, JSON.stringify(byPassword.body))
+  assert.equal(String(byPassword.body.user.tenantId), String(two.id))
+
+  // Sin la contraseña correcta no se muestra ningún negocio.
+  const bad = await call('POST', '/auth/login', { body: { email, password: 'OtraClave2026x' } })
+  assert.equal(bad.status, 401)
+  assert.doesNotMatch(JSON.stringify(bad.body), /Negocio/)
+
+  // Misma contraseña en los dos negocios.
+  const first = await m.User.scope('withPassword').findOne({ where: { tenantId: one.id, email } })
+  await m.User.update({ passwordHash: first!.passwordHash }, { where: { id: second.id } })
+  const choose = await call('POST', '/auth/login', { body: { email, password: 'ClaveDelUno2026' } })
+  assert.equal(choose.status, 200)
+  assert.equal(choose.body.kind, 'choose')
+  assert.equal(choose.cookie, null, 'no abre sesión hasta elegir')
+  assert.deepEqual(choose.body.tenants.map((t: any) => t.name).sort(), ['Negocio Dos', 'Negocio Uno'])
+  const picked = await call('POST', '/auth/login', { body: { email, password: 'ClaveDelUno2026', tenantSlug: 'negocio-uno' } })
+  assert.equal(picked.status, 200)
+  assert.equal(String(picked.body.user.tenantId), String(one.id))
+})
+
+test('olvidé mi contraseña: solo con el correo, un enlace por cada negocio, sin el identificador', async () => {
+  const before = devOutbox.length
+  const res = await call('POST', '/auth/forgot', { body: { email: 'ana@dos-negocios.cr' } })
+  assert.equal(res.status, 202)
+  const sent = devOutbox.slice(before).filter((mail) => mail.to === 'ana@dos-negocios.cr')
+  assert.equal(sent.length, 2)
+  for (const mail of sent) assert.doesNotMatch(mail.text, /negocio-uno|negocio-dos/)
+  assert.equal((await call('POST', '/auth/forgot', { body: { email: 'nadie@nada.cr' } })).status, 202)
+})
+
+test('registro sin identificador: se crea a partir del nombre y no aparece en la bienvenida', async () => {
+  const body = { companyName: 'Café La Esquina', sector: 'ecommerce', fullName: 'Leo Mora', email: 'leo@esquina.cr', password: 'ClaveSegura2026', termsAccepted: true, privacyAccepted: true, ...LEGAL }
+  const first = await call('POST', '/tenants/register', { body })
+  assert.equal(first.status, 201, JSON.stringify(first.body))
+  assert.equal(first.body.tenant.slug, 'cafe-la-esquina')
+  const again = await call('POST', '/tenants/register', { body: { ...body, email: 'otra@esquina.cr' } })
+  assert.equal(again.status, 201)
+  assert.match(again.body.tenant.slug, /^cafe-la-esquina-[a-z0-9]+$/)
+  const welcome = [...devOutbox].reverse().find((mail) => mail.to === 'leo@esquina.cr')!
+  assert.doesNotMatch(welcome.text, /identificador|cafe-la-esquina/)
+  assert.match(welcome.text, /Ingrese con su correo y su contraseña/)
+})

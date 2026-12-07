@@ -3,10 +3,10 @@ import { failureMessage, passwordProblem, registerProblem, slugify } from './acc
 import { HttpError } from '../services/httpClient'
 import { account, httpErrors } from '../content/es'
 
-const valid = { companyName: 'Panadería Sol', slug: 'panaderia-sol', fullName: 'Sofía Mora', email: 'sofia@sol.cr', password: 'ClaveSegura2026', terms: true, privacy: true }
+const valid = { companyName: 'Panadería Sol', fullName: 'Sofía Mora', email: 'sofia@sol.cr', password: 'ClaveSegura2026', terms: true, privacy: true }
 
 describe('cuenta', () => {
-  it('arma el identificador del negocio sin tildes ni espacios', () => {
+  it('arma una dirección a partir del nombre, sin tildes ni espacios', () => {
     expect(slugify('  Panadería El Sol S.A. ')).toBe('panaderia-el-sol-s-a')
     expect(slugify('¡¡¡')).toBe('')
   })
@@ -21,7 +21,6 @@ describe('cuenta', () => {
   it('el registro exige aceptar términos y privacidad', () => {
     expect(registerProblem(valid)).toBeNull()
     expect(registerProblem({ ...valid, privacy: false })).toBe(account.errors.legal)
-    expect(registerProblem({ ...valid, slug: 'Mal Slug' })).toBe(account.errors.slug)
     expect(registerProblem({ ...valid, email: 'no' })).toBe(account.errors.email)
   })
 

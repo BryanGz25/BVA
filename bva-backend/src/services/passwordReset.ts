@@ -50,7 +50,7 @@ export async function issuePasswordReset(
     text: [
       `Hola, ${target.fullName}:`,
       '',
-      `Recibimos una solicitud para restablecer la contraseña de su cuenta en ${target.tenantName} (${target.tenantSlug}).`,
+      `Recibimos una solicitud para restablecer la contraseña de su cuenta en ${target.tenantName}.`,
       'Abra este enlace para elegir una contraseña nueva. Vence en 30 minutos y solo funciona una vez:',
       '',
       link,

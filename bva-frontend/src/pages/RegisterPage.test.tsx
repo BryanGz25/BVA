@@ -24,10 +24,10 @@ describe('registro en dos pasos', () => {
     expect(screen.getByText('Complete todos los campos.')).toBeInTheDocument()
   })
 
-  it('propone el identificador y pasa a «Su acceso»', () => {
+  it('no pide identificador del negocio y pasa a «Su acceso»', () => {
     renderRegister()
     fireEvent.change(screen.getByLabelText('Nombre de la empresa'), { target: { value: 'Panadería El Sol' } })
-    expect(screen.getByLabelText('Identificador del negocio')).toHaveValue('panaderia-el-sol')
+    expect(screen.queryByLabelText(/Identificador/)).not.toBeInTheDocument()
     fireEvent.click(screen.getByLabelText('Comercio'))
     next()
     expect(screen.getByRole('heading', { name: 'Su acceso' })).toBeInTheDocument()

@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express'
+import { Op } from 'sequelize'
 import { Tenant, User } from '../models/index.js'
 import { Consent, PasswordResetToken } from '../models/account.js'
 import { DeletionRequest } from '../models/governance.js'
@@ -18,16 +19,20 @@ import type { forgotSchema, passwordChangeSchema, profileSchema, resetSchema } f
 const FORGOT_REPLY = { ok: true, message: 'Si los datos corresponden a una cuenta activa, enviamos un enlace a su correo. Vence en 30 minutos.' }
 
 /**
- * POST /api/auth/forgot  { tenantSlug, email }
+ * POST /api/auth/forgot  { email }
  * Siempre responde lo mismo (202), exista o no la cuenta: no revela quién está registrado.
- * Si la cuenta existe y está activa, envía un enlace de un solo uso que vence en 30 minutos.
+ * Por cada cuenta activa de ese correo (en negocios en prueba o activos) envía un enlace de un
+ * solo uso que vence en 30 minutos; el correo dice de qué negocio es.
  */
 export async function forgotPassword(req: Request, res: Response): Promise<void> {
-  const { tenantSlug: slug, email: address } = validated<typeof forgotSchema>(res)
+  const { email: address } = validated<typeof forgotSchema>(res)
 
-  const tenant = await Tenant.findActiveBySlug(slug)
-  const user = tenant ? await User.findOne({ where: { tenantId: tenant.id, email: address, status: 'active' } }) : null
-  if (tenant && user) {
+  const users = await User.findAll({ where: { email: address, status: 'active' }, limit: 10 })
+  const tenants = users.length
+    ? await Tenant.findAll({ where: { id: users.map((u) => u.tenantId), status: { [Op.in]: ['trial', 'active'] } } })
+    : []
+  for (const tenant of tenants) {
+    const user = users.find((u) => String(u.tenantId) === String(tenant.id))!
     await audited(req, async (transaction) => {
       const sent = await issuePasswordReset(
         { tenantId: tenant.id, userId: user.id, email: user.email, fullName: user.fullName, tenantSlug: tenant.slug, tenantName: tenant.name },
