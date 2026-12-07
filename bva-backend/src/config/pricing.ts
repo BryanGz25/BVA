@@ -9,15 +9,15 @@ export const IVA_RATE = 0.13
 /** Monto sin IVA → precio con IVA, redondeado a la centena (igual que el sitio). */
 export const withIva = (net: number) => Math.round((net * (1 + IVA_RATE)) / 100) * 100
 
-export const MODULAR_BASE_NET = 49_900
-export const MONTHLY_CAP_NET = 149_900
+export const MODULAR_BASE_NET = 54_900
+export const MONTHLY_CAP_NET = 154_900
 export const MODULE_NET_PRICES: Readonly<Record<ModuleKey, number>> = Object.freeze({
-  crm: 19_900,
-  appointments: 19_900,
-  tourism: 24_900,
-  commerce: 24_900,
-  campaigns: 14_900,
-  ai_agents: 29_900,
+  crm: 24_900,
+  appointments: 24_900,
+  tourism: 29_900,
+  commerce: 29_900,
+  campaigns: 19_900,
+  ai_agents: 34_900,
 })
 /** Descuento por paquete sobre los módulos, de mayor a menor cantidad. */
 export const BUNDLE_DISCOUNTS: readonly { minModules: number; rate: number }[] = Object.freeze([
