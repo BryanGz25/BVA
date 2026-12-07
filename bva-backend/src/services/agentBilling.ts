@@ -1,11 +1,11 @@
 import { Op, UniqueConstraintError, type Transaction } from 'sequelize'
 import { config } from '../config/env.js'
-import { Agent, AgentLicense, AgentOrder, AgentPayment, AgentSubscription, PaymentEvent } from '../models/index.js'
+import { Agent, AgentLicense, AgentOrder, AgentPayment, AgentSubscription, PaymentCustomer, PaymentEvent } from '../models/index.js'
 import type { GatewayName, PauseReason } from '../models/agentCommerce.js'
 import type { Id } from '../models/shared.js'
 import { logger } from '../utils/logger.js'
 import { addExtraRuns, addMonth, monthlyRuns, setQuota } from './agentQuota.js'
-import type { GatewayEvent } from './paymentGateway.js'
+import { isPendingRecurring, paymentGateway, pendingRecurringRef, type GatewayEvent } from './paymentGateway.js'
 
 /* ───────────── Licencias de una suscripción ───────────── */
 
@@ -85,6 +85,15 @@ async function checkoutPaid(order: AgentOrder, event: GatewayEvent, transaction:
   }
   const now = event.occurredAt
   await order.update({ status: 'paid', paidAt: now, openKey: null }, { transaction })
+  // El cliente de la pasarela que pagó: ahí queda la tarjeta para los cobros siguientes.
+  if (event.customerRef) {
+    const [customer] = await PaymentCustomer.findOrCreate({
+      where: { tenantId: order.tenantId, provider: order.provider, mode: order.mode },
+      defaults: { tenantId: order.tenantId, provider: order.provider, mode: order.mode, providerRef: event.customerRef },
+      transaction,
+    })
+    if (customer.providerRef !== event.customerRef) await customer.update({ providerRef: event.customerRef }, { transaction })
+  }
   if (order.kind === 'extra_runs') {
     await addExtraRuns(order.tenantId, order.agentCodes[0], order.extraRuns, transaction, now)
     await recordPayment(order, null, event.paymentRef ?? event.id, now, transaction)
@@ -103,7 +112,9 @@ async function checkoutPaid(order: AgentOrder, event: GatewayEvent, transaction:
       total: order.total,
       provider: order.provider,
       mode: order.mode,
-      providerRef: event.subscriptionRef ?? `${order.providerRef}_sub`,
+      // Sin id de la pasarela (ONVO cobra el primer mes como pago único) queda provisional hasta
+      // que `linkPendingRecurring` cree el cobro recurrente.
+      providerRef: event.subscriptionRef ?? pendingRecurringRef(order.providerRef ?? String(order.id)),
       status: 'active',
       currentPeriodStart: now,
       currentPeriodEnd: addMonth(now),
@@ -224,7 +235,7 @@ function applyGatewayEvent(event: GatewayEvent, provider: GatewayName): Promise<
  * Cada hora: vence compras abandonadas, pausa las suscripciones cuya gracia terminó, cierra las
  * canceladas al llegar al fin del periodo y, con la pasarela simulada, renueva las vigentes.
  */
-export async function runBillingSweep(now = new Date()): Promise<{ expired: number; paused: number; closed: number; renewed: number }> {
+export async function runBillingSweep(now = new Date()): Promise<{ expired: number; paused: number; closed: number; renewed: number; linked: number }> {
   const sequelize = AgentOrder.sequelize!
   const [expired] = await AgentOrder.update({ status: 'expired', openKey: null }, { where: { status: 'pending', expiresAt: { [Op.lte]: now } } })
 
@@ -257,5 +268,33 @@ export async function runBillingSweep(now = new Date()): Promise<{ expired: numb
     }
     if ((await processGatewayEvent(event, 'simulated')) === 'processed') renewed++
   }
-  return { expired, paused, closed, renewed }
+  return { expired, paused, closed, renewed, linked: await linkPendingRecurring(now) }
+}
+
+/* ───────────── Cobro recurrente después del primer pago (ONVO) ───────────── */
+
+/**
+ * Crea en la pasarela el cobro recurrente de las suscripciones que se pagaron con un pago único
+ * (primer mes) y aún no lo tienen. Corre al llegar el aviso de pago y en cada barrido, así un fallo
+ * de la pasarela se reintenta solo. No toca las que se cancelan al fin del periodo: no renuevan.
+ * Devuelve cuántas enlazó.
+ */
+export async function linkPendingRecurring(now = new Date()): Promise<number> {
+  const gateway = paymentGateway()
+  if (!gateway?.startRecurring) return 0
+  const pending = await AgentSubscription.findAll({
+    where: { provider: gateway.name, mode: gateway.mode, status: { [Op.in]: ['active', 'grace'] }, cancelAtPeriodEnd: false, currentPeriodEnd: { [Op.gt]: now } },
+  })
+  let linked = 0
+  for (const sub of pending.filter((s) => isPendingRecurring(s.providerRef))) {
+    try {
+      const ref = await gateway.startRecurring(sub)
+      await sub.update({ providerRef: ref })
+      linked++
+    } catch (error) {
+      // Se reintenta en el próximo barrido; mientras tanto el agente sigue activo (el mes está pagado).
+      logger.error('no se pudo crear el cobro recurrente en la pasarela', { provider: gateway.name, subscriptionId: String(sub.id), error })
+    }
+  }
+  return linked
 }
