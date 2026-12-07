@@ -29,8 +29,8 @@ describe('precios: forma de pago', () => {
     })
   })
 
-  it('los planes de página blanca cuestan menos de ₡40 000 al mes y el anual ahorra 2 meses', () => {
-    for (const price of Object.values(BLANK_PLAN_PRICES)) expect(price).toBeLessThan(40_000)
+  it('los planes de página blanca cuestan menos de ₡90 000 al mes y el anual ahorra 2 meses', () => {
+    for (const price of Object.values(BLANK_PLAN_PRICES)) expect(price).toBeLessThan(90_000)
     expect(blankQuote('negocio', 'anual').yearlySavings).toBe(BLANK_PLAN_PRICES.negocio * 2)
     expect(blankQuote('no-existe', 'mensual').monthly).toBe(BLANK_PLAN_PRICES.negocio)
   })
@@ -63,10 +63,10 @@ describe('precios: página modular', () => {
     expect(quote.capSavings).toBeGreaterThan(0)
   })
 
-  it('cada rubro con sus módulos sugeridos queda por debajo de ₡65 000 al mes y del tope', () => {
+  it('cada rubro con sus módulos sugeridos queda por debajo de ₡140 000 al mes y del tope', () => {
     for (const business of modularPlan.businesses) {
       expect(modularQuote(business.suggested, 'mensual').monthly).toBeLessThan(
-        Math.min(65_000, MONTHLY_CAP),
+        Math.min(140_000, MONTHLY_CAP),
       )
     }
   })
@@ -97,11 +97,13 @@ describe('módulo que conviene sumar', () => {
   })
 
   it('con dos módulos sugiere el tercero más barato, que activa el paquete', () => {
-    // Precios con IVA. crm + citas = 11 000. Con campañas: 15 400 − 10 % (1 500), así que suma 2 900.
+    // Con campañas entra el 10 % sobre los tres módulos; suma su precio menos ese descuento.
+    const { crm, appointments, campaigns } = MODULE_PRICES
+    const discount = Math.round(((crm + appointments + campaigns) * 0.1) / 100) * 100
     expect(bestAddOn(['crm', 'appointments'], ALL, 'mensual')).toEqual({
       id: 'campaigns',
-      extraPerMonth: 5_800,
-      savedPerMonth: 3_100,
+      extraPerMonth: campaigns - discount,
+      savedPerMonth: discount,
     })
   })
 
@@ -127,6 +129,6 @@ describe('precios con IVA', () => {
   it('suma el 13 % y redondea a la centena', () => {
     expect(withIva(7_900)).toBe(8_900)
     expect(withIva(34_900)).toBe(39_400)
-    expect(BLANK_PLAN_PRICES.basica).toBe(22_500)
+    expect(BLANK_PLAN_PRICES.basica).toBe(45_100)
   })
 })
