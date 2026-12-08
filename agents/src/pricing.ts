@@ -9,12 +9,33 @@ import type { AgentContext, AgentDefinition } from './core/types.js'
  * (agent_runs.prompt_tokens, cache_hit_tokens y completion_tokens) para recalibrar.
  */
 
-/** Tarifas en USD por millón de tokens. Fuente: https://api-docs.deepseek.com/quick_start/pricing (noviembre 2026). */
+type Rate = { miss: number; hit: number; output: number }
+const flat = (rate: Rate) => Object.freeze({ peak: rate, offPeak: rate })
+
+/**
+ * Tarifas en USD por millón de tokens (`hit` = entrada que sale de la caché; la salida incluye el razonamiento).
+ * - DeepSeek: https://api-docs.deepseek.com/quick_start/pricing (noviembre 2026), con hora pico y normal.
+ * - Gemini, nivel de pago estándar: https://ai.google.dev/gemini-api/docs/pricing (08/12/2026), sin hora pico.
+ *   gemini-3.6-flash cuesta la mitad hasta el 31/12/2026; aquí va la tarifa desde el 01/01/2027, por prudencia.
+ */
 export const PROVIDER_PRICES = Object.freeze({
   'deepseek-flash': { peak: { miss: 0.3, hit: 0.006, output: 1.2 }, offPeak: { miss: 0.15, hit: 0.003, output: 0.6 } },
   'deepseek-v4-pro': { peak: { miss: 1.32, hit: 0.044, output: 3.96 }, offPeak: { miss: 0.66, hit: 0.022, output: 1.98 } },
+  'gemini-3.5-flash-lite': flat({ miss: 0.3, hit: 0.03, output: 2.5 }),
+  'gemini-3.6-flash': flat({ miss: 1.5, hit: 0.15, output: 7.5 }),
+  'gemini-4-carbon': flat({ miss: 4, hit: 0.2, output: 20 }),
 })
 export type PricedModel = keyof typeof PROVIDER_PRICES
+
+const isPriced = (model: string): model is PricedModel => Object.hasOwn(PROVIDER_PRICES, model)
+
+/** El modelo más caro de la tabla: se usa para uno sin tarifa conocida, así el costo nunca se subestima. */
+const PRICIEST: PricedModel = (Object.keys(PROVIDER_PRICES) as PricedModel[]).reduce((a, b) =>
+  PROVIDER_PRICES[b].peak.output > PROVIDER_PRICES[a].peak.output ? b : a,
+)
+
+/** ¿Hay tarifa para este modelo? Sirve para avisar de un modelo configurado sin precio. */
+export const hasPrice = (model: string): boolean => isPriced(model)
 
 /** Caracteres por token: el español con JSON rinde ~3,5; se usa 3,2 para no quedarse corto. */
 const CHARS_PER_TOKEN = 3.2
@@ -132,23 +153,26 @@ function simulate(base: number, p: UsageProfile, calls: number, toolData: number
   return { miss: Math.round(usage.miss), hit: Math.round(usage.hit), output: Math.round(usage.output) }
 }
 
-export function costUsd(usage: TokenUsage, model: PricedModel = 'deepseek-flash', peak = true): number {
-  const price = PROVIDER_PRICES[model][peak ? 'peak' : 'offPeak']
+/** Costo en USD. Un modelo sin tarifa en la tabla se cobra como el más caro, para no subestimar. */
+export function costUsd(usage: TokenUsage, model: string = 'deepseek-flash', peak = true): number {
+  const price = PROVIDER_PRICES[isPriced(model) ? model : PRICIEST][peak ? 'peak' : 'offPeak']
   return (usage.miss * price.miss + usage.hit * price.hit + usage.output * price.output) / 1_000_000
 }
 
 /**
  * Estima cada agente. Por prudencia usa la tarifa de hora pico (el doble de la normal).
  * `crcPerUsd`: tipo de cambio de venta del BCCR.
+ * `model`: un modelo para todos, o una función que da el modelo de cada agente (por ejemplo, según su nivel).
  */
-export function estimateCosts(crcPerUsd: number, model: PricedModel = 'deepseek-flash'): AgentCostEstimate[] {
+export function estimateCosts(crcPerUsd: number, model: string | ((code: string) => string) = 'deepseek-flash'): AgentCostEstimate[] {
   return AGENTS.map((agent) => {
+    const modelOf = typeof model === 'function' ? model(agent.code) : model
     const p = USAGE_PROFILES[agent.code]
     const base = baseTokens(agent)
     const typicalUsage = simulate(base, p, p.calls, p.toolData, p.final)
     const maxUsage = simulate(base, p, p.calls + 2, p.toolData * 2, p.final * 2)
     const price = (u: TokenUsage) => {
-      const usd = costUsd(u, model, true)
+      const usd = costUsd(u, modelOf, true)
       return { ...u, total: u.miss + u.hit + u.output, usd, crc: usd * crcPerUsd }
     }
     const typical = price(typicalUsage)

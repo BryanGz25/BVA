@@ -145,6 +145,15 @@ export const config = Object.freeze({
     apiKey: process.env.AGENTS_LLM_API_KEY ?? '',
     baseUrl: process.env.AGENTS_LLM_BASE_URL ?? 'https://api.deepseek.com',
     model: process.env.AGENTS_LLM_MODEL ?? 'deepseek-flash',
+    /**
+     * Modelo por nivel de agente (ver `AGENT_TIERS` en el paquete de agentes). El estándar es
+     * AGENTS_LLM_MODEL; los otros dos, si faltan, usan ese mismo.
+     */
+    models: Object.freeze({
+      light: process.env.AGENTS_LLM_MODEL_LIGHT?.trim() || (process.env.AGENTS_LLM_MODEL ?? 'deepseek-flash'),
+      standard: process.env.AGENTS_LLM_MODEL ?? 'deepseek-flash',
+      advanced: process.env.AGENTS_LLM_MODEL_ADVANCED?.trim() || (process.env.AGENTS_LLM_MODEL ?? 'deepseek-flash'),
+    }),
     /** disabled (recomendado para agentes), enabled u omit (proveedores que no conocen el parámetro). */
     thinking: parseThinking(process.env.AGENTS_LLM_THINKING),
     /**

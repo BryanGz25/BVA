@@ -2,7 +2,8 @@ import type { Request, Response } from 'express'
 import { Op, fn, col } from 'sequelize'
 import { costUsd } from 'bva-agents'
 import { config } from '../config/env.js'
-import { AgentOrder, AgentPayment, AgentProduct, AgentQuota, AgentRun, AgentSubscription, Tenant } from '../models/index.js'
+import { Agent, AgentOrder, AgentPayment, AgentProduct, AgentQuota, AgentRun, AgentSubscription, Tenant } from '../models/index.js'
+import { modelFor } from '../services/agentService.js'
 import { pauseSubscription, processGatewayEvent, resumeSubscription } from '../services/agentBilling.js'
 import { productView } from '../services/agentCatalog.js'
 import { activeLicenseSources, grantCourtesy, orderView, quotaView, subscriptionView } from '../services/agentCommerce.js'
@@ -22,20 +23,31 @@ async function tenantNames(ids: Id[]): Promise<Map<string, string>> {
   return new Map(rows.map((t) => [String(t.id), t.name]))
 }
 
-/** Costo estimado de la IA del mes en colones, con las tarifas de hora pico (por prudencia). */
+/**
+ * Costo estimado de la IA del mes en colones. Suma por agente y aplica la tarifa del modelo de su
+ * nivel (hora pico donde la hay, por prudencia). Es una estimación con los modelos configurados hoy.
+ */
 async function aiCostThisMonth(now: Date): Promise<number> {
-  const row = (await AgentRun.findOne({
+  const rows = (await AgentRun.findAll({
     attributes: [
+      'agentId',
       [fn('SUM', col('prompt_tokens')), 'prompt'],
       [fn('SUM', col('completion_tokens')), 'completion'],
       [fn('SUM', col('cache_hit_tokens')), 'hit'],
     ],
     where: { executedAt: { [Op.gte]: monthStart(now) } },
+    group: ['agentId'],
     raw: true,
-  })) as unknown as { prompt: string | null; completion: string | null; hit: string | null } | null
-  const prompt = Number(row?.prompt ?? 0)
-  const hit = Number(row?.hit ?? 0)
-  const usd = costUsd({ miss: Math.max(prompt - hit, 0), hit, output: Number(row?.completion ?? 0) })
+  })) as unknown as Array<{ agentId: Id; prompt: string | null; completion: string | null; hit: string | null }>
+  if (!rows.length) return 0
+  const agents = await Agent.findAll({ where: { id: rows.map((r) => r.agentId) }, attributes: ['id', 'code'] })
+  const codeOf = new Map(agents.map((a) => [String(a.id), a.code]))
+  const usd = rows.reduce((sum, row) => {
+    const prompt = Number(row.prompt ?? 0)
+    const hit = Number(row.hit ?? 0)
+    const usage = { miss: Math.max(prompt - hit, 0), hit, output: Number(row.completion ?? 0) }
+    return sum + costUsd(usage, modelFor(codeOf.get(String(row.agentId))))
+  }, 0)
   return Math.round(usd * config.payments.crcPerUsd * 100) / 100
 }
 
