@@ -46,7 +46,7 @@ Todas las rutas cuelgan de `/api`. Estados: **Hecho** (misma ruta), **Equivalent
 | Gestión de bajas | `GET /deletion-requests` | Equivalente | AD y AU: `GET /tenant/deletion-requests`. SA: `/admin/deletion-requests` (además resuelve) |
 | Consentimientos de la empresa | `GET /consents` | Hecho | SA (agregado): `GET /admin/consents/summary`. Sin pantalla propia |
 | Catálogo de agentes | `GET /agents` | Hecho | |
-| Bitácora de agentes | `GET /agent-runs` | Hecho | SA: `GET /admin/agent-runs`, sección «Bitácora de agentes» en `/admin`. Todas las empresas, nombre de empresa, filtros `tenantId`, `agent`, `result` y cursor `before` (`limit` hasta 100). Nunca consulta ni devuelve `output` |
+| Bitácora de agentes | `GET /agent-runs` | Hecho | Dueño y administrador ven las salidas de su empresa. El colaborador ve sus ejecuciones. El auditor ve los metadatos de su empresa. El superadministrador consulta metadatos de todas las empresas desde `GET /admin/agent-runs`, con filtros `tenantId`, `agent`, `result` y cursor `before` (`limit` hasta 100). |
 | Agentes 1 a 15 | `POST /agents/:slug/run` | Hecho | Rol según el catálogo de `agents/`, área del colaborador y licencia vigente |
 | Agente 16 | `POST /agents/clients/run` | Hecho | Ver arriba |
 | Tokens de agente | `/agent-tokens` | Hecho | |
@@ -63,18 +63,20 @@ Todas las rutas cuelgan de `/api`. Estados: **Hecho** (misma ruta), **Equivalent
 | Oportunidades (CRM) | `/crm/leads` | Hecho | El colaborador lista, edita, convierte y exporta solo las asignadas a él; las que crea quedan asignadas a él. El embudo aplica el mismo filtro y los IDs ajenos responden 404. Owner, admin y viewer conservan su alcance anterior |
 | Tipo de cambio BCCR | `GET /fx/bccr` | Hecho | Cualquier rol de empresa |
 | Clima | `GET /weather` | Parcial | Cualquier rol de empresa, incluido el auditor |
-| Webhooks de n8n | `POST /webhooks/n8n/:flujo` | No aplica | Ver abajo |
+| Webhooks de n8n | `POST /webhooks/n8n/:flujo` | Parcial | `POST /webhooks/n8n/facturas` recibe facturas firmadas del buzón de BVA. |
 | Páginas legales | `GET /public/legal/:documento` | Hecho | `terminos`, `privacidad`, `cookies`; SA publica con `PUT /admin/legal/:documento`. El sitio todavía muestra el texto de `content/es.ts` y no hay pantalla de edición |
 
 Fuera de la matriz: `POST /api/webhooks/waha` (mensajes de WhatsApp firmados, ver [`whatsapp-waha.md`](whatsapp-waha.md)).
 
-## Por qué no hay webhook entrante de n8n
+## Facturas de n8n y ejecuciones programadas
 
-Los cuatro flujos versionados en `n8n/workflows/` solo **reciben** avisos de la API (firmados) o consultan servicios externos; ninguno necesita escribir en BVA. Si un flujo necesitara ejecutar un agente, ya puede hacerlo con un token de agente (`Authorization: Bearer bva_agt_…`) sobre `/api/agents`, con alcance, vencimiento y revocación. Abrir una ruta entrante sin un caso de uso sumaría superficie de ataque. Si aparece uno, debe seguir el patrón del webhook de WAHA: cuerpo en crudo, firma HMAC con marca de tiempo, tope de tamaño, idempotencia y límite de peticiones.
+El webhook de facturas verifica el cuerpo en crudo, la firma HMAC y la vigencia de la marca de tiempo. Guarda cada aviso en forma idempotente para revisión por el superadministrador. Para ejecutar un agente programado, n8n puede usar un token de agente (`Authorization: Bearer bva_agt_…`) en `/api/agents`, con alcance, vencimiento y revocación. [Flujos y configuración](automatizaciones.md)
 
 ## `contactoVerificado`
 
-`POST /api/agents/:slug/run` del agente de atención acepta `contactoVerificado` (teléfono o correo), que habilita la consulta de las citas de esa persona. **Solo debe enviarlo una integración del servidor** que haya comprobado el canal (la firma de WAHA, la sesión del usuario final). Nunca se toma de un formulario público ni del texto del mensaje.
+`POST /api/agents/support/run` rechaza con HTTP 400 el campo `contactoVerificado` enviado por una sesión o un token de agente autorizado. WAHA deriva el contacto del remitente autenticado y ejecuta Atención con acceso al catálogo público de la empresa. [Guía de WAHA](whatsapp-waha.md)
+
+Las ejecuciones del panel conservan la salida, que puede contener datos personales, y un resumen de entrada sin texto libre. Para ejecuciones de IA de WhatsApp, la bitácora conserva un resumen genérico, estado y métricas de consumo. Los mensajes entrantes se guardan en la bandeja de su empresa y se depuran a los 90 días.
 
 ## Suscripción vigente (C10)
 

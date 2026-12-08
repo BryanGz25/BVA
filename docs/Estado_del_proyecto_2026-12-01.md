@@ -4,6 +4,8 @@ Documento para retomar el trabajo si se corta la sesión.
 
 ## 0. Cómo retomar (léalo primero)
 
+> **Actualización 07/12/2026.** `feat/cierre-agentes` protege el campo `contactoVerificado` en la API de ejecución y conserva la verificación del remitente en WAHA. La bandeja de WhatsApp, los archivos del panel y la vista de facturas recibidas ya están en `develop` (PR #19). Falta validar los recorridos con el proveedor de IA, WAHA y n8n/IMAP de ensayo.
+>
 > **Actualización 03/12/2026.** Precios nuevos con IVA; ingreso sin pistas del acceso del equipo BVA; regla de pago (5 días de gracia sin contratar nada, después se apaga la página); «Su página» en la ficha de empresa; **Facturación** en `/panel` para dueño y administrador (plan y agentes en una factura junta o separada, `GET /api/billing/statement`); menú del panel por grupos; resumen del superadmin con ingreso de planes + agentes y empresas al día, en gracia o vencidas; textos legales y despliegue de `develop` unidos a `main`; dependencias sin vulnerabilidades.
 >
 > **Actualización 02/12/2026 (léala primero).** Lo tachado (~~así~~) ya está hecho; no lo repita. Quién hace qué: [`tareas/README.md`](tareas/README.md). Reglas para agentes (Codex y otros): [`../AGENTS.md`](../AGENTS.md).

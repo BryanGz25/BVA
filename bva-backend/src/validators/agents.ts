@@ -8,11 +8,17 @@ const bad = (message: string) => new HttpError(400, message)
 
 /**
  * POST /agents/:slug/run — el cuerpo es la entrada del agente. Cada agente declara y revisa sus
- * propios campos (`parseInput` del paquete bva-agents, que es su módulo de validación); aquí solo
- * se exige un objeto JSON.
+ * propios campos (`parseInput` del paquete bva-agents). La API reserva la identidad verificada
+ * para los canales autenticados.
  */
 export const agentInputSchema = {
-  input: ((_value, body) => body) satisfies FieldRule<Body>,
+  input: ((_value, body) => {
+    // Una credencial de ejecución no acredita al contacto. WAHA verifica su propio canal.
+    if (Object.hasOwn(body, 'contactoVerificado')) {
+      throw bad('El contacto verificado se obtiene del canal de atención autenticado')
+    }
+    return body
+  }) satisfies FieldRule<Body>,
 }
 
 /** POST /agent-tokens { name, agents: ['facturas', ...], expiresInDays?: 90 } */

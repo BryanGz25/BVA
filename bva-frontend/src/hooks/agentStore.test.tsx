@@ -162,7 +162,7 @@ describe('flujos de la tienda', () => {
       ),
     )
     await waitFor(() =>
-      expect(screen.getByLabelText('ubicaci?n')).toHaveTextContent('?tab=agentes'),
+      expect(screen.getByLabelText('ubicaci?n')).toHaveTextContent(/^\?tab=agentes$/),
     )
     expect(screen.queryByRole('button', { name: text.approve })).not.toBeInTheDocument()
   })
