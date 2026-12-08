@@ -1,9 +1,34 @@
-# Estado del proyecto BVA · 1 de diciembre de 2026 (actualizado el 2 de diciembre)
+# Estado del proyecto BVA · 1 de diciembre de 2026 (actualizado el 8 de diciembre)
 
 Documento para retomar el trabajo si se corta la sesión.
 
 ## 0. Cómo retomar (léalo primero)
 
+> **Actualización 08/12/2026 (la más reciente; lo de abajo es historial).**
+>
+> **Git y producción:**
+> - `main` y `develop` están iguales. La versión en producción está marcada con tags: `v1.0.0` (07/12) y `v1.1.0` (08/12).
+> - `v1.1.0` trae el ingreso solo con correo y contraseña (rama `Angel`, PR #24 y #25). Ya está desplegada en el sitio y en la API.
+> - **Al aceptar algo en `main`:** Cloudflare Pages publica el sitio solo, pero la API de Contabo se despliega a mano (`cd /opt/bva && bash deploy/desplegar.sh`). Si el cambio toca cómo hablan el sitio y la API, despliegue la API enseguida. El 08/12 el ingreso estuvo caído en ese intervalo.
+> - Ramas nuevas siempre desde `develop` y PR hacia `develop`. El 07/12 entraron PR directo a `main` (#20 a #23) y hubo que emparejar `develop` a mano.
+>
+> **Qué está configurado en el servidor** (revisado el 08/12, solo si cada variable tiene valor, sin leerlo):
+>
+> | Tema | Estado en producción | Efecto |
+> | --- | --- | --- |
+> | Sitio, API, MySQL, n8n, HTTPS | Funcionando (Contabo + Cloudflare) | — |
+> | Respaldo diario de MySQL | Funcionando (último: 07/12) | Falta probar una restauración |
+> | **SMTP** (`SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`) | **Vacío** | **No sale ningún correo**: ni recuperar contraseña, ni bienvenida, ni avisos de pedidos. Es lo más urgente |
+> | **ONVO** (`ONVO_*`, `PAYMENTS_PROVIDER`) | **No está** | La compra de agentes queda deshabilitada con un mensaje; no se cobra nada |
+> | **`AGENTS_LLM_API_KEY`** (DeepSeek) | **Vacía** | Los agentes de IA responden 503 |
+> | WAHA (WhatsApp) | Vacío y sin contenedor | Bandeja y bot de WhatsApp apagados |
+> | Textos legales publicados desde `/admin` | Ninguno | El sitio muestra el texto fijo con los datos de Cloudflare Pages |
+> | WhatsApp del sitio | Número real en Cloudflare Pages | — |
+>
+> Las variables `VITE_*` del `.env` del servidor están vacías, pero no se usan: el sitio toma las suyas de Cloudflare Pages.
+>
+> **Secretos:** las llaves (SSH del VPS y `.env` del servidor) existen solo en la PC principal y en el servidor. Guárdelas en un gestor de contraseñas; nunca en el repositorio.
+>
 > **Actualización 07/12/2026.** `feat/cierre-agentes` protege el campo `contactoVerificado` en la API de ejecución y conserva la verificación del remitente en WAHA. La bandeja de WhatsApp, los archivos del panel y la vista de facturas recibidas ya están en `develop` (PR #19). Falta validar los recorridos con el proveedor de IA, WAHA y n8n/IMAP de ensayo.
 >
 > **Actualización 03/12/2026.** Precios nuevos con IVA; ingreso sin pistas del acceso del equipo BVA; regla de pago (5 días de gracia sin contratar nada, después se apaga la página); «Su página» en la ficha de empresa; **Facturación** en `/panel` para dueño y administrador (plan y agentes en una factura junta o separada, `GET /api/billing/statement`); menú del panel por grupos; resumen del superadmin con ingreso de planes + agentes y empresas al día, en gracia o vencidas; textos legales y despliegue de `develop` unidos a `main`; dependencias sin vulnerabilidades.
@@ -32,7 +57,7 @@ Documento para retomar el trabajo si se corta la sesión.
 > - **Pruebas contra MySQL real:** `npm run test:mysql` (ver `bva-backend/README.md`). Encontraron y se corrigió un interbloqueo en compras simultáneas.
 >
 > **Sigue sin hacer (código), en este orden y una a la vez:**
-> 1. Validación de entradas en middleware en el resto de las rutas.
+> 1. ~~Validación de entradas en middleware en el resto de las rutas.~~ (hecho el 04/12)
 > 2. Separar `es.ts` por página (ya pasa de 4 100 líneas).
 >
 > **Necesita decisión del equipo:**
@@ -50,11 +75,9 @@ Documento para retomar el trabajo si se corta la sesión.
 
 ### Arrancar el proyecto después de apagar la PC
 
-MySQL **no** es un servicio de Windows: hay que arrancarlo a mano. En PowerShell, cada comando en su propia ventana:
+Desde el 08/12, MySQL es el servicio de Windows `MySQL84` y arranca solo (escucha solo en `127.0.0.1:3306`, datos en `C:\ProgramData\MySQL\MySQL Server 8.4\Data`). La base local `bva_saas` se creó de nuevo ese día, con migraciones y `npm run seed`. Las contraseñas locales están fuera del repositorio, en `C:\Users\prueba1\.bva-respaldos\`.
 
-```powershell
-& "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysqld.exe" --datadir="C:\Users\prueba1\mysql-data" --port=3306 --console
-```
+La base anterior sigue intacta en `C:\Users\prueba1\mysql-data`, la que se arrancaba a mano con `mysqld --datadir=…`. No la arranque al mismo tiempo que el servicio, porque usan el mismo puerto. En PowerShell, cada comando en su propia ventana:
 
 ```powershell
 cd C:\Users\prueba1\Desktop\bva\bva-backend; npm run dev      # API en http://localhost:4000/api
@@ -89,7 +112,7 @@ No suba `bva-frontend/package-lock.json` si solo cambian las marcas `"peer"` (ca
 
 - Usuarios de prueba: `owner|admin|agent|viewer@<negocio>.demo.bva.cr`, con negocio `selva-verde`, `sonria` o `cafe-la-esquina`.
 - Superadmin de pruebas: `qa-admin@demo.bva.cr`. El superadmin real no se modificó.
-- La contraseña de prueba **no se escribe en el repositorio**. Está en la conversación del 30/11 y en un archivo temporal que puede borrarse. Para poner otra: `SEED_PASSWORD` con `npm run seed` solo crea los usuarios que falten; no cambia los existentes. El superadmin se crea con `ADMIN_PASSWORD=... npm run admin -- create correo "Nombre"`.
+- La contraseña de prueba **no se escribe en el repositorio**. La de la base nueva (08/12) está en `C:\Users\prueba1\.bva-respaldos\seed-local.txt`; la de la base anterior, en la conversación del 30/11. Para poner otra: `SEED_PASSWORD` con `npm run seed` solo crea los usuarios que falten; no cambia los existentes. El superadmin se crea con `ADMIN_PASSWORD=... npm run admin -- create correo "Nombre"`.
 - Respaldos de MySQL en `C:\Users\prueba1\bva-respaldos\`:
   - `bva_saas-antes-migracion-2026-12-01.sql` (se tomó cuando la migración, que solo agrega columnas e índices, ya se había aplicado).
   - `bva_saas-antes-seed-2026-12-01.sql`.
@@ -145,7 +168,7 @@ Pedido: administrar los agentes desde el panel, y que el cliente elija, pague y 
 
 ### Lo que se está construyendo
 - ~~Tienda en `/panel` → Agentes de IA: precio con IVA (13 %), pago, estado, consumo, extras, cancelación e historial.~~ (backend: Claude; pantalla: Codex, C4; rama `feat/pagos-agentes`)
-- ~~Activación solo con el aviso de la pasarela (nunca por la redirección del navegador).~~ Falta conectar el formato real de ONVO (ver `docs/pagos.md`).
+- ~~Activación solo con el aviso de la pasarela (nunca por la redirección del navegador).~~ ~~Falta conectar el formato real de ONVO (ver `docs/pagos.md`).~~ (PR #20, 07/12: Checkout, cobro recurrente y webhook firmado; falta probarlo con llaves reales)
 - ~~Cobro mensual automático, gracia, pausa y reactivación.~~
 - ~~Cupo mensual aplicado en el servidor.~~
 - ~~Sección en `/admin`: precios, cupos, compras, consumo, ingresos contra costo de IA, pausar y regalar.~~ (API: Claude; pantalla: Codex, C4)
@@ -168,19 +191,19 @@ Su documentación no muestra los campos de cliente, algunas rutas de consulta ni
 
 **No pegue llaves en chats ni las suba a Git: van en `.env`.**
 
-- [ ] **Cuenta ONVO Pay:** llaves de prueba para empezar; las de producción exigen completar la afiliación.
-- [ ] **Webhook de ONVO** registrado en su panel (necesita URL pública con HTTPS).
-- [ ] **`AGENTS_LLM_API_KEY`** (DeepSeek). Sin ella los agentes responden 503: no cobre antes de tenerla.
+- [ ] **Cuenta ONVO Pay:** llaves de prueba para empezar; las de producción exigen completar la afiliación. El código ya está (PR #20, 07/12); en el servidor faltan las variables `ONVO_*`.
+- [ ] **Webhook de ONVO** registrado en su panel. La URL pública con HTTPS ya existe (`https://api.bvabusinessolution.com`).
+- [ ] **`AGENTS_LLM_API_KEY`** (DeepSeek). Sin ella los agentes responden 503: no cobre antes de tenerla. Al 08/12 sigue vacía en el servidor.
 - [ ] **Confirmar precios** de agentes y paquetes (siguen como propuestos; se les suma IVA).
 - [ ] **Factura electrónica:** revisarlo con el contador.
-- [ ] **WhatsApp real** (`VITE_CONTACT_WHATSAPP`).
-- [ ] **Razón social, cédula jurídica, domicilio y hosting** (`VITE_LEGAL_*`).
+- [x] ~~**WhatsApp real** (`VITE_CONTACT_WHATSAPP`).~~ (el sitio en producción ya muestra el número real)
+- [ ] **Razón social, cédula jurídica, domicilio y hosting** (`VITE_LEGAL_*`). Probablemente ya están en Cloudflare Pages, porque el build de producción se detiene si faltan; confírmelo allí. El texto de hosting debe decir Contabo, Estados Unidos.
 - [ ] **Abogado:** términos, privacidad, cookies y el nuevo texto de cobro recurrente.
 - [ ] **Confirmar las promesas** de las preguntas frecuentes y de confianza (SINPE, tarjeta, plazos, correo, factura).
-- [ ] **Dominio, servidor y HTTPS**; URLs de producción en el README.
-- [ ] **SMTP** para correos (recuperar contraseña, avisos).
-- [ ] **Instancia de n8n** con credenciales; ajustar los identificadores `CAMBIAR…` de los flujos.
-- [ ] **Servidor WAHA** y número vinculado.
+- [x] ~~**Dominio, servidor y HTTPS**; URLs de producción en el README.~~ (07/12: `bvabusinessolution.com` en Cloudflare + Contabo; ver `docs/guia-contabo-cloudflare.md`)
+- [ ] **SMTP** para correos (recuperar contraseña, avisos). **Urgente:** el código ya usa el Gmail de BVA (`npm run correo:probar`), pero en el servidor `SMTP_HOST`, `SMTP_USER` y `SMTP_PASS` siguen vacíos y no sale ningún correo.
+- [ ] **Instancia de n8n** con credenciales; ajustar los identificadores `CAMBIAR…` de los flujos. La instancia ya corre en `n8n.bvabusinessolution.com`; falta confirmar dentro de n8n que los flujos estén importados y con credenciales.
+- [ ] **Servidor WAHA** y número vinculado. No hay contenedor de WAHA en el servidor.
 - [ ] **Entrega FWD:** capturas, usuarios de prueba por rol, URL pública.
 - [ ] Proveedor de analítica, enlace para agendar llamadas y Google Business Profile.
 - [ ] Casos de éxito y reseñas reales, con autorización.
@@ -194,7 +217,7 @@ Su documentación no muestra los campos de cliente, algunas rutas de consulta ni
 - ~~Vista agregada de la bitácora de agentes y soporte de usuarios para el superadmin (C7).~~ hecho por Codex, rama feat/codex-soporte-superadmin
 - ~~C6: pantallas de notas de BVA, consentimientos agregados y agente 16~~: hecho por Codex, rama feat/codex-pantallas-admin.
   - La API permite editar notas, pero no ofrece estado; el resumen de consentimientos no incluye versiones.
-- ~~Pantallas de textos legales~~ (hecho por Víctor, en `main` el 03/12); faltan archivos y bandeja de WhatsApp.
+- ~~Pantallas de textos legales~~ (hecho por Víctor, en `main` el 03/12); ~~faltan archivos y bandeja de WhatsApp~~ (PR #19, 04/12).
 - ~~WAHA: reglas fijas, reproceso de mensajes atascados y registro de consumo en `agent_runs`.~~ hecho por Codex, rama feat/codex-waha
 - Archivos: antivirus, conexión con el agente de facturas y respaldo del volumen.
 - ~~Exigir suscripción vigente en las rutas que la matriz marca así (los pagos de agentes cubren solo los agentes).~~ hecho por Codex, rama feat/codex-suscripcion-vigente
@@ -203,7 +226,7 @@ Su documentación no muestra los campos de cliente, algunas rutas de consulta ni
 - Agente `rag` con documentos propios.
 - Redis para límites con varias instancias; caché de sesiones.
 - ~~Pruebas contra MySQL real~~ (02/12: `npm run test:mysql`, 6 pruebas; encontraron y se corrigió un interbloqueo con dos compras simultáneas). ~~Falta la del script `admin`.~~ hecho por Codex, rama feat/codex-suscripcion-vigente
-- Probar Docker (esta PC no lo tiene) y restaurar un respaldo.
+- ~~Probar Docker~~ (07/12: producción corre en Docker Compose en el VPS, con respaldo diario) y restaurar un respaldo (sigue pendiente).
 - Separar `es.ts` por página; blog de SEO local; agente de demostración en el sitio.
 - ~~Trabajar con pull requests en lugar de merges locales.~~ (02/12: PR #2, #3 y #4)
 
