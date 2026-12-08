@@ -1,4 +1,4 @@
-import { wahaRouter } from './waha.js'
+import { adminWahaRouter, wahaRouter } from './waha.js'
 import { Router } from 'express'
 import { listAdminRuns, listTenantUsers, updateTenantUser, sendTenantUserPasswordLink } from '../controllers/adminSupportController.js'
 import { login, logout, me, myModules } from '../controllers/authController.js'
@@ -115,6 +115,7 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   admin.get('/deletion-requests', validateQuery(governanceV.deletionListSchema), listDeletionRequests)
   admin.patch('/deletion-requests/:id', validateBody(governanceV.deletionResolutionSchema), resolveDeletionRequest)
   admin.use(adminAgentLicenseRouter)
+  admin.use(adminWahaRouter)
   admin.use(adminAgentSalesRouter)
   admin.use(adminMatrixRouter)
   router.use('/admin', admin)

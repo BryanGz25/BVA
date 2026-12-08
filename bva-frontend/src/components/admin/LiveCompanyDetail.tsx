@@ -3,6 +3,7 @@ import AdminCard, { Badge, FilterChips } from './AdminCard'
 import LiveCompanyBilling from './LiveCompanyBilling'
 import LiveCompanyGeneral from './LiveCompanyGeneral'
 import LiveCompanyUsers from './LiveCompanyUsers'
+import LiveCompanyWhatsapp from './LiveCompanyWhatsapp'
 import LiveLicenses from './LiveLicenses'
 import LivePlatformNotes from './LivePlatformNotes'
 import LiveRequests from './LiveRequests'
@@ -66,6 +67,7 @@ export default function LiveCompanyDetail({ id, notice, onBack }: { id: Id; noti
           )}
           {tab === 'billing' && <LiveCompanyBilling tenantId={tenantId} />}
           {tab === 'agents' && <LiveLicenses tenantId={id} modules={data.modules} />}
+          {tab === 'whatsapp' && <LiveCompanyWhatsapp key={tenantId} tenantId={tenantId} />}
           {tab === 'users' && <LiveCompanyUsers key={tenantId} tenantId={id} />}
           {tab === 'requests' && <LiveRequests tenantId={tenantId} />}
           {tab === 'notes' && <LivePlatformNotes tenantId={tenantId} />}

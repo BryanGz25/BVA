@@ -1,4 +1,4 @@
-# Pila completa de BVA en un servidor (VPS): MySQL, API, sitio (Nginx) y n8n.
+# Pila completa de BVA en un servidor (VPS): MySQL, API, sitio (Nginx), n8n y WhatsApp (WAHA).
 #   cp deploy/.env.example deploy/.env   (y llene los valores)
 #   docker compose --env-file deploy/.env up -d --build      (sitio en Cloudflare Pages)
 #   docker compose --env-file deploy/.env --profile nginx up -d --build   (sitio con Nginx en el mismo VPS)
@@ -30,6 +30,8 @@ services:
       TRUST_PROXY: ${TRUST_PROXY:-2}
       N8N_WEBHOOK_URL: http://n8n:5678/webhook/bva-eventos
       FILES_DIR: /data/files
+      # WhatsApp: la API maneja los números en WAHA por la red interna (clave: WAHA_API_KEY).
+      WAHA_BASE_URL: http://waha:3000
     # Solo dentro del servidor: Caddy la publica como https://api.bva.cr (sitio en Cloudflare Pages).
     ports:
       - "127.0.0.1:4000:4000"
@@ -79,6 +81,27 @@ services:
     volumes:
       - n8n-data:/home/node/.n8n
 
+  # WhatsApp (WAHA, edición gratuita con números ilimitados). Sin puertos publicados: solo la API le
+  # habla, por la red interna. Cada empresa vincula su número con el QR desde /panel o /admin, y la
+  # sesión queda en el volumen waha-sessions: un reinicio no pide otro QR. Los mensajes llegan a la
+  # API firmados con WAHA_WEBHOOK_SECRET (HMAC-SHA512). GOWS: el motor liviano, sin navegador.
+  waha:
+    image: devlikeapro/waha:latest-2026.11.1
+    restart: unless-stopped
+    environment:
+      TZ: America/Costa_Rica
+      WAHA_API_KEY: ${WAHA_API_KEY:?Falta WAHA_API_KEY}
+      WHATSAPP_DEFAULT_ENGINE: GOWS
+      WHATSAPP_RESTART_ALL_SESSIONS: "True"
+      WAHA_PRINT_QR: "False"
+      WAHA_DASHBOARD_ENABLED: "False"
+      WHATSAPP_SWAGGER_ENABLED: "False"
+      WHATSAPP_HOOK_URL: http://api:4000/api/webhooks/waha
+      WHATSAPP_HOOK_EVENTS: message
+      WHATSAPP_HOOK_HMAC_KEY: ${WAHA_WEBHOOK_SECRET:?Falta WAHA_WEBHOOK_SECRET}
+    volumes:
+      - waha-sessions:/app/.sessions
+
   # Respaldo diario de MySQL (RNF-11): guarda 14 días en el volumen mysql-backups.
   backup:
     image: mysql:8.4
@@ -109,3 +132,4 @@ volumes:
   mysql-backups:
   n8n-data:
   files-data:
+  waha-sessions:

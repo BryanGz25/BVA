@@ -109,7 +109,7 @@ jobs:
         run: |
           cp deploy/.env.example deploy/.env
           # Valores de relleno solo para validar la sintaxis (el compose exige que existan).
-          sed -i 's/^DB_PASSWORD=$/DB_PASSWORD=x/; s/^MYSQL_ROOT_PASSWORD=$/MYSQL_ROOT_PASSWORD=x/; s/^N8N_ENCRYPTION_KEY=$/N8N_ENCRYPTION_KEY=x/; s/^N8N_WEBHOOK_SECRET=$/N8N_WEBHOOK_SECRET=x/; s/^BVA_TEAM_EMAIL=$/BVA_TEAM_EMAIL=ci@bva.cr/' deploy/.env
+          sed -i 's/^DB_PASSWORD=$/DB_PASSWORD=x/; s/^MYSQL_ROOT_PASSWORD=$/MYSQL_ROOT_PASSWORD=x/; s/^N8N_ENCRYPTION_KEY=$/N8N_ENCRYPTION_KEY=x/; s/^N8N_WEBHOOK_SECRET=$/N8N_WEBHOOK_SECRET=x/; s/^BVA_TEAM_EMAIL=$/BVA_TEAM_EMAIL=ci@bva.cr/; s/^WAHA_WEBHOOK_SECRET=$/WAHA_WEBHOOK_SECRET=x/; s/^WAHA_API_KEY=$/WAHA_API_KEY=x/' deploy/.env
           docker compose --env-file deploy/.env config --quiet
           docker compose --env-file deploy/.env --profile nginx config --quiet
       - name: Imagen de la API

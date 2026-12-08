@@ -2,7 +2,10 @@
 export type WahaConfig = Readonly<{
   /** Clave HMAC-SHA512 configurada en el webhook de WAHA. */
   secret: string
-  /** Sesión de WAHA -> identificador (slug) de la empresa dueña. */
+  /**
+   * Sesión de WAHA -> identificador (slug) de la empresa dueña, fijada en el servidor. Es opcional:
+   * lo normal es que cada empresa conecte su número desde el panel (tabla `waha_sessions`).
+   */
   sessions: ReadonlyMap<string, string>
   /** Para responder: URL y clave de la API de WAHA. Sin ellas los mensajes solo se guardan. */
   api: Readonly<{ baseUrl: string; apiKey: string }> | null
@@ -33,7 +36,6 @@ export function parseWaha(env: WahaEnv, isProduction: boolean): WahaConfig | nul
   if (!secret) return null
   if (secret.length < 24) throw new Error('WAHA_WEBHOOK_SECRET debe tener al menos 24 caracteres')
   const sessions = parseSessions(env.sessions ?? '')
-  if (sessions.size === 0) throw new Error('Con WAHA_WEBHOOK_SECRET indique WAHA_SESSIONS (sesion:identificador-de-empresa)')
   const baseUrl = env.baseUrl?.trim()
   const apiKey = env.apiKey?.trim()
   if (Boolean(baseUrl) !== Boolean(apiKey)) throw new Error('WAHA_BASE_URL y WAHA_API_KEY van juntas')
