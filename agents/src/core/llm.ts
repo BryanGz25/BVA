@@ -6,7 +6,17 @@ import type { JsonSchema } from './types.js'
  * compatible. La llave solo vive en el servidor: el navegador nunca la recibe.
  */
 
-export type ToolCall = { id: string; type: 'function'; function: { name: string; arguments: string } }
+export type ToolCall = {
+  id: string
+  type: 'function'
+  function: { name: string; arguments: string }
+  /**
+   * Datos propios del proveedor que hay que devolverle tal cual en el paso siguiente.
+   * Gemini pone aquí la firma del razonamiento (`google.thought_signature`) y rechaza con 400 el
+   * paso siguiente si no vuelve.
+   */
+  extra_content?: Record<string, unknown>
+}
 
 export type ChatMessage =
   | { role: 'system' | 'user'; content: string }
@@ -98,11 +108,19 @@ const wait = (ms: number, signal?: AbortSignal) =>
     signal?.addEventListener('abort', onAbort, { once: true })
   })
 
-/** Algunos proveedores devuelven los argumentos como objeto en vez de texto JSON. */
-const normalizeCalls = (calls: unknown): ToolCall[] | undefined => {
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  Boolean(value && typeof value === 'object' && !Array.isArray(value))
+
+/**
+ * Algunos proveedores devuelven los argumentos como objeto en vez de texto JSON.
+ * Se conserva `extra_content` (la firma del razonamiento de Gemini) para devolverlo en el paso siguiente.
+ */
+export const normalizeCalls = (calls: unknown): ToolCall[] | undefined => {
   if (!Array.isArray(calls) || calls.length === 0) return undefined
   return calls
-    .filter((c): c is { id?: unknown; function?: { name?: unknown; arguments?: unknown } } => Boolean(c && typeof c === 'object'))
+    .filter((c): c is { id?: unknown; function?: { name?: unknown; arguments?: unknown }; extra_content?: unknown } =>
+      Boolean(c && typeof c === 'object'),
+    )
     .map((c, i) => ({
       id: typeof c.id === 'string' && c.id ? c.id : `call_${i}`,
       type: 'function' as const,
@@ -110,6 +128,7 @@ const normalizeCalls = (calls: unknown): ToolCall[] | undefined => {
         name: String(c.function?.name ?? ''),
         arguments: typeof c.function?.arguments === 'string' ? c.function.arguments : JSON.stringify(c.function?.arguments ?? {}),
       },
+      ...(isObject(c.extra_content) ? { extra_content: c.extra_content } : {}),
     }))
 }
 

@@ -119,14 +119,30 @@ npm run agents:license -- clinica-vida todos      # o un código: facturas
 
 ## Proveedor de IA
 
-Por defecto DeepSeek (`deepseek-flash`, V4.1 Flash) sin modo pensamiento, con el formato `/chat/completions`. El modo pensamiento viene activado por defecto en la API de DeepSeek; se apaga porque encarece la ejecución y, con herramientas, obliga a reenviar el razonamiento en cada paso (si se activa con `AGENTS_LLM_THINKING=enabled`, el motor también lo reenvía). Cualquier proveedor compatible sirve cambiando las variables del backend:
+Por defecto DeepSeek (`deepseek-flash`, V4.1 Flash) sin modo pensamiento, con el formato `/chat/completions`. El modo pensamiento viene activado por defecto en la API de DeepSeek; se apaga porque encarece la ejecución y, con herramientas, obliga a reenviar el razonamiento en cada paso (si se activa con `AGENTS_LLM_THINKING=enabled`, el motor también lo reenvía). Cualquier proveedor compatible sirve cambiando las variables del backend. Desde el 08/12/2026 BVA usa **Gemini**, con su modo compatible:
 
 ```
 AGENTS_LLM_API_KEY=...
-AGENTS_LLM_BASE_URL=https://api.deepseek.com
-AGENTS_LLM_MODEL=deepseek-flash
-AGENTS_LLM_THINKING=disabled
+AGENTS_LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
+AGENTS_LLM_MODEL_LIGHT=gemini-3.5-flash-lite
+AGENTS_LLM_MODEL=gemini-3.5-flash
+AGENTS_LLM_MODEL_ADVANCED=gemini-3.5-flash   # un modelo Pro cuando la cuenta tenga créditos
+AGENTS_LLM_THINKING=omit                     # Gemini no conoce el parámetro de DeepSeek
 ```
+
+### Modelo por agente
+
+Cada agente tiene un nivel en [`src/catalog/tiers.ts`](src/catalog/tiers.ts), y el backend usa el modelo de ese nivel:
+
+| Nivel | Agentes | Por qué |
+| --- | --- | --- |
+| `light` | citas, redes, multimedia, seguimiento | Redactan mensajes y borradores con datos ya calculados |
+| `standard` | atención, rag, ventas, cobros, inventario, logística, reservas (y el bot de WhatsApp) | Hablan con clientes o deciden con varias reglas |
+| `advanced` | analista, contable, facturas, cumplimiento, rrhh | Cifras, impuestos, montos exactos y temas legales |
+
+Un agente nuevo debe agregarse a `tiers.ts`; una prueba lo exige.
+
+**Pendiente:** el costo de IA que muestra `/admin` (`costUsd` en `src/pricing.ts`) se calcula con las tarifas de DeepSeek; falta pasarlo a las de Gemini por modelo.
 
 Límites a tener en cuenta con DeepSeek: no lee ni genera imágenes (el lector de facturas trabaja con texto o XML y el agente multimedia entrega `promptImagen` para otro generador; si la entrada trae una imagen, ambos la rechazan con un error claro en vez de inventar su contenido), y procesa los datos fuera de Costa Rica (revisar la política de privacidad y los consentimientos).
 
