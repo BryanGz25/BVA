@@ -6,17 +6,16 @@ import { useSubmit } from './useSubmit'
 
 /** Pedir el enlace de recuperación. La respuesta es igual exista o no la cuenta. */
 export function useForgotPassword() {
-  const [tenant, setTenant] = useState('')
   const [email, setEmail] = useState('')
   const { state, run, fail } = useSubmit()
 
   const submit = useCallback(async () => {
-    if (!tenant.trim() || !email.trim()) return fail(account.errors.required)
+    if (!email.trim()) return fail(account.errors.required)
     if (!isEmail(email)) return fail(account.errors.email)
-    await run(() => forgotPassword(tenant.trim().toLowerCase(), email.trim()), account.forgot.sent)
-  }, [tenant, email, run, fail])
+    await run(() => forgotPassword(email.trim()), account.forgot.sent)
+  }, [email, run, fail])
 
-  return { tenant, setTenant, email, setEmail, submit, state }
+  return { email, setEmail, submit, state }
 }
 
 /** Elegir la contraseña nueva con el token del enlace. */

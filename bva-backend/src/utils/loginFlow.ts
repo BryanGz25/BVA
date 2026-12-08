@@ -19,7 +19,7 @@ export type LoginAccount = {
   label: string
 }
 
-type LoginInput = {
+export type LoginInput = {
   kind: SubjectKind
   tenantId: Id | null
   /** Correo escrito por la persona (puede no existir). */
@@ -72,6 +72,12 @@ async function registerFailure(req: Request, input: LoginInput): Promise<void> {
       await AuditLog.record(context, { action: 'security.block.ip', entityType: 'ip', entityId: ip, metadata: { ip } })
     }
   }
+}
+
+/** Rechaza un ingreso con varias cuentas posibles: el fallo cuenta para cada una (y para la IP). */
+export async function rejectLogin(req: Request, inputs: LoginInput[]): Promise<never> {
+  for (const input of inputs) await registerFailure(req, input)
+  throw new HttpError(401, LOGIN_FAILED)
 }
 
 /**

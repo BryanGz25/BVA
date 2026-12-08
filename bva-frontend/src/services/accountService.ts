@@ -9,7 +9,6 @@ export type Sector = 'services' | 'health' | 'tourism' | 'ecommerce' | 'other'
 
 export type RegisterRequest = {
   companyName: string
-  slug: string
   sector: Sector
   fullName: string
   email: string
@@ -37,8 +36,8 @@ export async function registerTenant(input: RegisterRequest): Promise<RegisterRe
   return (await postJson(`${API_URL}/tenants/register`, input, { timeoutMs: 20000 })) as RegisterReply
 }
 
-export async function forgotPassword(tenantSlug: string, email: string): Promise<void> {
-  await postJson(`${API_URL}/auth/forgot`, { tenantSlug, email })
+export async function forgotPassword(email: string): Promise<void> {
+  await postJson(`${API_URL}/auth/forgot`, { email })
 }
 
 export async function resetPassword(token: string, password: string): Promise<void> {
