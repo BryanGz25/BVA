@@ -47,3 +47,34 @@ export const adminWhatsappSchema = {
   }) satisfies FieldRule<string | undefined>,
   purpose: ((value) => (value === undefined ? undefined : purpose(value))) satisfies FieldRule<WahaPurpose | undefined>,
 }
+
+/** Identificador de chat de WhatsApp: número (@c.us) o identificador privado (@lid). Va en la URL. */
+const CHAT_ID = /^[\w.-]{3,64}@(c\.us|lid)$/
+export function chatIdParam(value: unknown): string {
+  if (typeof value !== 'string' || !CHAT_ID.test(value)) throw new HttpError(400, 'Chat no válido')
+  return value
+}
+
+/** GET /waha/chats/:chatId/messages?before= */
+export const wahaChatPageSchema = {
+  before: ((value) => {
+    if (value === undefined || value === '') return undefined
+    if (typeof value !== 'string' || !/^\d{1,19}$/.test(value)) throw new HttpError(400, 'Página no válida')
+    return value
+  }) satisfies FieldRule<string | undefined>,
+}
+
+/** POST /waha/chats/:chatId/messages { text } — respuesta escrita por una persona en el panel. */
+export const wahaReplySchema = {
+  text: ((value) => text(value, 'Mensaje', 4000)) satisfies FieldRule<string>,
+}
+
+/** PATCH /waha/chats/:chatId { botPaused?, handled? } */
+export const wahaChatSchema = {
+  botPaused: ((value) => (value === undefined ? undefined : boolean(value, 'Bot en pausa'))) satisfies FieldRule<boolean | undefined>,
+  handled: ((value) => {
+    if (value === undefined) return undefined
+    if (value !== true) throw new HttpError(400, 'Atendido: solo se puede marcar como atendido')
+    return true
+  }) satisfies FieldRule<true | undefined>,
+}

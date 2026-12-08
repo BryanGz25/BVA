@@ -118,7 +118,7 @@ test('WAHA: guarda una sola vez, responde por la empresa de la sesión y usa el 
   assert.match(requests.at(-1)!, /\+50688881234/)
   // El mismo id con otras mayúsculas es otro mensaje.
   assert.equal(await hook(event('M1')), 204)
-  assert.equal(await m.WahaMessage.count(), 2)
+  assert.equal(await m.WahaMessage.count({ where: { direction: 'in' } }), 2, 'las respuestas del bot se guardan aparte (salientes)')
   assert.equal(await statusOf('M1'), 'sent')
 })
 

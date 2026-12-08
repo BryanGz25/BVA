@@ -20,6 +20,18 @@ WhatsApp se vende como servicio aparte: ₡9 900 al mes sin IVA por empresa (pre
 
 Cada empresa tiene una sola sesión de WAHA, `bva-<id de la empresa>`, guardada en `waha_sessions`. Esa tabla decide de quién es un mensaje firmado. La empresa de BVA (plataforma) usa su bot sin licencia ni cupo, igual que sus agentes internos.
 
+## Chats en `/panel`
+
+La pestaña **WhatsApp** de `/panel` muestra las conversaciones como WhatsApp Business. La ven el dueño, el administrador y el colaborador; el auditor no la ve.
+
+- **Lista de chats** a la izquierda, con el nombre que da WhatsApp (o el número), el último mensaje y cuántos esperan a una persona.
+- **Conversación** a la derecha. Cada mensaje muestra quién lo escribió: el cliente, el bot, una persona desde el panel o alguien desde el teléfono. En un mensaje del cliente que el bot no respondió se ve el motivo.
+- **Responder** desde el panel envía por el número de la empresa. Al hacerlo, el bot queda **en pausa en ese chat** y lo pendiente se marca atendido. El botón «Reactivar el bot» lo vuelve a encender.
+- **Adjuntos** (fotos, audios, documentos): se guardan con un aviso, se ven en el teléfono y quedan en `review` para una persona.
+- La pantalla se relee sola cada pocos segundos. El historial empieza cuando se conecta el número.
+
+WAHA envía el evento `message.any` (entrantes y salientes). Lo que sale del número se guarda una sola vez: la respuesta del bot o del panel se registra al enviarla, y su eco de WAHA se descarta (mismo texto en el mismo chat en 2 minutos). La bitácora guarda que alguien respondió o pausó el bot, nunca el texto. La pausa de cada chat vive en `waha_chats` y se borra con los mensajes a los 90 días.
+
 ## Servidor (`docker-compose.yml`)
 
 WAHA corre como servicio `waha` (imagen `devlikeapro/waha`, edición gratuita con números ilimitados, motor GOWS sin navegador). No publica puertos: solo la API le habla por la red interna. Las sesiones vinculadas viven en el volumen `waha-sessions`, así que un reinicio no pide otro QR.
@@ -33,7 +45,7 @@ WAHA corre como servicio `waha` (imagen `devlikeapro/waha`, edición gratuita co
 
 `generar-env.sh` crea las dos claves. `WAHA_BASE_URL` (`http://waha:3000`) la fija docker-compose.
 
-1. WAHA envía el evento `message` a `POST /api/webhooks/waha` (red interna). La ruta lee el cuerpo en crudo (tope de 64 kB), verifica `X-Webhook-Hmac` y responde 401, 400 o 204. Un fallo al guardar responde 5xx para que WAHA reintente. Es la única ruta sin la comprobación de `Origin`.
+1. WAHA envía el evento `message.any` a `POST /api/webhooks/waha` (red interna). La ruta lee el cuerpo en crudo (tope de 64 kB), verifica `X-Webhook-Hmac` y responde 401, 400 o 204. Un fallo al guardar responde 5xx para que WAHA reintente. Es la única ruta sin la comprobación de `Origin`.
 2. La bandeja es la tabla `waha_messages`, con índice único `(tenant_id, session, message_id)`. Los mensajes se borran a los 90 días.
 3. Después de contestar el webhook, el backend responde con `runWahaAutomation` si la empresa está activa, tiene el módulo de agentes y licencia vigente del agente `atencion`. Máximo 20 respuestas por minuto y empresa; el resto queda en `review`.
 

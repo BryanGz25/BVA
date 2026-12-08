@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHmac } from 'node:crypto'
 import {
-  FINAL_TOOL, LlmError, createWahaClient, receiveWahaWebhook, runWahaAutomation,
+  FINAL_TOOL, LlmError, createWahaClient, receiveWahaWebhook, runWahaAutomation, WAHA_MEDIA_TEXT,
   type WahaAgentAccess, type WahaAutomationOutcome, type WahaAutomationRule, type WahaAutomationStore, type WahaIncomingMessage, type WahaInbox,
 } from '../src/index.js'
 import { call, calls, ctx, final, reply, scriptedLlm } from './fixtures.js'
@@ -202,6 +202,29 @@ test('WAHA: el webhook exige firma válida y guarda cada mensaje una sola vez', 
   assert.equal(await receive({ ...event, payload: { ...event.payload, fromMe: true } }), 'ignored')
   assert.equal(await receive({ ...event, session: 'otra' }), 'ignored')
   assert.equal(await receive('{no json'), 'invalid')
+})
+
+test('WAHA: con includeOwn guarda la conversación completa: propios, adjuntos y nombre', async () => {
+  const seen: WahaIncomingMessage[] = []
+  const inbox: WahaInbox = { tenantForSession: async () => '3', insertOnce: async (m) => { seen.push(m); return 'stored' } }
+  const receive = (value: unknown) => {
+    const body = Buffer.from(JSON.stringify(value))
+    return receiveWahaWebhook(body, sign(body), secret, inbox, { includeOwn: true })
+  }
+  const any = (payload: Record<string, unknown>) => ({ event: 'message.any', session: 'clinica', payload })
+  assert.equal(await receive(any({ id: 'a', from: '50688881234@c.us', fromMe: false, body: 'Hola', _data: { Info: { PushName: 'Ana' } } })), 'stored')
+  assert.equal(await receive(any({ id: 'b', from: '50600000000@c.us', to: '50688881234@c.us', fromMe: true, body: 'Con gusto' })), 'stored')
+  assert.equal(await receive(any({ id: 'c', from: '50688881234@c.us', fromMe: false, body: '', hasMedia: true })), 'stored')
+  assert.equal(await receive(any({ id: 'd', from: '1203@g.us', fromMe: false, body: 'grupo' })), 'ignored')
+  assert.deepEqual(seen.map((m) => [m.chatId, m.fromMe, m.media, m.contactName]), [
+    ['50688881234@c.us', false, false, 'Ana'],
+    ['50688881234@c.us', true, false, null],
+    ['50688881234@c.us', false, true, null],
+  ])
+  assert.equal(seen[2]!.text, WAHA_MEDIA_TEXT)
+  // Sin la opción, message.any y los propios se ignoran como antes.
+  const body = Buffer.from(JSON.stringify(any({ id: 'e', from: '50688881234@c.us', fromMe: false, body: 'Hola' })))
+  assert.equal(await receiveWahaWebhook(body, sign(body), secret, inbox), 'ignored')
 })
 
 test('WAHA: el cliente envía con la clave y lanza si el servidor responde error', async () => {

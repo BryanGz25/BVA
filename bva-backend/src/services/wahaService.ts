@@ -3,13 +3,14 @@ import { createWahaClient, receiveWahaWebhook, runWahaAutomation, type WahaAgent
 import type { WahaConfig } from '../config/waha.js'
 import { Agent, AgentLicense, AgentRun, Tenant } from '../models/index.js'
 import { TenantModule } from '../models/platform.js'
-import { WahaMessage, WahaRule, WahaSession, type WahaPurpose } from '../models/waha.js'
+import { WahaChat, WahaMessage, WahaRule, WahaSession, type WahaPurpose } from '../models/waha.js'
 import { reserveRun, releaseRun, type RunReservation } from './agentQuota.js'
 import { HttpError } from '../utils/httpError.js'
 import { logger } from '../utils/logger.js'
 import { createAgentDataPort } from './agentDataPort.js'
 import { getLlmClient } from './agentService.js'
 import { isPlatformTenant } from './platformTenant.js'
+import { isBotPaused, isKnownOutgoing, recordOutgoing } from './wahaOutbox.js'
 
 /** Respuestas con IA por empresa y por minuto: un chat insistente no dispara el gasto. */
 export const WAHA_RUNS_PER_MINUTE = 20
@@ -32,7 +33,7 @@ type SessionOwner = { tenant: Tenant; purpose: WahaPurpose }
  * Empresa activa dueña de la sesión: la que conectó ese número desde BVA con el servicio activo.
  * Si no hay, la fijada en el servidor (WAHA_SESSIONS).
  */
-async function ownerOfSession(config: WahaConfig, session: string): Promise<SessionOwner | null> {
+export async function ownerOfSession(config: WahaConfig, session: string): Promise<SessionOwner | null> {
   const row = await WahaSession.findOne({ where: { session, enabled: true } })
   if (row) {
     const tenant = await Tenant.findOne({ where: { id: row.tenantId, status: { [Op.in]: ['trial', 'active'] } } })
@@ -43,7 +44,11 @@ async function ownerOfSession(config: WahaConfig, session: string): Promise<Sess
   return tenant ? { tenant, purpose: 'support' } : null
 }
 
-/** Bandeja persistida. `onStored` recibe cada mensaje nuevo (no los repetidos). */
+/**
+ * Bandeja persistida. Guarda la conversación completa: lo que escribe el cliente, los adjuntos (con
+ * un aviso) y lo que sale del número. `onStored` recibe solo los mensajes de texto entrantes nuevos,
+ * que son los que el bot responde.
+ */
 export function createWahaInbox(config: WahaConfig, onStored: (message: WahaIncomingMessage) => void): WahaInbox {
   return {
     async tenantForSession(session) {
@@ -56,13 +61,22 @@ export function createWahaInbox(config: WahaConfig, onStored: (message: WahaInco
         logger.warn('mensaje de WhatsApp descartado por identificador demasiado largo', { tenantId: message.tenantId })
         return 'duplicate'
       }
+      const { fromMe = false, media = false, contactName = null, ...base } = message
+      if (fromMe && (await isKnownOutgoing({ ...base, tenantId: base.tenantId }))) return 'duplicate'
       try {
-        await WahaMessage.create({ ...message })
+        await WahaMessage.create({
+          ...base,
+          direction: fromMe ? 'out' : 'in',
+          sender: fromMe ? 'phone' : 'customer',
+          contactName,
+          // Lo propio ya está resuelto; un adjunto lo atiende una persona.
+          status: fromMe ? 'sent' : media ? 'review' : 'pending',
+        })
       } catch (error) {
         if (error instanceof UniqueConstraintError) return 'duplicate'
         throw error
       }
-      onStored(message)
+      if (!fromMe && !media) onStored(base)
       return 'stored'
     },
   }
@@ -110,7 +124,7 @@ const keyOf = ({ tenantId, session, messageId }: WahaIncomingMessage) => ({ tena
  */
 export async function receiveSignedWaha(config: WahaConfig, raw: Buffer, signature: string | null): Promise<WahaIncomingMessage[]> {
   const stored: WahaIncomingMessage[] = []
-  const result = await receiveWahaWebhook(raw, signature, config.secret, createWahaInbox(config, (message) => stored.push(message)))
+  const result = await receiveWahaWebhook(raw, signature, config.secret, createWahaInbox(config, (message) => stored.push(message)), { includeOwn: true })
   if (result === 'unauthorized') throw new HttpError(401, 'Firma no válida')
   if (result === 'invalid') throw new HttpError(400, 'Evento no válido')
   return stored
@@ -173,13 +187,30 @@ export async function processWahaMessage(config: WahaConfig, message: WahaIncomi
   const client = sender ?? (config.api ? createWahaClient(config.api) : null)
   const llm = getLlmClient()
   if (!client) return
-  const outcome = await runWahaAutomation(message, createWahaStore(config), client, llm)
+  // Una persona tomó la conversación: el mensaje queda para ella y el bot no responde.
+  if (await isBotPaused(message.tenantId, message.chatId)) {
+    await WahaMessage.update({ status: 'disabled' }, { where: { ...keyOf(message), status: 'pending' } })
+    return
+  }
+  // Cada respuesta (regla o IA) queda en la conversación como mensaje del bot.
+  const recorded: WahaSender = {
+    async sendText(target) {
+      const response = await client.sendText(target)
+      await recordOutgoing({ tenantId: message.tenantId, ...target }, 'bot', null, response)
+      return response
+    },
+  }
+  const outcome = await runWahaAutomation(message, createWahaStore(config), recorded, llm)
   logger.info('mensaje de WhatsApp atendido', { tenantId: message.tenantId, status: outcome.status })
 }
 
 /** Borra los mensajes más viejos que el plazo de conservación. */
-export const pruneWahaMessages = (days = WAHA_MESSAGE_DAYS) =>
-  WahaMessage.destroy({ where: { createdAt: { [Op.lt]: new Date(Date.now() - days * 86_400_000) } } })
+export async function pruneWahaMessages(days = WAHA_MESSAGE_DAYS): Promise<number> {
+  const before = new Date(Date.now() - days * 86_400_000)
+  // Los ajustes de un chat sin actividad también se van: el chat es un número de teléfono.
+  await WahaChat.destroy({ where: { updatedAt: { [Op.lt]: before } } })
+  return WahaMessage.destroy({ where: { createdAt: { [Op.lt]: before } } })
+}
 
 /**
  * Solo al arrancar: ningún trabajador del proceso anterior sigue activo. Un mensaje que quedó
@@ -189,6 +220,6 @@ export const pruneWahaMessages = (days = WAHA_MESSAGE_DAYS) =>
  */
 export async function recoverWahaMessages(config: WahaConfig, sender?: WahaSender): Promise<void> {
   await WahaMessage.update({ status: 'uncertain' }, { where: { status: 'processing' } })
-  const messages = await WahaMessage.findAll({ where: { status: 'pending' }, order: [['id', 'ASC']] })
+  const messages = await WahaMessage.findAll({ where: { status: 'pending', direction: 'in' }, order: [['id', 'ASC']] })
   for (const message of messages) await processWahaMessage(config, { tenantId: String(message.tenantId), session: message.session, messageId: message.messageId, chatId: message.chatId, text: message.text }, sender)
 }

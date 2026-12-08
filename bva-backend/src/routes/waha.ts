@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { listRules, saveRule, deleteRule } from '../controllers/wahaRuleController.js'
 import { listMessages, setHandled } from '../controllers/wahaMessageController.js'
+import { getChatMessages, getChats, patchChat, postChatMessage } from '../controllers/wahaChatController.js'
 import {
   adminConnect, adminDisconnect, adminGetQr, adminGetWhatsapp, adminPutWhatsapp,
   getConnection, getQr, patchConnection, postConnect, postDisconnect,
@@ -8,7 +9,9 @@ import {
 import { requireRole } from '../middlewares/requireRole.js'
 import { validateBody, validateIds, validateQuery } from '../middlewares/validateRequest.js'
 import { pageSchema } from '../validators/common.js'
-import { adminWhatsappSchema, wahaHandledSchema, wahaMessageListSchema, wahaPurposeSchema, wahaRuleSchema } from '../validators/whatsapp.js'
+import {
+  adminWhatsappSchema, wahaChatPageSchema, wahaChatSchema, wahaHandledSchema, wahaMessageListSchema, wahaPurposeSchema, wahaReplySchema, wahaRuleSchema,
+} from '../validators/whatsapp.js'
 
 export const wahaRouter = validateIds(Router())
 wahaRouter.use('/waha/rules', requireRole('owner', 'admin'))
@@ -21,6 +24,13 @@ wahaRouter.delete('/waha/rules/:id', deleteRule)
 wahaRouter.use('/waha/messages', requireRole('owner', 'admin', 'agent'))
 wahaRouter.get('/waha/messages', validateQuery(wahaMessageListSchema), listMessages)
 wahaRouter.patch('/waha/messages/:id', validateBody(wahaHandledSchema), setHandled)
+
+// Vista de chats: mismas personas que la bandeja.
+wahaRouter.use('/waha/chats', requireRole('owner', 'admin', 'agent'))
+wahaRouter.get('/waha/chats', getChats)
+wahaRouter.get('/waha/chats/:chatId/messages', validateQuery(wahaChatPageSchema), getChatMessages)
+wahaRouter.post('/waha/chats/:chatId/messages', validateBody(wahaReplySchema), postChatMessage)
+wahaRouter.patch('/waha/chats/:chatId', validateBody(wahaChatSchema), patchChat)
 
 // Conexión del número: solo dueño y administrador.
 wahaRouter.use('/waha/connection', requireRole('owner', 'admin'))

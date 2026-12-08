@@ -1,7 +1,7 @@
 import { DataTypes, Model, type QueryInterface, type Sequelize } from 'sequelize'
 import { DeletionRequest, ReceivedInvoice, SecurityBlock } from '../models/index.js'
 import { USER_AREAS } from '../models/User.js'
-import { WahaRule } from '../models/waha.js'
+import { WAHA_SENDERS, WahaRule } from '../models/waha.js'
 import { DispatchStop } from '../models/logistics.js'
 import { LICENSE_SOURCES } from '../models/agents.js'
 
@@ -112,6 +112,17 @@ export const MIGRATIONS: readonly Migration[] = [
       await addColumn(q, 'waha_messages', 'handled_at', { type: DataTypes.DATE(3), allowNull: true })
       await addColumn(q, 'waha_messages', 'handled_by', { type: DataTypes.BIGINT.UNSIGNED, allowNull: true })
       await addIndex(q, 'waha_messages', 'ix_waha_tenant_handled', ['tenant_id', 'handled_at'])
+    },
+  },
+  {
+    // Vista de chats: mensajes que salen (bot, panel o teléfono), nombre del contacto y quién envió.
+    id: '2026-12-08-01-whatsapp-conversaciones',
+    up: async (q) => {
+      await addColumn(q, 'waha_messages', 'direction', { type: DataTypes.ENUM('in', 'out'), allowNull: false, defaultValue: 'in' })
+      await addColumn(q, 'waha_messages', 'sender', { type: DataTypes.ENUM(...WAHA_SENDERS), allowNull: false, defaultValue: 'customer' })
+      await addColumn(q, 'waha_messages', 'contact_name', { type: DataTypes.STRING(80), allowNull: true })
+      await addColumn(q, 'waha_messages', 'sent_by', { type: DataTypes.BIGINT.UNSIGNED, allowNull: true })
+      await addIndex(q, 'waha_messages', 'ix_waha_chat', ['tenant_id', 'chat_id', 'id'])
     },
   },
 ]
