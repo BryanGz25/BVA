@@ -1,20 +1,24 @@
-import { AGENTS, createLlmClient, type LlmClient } from 'bva-agents'
+import { AGENTS, createLlmClient, tierOf, type LlmClient } from 'bva-agents'
 import { config } from '../config/env.js'
 import { Agent } from '../models/index.js'
 
-let client: LlmClient | null = null
+/** Un cliente por modelo: los agentes del mismo nivel lo comparten. */
+const clients = new Map<string, LlmClient>()
 let override: LlmClient | null = null
 
-/** Cliente de IA con la configuración del entorno, o null si falta la llave. */
-export function getLlmClient(): LlmClient | null {
+/** Modelo que usa un agente según su nivel (ligero, estándar o avanzado). Sin código, el estándar. */
+export const modelFor = (agentCode?: string | null): string => config.agents.models[tierOf(agentCode)]
+
+/** Cliente de IA para un agente, con el modelo de su nivel; null si falta la llave. */
+export function getLlmClient(agentCode?: string | null): LlmClient | null {
   if (override) return override
   if (!config.agents.apiKey) return null
-  client ??= createLlmClient({
-    apiKey: config.agents.apiKey,
-    baseUrl: config.agents.baseUrl,
-    model: config.agents.model,
-    thinking: config.agents.thinking,
-  })
+  const model = modelFor(agentCode)
+  let client = clients.get(model)
+  if (!client) {
+    client = createLlmClient({ apiKey: config.agents.apiKey, baseUrl: config.agents.baseUrl, model, thinking: config.agents.thinking })
+    clients.set(model, client)
+  }
   return client
 }
 

@@ -33,7 +33,7 @@ export async function executeAgent({ tenant, agent, catalogEntry, body, platform
     throw error
   }
 
-  const llm = getLlmClient()
+  const llm = getLlmClient(agent.code)
   if (!llm) throw new HttpError(503, 'Los agentes de IA no están configurados en el servidor')
 
   const startedAt = Date.now()
