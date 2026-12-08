@@ -77,9 +77,13 @@ for (const page of PUBLIC_PAGES) {
   await emit(file, applyHtmlMeta(withBusiness(html), pageMeta(page)))
   htmlFiles.push(file)
 }
-// La plantilla para las rutas que se dibujan en el navegador (panel, admin, ingreso…).
-await emit('index.csr.html', applyHtmlMeta(withBusiness(await readFile(shell, 'utf8')), pageMeta(PUBLIC_PAGES[0]!)))
-htmlFiles.push('index.csr.html')
+// La plantilla para las rutas que se dibujan en el navegador (panel, admin, ingreso…). 404.html es la
+// misma: Cloudflare Pages la sirve con estado 404 en las rutas sin archivo ni regla, y Angular muestra
+// «Esta página no existe» (sin ella serviría la portada prerenderizada y la hidratación fallaría).
+const shellHtml = applyHtmlMeta(withBusiness(await readFile(shell, 'utf8')), pageMeta(PUBLIC_PAGES[0]!))
+await emit('index.csr.html', shellHtml)
+await emit('404.html', shellHtml)
+htmlFiles.push('index.csr.html', '404.html')
 await rm(path.join(outDir, 'prerendered-routes.json'), { force: true })
 
 await emit('robots.txt', buildRobots(site, PRIVATE_PATHS))

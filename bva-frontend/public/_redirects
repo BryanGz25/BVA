@@ -1,4 +1,20 @@
-# Las páginas públicas tienen su propio index.html prerenderizado, que se sirve primero.
-# Cualquier otra ruta (panel, admin, ingreso…) recibe la plantilla que se dibuja en el navegador:
-# así recargar /panel no da 404 ni intenta hidratar el HTML de otra página.
-/*    /index.csr.html   200
+# Cloudflare Pages aplica estas reglas ANTES que los archivos: por eso no hay una regla general «/*».
+# Las páginas públicas sirven su index.html prerenderizado; solo estas rutas, que se dibujan en el
+# navegador, reciben la plantilla sin contenido. El destino va sin «.html»: Cloudflare redirige
+# /index.csr.html a /index.csr, y con una regla «/*» eso se vuelve un bucle de redirecciones.
+# Cualquier otra ruta sin archivo recibe 404.html (la misma plantilla, con estado 404).
+/ingresar         /index.csr   200
+/ingresar/        /index.csr   200
+/recuperar        /index.csr   200
+/recuperar/       /index.csr   200
+/restablecer      /index.csr   200
+/restablecer/     /index.csr   200
+/seguimiento      /index.csr   200
+/seguimiento/     /index.csr   200
+/admin            /index.csr   200
+/admin/*          /index.csr   200
+/panel            /index.csr   200
+/panel/*          /index.csr   200
+/mi-negocio       /index.csr   200
+/mi-negocio/*     /index.csr   200
+/sitio/*          /index.csr   200

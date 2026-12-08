@@ -27,6 +27,7 @@ Todo el código es TypeScript (frontend con Angular, backend sin JS) y los estil
 - Producción sin `console.*` ni rutas legibles (`build/obfuscate.ts`). Lo importado por `lib/three/` (p. ej. `Stage`) se carga con `import()`, nunca con import estático.
 - Three.js debe quedar fuera de la carga inicial: solo se importa con `import()` desde las escenas de `components/three/`.
 - Las rutas públicas se prerenderizan (SSR en el build) con hidratación incremental. En el servidor no hay `window`/`document`: usar `IS_BROWSER` (`utils/browser.ts`) o `inject(DOCUMENT)`, y no pedir datos a la API.
+- Una ruta nueva que no se prerenderiza (`RenderMode.Client`) va también en `public/_redirects` (destino `/index.csr`, sin `.html`). Nunca una regla general `/*`: en Cloudflare Pages las reglas van antes que los archivos.
 - Secciones bajo el primer pantallazo: `@defer (on viewport; hydrate on viewport) { <div>…</div> } @placeholder { <bva-skeleton …/> }` (el `<div>` da caja al observador; el esqueleto lleva la forma y el id de ancla de la sección).
 - Marca: #0A0A0B, #2F5BFF, #F4F4F5; fuentes Sora (títulos) e Inter (texto). Los tokens viven en `@theme` de `styles.css`.
 - Componentes standalone con `ChangeDetectionStrategy.OnPush`, selector `bva-*` y archivo en kebab-case (`site-header.ts`); hooks y utilidades en camelCase `.ts`. Plantillas en línea, con `@if/@for/@switch`, `input()`/`output()`.

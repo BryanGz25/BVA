@@ -1,6 +1,7 @@
-// Sirve dist/ como lo haría el hosting: archivos, el index.html de cada ruta y, si no existe, index.csr.html,
-// con las cabeceras de `/*` en _headers (CSP incluida) para notar a tiempo lo que el navegador bloquearía.
-// Como el nginx de producción, reenvía /api/ a la API (BVA_API, por omisión http://localhost:4000).
+// Sirve dist/ como Cloudflare Pages: primero las reglas de _redirects, luego los archivos (un «.html»
+// redirige a la dirección sin extensión y cada carpeta se sirve con «/») y, si nada coincide, 404.html
+// con estado 404. Aplica las cabeceras de `/*` en _headers (CSP incluida) para notar a tiempo lo que el
+// navegador bloquearía, y reenvía /api/ a la API (BVA_API, por omisión http://localhost:4000).
 //   node build/preview.ts   →   http://localhost:4173
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer, request } from 'node:http'
@@ -38,13 +39,52 @@ const readHeaders = (): Record<string, string> => {
 }
 const HEADERS = readHeaders()
 
-const resolve = (url: string) => {
-  const clean = path.normalize(decodeURIComponent(url.split(/[?#]/)[0] ?? '/')).replace(/^[\\/]+/, '')
-  const file = path.join(dist, clean)
-  if (!file.startsWith(dist)) return path.join(dist, 'index.csr.html')
-  if (existsSync(file) && statSync(file).isFile()) return file
-  const page = path.join(file, 'index.html')
-  return existsSync(page) ? page : path.join(dist, 'index.csr.html')
+type Rule = { from: string; to: string; status: number }
+type Served = { file: string; status: number } | { redirect: string }
+
+/** Reglas de dist/_redirects: origen exacto o «/prefijo/*», destino y estado. */
+const readRules = (): Rule[] => {
+  const file = path.join(dist, '_redirects')
+  if (!existsSync(file)) return []
+  return readFileSync(file, 'utf8')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith('#'))
+    .map((line) => {
+      const [from = '', to = '', status = '302'] = line.split(/\s+/)
+      return { from, to, status: Number(status) }
+    })
+}
+const RULES = readRules()
+const matches = (rule: Rule, pathname: string) =>
+  rule.from.endsWith('/*') ? pathname.startsWith(rule.from.slice(0, -1)) : pathname === rule.from
+
+const fileAt = (rel: string) => {
+  const file = path.join(dist, path.normalize(rel))
+  return file.startsWith(dist) && existsSync(file) && statSync(file).isFile() ? file : null
+}
+
+/** Un archivo como lo resuelve Cloudflare Pages, o la redirección que haría. */
+const asset = (pathname: string): Served | null => {
+  if (pathname.endsWith('/index.html')) return { redirect: pathname.slice(0, -'index.html'.length) }
+  if (pathname.endsWith('.html')) return { redirect: pathname.slice(0, -'.html'.length) }
+  if (pathname.endsWith('/')) {
+    const index = fileAt(`${pathname}index.html`)
+    return index ? { file: index, status: 200 } : null
+  }
+  const exact = fileAt(pathname) ?? fileAt(`${pathname}.html`)
+  if (exact) return { file: exact, status: 200 }
+  return fileAt(`${pathname}/index.html`) ? { redirect: `${pathname}/` } : null
+}
+
+/** Las reglas van antes que los archivos (como en Cloudflare); una reescritura 200 no vuelve a pasar por ellas. */
+const serve = (pathname: string): Served => {
+  const rule = RULES.find((r) => matches(r, pathname))
+  if (rule && rule.status !== 200) return { redirect: rule.to }
+  const found = asset(rule ? rule.to : pathname)
+  if (found) return found
+  const notFound = fileAt('404.html')
+  return notFound ? { file: notFound, status: 404 } : { file: path.join(dist, 'index.html'), status: 200 }
 }
 
 createServer((req, res) => {
@@ -63,7 +103,12 @@ createServer((req, res) => {
     req.pipe(upstream)
     return
   }
-  const file = resolve(req.url ?? '/')
-  res.writeHead(200, { ...HEADERS, 'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream' })
-  createReadStream(file).pipe(res)
+  const served = serve(decodeURIComponent((req.url ?? '/').split(/[?#]/)[0] ?? '/'))
+  if ('redirect' in served) {
+    res.writeHead(308, { ...HEADERS, Location: served.redirect })
+    res.end()
+    return
+  }
+  res.writeHead(served.status, { ...HEADERS, 'Content-Type': TYPES[path.extname(served.file)] ?? 'application/octet-stream' })
+  createReadStream(served.file).pipe(res)
 }).listen(PORT, () => console.log(`[bva] dist/ en http://localhost:${PORT}`))

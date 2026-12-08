@@ -163,8 +163,12 @@ como el nginx de producción, reenvía `/api/` a la API (`BVA_API`, por omisión
 Así se prueba el build como quedará publicado. Para que la API local lo acepte, arránquela con
 `CORS_ORIGIN="http://localhost:5173,http://localhost:4173"`. `npm run dev` usa el puerto 5173, como antes.
 
-La imagen para compartir es `public/og-image.jpg` (1200×630). `public/_redirects` sirve `index.csr.html` en las
-rutas sin archivo propio, así recargar `/panel` no da 404.
+La imagen para compartir es `public/og-image.jpg` (1200×630). Cloudflare Pages aplica `public/_redirects`
+**antes** que los archivos, así que no hay una regla general `/*`: solo las rutas que se dibujan en el navegador
+(panel, admin, ingreso, seguimiento, sitios de clientes) van a `/index.csr`, sin `.html`, porque Cloudflare
+redirige `/index.csr.html` a `/index.csr` y una regla general haría un bucle. Las demás rutas sin archivo
+reciben `404.html` (la misma plantilla, con estado 404). **Al agregar una ruta que no se prerenderiza, súmela
+a `public/_redirects`.** `npm run preview` imita este comportamiento de Cloudflare.
 
 ## Rutas
 
