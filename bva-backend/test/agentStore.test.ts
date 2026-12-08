@@ -8,7 +8,9 @@ import type { LlmClient, LlmResponse } from 'bva-agents'
 process.env.JWT_SECRET ??= 'secreto-de-prueba-con-mas-de-32-caracteres'
 process.env.BCRYPT_ROUNDS ??= '4'
 process.env.AGENTS_LLM_API_KEY = ''
-// Pasarela fija (el .env de cada computadora puede traer llaves de ONVO): estas pruebas usan la simulada.
+// Pasarela fija (el .env de cada computadora puede traer llaves de ONVO): estas pruebas usan la simulada,
+// que solo se permite con NODE_ENV=test o development (en CI no hay .env que lo defina).
+process.env.NODE_ENV = 'test'
 process.env.PAYMENTS_PROVIDER = 'simulated'
 for (const key of ['ONVO_SECRET_KEY', 'ONVO_PUBLISHABLE_KEY', 'ONVO_WEBHOOK_SECRET']) process.env[key] = ''
 
