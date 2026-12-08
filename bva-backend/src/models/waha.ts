@@ -31,6 +31,29 @@ export class WahaMessage extends Model<InferAttributes<WahaMessage>, InferCreati
   declare updatedAt: CreationOptional<Date>
 }
 
+/** Función del bot de una empresa: atención al cliente u orientación comercial y cotizaciones. */
+export const WAHA_PURPOSES = ['support', 'sales'] as const
+export type WahaPurpose = (typeof WAHA_PURPOSES)[number]
+/** Precio propuesto del servicio de WhatsApp por empresa, en colones por mes y sin IVA. */
+export const WHATSAPP_MONTHLY_NET = 9_900
+
+/**
+ * Servicio de WhatsApp de una empresa: BVA lo activa (`enabled`) y la empresa vincula su número
+ * con el QR. Cada empresa tiene una sola sesión de WAHA y cada sesión pertenece a una sola empresa:
+ * es lo que decide de quién es un mensaje que llega firmado por WAHA.
+ */
+export class WahaSession extends Model<InferAttributes<WahaSession>, InferCreationAttributes<WahaSession>> {
+  declare id: CreationOptional<Id>
+  declare tenantId: Id
+  declare session: string
+  declare enabled: CreationOptional<boolean>
+  declare purpose: CreationOptional<WahaPurpose>
+  /** Mensualidad acordada con la empresa (sin IVA). Se cobra aparte de los agentes. */
+  declare monthlyPrice: CreationOptional<string>
+  declare createdAt: CreationOptional<Date>
+  declare updatedAt: CreationOptional<Date>
+}
+
 export class WahaRule extends Model<InferAttributes<WahaRule>, InferCreationAttributes<WahaRule>> {
   declare id: CreationOptional<Id>
   declare tenantId: Id
@@ -39,6 +62,27 @@ export class WahaRule extends Model<InferAttributes<WahaRule>, InferCreationAttr
 }
 
 export function initWaha(sequelize: Sequelize): void {
+  WahaSession.init(
+    {
+      id: primaryKey,
+      tenantId: foreignKey(),
+      session: { type: DataTypes.STRING(64).BINARY, allowNull: false },
+      enabled: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+      purpose: { type: DataTypes.ENUM(...WAHA_PURPOSES), allowNull: false, defaultValue: 'support' },
+      monthlyPrice: { type: DataTypes.DECIMAL(12, 2), allowNull: false, defaultValue: WHATSAPP_MONTHLY_NET.toFixed(2) },
+      createdAt: DataTypes.DATE(3),
+      updatedAt: DataTypes.DATE(3),
+    },
+    {
+      sequelize,
+      underscored: true,
+      tableName: 'waha_sessions',
+      indexes: [
+        { unique: true, fields: ['tenant_id'], name: 'uq_waha_session_tenant' },
+        { unique: true, fields: ['session'], name: 'uq_waha_session_name' },
+      ],
+    },
+  )
   WahaRule.init({
     id: primaryKey,
     tenantId: foreignKey(),

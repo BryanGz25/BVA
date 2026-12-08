@@ -9,21 +9,33 @@ WAHA se ejecuta como servicio HTTP. El backend de BVA recibe sus webhooks y guar
 - `WahaInbox.insertOnce(message)` debe insertar de forma atómica con la clave única `(tenantId, session, messageId)`. Guarda también `chatId` y `text`. Conviene que la base asigne la fecha de recepción.
 - `createWahaClient({ baseUrl, apiKey }).sendText({ session, chatId, text })` envía texto creando una solicitud autenticada a WAHA. El backend debe validar que la sesión y el chat sean de la empresa antes de enviar. Ante un timeout, el resultado puede ser incierto y un reenvío puede duplicar el mensaje.
 
-## Conexión en el backend (`bva-backend`)
+## Servicio de WhatsApp por empresa
 
-Está implementada con MySQL y el ORM. Queda apagada hasta configurar las variables.
+WhatsApp se vende como servicio aparte: ₡9 900 al mes sin IVA por empresa (precio propuesto, editable por empresa en `/admin`). Las respuestas con IA consumen las ejecuciones del agente `atencion`, que se cobra aparte. Hasta que la pasarela esté aprobada, BVA cobra la mensualidad a mano.
 
-| Variable | Para qué |
+1. **BVA activa el servicio** en `/admin` → empresa → pestaña **WhatsApp**: activar, mensualidad y función del bot.
+2. **Se conecta el número** desde esa misma pestaña o desde `/panel` → **WhatsApp** (dueño o administrador). Al tocar «Conectar número» aparece un QR. En el teléfono: WhatsApp → Dispositivos vinculados → Vincular un dispositivo. Use un número dedicado al negocio.
+3. **Función del bot**: atención al cliente u orientación comercial y cotizaciones con los precios del catálogo. En ambos casos solo puede usar `buscar_catalogo`.
+4. Al desactivar el servicio, el número se desvincula en WAHA y los mensajes de esa sesión se ignoran.
+
+Cada empresa tiene una sola sesión de WAHA, `bva-<id de la empresa>`, guardada en `waha_sessions`. Esa tabla decide de quién es un mensaje firmado. La empresa de BVA (plataforma) usa su bot sin licencia ni cupo, igual que sus agentes internos.
+
+## Servidor (`docker-compose.yml`)
+
+WAHA corre como servicio `waha` (imagen `devlikeapro/waha`, edición gratuita con números ilimitados, motor GOWS sin navegador). No publica puertos: solo la API le habla por la red interna. Las sesiones vinculadas viven en el volumen `waha-sessions`, así que un reinicio no pide otro QR.
+
+| Variable (`deploy/.env`) | Para qué |
 | --- | --- |
-| `WAHA_WEBHOOK_SECRET` | Clave HMAC del webhook (24+ caracteres). Sin ella la ruta no existe |
-| `WAHA_SESSIONS` | `sesion:identificador-de-empresa`, separadas por comas. Cada sesión pertenece a una sola empresa |
-| `WAHA_BASE_URL` y `WAHA_API_KEY` | API de WAHA para responder. Sin ellas los mensajes solo se guardan |
+| `WAHA_WEBHOOK_SECRET` | Clave HMAC con la que WAHA firma cada evento (24+ caracteres). Obligatoria |
+| `WAHA_API_KEY` | Clave de la API de WAHA, que solo usa la API de BVA. Obligatoria |
+| `WAHA_SESSIONS` | Opcional: `sesion:identificador-de-empresa` para fijar una sesión a mano |
 | `RATE_LIMIT_WAHA` | Peticiones por minuto e IP en el webhook (300) |
 
-1. Ejecute WAHA, vincule el número con QR y configure el webhook del evento `message` hacia `POST /api/webhooks/waha` con la misma clave HMAC.
-2. La ruta lee el cuerpo en crudo (tope de 64 kB), verifica `X-Webhook-Hmac` y responde 401, 400 o 204. Un fallo al guardar responde 5xx para que WAHA reintente. Es la única ruta sin la comprobación de `Origin`.
-3. La bandeja es la tabla `waha_messages`, con índice único `(tenant_id, session, message_id)`. Los mensajes se borran a los 90 días.
-4. Después de contestar el webhook, el backend responde con `runWahaAutomation` si la empresa está activa, tiene el módulo de agentes y licencia vigente del agente `atencion`. Máximo 20 respuestas por minuto y empresa; el resto queda en `review`.
+`generar-env.sh` crea las dos claves. `WAHA_BASE_URL` (`http://waha:3000`) la fija docker-compose.
+
+1. WAHA envía el evento `message` a `POST /api/webhooks/waha` (red interna). La ruta lee el cuerpo en crudo (tope de 64 kB), verifica `X-Webhook-Hmac` y responde 401, 400 o 204. Un fallo al guardar responde 5xx para que WAHA reintente. Es la única ruta sin la comprobación de `Origin`.
+2. La bandeja es la tabla `waha_messages`, con índice único `(tenant_id, session, message_id)`. Los mensajes se borran a los 90 días.
+3. Después de contestar el webhook, el backend responde con `runWahaAutomation` si la empresa está activa, tiene el módulo de agentes y licencia vigente del agente `atencion`. Máximo 20 respuestas por minuto y empresa; el resto queda en `review`.
 
 El número de un chat `@c.us`, probado por la firma de WAHA, se entrega al agente como `contactoVerificado`. En WhatsApp las herramientas siguen limitadas al catálogo público.
 

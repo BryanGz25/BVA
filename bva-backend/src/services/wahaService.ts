@@ -3,12 +3,13 @@ import { createWahaClient, receiveWahaWebhook, runWahaAutomation, type WahaAgent
 import type { WahaConfig } from '../config/waha.js'
 import { Agent, AgentLicense, AgentRun, Tenant } from '../models/index.js'
 import { TenantModule } from '../models/platform.js'
-import { WahaMessage, WahaRule } from '../models/waha.js'
+import { WahaMessage, WahaRule, WahaSession, type WahaPurpose } from '../models/waha.js'
 import { reserveRun, releaseRun, type RunReservation } from './agentQuota.js'
 import { HttpError } from '../utils/httpError.js'
 import { logger } from '../utils/logger.js'
 import { createAgentDataPort } from './agentDataPort.js'
 import { getLlmClient } from './agentService.js'
+import { isPlatformTenant } from './platformTenant.js'
 
 /** Respuestas con IA por empresa y por minuto: un chat insistente no dispara el gasto. */
 export const WAHA_RUNS_PER_MINUTE = 20
@@ -19,18 +20,35 @@ const AGENT_CODE = 'atencion'
 
 export type WahaSender = { sendText(message: { session: string; chatId: string; text: string }): Promise<unknown> }
 
-/** Empresa activa dueña de la sesión, según la configuración del servidor. */
-async function tenantOfSession(config: WahaConfig, session: string): Promise<Tenant | null> {
+/** Lo que dice el bot de sí mismo según la función que eligió la empresa. */
+export const WAHA_ROLES: Readonly<Record<WahaPurpose, string>> = Object.freeze({
+  support: 'atención al cliente',
+  sales: 'orientación comercial y cotizaciones con los precios del catálogo',
+})
+
+type SessionOwner = { tenant: Tenant; purpose: WahaPurpose }
+
+/**
+ * Empresa activa dueña de la sesión: la que conectó ese número desde BVA con el servicio activo.
+ * Si no hay, la fijada en el servidor (WAHA_SESSIONS).
+ */
+async function ownerOfSession(config: WahaConfig, session: string): Promise<SessionOwner | null> {
+  const row = await WahaSession.findOne({ where: { session, enabled: true } })
+  if (row) {
+    const tenant = await Tenant.findOne({ where: { id: row.tenantId, status: { [Op.in]: ['trial', 'active'] } } })
+    return tenant ? { tenant, purpose: row.purpose } : null
+  }
   const slug = config.sessions.get(session)
-  return slug ? Tenant.findActiveBySlug(slug) : null
+  const tenant = slug ? await Tenant.findActiveBySlug(slug) : null
+  return tenant ? { tenant, purpose: 'support' } : null
 }
 
 /** Bandeja persistida. `onStored` recibe cada mensaje nuevo (no los repetidos). */
 export function createWahaInbox(config: WahaConfig, onStored: (message: WahaIncomingMessage) => void): WahaInbox {
   return {
     async tenantForSession(session) {
-      const tenant = await tenantOfSession(config, session)
-      return tenant ? String(tenant.id) : null
+      const owner = await ownerOfSession(config, session)
+      return owner ? String(owner.tenant.id) : null
     },
     async insertOnce(message) {
       // Un identificador que no cabe se descarta: truncarlo podría confundir dos mensajes.
@@ -50,19 +68,25 @@ export function createWahaInbox(config: WahaConfig, onStored: (message: WahaInco
   }
 }
 
-/** Permiso vigente: sesión de la empresa, módulo de agentes y licencia del agente de atención. */
+/**
+ * Permiso vigente: sesión de la empresa, módulo de agentes y licencia del agente de atención.
+ * La empresa de BVA (plataforma) usa sus agentes sin licencia ni cupo, igual que en el panel.
+ */
 async function authorize(config: WahaConfig, tenantId: string, session: string): Promise<WahaAgentAccess | null> {
-  const tenant = await tenantOfSession(config, session)
-  if (!tenant || String(tenant.id) !== tenantId) return null
+  const owner = await ownerOfSession(config, session)
+  if (!owner || String(owner.tenant.id) !== tenantId) return null
+  const { tenant } = owner
   const now = new Date()
-  const [modules, license] = await Promise.all([
-    TenantModule.enabledKeys(tenant.id),
-    AgentLicense.findOne({
-      where: { tenantId: tenant.id, ...AgentLicense.activeAt(now) },
-      include: [{ model: Agent, attributes: ['code'], where: { code: AGENT_CODE, isActive: true } }],
-    }),
-  ])
-  if (!modules.includes('ai_agents') || !license) return null
+  if (!isPlatformTenant(tenant)) {
+    const [modules, license] = await Promise.all([
+      TenantModule.enabledKeys(tenant.id),
+      AgentLicense.findOne({
+        where: { tenantId: tenant.id, ...AgentLicense.activeAt(now) },
+        include: [{ model: Agent, attributes: ['code'], where: { code: AGENT_CODE, isActive: true } }],
+      }),
+    ])
+    if (!modules.includes('ai_agents') || !license) return null
+  }
   return {
     context: {
       tenantId: String(tenant.id),
@@ -72,7 +96,7 @@ async function authorize(config: WahaConfig, tenantId: string, session: string):
       now,
       data: createAgentDataPort(tenant.id, { timezone: tenant.timezone }),
     },
-    role: 'atención al cliente',
+    role: WAHA_ROLES[owner.purpose],
     allowedTools: ['buscar_catalogo'],
   }
 }
@@ -100,6 +124,11 @@ export function createWahaStore(config: WahaConfig): WahaAutomationStore {
     async beginRun(message) {
       const recent = await AgentRun.count({ where: { tenantId: message.tenantId, trigger: 'token', executedAt: { [Op.gt]: new Date(Date.now() - 60_000) } } })
       if (recent >= WAHA_RUNS_PER_MINUTE) return false
+      const tenant = await Tenant.findByPk(message.tenantId)
+      if (tenant && isPlatformTenant(tenant)) {
+        reservation = null
+        return true
+      }
       const license = await AgentLicense.findOne({ where: { tenantId: message.tenantId, ...AgentLicense.activeAt(new Date()) }, include: [{ model: Agent, where: { code: AGENT_CODE, isActive: true } }] })
       if (!license) return false
       try {

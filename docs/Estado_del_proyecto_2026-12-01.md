@@ -18,9 +18,9 @@ Documento para retomar el trabajo si se corta la sesión.
 > | --- | --- | --- |
 > | Sitio, API, MySQL, n8n, HTTPS | Funcionando (Contabo + Cloudflare) | — |
 > | Respaldo diario de MySQL | Funcionando (último: 07/12) | Falta probar una restauración |
-> | **SMTP** (`SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`) | **Vacío** | **No sale ningún correo**: ni recuperar contraseña, ni bienvenida, ni avisos de pedidos. Es lo más urgente |
-> | **ONVO** (`ONVO_*`, `PAYMENTS_PROVIDER`) | **No está** | La compra de agentes queda deshabilitada con un mensaje; no se cobra nada |
-> | **`AGENTS_LLM_API_KEY`** (DeepSeek) | **Vacía** | Los agentes de IA responden 503 |
+> | ~~**SMTP**~~ | Configurado el 08/12 (Gmail de BVA, contraseña de aplicación) | Correo de prueba enviado desde producción |
+> | **ONVO** (`ONVO_*`, `PAYMENTS_PROVIDER`) | **No está**; la cuenta entró en revisión el 08/12 | La compra de agentes queda deshabilitada con un mensaje; no se cobra nada. Las llaves de prueba funcionan en local |
+> | ~~**`AGENTS_LLM_API_KEY`**~~ | Gemini desde el 08/12 (`v1.2.0`), un modelo por nivel de agente | En el **plan gratuito**: da "saturado" y se pasa del tiempo. Hay que agregar créditos antes de vender agentes |
 > | WAHA (WhatsApp) | Vacío y sin contenedor | Bandeja y bot de WhatsApp apagados |
 > | Textos legales publicados desde `/admin` | Ninguno | El sitio muestra el texto fijo con los datos de Cloudflare Pages |
 > | WhatsApp del sitio | Número real en Cloudflare Pages | — |
@@ -193,7 +193,7 @@ Su documentación no muestra los campos de cliente, algunas rutas de consulta ni
 
 - [ ] **Cuenta ONVO Pay:** llaves de prueba para empezar; las de producción exigen completar la afiliación. El código ya está (PR #20, 07/12); en el servidor faltan las variables `ONVO_*`.
 - [ ] **Webhook de ONVO** registrado en su panel. La URL pública con HTTPS ya existe (`https://api.bvabusinessolution.com`).
-- [ ] **`AGENTS_LLM_API_KEY`** (DeepSeek). Sin ella los agentes responden 503: no cobre antes de tenerla. Al 08/12 sigue vacía en el servidor.
+- [x] ~~**`AGENTS_LLM_API_KEY`**~~ (08/12: Gemini, ver `agents/README.md`). Falta: **agregar créditos** en Google (el plan gratuito no aguanta y usa los datos para entrenar), crear una clave nueva y borrar la actual, pasar el nivel avanzado a un modelo Pro y **decidir el margen de atención y rag** (con Gemini Flash, a cuota llena, la IA se come el 75 % y el 63 % de la licencia).
 - [ ] **Confirmar precios** de agentes y paquetes (siguen como propuestos; se les suma IVA).
 - [ ] **Factura electrónica:** revisarlo con el contador.
 - [x] ~~**WhatsApp real** (`VITE_CONTACT_WHATSAPP`).~~ (el sitio en producción ya muestra el número real)
@@ -201,7 +201,7 @@ Su documentación no muestra los campos de cliente, algunas rutas de consulta ni
 - [ ] **Abogado:** términos, privacidad, cookies y el nuevo texto de cobro recurrente.
 - [ ] **Confirmar las promesas** de las preguntas frecuentes y de confianza (SINPE, tarjeta, plazos, correo, factura).
 - [x] ~~**Dominio, servidor y HTTPS**; URLs de producción en el README.~~ (07/12: `bvabusinessolution.com` en Cloudflare + Contabo; ver `docs/guia-contabo-cloudflare.md`)
-- [ ] **SMTP** para correos (recuperar contraseña, avisos). **Urgente:** el código ya usa el Gmail de BVA (`npm run correo:probar`), pero en el servidor `SMTP_HOST`, `SMTP_USER` y `SMTP_PASS` siguen vacíos y no sale ningún correo.
+- [x] ~~**SMTP** para correos (recuperar contraseña, avisos).~~ (08/12: Gmail de BVA en producción y en la PC principal; probado con `correo:probar`)
 - [ ] **Instancia de n8n** con credenciales; ajustar los identificadores `CAMBIAR…` de los flujos. La instancia ya corre en `n8n.bvabusinessolution.com`; falta confirmar dentro de n8n que los flujos estén importados y con credenciales.
 - [ ] **Servidor WAHA** y número vinculado. No hay contenedor de WAHA en el servidor.
 - [ ] **Entrega FWD:** capturas, usuarios de prueba por rol, URL pública.

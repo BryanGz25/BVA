@@ -36,7 +36,7 @@ test('crea todas las tablas del esquema a partir de los modelos', async () => {
     'login_attempts', 'order_items', 'orders', 'password_reset_tokens', 'payment_customers', 'payment_events', 'platform_notes', 'products', 'properties', 'receivables', 'received_invoices',
     'request_assignments', 'request_notes', 'security_blocks', 'services', 'sessions', 'social_posts', 'staff', 'stored_files',
     'subscription_payments', 'subscriptions', 'super_admins', 'tenant_modules', 'tenant_request_notes', 'tenants', 'users',
-    'vehicles', 'waha_messages', 'waha_rules',
+    'vehicles', 'waha_messages', 'waha_rules', 'waha_sessions',
   ])
 })
 
