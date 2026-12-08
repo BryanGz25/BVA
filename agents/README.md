@@ -12,7 +12,7 @@ Este paquete **no toca la base de datos ni recibe credenciales del navegador**: 
 4. Se repite hasta que la IA llama a `entregar_resultado`. Antes de aceptar, el motor revisa en código:
    - **Formato:** la salida cumple el esquema.
    - **Herramientas obligatorias (`requiredTools`):** la IA no puede entregar sin haber consultado los datos.
-   - **`verify` del agente:** compara contra lo que devolvieron las herramientas (ids que existen, cada cita o despacho una sola vez, capacidad de los camiones, tono según el atraso…). Si algo falla, se le devuelve a la IA para que corrija (hasta 2 veces). Si sigue mal, se entrega marcado en `revisar`, sin perder el trabajo.
+   - **`verify` del agente:** compara contra lo que devolvieron las herramientas (ids que existen, cada cita o despacho una sola vez, capacidad de los camiones, orden según las ventanas horarias, ningún despacho sin asignar si cabe en un camión libre, tono según el atraso…). Si algo falla, se le devuelve a la IA para que corrija (hasta 2 veces). Si sigue mal, se entrega marcado en `revisar`, sin perder el trabajo.
    - **`finalize` del agente:** recalcula en código las cifras que no deben depender de la IA (montos contables, métricas del analista, días de inventario, carga por ruta, total vencido) y toma nombres y teléfonos de la base de datos.
 5. El agente revisa la salida: queda en `ok`, en `revisar` (necesita aprobación humana) o en `error`. El backend lo guarda en la bitácora `agent_runs`, con los tokens gastados.
 
