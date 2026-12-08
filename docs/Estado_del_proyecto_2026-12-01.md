@@ -21,7 +21,7 @@ Documento para retomar el trabajo si se corta la sesión.
 > | ~~**SMTP**~~ | Configurado el 08/12 (Gmail de BVA, contraseña de aplicación) | Correo de prueba enviado desde producción |
 > | **ONVO** (`ONVO_*`, `PAYMENTS_PROVIDER`) | **No está**; la cuenta entró en revisión el 08/12 | La compra de agentes queda deshabilitada con un mensaje; no se cobra nada. Las llaves de prueba funcionan en local |
 > | ~~**`AGENTS_LLM_API_KEY`**~~ | Gemini desde el 08/12 (`v1.2.0`), un modelo por nivel de agente | En el **plan gratuito**: da "saturado" y se pasa del tiempo. Hay que agregar créditos antes de vender agentes |
-> | WAHA (WhatsApp) | Contenedor `waha` y claves desde v1.3.0 (08/12) | Falta vincular el número de BVA con el QR |
+> | WAHA (WhatsApp) | Contenedor `waha` y claves desde v1.3.0 (08/12) | Número de BVA conectado y respondiendo |
 > | Textos legales publicados desde `/admin` | Ninguno | El sitio muestra el texto fijo con los datos de Cloudflare Pages |
 > | WhatsApp del sitio | Número real en Cloudflare Pages | — |
 >
@@ -204,7 +204,8 @@ Su documentación no muestra los campos de cliente, algunas rutas de consulta ni
 - [x] ~~**SMTP** para correos (recuperar contraseña, avisos).~~ (08/12: Gmail de BVA en producción y en la PC principal; probado con `correo:probar`)
 - [ ] **Instancia de n8n** con credenciales; ajustar los identificadores `CAMBIAR…` de los flujos. La instancia ya corre en `n8n.bvabusinessolution.com`; falta confirmar dentro de n8n que los flujos estén importados y con credenciales.
 - [x] ~~**Servidor WAHA**~~ (v1.3.0, 08/12: contenedor, claves, WhatsApp por empresa desde `/panel` y `/admin`, empresa de plataforma BVA con el servicio activo).
-- [ ] **Número de BVA vinculado**: escanear el QR en `/admin` → BVA → WhatsApp con el número nuevo dedicado.
+- [x] ~~**Número de BVA vinculado**~~ (08/12: número dedicado conectado; el bot respondió la primera prueba cotizando con el catálogo de BVA, 34 productos con los precios del sitio).
+- [ ] **Empresa BVA en el panel**: activar el módulo Agentes de IA y crear un usuario dueño para ver la bandeja de WhatsApp.
 - [ ] **Cobro de la mensualidad de WhatsApp** (₡9 900 sin IVA por empresa): a mano hasta que ONVO esté aprobado.
 - [ ] **Entrega FWD:** capturas, usuarios de prueba por rol, URL pública.
 - [ ] Proveedor de analítica, enlace para agendar llamadas y Google Business Profile.
