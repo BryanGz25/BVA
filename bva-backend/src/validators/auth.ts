@@ -13,10 +13,14 @@ const required =
     return value
   }
 
-const LOGIN = 'Indique el negocio, el correo y la contraseña'
-/** POST /auth/login */
+const LOGIN = 'Indique el correo y la contraseña'
+/** POST /auth/login. El negocio es opcional: solo va cuando el correo tiene cuenta en varios y se eligió uno. */
 export const loginSchema = {
-  tenantSlug: required(63, LOGIN),
+  tenantSlug: ((value) => {
+    if (value === undefined || value === null || value === '') return null
+    if (typeof value !== 'string' || value.length > 63) throw new HttpError(400, LOGIN)
+    return value
+  }) satisfies FieldRule<string | null>,
   email: required(254, LOGIN),
   password: required(200, LOGIN),
 }
@@ -26,11 +30,11 @@ const lookup =
   (max: number): FieldRule<string> =>
   (value) => {
     const clean = typeof value === 'string' ? value.trim().toLowerCase().slice(0, max) : ''
-    if (!clean) throw new HttpError(400, 'Indique el negocio y el correo')
+    if (!clean) throw new HttpError(400, 'Indique su correo')
     return clean
   }
 /** POST /auth/forgot */
-export const forgotSchema = { tenantSlug: lookup(63), email: lookup(254) }
+export const forgotSchema = { email: lookup(254) }
 
 /** POST /auth/reset. La política de la contraseña la aplica el modelo, después de revisar el enlace. */
 export const resetSchema = {

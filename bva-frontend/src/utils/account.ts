@@ -7,7 +7,6 @@ const { errors } = account
 export const PASSWORD_MIN = 8
 const PASSWORD_MAX_BYTES = 72
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
 
 /** «Panadería El Sol» -> "panaderia-el-sol". */
 export const slugify = (name: string): string =>
@@ -32,7 +31,6 @@ export function passwordProblem(password: string, confirm?: string): string | nu
 
 export type RegisterValues = {
   companyName: string
-  slug: string
   fullName: string
   email: string
   password: string
@@ -40,16 +38,14 @@ export type RegisterValues = {
   privacy: boolean
 }
 
-/** Primer paso del registro (la empresa): nombre e identificador. */
-export function companyProblem(values: Pick<RegisterValues, 'companyName' | 'slug'>): string | null {
+/** Primer paso del registro (la empresa): el nombre. El identificador lo crea el servidor. */
+export function companyProblem(values: Pick<RegisterValues, 'companyName'>): string | null {
   if (values.companyName.trim().length < 2) return errors.required
-  if (values.slug.length < 3 || !SLUG.test(values.slug)) return errors.slug
   return null
 }
 
 export function registerProblem(values: RegisterValues): string | null {
   if (values.companyName.trim().length < 2 || values.fullName.trim().length < 2 || !values.email.trim()) return errors.required
-  if (values.slug.length < 3 || !SLUG.test(values.slug)) return errors.slug
   if (!isEmail(values.email)) return errors.email
   const password = passwordProblem(values.password)
   if (password) return password

@@ -71,3 +71,32 @@ export async function ensurePlatformTenant(): Promise<string | null> {
 export async function assertTenantExists(tenantId: string | null | undefined) {
   if (tenantId && !(await Tenant.findByPk(tenantId))) throw new HttpError(404, 'Empresa no encontrada')
 }
+
+/** «Café La Esquina» → «cafe-la-esquina». Mínimo 3 caracteres (si no, «negocio»). */
+export function slugFromName(name: string): string {
+  const base = name
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 50)
+    .replace(/-+$/g, '')
+  return base.length >= 3 ? base : 'negocio'
+}
+
+/**
+ * Identificador libre para una empresa nueva, a partir de su nombre. Ya nadie lo escribe al
+ * registrarse: solo se usa en la dirección de su página pública (/sitio/…). Si el nombre está
+ * tomado o reservado, le suma un sufijo al azar.
+ */
+export async function freeSlugFor(name: string, reserved: ReadonlySet<string> = RESERVED_SLUGS): Promise<string> {
+  const base = slugFromName(name)
+  const taken = async (slug: string) => reserved.has(slug) || isReservedSlug(slug) || (await Tenant.count({ where: { slug } })) > 0
+  if (!(await taken(base))) return base
+  for (let tries = 0; tries < 5; tries++) {
+    const candidate = `${base}-${Math.random().toString(36).slice(2, 6)}`
+    if (!(await taken(candidate))) return candidate
+  }
+  return `${base}-${Date.now().toString(36)}`
+}

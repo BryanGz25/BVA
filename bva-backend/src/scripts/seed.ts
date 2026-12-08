@@ -19,7 +19,7 @@ async function main(): Promise<void> {
   await migrate(sequelize)
   const summary = await runSeed(process.env.SEED_PASSWORD ?? '')
   console.log(summary.length ? `Usuarios de prueba creados (negocio · rol · correo):\n${summary.join('\n')}` : 'Los datos de prueba ya existían.')
-  console.log('Ingrese en /ingresar con el identificador del negocio, el correo y SEED_PASSWORD.')
+  console.log('Ingrese en /ingresar con el correo y SEED_PASSWORD.')
 }
 
 main()

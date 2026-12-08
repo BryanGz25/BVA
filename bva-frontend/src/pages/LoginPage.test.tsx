@@ -33,7 +33,6 @@ describe('inicio de sesión', () => {
 
   it('sin correo o contraseña no envía nada', () => {
     renderLogin()
-    type(/Identificador del negocio/, 'hotel-selva-verde')
     type(/Correo/, 'laura@selva.cr')
     submit()
     expect(screen.getByText('Escriba su correo y su contraseña.')).toBeInTheDocument()
@@ -52,25 +51,40 @@ describe('inicio de sesión', () => {
     expect(screen.queryByText(/Equipo BVA|admin\.bva\.cr|lo deja vacío/)).not.toBeInTheDocument()
   })
 
-  it('el cliente entra a su panel con su negocio', async () => {
-    loginMock.mockResolvedValue(undefined)
+  it('ya no pide el identificador del negocio', () => {
     renderLogin()
-    type(/Identificador del negocio/, ' hotel-selva-verde ')
+    expect(screen.queryByLabelText(/Identificador/)).not.toBeInTheDocument()
+  })
+
+  it('el cliente entra a su panel solo con su correo y su contraseña', async () => {
+    loginMock.mockResolvedValue({ kind: 'user' })
+    renderLogin()
     type(/Correo/, 'laura@selva.cr')
     type(/^Contraseña/, 'secreta123')
     submit()
-    expect(loginMock).toHaveBeenCalledWith({ tenant: 'hotel-selva-verde', email: 'laura@selva.cr', password: 'secreta123' })
+    expect(loginMock).toHaveBeenCalledWith({ email: 'laura@selva.cr', password: 'secreta123', tenantSlug: undefined })
     expect(await screen.findByText('Panel del cliente', {}, { timeout: 2000 })).toBeInTheDocument()
   })
 
-  it('el equipo de BVA deja el negocio vacío y entra al super administrador', async () => {
-    loginMock.mockResolvedValue(undefined)
+  it('el equipo de BVA usa el mismo formulario: el servidor dice que es super administrador', async () => {
+    loginMock.mockResolvedValue({ kind: 'super_admin' })
     renderLogin()
     type(/Correo/, 'angel@bva.cr')
     type(/^Contraseña/, 'secreta123')
     submit()
-    await waitFor(() => expect(loginMock).toHaveBeenCalledWith(expect.objectContaining({ tenant: '' })))
     expect(await screen.findByText('Panel de BVA', {}, { timeout: 2000 })).toBeInTheDocument()
+  })
+
+  it('con cuenta en varios negocios, elige a cuál entrar', async () => {
+    loginMock.mockResolvedValueOnce({ kind: 'choose', tenants: [{ slug: 'uno', name: 'Negocio Uno' }, { slug: 'dos', name: 'Negocio Dos' }] })
+    loginMock.mockResolvedValueOnce({ kind: 'user' })
+    renderLogin()
+    type(/Correo/, 'ana@correo.cr')
+    type(/^Contraseña/, 'secreta123')
+    submit()
+    fireEvent.click(await screen.findByRole('button', { name: /Negocio Dos/ }))
+    await waitFor(() => expect(loginMock).toHaveBeenLastCalledWith({ email: 'ana@correo.cr', password: 'secreta123', tenantSlug: 'dos' }))
+    expect(await screen.findByText('Panel del cliente', {}, { timeout: 2000 })).toBeInTheDocument()
   })
 
   it('la contraseña se puede mostrar', () => {

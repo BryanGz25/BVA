@@ -40,10 +40,6 @@ export default function RegisterForm({ form }: { form: RegisterFormApi }) {
       {step === 0 ? (
         <div key="empresa" className="flex flex-col gap-4 animate-slide-in">
           <TextInput id="reg-company" name="organization" label={text.companyName} autoComplete="organization" maxLength={150} value={values.companyName} onChange={(e) => change('companyName', e.target.value)} required />
-          <div>
-            <TextInput id="reg-slug" name="slug" label={text.slug} autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={63} value={values.slug} onChange={(e) => change('slug', e.target.value.toLowerCase())} required />
-            <p className="mt-2 text-[0.85rem] text-muted">{text.slugHelp}</p>
-          </div>
           <ChoiceChips label={text.sector} value={values.sector} options={SECTORS} onChange={(v) => change('sector', v)} />
         </div>
       ) : (

@@ -1,12 +1,11 @@
 import { useCallback, useState } from 'react'
 import { registerTenant, type RegisterReply, type Sector } from '../services/accountService'
-import { companyProblem, registerProblem, slugify } from '../utils/account'
+import { companyProblem, registerProblem } from '../utils/account'
 import { currentLegalVersions, forgetLegalVersions } from '../services/legalService'
 import { useSubmit } from './useSubmit'
 
 const EMPTY = {
   companyName: '',
-  slug: '',
   sector: 'services' as Sector,
   fullName: '',
   email: '',
@@ -16,27 +15,21 @@ const EMPTY = {
   marketing: false,
 }
 export type RegisterFormValues = typeof EMPTY
-/** 0 = la empresa (nombre, identificador, sector); 1 = el acceso del dueño y los acuerdos. */
+/** 0 = la empresa (nombre y sector); 1 = el acceso del dueño y los acuerdos. */
 export type RegisterStep = 0 | 1
 
-/** Alta pública de una empresa en dos pasos. El identificador se propone a partir del nombre hasta que se edite. */
+/** Alta pública de una empresa en dos pasos. Ya no se pide identificador: el servidor lo crea a partir del nombre. */
 export function useRegisterForm() {
   const [values, setValues] = useState(EMPTY)
-  const [slugEdited, setSlugEdited] = useState(false)
   const [step, setStep] = useState<RegisterStep>(0)
   const [created, setCreated] = useState<RegisterReply['tenant'] | null>(null)
   const { state, run, fail, clear } = useSubmit()
 
   const change = useCallback(
     <K extends keyof RegisterFormValues>(key: K, value: RegisterFormValues[K]) => {
-      if (key === 'slug') setSlugEdited(true)
-      setValues((current) => {
-        const next = { ...current, [key]: value }
-        if (key === 'companyName' && !slugEdited) next.slug = slugify(String(value))
-        return next
-      })
+      setValues((current) => ({ ...current, [key]: value }))
     },
-    [slugEdited],
+    [],
   )
 
   const next = useCallback(() => {
