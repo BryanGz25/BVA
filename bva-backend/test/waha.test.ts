@@ -90,7 +90,8 @@ test('WAHA: la configuración se apaga sin secreto y no admite valores a medias'
   assert.equal(parseWaha({}, false), null)
   assert.equal(parseWaha({ sessions: 'a:b' }, false), null)
   assert.throws(() => parseWaha({ secret: 'corto', sessions: 'a:b' }, false), /24/)
-  assert.throws(() => parseWaha({ secret: SECRET }, false), /WAHA_SESSIONS/)
+  // Sin WAHA_SESSIONS también arranca: cada empresa conecta su número desde el panel.
+  assert.equal(parseWaha({ secret: SECRET }, false)?.sessions.size, 0)
   assert.throws(() => parseWaha({ secret: SECRET, sessions: 'a:Mala Empresa' }, false), /formato/)
   assert.throws(() => parseWaha({ secret: SECRET, sessions: 'a:b,a:c' }, false), /repetida/)
   assert.throws(() => parseWaha({ secret: SECRET, sessions: 'a:b', apiKey: 'k' }, false), /juntas/)

@@ -7,7 +7,7 @@
 #
 # - Reemplaza bva.cr por <dominio> (CORS_ORIGIN, VITE_SITE_URL, N8N_PUBLIC_URL, MAIL_FROM…) y fija APP_URL.
 # - Genera con openssl un secreto distinto para JWT_SECRET, TRACKING_SECRET, N8N_WEBHOOK_SECRET,
-#   N8N_ENCRYPTION_KEY, DB_PASSWORD y MYSQL_ROOT_PASSWORD (64 caracteres hex: cumple los mínimos de
+#   N8N_ENCRYPTION_KEY, DB_PASSWORD, MYSQL_ROOT_PASSWORD, WAHA_WEBHOOK_SECRET y WAHA_API_KEY (64 caracteres hex: cumple los mínimos de
 #   bva-backend/src/config/env.ts, 32 para JWT/TRACKING y 24 para N8N_WEBHOOK_SECRET, y no tiene
 #   caracteres que rompan el .env ni el compose).
 # - Si deploy/.env ya existe NO lo toca (idempotente). Deja el archivo con permisos 600.
@@ -61,7 +61,7 @@ set_var() {
 
 secret() { openssl rand -hex 32; }
 
-for key in JWT_SECRET TRACKING_SECRET N8N_WEBHOOK_SECRET N8N_ENCRYPTION_KEY DB_PASSWORD MYSQL_ROOT_PASSWORD; do
+for key in JWT_SECRET TRACKING_SECRET N8N_WEBHOOK_SECRET N8N_ENCRYPTION_KEY DB_PASSWORD MYSQL_ROOT_PASSWORD WAHA_WEBHOOK_SECRET WAHA_API_KEY; do
   set_var "$key" "$(secret)"
 done
 
@@ -69,8 +69,8 @@ done
 set_var APP_URL "https://${DOMAIN}"
 if [[ -n "$TEAM_EMAIL" ]]; then set_var BVA_TEAM_EMAIL "$TEAM_EMAIL"; fi
 
-# Comprobación: los seis secretos quedaron distintos entre sí.
-dups="$(grep -E '^(JWT_SECRET|TRACKING_SECRET|N8N_WEBHOOK_SECRET|N8N_ENCRYPTION_KEY|DB_PASSWORD|MYSQL_ROOT_PASSWORD)=' "$TMP" \
+# Comprobación: los secretos quedaron distintos entre sí.
+dups="$(grep -E '^(JWT_SECRET|TRACKING_SECRET|N8N_WEBHOOK_SECRET|N8N_ENCRYPTION_KEY|DB_PASSWORD|MYSQL_ROOT_PASSWORD|WAHA_WEBHOOK_SECRET|WAHA_API_KEY)=' "$TMP" \
   | cut -d= -f2- | sort | uniq -d)"
 [[ -z "$dups" ]] || die "Se generaron secretos repetidos (no debería pasar). Vuelva a correr el script."
 
@@ -81,7 +81,7 @@ chmod 600 "$TARGET"
 if [[ -n "${SUDO_USER:-}" ]]; then chown "$SUDO_USER:" "$TARGET"; fi
 
 echo "Creado $TARGET (permisos 600) para el dominio ${DOMAIN}."
-echo "Secretos generados: JWT_SECRET, TRACKING_SECRET, N8N_WEBHOOK_SECRET, N8N_ENCRYPTION_KEY, DB_PASSWORD, MYSQL_ROOT_PASSWORD."
+echo "Secretos generados: JWT_SECRET, TRACKING_SECRET, N8N_WEBHOOK_SECRET, N8N_ENCRYPTION_KEY, DB_PASSWORD, MYSQL_ROOT_PASSWORD, WAHA_WEBHOOK_SECRET, WAHA_API_KEY."
 echo "Guarde una copia de deploy/.env en un gestor de contraseñas: sin N8N_ENCRYPTION_KEY no se recuperan las credenciales de n8n."
 echo
 echo "Variables VACÍAS que debe llenar a mano (nano $TARGET):"
@@ -92,6 +92,6 @@ Guía rápida:
   - BVA_TEAM_EMAIL: OBLIGATORIA (docker compose no arranca sin ella).
   - SMTP_HOST/SMTP_USER/SMTP_PASS: correo saliente (recuperar contraseña, avisos). Revise también MAIL_FROM.
   - AGENTS_LLM_API_KEY: llave de la IA (sin ella la API arranca y los agentes responden 503).
-  - WAHA_*: WhatsApp, opcional (sin WAHA_WEBHOOK_SECRET queda apagado).
+  - WAHA_SESSIONS: opcional; cada empresa conecta su número de WhatsApp desde /panel o /admin.
   - VITE_*: datos públicos y legales del sitio. Con Cloudflare Pages se ponen en el panel de Pages.
 EOF
