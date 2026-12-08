@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Preparación inicial del VPS (OVHcloud, Ubuntu 24.04) para BVA.
+# Preparación inicial del VPS (Contabo u otro proveedor, Ubuntu 24.04) para BVA.
 #
 # Uso (como root, en el VPS recién creado). El repositorio es privado: copie el script desde su PC con
-#   scp deploy/setup-vps.sh ubuntu@<IP-del-VPS>:~
-#   ssh ubuntu@<IP-del-VPS>   y luego:   sudo bash setup-vps.sh [usuario] [rama]   # por defecto "bva" y "main"
+#   scp deploy/setup-vps.sh root@<IP-del-VPS>:/root/      (en imágenes con usuario "ubuntu": ubuntu@<IP> y sudo)
+#   ssh root@<IP-del-VPS>   y luego:   bash /root/setup-vps.sh [usuario] [rama]   # por defecto "bva" y "main"
 # La primera vez crea una llave de despliegue (solo lectura) y le muestra la parte pública para
 # agregarla en GitHub → Settings → Deploy keys. Después vuelva a correr el script: clona el código.
 #
@@ -63,7 +63,7 @@ else
   adduser --disabled-password --gecos "" "$BVA_USER"
 fi
 usermod -aG sudo "$BVA_USER"
-# Como el usuario no tiene contraseña, sudo no debe pedirla (igual que el usuario "ubuntu" de OVHcloud).
+# Como el usuario no tiene contraseña, sudo no debe pedirla (igual que el usuario por defecto de las imágenes cloud).
 SUDOERS_FILE="/etc/sudoers.d/90-${BVA_USER}"
 echo "${BVA_USER} ALL=(ALL) NOPASSWD:ALL" > "${SUDOERS_FILE}.tmp"
 chmod 440 "${SUDOERS_FILE}.tmp"
@@ -76,7 +76,7 @@ AUTH_KEYS="$SSH_DIR/authorized_keys"
 install -d -m 700 -o "$BVA_USER" -g "$BVA_USER" "$SSH_DIR"
 touch "$AUTH_KEYS"
 
-# Llaves de root y del usuario por defecto de la imagen (OVHcloud crea "ubuntu").
+# Llaves de root y del usuario por defecto de la imagen (algunos proveedores crean "ubuntu"; Contabo usa root o "admin").
 # En las imágenes cloud, /root/.ssh/authorized_keys suele llevar delante
 # command="echo 'Please login as the user ubuntu'...": se quitan esas opciones y se copia solo la llave.
 KEY_RE='(ssh-(rsa|ed25519|dss)|ecdsa-sha2-nistp[0-9]+|sk-(ssh-ed25519|ecdsa-sha2-nistp256)@openssh\.com) [A-Za-z0-9+/=]+( .*)?$'
@@ -236,7 +236,7 @@ else
 =====================================================================
  Falta autorizar este servidor en GitHub (el repositorio es privado).
  1. En GitHub: BryanGz25/BVA → Settings → Deploy keys → Add deploy key
-    Título: VPS OVH · Llave (no marque "Allow write access"):
+    Título: VPS BVA · Llave (no marque "Allow write access"):
 
 $(cat "$DEPLOY_KEY.pub")
 

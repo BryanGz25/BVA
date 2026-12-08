@@ -1,15 +1,22 @@
 # Despliegue de BVA
 
-## Arquitectura elegida (dic 2026)
+## Arquitectura en producción (publicada el 7 de diciembre de 2026)
 
 ```
 Visitante → Cloudflare (DNS + HTTPS)
-  ├─ bva.cr          → Cloudflare Pages (sitio React)
-  ├─ api.bva.cr      → VPS OVHcloud → Caddy → API (127.0.0.1:4000) → MySQL
-  └─ n8n.bva.cr      → VPS OVHcloud → Caddy → n8n (127.0.0.1:5678)
+  ├─ bvabusinessolution.com, www  → Cloudflare Pages (sitio React)
+  ├─ api.bvabusinessolution.com   → VPS Contabo → Caddy → API (127.0.0.1:4000) → MySQL
+  └─ n8n.bvabusinessolution.com   → VPS Contabo → Caddy → n8n (127.0.0.1:5678)
 ```
 
-La cookie de sesión funciona porque `bva.cr` y `api.bva.cr` son el mismo sitio: no hay que tocarla.
+- Sitio: https://bvabusinessolution.com
+- API: https://api.bvabusinessolution.com/api (comprobación: `/api/health/ready`)
+- VPS: Contabo Cloud VPS 6 (12 GB, Ubuntu 24.04, St. Louis, EE. UU.). Dominio registrado en Hostinger, con DNS en Cloudflare.
+
+El paso a paso de lo que se hizo, con costos, está en [`guia-contabo-cloudflare.md`](guia-contabo-cloudflare.md).
+En los ejemplos de abajo, `bva.cr` representa cualquier dominio.
+
+La cookie de sesión funciona porque el sitio y `api.<dominio>` son el mismo sitio: no hay que tocarla.
 
 **Scripts del VPS (Ubuntu 24.04), en orden de uso.** Todos reciben el dominio como parámetro y se pueden repetir:
 1. `sudo bash deploy/setup-vps.sh [usuario] [rama]` (como root; cópielo antes con `scp`, el repositorio es privado):
@@ -28,7 +35,7 @@ La cookie de sesión funciona porque `bva.cr` y `api.bva.cr` son el mismo sitio:
 Sin `VITE_API_URL`, el login pediría `/api` a Pages y recibiría el HTML del sitio. El build agrega
 `api.bva.cr` a `connect-src` solo. En las vistas previas `*.pages.dev` el login no funciona (no está en `CORS_ORIGIN`).
 
-**2. VPS (OVHcloud, región EE. UU.).** Instale Docker y clone el repositorio. Luego:
+**2. VPS (Contabo, región EE. UU.).** Los scripts de arriba lo hacen todo. A mano sería: instalar Docker, clonar el repositorio y luego:
 
 ```bash
 cp deploy/.env.example deploy/.env       # y llene los valores y secretos nuevos
@@ -102,12 +109,13 @@ Sirve cualquier VPS con 2 GB de RAM (Hetzner, DigitalOcean, Contabo) y un domini
 
 ## Lista de verificación antes de entregar
 
-- [ ] URLs públicas con HTTPS en el README (sitio, API y n8n si es público).
+- [x] URLs públicas con HTTPS: https://bvabusinessolution.com y https://api.bvabusinessolution.com/api.
 - [ ] `NODE_ENV=production`, secretos nuevos (nunca los de desarrollo) y `CORS_ORIGIN` con el dominio real.
-- [ ] `VITE_CONTACT_WHATSAPP`, el correo y los datos legales reales (si faltan, el build de producción avisa).
+- [x] `VITE_CONTACT_WHATSAPP`, el correo y los datos legales reales, en Cloudflare Pages (si faltan, el build de producción falla).
 - [ ] `AGENTS_LLM_API_KEY` configurada si se van a mostrar los agentes.
 - [ ] SMTP configurado (recuperación de contraseña y avisos).
-- [ ] Superadmin creado y usuarios de prueba por rol (`npm run seed` con `SEED_PASSWORD`), anotados para el evaluador fuera del repositorio.
+- [x] Superadmin creado.
+- [ ] Usuarios de prueba por rol (`npm run seed` con `SEED_PASSWORD`), anotados para el evaluador fuera del repositorio.
 - [ ] Capturas de: login por rol, panel, admin, agentes, flujos de n8n en ejecución y pruebas (`npm test`).
 - [ ] Respaldo del volumen `files-data` (archivos de las empresas).
 - [ ] Probar el respaldo: restaurar un `.sql.gz` en una base de pruebas.
