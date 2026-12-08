@@ -1,4 +1,4 @@
-import WhatsappInbox from './WhatsappInbox'
+import WhatsappChats from './WhatsappChats'
 import WhatsappRules from './WhatsappRules'
 import WhatsappConnection from './WhatsappConnection'
 import { useWhatsappConnection } from '../../hooks/useWhatsappConnection'
@@ -11,7 +11,7 @@ function ManagedConnection() {
 }
 
 /**
- * Pestaña WhatsApp: la bandeja para el equipo y, para dueño y administrador, el número conectado
+ * Pestaña WhatsApp: los chats para el equipo y, para dueño y administrador, el número conectado
  * y las respuestas automáticas.
  */
 export default function PanelWhatsapp({ role }: { role: TenantRole }) {
@@ -19,7 +19,7 @@ export default function PanelWhatsapp({ role }: { role: TenantRole }) {
   return (
     <div className="grid gap-6">
       {manages && <ManagedConnection />}
-      <WhatsappInbox />
+      <WhatsappChats />
       {manages && <WhatsappRules />}
     </div>
   )

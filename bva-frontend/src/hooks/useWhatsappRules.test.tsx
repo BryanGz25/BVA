@@ -1,6 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { useWhatsappInbox } from './useWhatsappInbox'
 import { useWhatsappRules } from './useWhatsappRules'
 import { HttpError } from '../services/httpClient'
 import { panel } from '../content/es'
@@ -9,36 +8,7 @@ import * as service from '../services/whatsappService'
 vi.mock('../services/whatsappService')
 afterEach(() => vi.resetAllMocks())
 const text = panel.whatsapp
-const message: service.InboxMessage = {
-  id: '9', chatId: '50688887777@c.us', text: 'Quiero cambiar mi cita', status: 'review', answered: false,
-  handledAt: null, handledBy: null, receivedAt: '2026-12-04T10:00:00Z',
-}
 const rule: service.WhatsappRule = { id: '2', contains: 'horario', reply: 'Abrimos de 8 a 5.' }
-
-it('la bandeja abre en por atender y cambia de vista desde la primera página', async () => {
-  vi.mocked(service.fetchInbox).mockResolvedValue({ items: [message], pages: 2, toAttend: 1 })
-  const { result } = renderHook(useWhatsappInbox)
-  await waitFor(() => expect(result.current.loading).toBe(false))
-  expect(service.fetchInbox).toHaveBeenLastCalledWith('attend', 1, expect.any(AbortSignal))
-  expect(result.current.toAttend).toBe(1)
-  act(() => result.current.setPage(2))
-  await waitFor(() => expect(service.fetchInbox).toHaveBeenLastCalledWith('attend', 2, expect.any(AbortSignal)))
-  act(() => result.current.setView('handled'))
-  await waitFor(() => expect(service.fetchInbox).toHaveBeenLastCalledWith('handled', 1, expect.any(AbortSignal)))
-})
-
-it('marca atendido o lo devuelve, y recarga la bandeja', async () => {
-  vi.mocked(service.fetchInbox).mockResolvedValue({ items: [message], pages: 1, toAttend: 1 })
-  vi.mocked(service.setHandled).mockResolvedValue({})
-  const { result } = renderHook(useWhatsappInbox)
-  await waitFor(() => expect(result.current.loading).toBe(false))
-  await act(() => result.current.mark('9', true))
-  expect(service.setHandled).toHaveBeenCalledWith('9', true)
-  expect(result.current.action.state).toEqual({ status: 'ok', message: text.handledDone })
-  await waitFor(() => expect(service.fetchInbox).toHaveBeenCalledTimes(2))
-  await act(() => result.current.mark('9', false))
-  expect(result.current.action.state).toEqual({ status: 'ok', message: text.reopenedDone })
-})
 
 it('crea, edita y elimina respuestas automáticas (eliminar pide confirmación)', async () => {
   vi.mocked(service.fetchRules).mockResolvedValue({ items: [rule] })

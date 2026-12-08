@@ -2,6 +2,7 @@ import type { Request, Response } from 'express'
 import { Op, type WhereOptions } from 'sequelize'
 import { User } from '../models/index.js'
 import { WAHA_UNANSWERED, WahaMessage } from '../models/waha.js'
+import { toAttendWhere } from '../services/wahaOutbox.js'
 import { findOwned } from '../services/ownedRecords.js'
 import { auditedWrite, entry, paged, tenantActor } from '../utils/tenantData.js'
 import { validated, validatedQuery } from '../middlewares/validateRequest.js'
@@ -9,17 +10,12 @@ import type { WahaInboxView, wahaHandledSchema, wahaMessageListSchema } from '..
 
 const include = [{ model: User, as: 'handler', attributes: ['fullName'] }]
 
-/** Mensajes que el bot no respondió y nadie marcó atendidos todavía. */
-export const toAttendWhere = (tenantId: string): WhereOptions => ({
-  tenantId,
-  status: { [Op.in]: [...WAHA_UNANSWERED] },
-  handledAt: null,
-})
+export { toAttendWhere }
 
 function whereFor(tenantId: string, view: WahaInboxView): WhereOptions {
   if (view === 'attend') return toAttendWhere(tenantId)
-  if (view === 'handled') return { tenantId, handledAt: { [Op.ne]: null } }
-  return { tenantId }
+  if (view === 'handled') return { tenantId, direction: 'in', handledAt: { [Op.ne]: null } }
+  return { tenantId, direction: 'in' }
 }
 
 /** Lo que ve la empresa: sin la sesión ni el id interno de WAHA. */
