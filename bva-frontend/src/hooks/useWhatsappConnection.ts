@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { computed, effect, signal } from '@angular/core'
 import { useAction, useResource } from './useResource'
 import {
   disconnectWhatsapp, fetchConnection, fetchQr, setPanelPurpose, setWhatsappService, startConnection,
@@ -15,61 +15,64 @@ const LINKING = new Set(['STARTING', 'SCAN_QR_CODE'])
  * Número de WhatsApp de una empresa: estado, QR, conectar, desconectar y función del bot.
  * `base` es la ruta del panel o la de /admin; `tenantId` solo viene desde /admin.
  */
-export function useWhatsappConnection(base: string, tenantId?: string) {
-  const fetcher = useCallback((signal: AbortSignal) => fetchConnection(base, signal), [base])
-  const resource = useResource(fetcher)
+export function useWhatsappConnection(base: () => string, tenantId?: () => string | undefined) {
+  const resource = useResource((signal) => fetchConnection(base(), signal))
   const action = useAction(text.failed)
-  const [latest, setLatest] = useState<WhatsappConnection | null>(null)
-  const [qr, setQr] = useState<string | null>(null)
-  const [asking, setAsking] = useState(false)
-  const connection = latest ?? resource.data?.connection ?? null
-  const state = connection?.state
+  const latest = signal<WhatsappConnection | null>(null)
+  const qr = signal<string | null>(null)
+  const asking = signal(false)
+  const connection = computed(() => latest() ?? resource.data()?.connection ?? null)
+  const state = computed(() => connection()?.state)
 
-  useEffect(() => {
-    if (!state || !LINKING.has(state)) return
+  effect((onCleanup) => {
+    const current = state()
+    const path = base()
+    if (!current || !LINKING.has(current)) return
     const controller = new AbortController()
     const tick = async () => {
       try {
-        const next = (await fetchConnection(base, controller.signal)).connection
-        setLatest(next)
-        if (next.state === 'SCAN_QR_CODE') setQr((await fetchQr(base, controller.signal)).qr)
+        const next = (await fetchConnection(path, controller.signal)).connection
+        latest.set(next)
+        if (next.state === 'SCAN_QR_CODE') qr.set((await fetchQr(path, controller.signal)).qr)
       } catch {
         // Un fallo pasajero no corta la vinculación: se reintenta en el siguiente ciclo.
       }
     }
     void tick()
     const timer = setInterval(() => void tick(), POLL_MS)
-    return () => {
+    onCleanup(() => {
       controller.abort()
       clearInterval(timer)
-    }
-  }, [base, state])
+    })
+  })
 
   const apply = (work: () => Promise<{ connection: WhatsappConnection }>, done: string) =>
-    action.run(async () => setLatest((await work()).connection), done)
+    action.run(async () => latest.set((await work()).connection), done)
 
   return {
     connection,
-    loading: resource.loading && !connection,
+    loading: computed(() => resource.loading() && !connection()),
     error: resource.error,
     reload: () => {
-      setLatest(null)
+      latest.set(null)
       resource.reload()
     },
     /** El QR solo se muestra mientras WAHA lo pide. */
-    qr: state === 'SCAN_QR_CODE' ? qr : null,
+    qr: computed(() => (state() === 'SCAN_QR_CODE' ? qr() : null)),
     action,
-    asking,
-    ask: () => setAsking(true),
-    keep: () => setAsking(false),
+    asking: asking.asReadonly(),
+    ask: () => asking.set(true),
+    keep: () => asking.set(false),
     apply,
-    connect: () => apply(() => startConnection(base), text.started),
+    connect: () => apply(() => startConnection(base()), text.started),
     disconnect: async () => {
-      await apply(() => disconnectWhatsapp(base), text.disconnected)
-      setAsking(false)
+      await apply(() => disconnectWhatsapp(base()), text.disconnected)
+      asking.set(false)
     },
-    setPurpose: (purpose: WhatsappPurpose) =>
-      apply(() => (tenantId ? setWhatsappService(tenantId, { purpose }) : setPanelPurpose(purpose)), text.purposeSaved),
+    setPurpose: (purpose: WhatsappPurpose) => {
+      const id = tenantId?.()
+      return apply(() => (id ? setWhatsappService(id, { purpose }) : setPanelPurpose(purpose)), text.purposeSaved)
+    },
   }
 }
 

@@ -1,6 +1,7 @@
-import { useEffect } from 'react'
-import { useLocation, useNavigationType } from 'react-router-dom'
+import { effect } from '@angular/core'
 import { scrollToTarget } from '../utils/scrollToTarget'
+import { useLocation } from './useRouter'
+import { IS_BROWSER } from '../utils/browser'
 
 const MAX_WAIT_MS = 3000 // la página de destino puede estar descargándose (carga diferida)
 
@@ -10,14 +11,14 @@ const MAX_WAIT_MS = 3000 // la página de destino puede estar descargándose (ca
  * Sin ancla, cada página nueva empieza arriba; con Atrás/Adelante el navegador restaura la posición.
  */
 export function useHashScroll() {
-  const { pathname, hash, key } = useLocation()
-  const navigationType = useNavigationType()
-
-  useEffect(() => {
-    const id = decodeURIComponent(hash.slice(1))
+  const { hash, key, navigationType } = useLocation()
+  effect((onCleanup) => {
+    key() // cada navegación terminada vuelve a evaluar el desplazamiento
+    if (!IS_BROWSER) return
+    const id = decodeURIComponent(hash().slice(1))
     if (!id) {
-      if (navigationType !== 'POP') window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
-      return undefined
+      if (navigationType() !== 'POP') window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+      return
     }
     const started = performance.now()
     let frame = 0
@@ -26,6 +27,6 @@ export function useHashScroll() {
       frame = requestAnimationFrame(attempt)
     }
     frame = requestAnimationFrame(attempt)
-    return () => cancelAnimationFrame(frame)
-  }, [pathname, hash, key, navigationType])
+    onCleanup(() => cancelAnimationFrame(frame))
+  })
 }

@@ -1,44 +1,46 @@
-import { useCallback, useState } from 'react'
+import { computed, linkedSignal, signal } from '@angular/core'
 import { crm } from '../content/es'
 import { crmSend } from '../services/crmService'
 import { HttpError } from '../services/httpClient'
 import { initialValues, missingField, toPayload, type CrmField, type CrmLine, type CrmRow } from '../utils/crm'
 
 type Options = {
-  method: 'POST' | 'PATCH'
-  path: string
-  fields: CrmField[]
+  method: () => 'POST' | 'PATCH'
+  path: () => string
+  fields: () => CrmField[]
   /** Registro que se edita: se precargan sus valores y solo viaja lo que cambie. */
-  row?: CrmRow
-  extra?: Record<string, unknown>
+  row: () => CrmRow | undefined
+  extra?: () => Record<string, unknown> | undefined
+  /** Envía todos los campos aunque no cambien (la API valida el registro completo). */
+  full?: () => boolean
   onDone: () => void
 }
 
 /** Valores, validación y envío de un formulario del panel. */
-export function useCrmForm({ method, path, fields, row, extra, onDone }: Options) {
-  const [initial] = useState(() => initialValues(fields, row))
-  const [values, setValues] = useState(initial)
-  const [sending, setSending] = useState(false)
-  const [error, setError] = useState('')
+export function useCrmForm({ method, path, fields, row, extra, full, onDone }: Options) {
+  const initial = computed(() => initialValues(fields(), row()))
+  const values = linkedSignal(() => initial())
+  const sending = signal(false)
+  const error = signal('')
 
-  const change = useCallback((name: string, value: string | CrmLine[]) => setValues((v) => ({ ...v, [name]: value })), [])
+  const change = (name: string, value: string | CrmLine[]) => values.update((v) => ({ ...v, [name]: value }))
 
-  const submit = useCallback(async () => {
-    const missing = missingField(fields, values)
+  const submit = async () => {
+    const missing = missingField(fields(), values())
     if (missing) {
-      setError(crm.required(missing))
+      error.set(crm.required(missing))
       return
     }
-    setSending(true)
-    setError('')
+    sending.set(true)
+    error.set('')
     try {
-      await crmSend(method, path, { ...toPayload(fields, values, row ? initial : undefined), ...extra })
+      await crmSend(method(), path(), { ...toPayload(fields(), values(), row() && !full?.() ? initial() : undefined), ...extra?.() })
       onDone()
     } catch (failure) {
-      setError((failure instanceof HttpError && failure.detail) || crm.failed)
-      setSending(false)
+      error.set((failure instanceof HttpError && failure.detail) || crm.failed)
+      sending.set(false)
     }
-  }, [extra, fields, initial, method, onDone, path, row, values])
+  }
 
-  return { values, change, submit, sending, error }
+  return { values, change, submit, sending: sending.asReadonly(), error: error.asReadonly() }
 }

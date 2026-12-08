@@ -1,4 +1,4 @@
-import { useCallback, useState, type ChangeEvent, type FormEvent } from 'react'
+import { signal } from '@angular/core'
 import { validateContact, type ContactErrors } from '../utils/validateContact'
 
 export type SiteLeadValues = { name: string; email: string; phone: string; message: string; consent: boolean }
@@ -15,42 +15,46 @@ const EMPTY: SiteLeadValues = { name: '', email: '', phone: '', message: '', con
  * Formulario «Le ayudamos» del sitio de un cliente: valores, validación (la misma que el contacto
  * de BVA, con consentimiento obligatorio por la Ley 8968), envío real o simulado y su resultado.
  */
-export function useSiteLead(send?: SendLead) {
-  const [values, setValues] = useState<SiteLeadValues>(EMPTY)
-  const [errors, setErrors] = useState<ContactErrors>({})
-  const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
-  const [code, setCode] = useState<string | null>(null)
+export function useSiteLead(sender?: () => SendLead | undefined) {
+  const values = signal<SiteLeadValues>(EMPTY)
+  const errors = signal<ContactErrors>({})
+  const status = signal<'idle' | 'sending' | 'sent' | 'error'>('idle')
+  const code = signal<string | null>(null)
 
-  const change = useCallback((event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = event.target
-    const next = event.target instanceof HTMLInputElement && event.target.type === 'checkbox' ? event.target.checked : value
-    setValues((v) => ({ ...v, [name]: next }))
-    const field = name === 'phone' ? 'whatsapp' : name
-    setErrors((e) => (e[field as keyof ContactErrors] ? { ...e, [field]: undefined } : e))
-  }, [])
+  /** Cambia un campo y limpia su error. */
+  const change = <K extends keyof SiteLeadValues>(name: K, value: SiteLeadValues[K]) => {
+    values.update((v) => ({ ...v, [name]: value }))
+    const field = (name === 'phone' ? 'whatsapp' : name) as keyof ContactErrors
+    errors.update((e) => (e[field] ? { ...e, [field]: undefined } : e))
+  }
 
-  const submit = useCallback(
-    async (event: FormEvent<HTMLFormElement>) => {
-      event.preventDefault()
-      const found = validateContact({ ...values, whatsapp: values.phone })
-      setErrors(found)
-      if (Object.keys(found).length) return
-      if (!send) {
-        setStatus('sent')
-        return
-      }
-      setStatus('sending')
-      try {
-        const reply = await send(values)
-        setCode(reply.trackingCode)
-        setStatus('sent')
-        setValues(EMPTY)
-      } catch {
-        setStatus('error')
-      }
-    },
-    [values, send],
-  )
+  const submit = async (event?: Event) => {
+    event?.preventDefault()
+    const found = validateContact({ ...values(), whatsapp: values().phone })
+    errors.set(found)
+    if (Object.keys(found).length) return
+    const send = sender?.()
+    if (!send) {
+      status.set('sent')
+      return
+    }
+    status.set('sending')
+    try {
+      const reply = await send(values())
+      code.set(reply.trackingCode)
+      status.set('sent')
+      values.set(EMPTY)
+    } catch {
+      status.set('error')
+    }
+  }
 
-  return { values, errors, status, code, change, submit }
+  return {
+    values: values.asReadonly(),
+    errors: errors.asReadonly(),
+    status: status.asReadonly(),
+    code: code.asReadonly(),
+    change,
+    submit,
+  }
 }

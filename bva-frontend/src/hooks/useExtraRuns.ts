@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { signal } from '@angular/core'
+
 export function useExtraRuns() {
-  const [quantity, setQuantity] = useState(1)
+  const quantity = signal(1)
   return {
-    quantity,
-    change: (value: string) =>
-      setQuantity(Math.min(10, Math.max(1, Math.trunc(Number(value) || 1)))),
+    quantity: quantity.asReadonly(),
+    change: (value: string) => quantity.set(Math.min(10, Math.max(1, Math.trunc(Number(value) || 1)))),
   }
 }

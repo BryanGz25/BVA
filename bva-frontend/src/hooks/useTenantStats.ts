@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { effect, signal } from '@angular/core'
 import { crm } from '../content/es'
 import { fetchStats, type TenantStats } from '../services/crmService'
 import { day, money, percent } from '../utils/crm'
@@ -28,17 +28,17 @@ export function weekBars(weeks: TenantStats['requests']['weeks']) {
 
 /** Indicadores del inicio del panel (GET /tenant/stats). */
 export function useTenantStats() {
-  const [data, setData] = useState<TenantStats | null>(null)
-  const [error, setError] = useState(false)
-  const [tick, setTick] = useState(0)
-  useEffect(() => {
+  const data = signal<TenantStats | null>(null)
+  const error = signal(false)
+  const tick = signal(0)
+  effect((onCleanup) => {
+    tick()
     const controller = new AbortController()
-    setError(false)
+    onCleanup(() => controller.abort())
+    error.set(false)
     fetchStats(controller.signal)
-      .then((value) => setData(value))
-      .catch(() => !controller.signal.aborted && setError(true))
-    return () => controller.abort()
-  }, [tick])
-  const reload = useCallback(() => setTick((n) => n + 1), [])
-  return { data, error, loading: !data && !error, reload }
+      .then((value) => data.set(value))
+      .catch(() => !controller.signal.aborted && error.set(true))
+  })
+  return { data: data.asReadonly(), error: error.asReadonly(), loading: () => !data() && !error(), reload: () => tick.update((n) => n + 1) }
 }

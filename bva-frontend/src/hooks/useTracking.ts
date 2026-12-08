@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { useLocation } from 'react-router-dom'
+import { signal } from '@angular/core'
 import { trackRequest, type TrackedRequest } from '../services/trackingService'
 import { tracking as text } from '../content/es'
+import { useLocation } from './useRouter'
 
 type Status = 'idle' | 'searching' | 'found' | 'notFound' | 'error'
 
@@ -27,49 +27,43 @@ export function journeyStage(status: TrackedRequest['status']): number | null {
  */
 export function useTracking() {
   const location = useLocation()
-  const [values, setValues] = useState(() => readPrefill(location.state))
-  const [status, setStatus] = useState<Status>('idle')
-  const [message, setMessage] = useState('')
-  const [result, setResult] = useState<TrackedRequest | null>(null)
-  const autoRan = useRef(false)
+  const initial = readPrefill(location.state())
+  const code = signal(initial.code)
+  const email = signal(initial.email)
+  const status = signal<Status>('idle')
+  const message = signal('')
+  const result = signal<TrackedRequest | null>(null)
 
-  const search = useCallback(async (code: string, email: string) => {
-    if (!code.trim() || !email.trim()) {
-      setStatus('error')
-      setMessage(text.required)
+  const search = async () => {
+    if (!code().trim() || !email().trim()) {
+      status.set('error')
+      message.set(text.required)
       return
     }
-    setStatus('searching')
-    setMessage('')
+    status.set('searching')
+    message.set('')
     try {
-      const found = await trackRequest(code, email)
-      setResult(found)
-      setStatus(found ? 'found' : 'notFound')
-      setMessage(found ? '' : text.notFound)
+      const found = await trackRequest(code(), email())
+      result.set(found)
+      status.set(found ? 'found' : 'notFound')
+      message.set(found ? '' : text.notFound)
     } catch {
-      setStatus('error')
-      setMessage(text.error)
+      status.set('error')
+      message.set(text.error)
     }
-  }, [])
+  }
 
-  useEffect(() => {
-    if (autoRan.current) return
-    autoRan.current = true
-    if (values.code && values.email) void search(values.code, values.email)
-  }, [values, search])
+  if (initial.code && initial.email) void search()
 
-  const handleChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = event.target
-    setValues((current) => ({ ...current, [name]: value }))
-  }, [])
-
-  const handleSubmit = useCallback(
-    (event: FormEvent<HTMLFormElement>) => {
+  return {
+    code,
+    email,
+    status: status.asReadonly(),
+    message: message.asReadonly(),
+    result: result.asReadonly(),
+    submit: (event: Event) => {
       event.preventDefault()
-      void search(values.code, values.email)
+      void search()
     },
-    [values, search],
-  )
-
-  return { values, status, message, result, handleChange, handleSubmit }
+  }
 }

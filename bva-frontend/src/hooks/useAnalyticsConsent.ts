@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { effect, signal } from '@angular/core'
 import { ANALYTICS } from '../config/site'
 import { PRIVATE_PATHS } from '../config/routes'
 import { loadAnalytics, type AnalyticsConfig } from '../services/analyticsService'
 import { readStorage, removeStorage, writeStorage } from '../utils/storage'
+import { useLocation } from './useRouter'
+import { IS_BROWSER } from '../utils/browser'
 
 export const CONSENT_KEY = 'bva:analitica'
 export type Consent = 'si' | 'no' | null
@@ -23,22 +24,28 @@ export function resetConsent() {
  * Consentimiento de analítica. Sin proveedor configurado no hace nada. La analítica solo se
  * descarga si la persona aceptó, y nunca empieza en las áreas privadas.
  */
-export function useAnalyticsConsent(config: AnalyticsConfig | null = ANALYTICS) {
+export function useAnalyticsConsent(given: () => AnalyticsConfig | null | undefined = () => undefined) {
+  // `undefined` = la configuración del sitio; `null` = sin proveedor.
+  const config = () => {
+    const value = given()
+    return value === undefined ? ANALYTICS : value
+  }
   const { pathname } = useLocation()
-  const [consent, setConsent] = useState<Consent>(readConsent)
+  const consent = signal<Consent>(readConsent())
 
-  useEffect(() => {
-    if (config && consent === 'si' && !PRIVATE_PATHS.includes(pathname)) loadAnalytics(config)
-  }, [config, consent, pathname])
+  effect(() => {
+    const current = config()
+    if (IS_BROWSER && current && consent() === 'si' && !PRIVATE_PATHS.includes(pathname())) loadAnalytics(current)
+  })
 
-  const decide = useCallback((value: 'si' | 'no') => {
-    setConsent(value)
+  const decide = (value: 'si' | 'no') => {
+    consent.set(value)
     writeStorage(CONSENT_KEY, value) // sin almacenamiento, la decisión vale solo para esta visita
-  }, [])
+  }
 
   return {
-    asking: Boolean(config) && consent === null,
-    accept: useCallback(() => decide('si'), [decide]),
-    reject: useCallback(() => decide('no'), [decide]),
+    asking: () => Boolean(config()) && consent() === null,
+    accept: () => decide('si'),
+    reject: () => decide('no'),
   }
 }

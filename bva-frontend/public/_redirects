@@ -1,3 +1,4 @@
-# SPA: cualquier ruta sin archivo propio sirve index.html (recargar /panel no da 404).
-# Las rutas públicas tienen su propio index.html generado en el build, que se sirve primero.
-/*    /index.html   200
+# Las páginas públicas tienen su propio index.html prerenderizado, que se sirve primero.
+# Cualquier otra ruta (panel, admin, ingreso…) recibe la plantilla que se dibuja en el navegador:
+# así recargar /panel no da 404 ni intenta hidratar el HTML de otra página.
+/*    /index.csr.html   200

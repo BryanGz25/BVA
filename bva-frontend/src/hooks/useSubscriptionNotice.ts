@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react'
+import { DestroyRef, inject, signal } from '@angular/core'
 import { SUBSCRIPTION_INACTIVE_EVENT } from '../services/httpClient'
+import { IS_BROWSER } from '../utils/browser'
 
 export function useSubscriptionNotice() {
-  const [inactive, setInactive] = useState(false)
-  useEffect(() => {
-    const show = () => setInactive(true)
+  const inactive = signal(false)
+  const show = () => inactive.set(true)
+  if (IS_BROWSER) {
     window.addEventListener(SUBSCRIPTION_INACTIVE_EVENT, show)
-    return () => window.removeEventListener(SUBSCRIPTION_INACTIVE_EVENT, show)
-  }, [])
-  return inactive
+    inject(DestroyRef).onDestroy(() => window.removeEventListener(SUBSCRIPTION_INACTIVE_EVENT, show))
+  }
+  return inactive.asReadonly()
 }

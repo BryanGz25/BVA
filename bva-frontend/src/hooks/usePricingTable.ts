@@ -1,53 +1,40 @@
-import { useCallback, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { computed, signal } from '@angular/core'
 import { PATHS } from '../routing/paths'
 import { MODULE_PRICES, MONTHLY_CAP, MODULAR_BASE_PRICE } from '../config/pricing'
 import { pricing } from '../content/es'
-import {
-  applyBilling,
-  benefitsFor,
-  blankQuote,
-  formatColones,
-  type Billing,
-} from '../utils/pricing'
+import { applyBilling, benefitsFor, blankQuote, formatColones, type Billing } from '../utils/pricing'
+import { useNavigate } from './useRouter'
 
 /**
  * Tabla de planes de /servicios: forma de pago elegida, precio de cada plan con esa forma de pago
  * y enlace a la vista previa con el plan ya seleccionado.
  */
 export function usePricingTable() {
-  const [billing, setBilling] = useState<Billing>('anual')
+  const billing = signal<Billing>('anual')
   const navigate = useNavigate()
 
-  const blankPlans = useMemo(
-    () => pricing.blankPlans.map((plan) => ({ ...plan, quote: blankQuote(plan.id, billing) })),
-    [billing],
+  const blankPlans = computed(() =>
+    pricing.blankPlans.map((plan) => ({ ...plan, quote: blankQuote(plan.id, billing()) })),
   )
 
-  const modular = useMemo(() => {
-    const base = applyBilling(MODULAR_BASE_PRICE, billing)
+  const modular = computed(() => {
+    const base = applyBilling(MODULAR_BASE_PRICE, billing())
     const minModule = Math.min(...Object.values(MODULE_PRICES))
     return {
       quote: { ...base, yearlySavings: MODULAR_BASE_PRICE * 12 - base.perYear },
-      features: pricing.section.modularFeatures(
-        formatColones(minModule),
-        formatColones(MONTHLY_CAP),
-      ),
+      features: pricing.section.modularFeatures(formatColones(minModule), formatColones(MONTHLY_CAP)),
       cap: formatColones(MONTHLY_CAP),
     }
-  }, [billing])
+  })
 
-  const tryPlan = useCallback(
-    (plan: string) => navigate(PATHS.blankPreview, { state: { plan } }),
-    [navigate],
-  )
+  const tryPlan = (plan: string) => navigate(PATHS.blankPreview, { state: { plan } })
 
   return {
-    billing,
-    setBilling,
+    billing: billing.asReadonly(),
+    setBilling: (value: Billing) => billing.set(value),
     blankPlans,
     modular,
-    benefits: benefitsFor('blanca', billing),
+    benefits: computed(() => benefitsFor('blanca', billing())),
     tryPlan,
   }
 }

@@ -1,7 +1,8 @@
+import { ENV } from '../config/env'
 import { getJson } from './httpClient'
 import { MOCK_TENANTS, type TenantTheme } from '../config/tenants'
 
-const API_URL = ((import.meta.env.VITE_TENANT_API_URL as string | undefined) ?? '').replace(
+const API_URL = (ENV.vars['VITE_TENANT_API_URL'] ?? '').replace(
   /\/+$/,
   '',
 )

@@ -4,7 +4,7 @@ Cómo quedó publicado BVA el 7 de diciembre de 2026, con la arquitectura de `do
 
 ```
 Visitante → Cloudflare (DNS + HTTPS)
-  ├─ bvabusinessolution.com, www  → Cloudflare Pages (sitio React)
+  ├─ bvabusinessolution.com, www  → Cloudflare Pages (sitio Angular)
   ├─ api.bvabusinessolution.com   → VPS Contabo → Caddy → API (127.0.0.1:4000) → MySQL
   └─ n8n.bvabusinessolution.com   → VPS Contabo → Caddy → n8n (127.0.0.1:5678)
 ```
@@ -166,7 +166,7 @@ campos vacíos sube los archivos del repositorio tal cual.
 
 | Variable | Valor |
 |---|---|
-| `NODE_VERSION` | `22` |
+| `NODE_VERSION` | `24` |
 | `VITE_SITE_URL` | `https://bvabusinessolution.com` |
 | `VITE_API_URL` | `https://api.bvabusinessolution.com/api` |
 | `VITE_CONTACT_EMAIL` | `bvabusinessolutions@gmail.com` |

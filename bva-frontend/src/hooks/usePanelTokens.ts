@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { signal } from '@angular/core'
 import { useAction, useResource } from './useResource'
 import { createAgentToken, fetchAgentTokens, revokeAgentToken } from '../services/panelExtrasService'
 import { panelExtras } from '../content/es'
@@ -12,30 +12,28 @@ const EMPTY = { name: '', days: '90', agents: [] as string[] }
 export function usePanelTokens() {
   const tokens = useResource(fetchAgentTokens)
   const action = useAction(panelExtras.tokens.failed)
-  const [form, setForm] = useState(EMPTY)
-  const [secret, setSecret] = useState<string | null>(null)
-  const [copied, setCopied] = useState(false)
+  const form = signal({ ...EMPTY, agents: [] as string[] })
+  const secret = signal<string | null>(null)
+  const copied = signal(false)
 
-  const change = useCallback((key: 'name' | 'days', value: string) => setForm((f) => ({ ...f, [key]: value })), [])
-  const toggleAgent = useCallback(
-    (code: string) =>
-      setForm((f) => ({ ...f, agents: f.agents.includes(code) ? f.agents.filter((c) => c !== code) : [...f.agents, code] })),
-    [],
-  )
+  const change = (key: 'name' | 'days', value: string) => form.update((f) => ({ ...f, [key]: value }))
+  const toggleAgent = (code: string) =>
+    form.update((f) => ({ ...f, agents: f.agents.includes(code) ? f.agents.filter((c) => c !== code) : [...f.agents, code] }))
 
   const create = async () => {
-    const days = Number(form.days)
-    if (!form.name.trim() || form.agents.length === 0 || !Number.isInteger(days) || days < 1 || days > 365) {
+    const f = form()
+    const days = Number(f.days)
+    if (!f.name.trim() || f.agents.length === 0 || !Number.isInteger(days) || days < 1 || days > 365) {
       action.fail(panelExtras.tokens.required)
       return
     }
     const ok = await action.run(async () => {
-      const created = await createAgentToken({ name: form.name.trim(), agents: form.agents, expiresInDays: days })
-      setSecret(created.token)
-      setCopied(false)
+      const created = await createAgentToken({ name: f.name.trim(), agents: f.agents, expiresInDays: days })
+      secret.set(created.token)
+      copied.set(false)
     })
     if (ok) {
-      setForm(EMPTY)
+      form.set({ ...EMPTY, agents: [] })
       tokens.reload()
     }
   }
@@ -46,14 +44,25 @@ export function usePanelTokens() {
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(secret ?? '')
-      setCopied(true)
+      await navigator.clipboard.writeText(secret() ?? '')
+      copied.set(true)
     } catch {
       // Sin permiso de portapapeles: el valor sigue visible para copiarlo a mano.
     }
   }
 
-  const dismiss = () => setSecret(null)
-
-  return { tokens, form, change, toggleAgent, create, revoke, secret, copy, copied, dismiss, state: action.state, busy: action.busy }
+  return {
+    tokens,
+    form: form.asReadonly(),
+    change,
+    toggleAgent,
+    create,
+    revoke,
+    secret: secret.asReadonly(),
+    copy,
+    copied: copied.asReadonly(),
+    dismiss: () => secret.set(null),
+    state: action.state,
+    busy: action.busy,
+  }
 }

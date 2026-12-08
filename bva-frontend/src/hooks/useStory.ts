@@ -1,48 +1,39 @@
-import { useCallback, useEffect, useRef, useState, type Ref } from 'react'
-import { useReducedMotion } from '../context/MotionContext'
+import { effect, signal } from '@angular/core'
+import { useReducedMotion } from '../context/motion'
+import { IS_BROWSER } from '../utils/browser'
 
 /**
  * Recorrido por capítulos: el capítulo activo es el que está en el centro de la pantalla
  * (la persona marca el ritmo con su scroll) y `goTo` lleva a otro con el botón «Continuar».
  * `goTo(count)` lleva al elemento `afterId` (lo que sigue al recorrido).
+ * `chapters` entrega los elementos de cada capítulo (por ejemplo con viewChildren).
  */
-export function useStory(count: number, afterId: string) {
-  const [active, setActive] = useState(0)
-  const elements = useRef<(HTMLElement | null)[]>([])
+export function useStory(count: number, afterId: string, chapters: () => readonly (HTMLElement | undefined)[]) {
+  const active = signal(0)
   const reduced = useReducedMotion()
 
-  const register = useCallback(
-    (index: number): Ref<HTMLLIElement> =>
-      (element) => {
-        elements.current[index] = element
-      },
-    [],
-  )
-
-  useEffect(() => {
-    if (!('IntersectionObserver' in window)) return undefined
+  effect((onCleanup) => {
+    const elements = chapters().slice(0, count)
+    if (!IS_BROWSER || !('IntersectionObserver' in window)) return
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (!entry.isIntersecting) return
-          const index = elements.current.indexOf(entry.target as HTMLElement)
-          if (index >= 0) setActive(index)
+          const index = elements.indexOf(entry.target as HTMLElement)
+          if (index >= 0) active.set(index)
         })
       },
       { rootMargin: '-45% 0px -45% 0px' },
     )
-    elements.current.slice(0, count).forEach((el) => el && observer.observe(el))
-    return () => observer.disconnect()
-  }, [count])
+    elements.forEach((el) => el && observer.observe(el))
+    onCleanup(() => observer.disconnect())
+  })
 
-  const goTo = useCallback(
-    (index: number) => {
-      const target = index >= count ? document.getElementById(afterId) : elements.current[index]
-      target?.scrollIntoView({ block: index >= count ? 'start' : 'center', behavior: reduced ? 'auto' : 'smooth' })
-      if (index < count) setActive(index)
-    },
-    [count, afterId, reduced],
-  )
+  const goTo = (index: number) => {
+    const target = index >= count ? document.getElementById(afterId) : chapters()[index]
+    target?.scrollIntoView({ block: index >= count ? 'start' : 'center', behavior: reduced() ? 'auto' : 'smooth' })
+    if (index < count) active.set(index)
+  }
 
-  return { active, register, goTo }
+  return { active: active.asReadonly(), goTo }
 }

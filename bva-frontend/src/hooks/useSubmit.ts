@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { signal } from '@angular/core'
 import { failureMessage } from '../utils/account'
 
 export type SubmitStatus = 'idle' | 'sending' | 'ok' | 'error'
@@ -6,22 +6,22 @@ export type SubmitState = { status: SubmitStatus; message: string }
 
 /** Estado de un envío: validar, enviar y mostrar el resultado. Se usa en los formularios de cuenta. */
 export function useSubmit() {
-  const [state, setState] = useState<SubmitState>({ status: 'idle', message: '' })
+  const state = signal<SubmitState>({ status: 'idle', message: '' })
 
-  const fail = useCallback((message: string) => setState({ status: 'error', message }), [])
-  const clear = useCallback(() => setState({ status: 'idle', message: '' }), [])
+  const fail = (message: string) => state.set({ status: 'error', message })
+  const clear = () => state.set({ status: 'idle', message: '' })
   /** Ejecuta la acción; devuelve true si salió bien. */
-  const run = useCallback(async (action: () => Promise<unknown>, okMessage = ''): Promise<boolean> => {
-    setState({ status: 'sending', message: '' })
+  const run = async (action: () => Promise<unknown>, okMessage = ''): Promise<boolean> => {
+    state.set({ status: 'sending', message: '' })
     try {
       await action()
-      setState({ status: 'ok', message: okMessage })
+      state.set({ status: 'ok', message: okMessage })
       return true
     } catch (error) {
-      setState({ status: 'error', message: failureMessage(error) })
+      state.set({ status: 'error', message: failureMessage(error) })
       return false
     }
-  }, [])
+  }
 
-  return { state, run, fail, clear }
+  return { state: state.asReadonly(), run, fail, clear }
 }

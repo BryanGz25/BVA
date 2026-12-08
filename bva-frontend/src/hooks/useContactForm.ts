@@ -1,7 +1,7 @@
-import { useCallback, useState, type ChangeEvent, type FormEvent } from 'react'
-import { useLocation } from 'react-router-dom'
+import { signal } from '@angular/core'
 import { validateContact, type ContactErrors } from '../utils/validateContact'
 import { isPurchase, sendContactRequest, type Offering } from '../services/contactService'
+import { useLocation } from './useRouter'
 
 export type ContactValues = {
   name: string
@@ -52,56 +52,60 @@ function initialState(state: unknown): Start {
 /** Estado, validación y envío del formulario de contacto (o de contratación). */
 export function useContactForm() {
   const location = useLocation()
-  const [start] = useState(() => initialState(location.state))
+  const start = initialState(location.state())
   const { offering } = start
-  const [values, setValues] = useState<ContactValues>(start.values)
-  const [errors, setErrors] = useState<ContactErrors>({})
-  const [status, setStatus] = useState<ContactStatus>('idle')
-  const [result, setResult] = useState<{ trackingCode: string | null; email: string } | null>(null)
+  const values = signal<ContactValues>(start.values)
+  const errors = signal<ContactErrors>({})
+  const status = signal<ContactStatus>('idle')
+  const result = signal<{ trackingCode: string | null; email: string } | null>(null)
 
-  const handleChange = useCallback((event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = event.target
-    const next = event.target instanceof HTMLInputElement && event.target.type === 'checkbox'
-      ? event.target.checked
-      : value
-    setValues((current) => ({ ...current, [name]: next }))
-    const field = name === 'termsAccepted' ? 'terms' : name
-    setErrors((current) => (current[field as keyof ContactErrors] ? { ...current, [field]: undefined } : current))
-  }, [])
+  /** Cambia un campo y limpia su error. */
+  const change = <K extends keyof ContactValues>(name: K, value: ContactValues[K]) => {
+    values.update((current) => ({ ...current, [name]: value }))
+    const field = (name === 'termsAccepted' ? 'terms' : name) as keyof ContactErrors
+    errors.update((current) => (current[field] ? { ...current, [field]: undefined } : current))
+  }
 
-  const handleSubmit = useCallback(
-    async (event: FormEvent<HTMLFormElement>) => {
-      event.preventDefault()
-      if (values.website) {
-        setResult({ trackingCode: null, email: '' })
-        setStatus('sent')
-        return
-      }
-      const found = validateContact(values, { requireTerms: isPurchase(offering) })
-      setErrors(found)
-      const firstField = Object.keys(found)[0]
-      if (firstField) {
-        const name = firstField === 'terms' ? 'termsAccepted' : firstField
-        event.currentTarget.querySelector<HTMLElement>(`[name="${name}"]`)?.focus()
-        return
-      }
-      setStatus('sending')
-      try {
-        const reply = await sendContactRequest({ ...values, offering })
-        setResult({ trackingCode: reply.trackingCode, email: values.email.trim() })
-        setStatus('sent')
-        setValues(EMPTY)
-      } catch {
-        setStatus('error')
-      }
-    },
-    [values, offering],
-  )
+  const submit = async (event: Event) => {
+    event.preventDefault()
+    const form = event.currentTarget as HTMLFormElement
+    if (values().website) {
+      result.set({ trackingCode: null, email: '' })
+      status.set('sent')
+      return
+    }
+    const found = validateContact(values(), { requireTerms: isPurchase(offering) })
+    errors.set(found)
+    const firstField = Object.keys(found)[0]
+    if (firstField) {
+      const name = firstField === 'terms' ? 'termsAccepted' : firstField
+      form.querySelector<HTMLElement>(`[name="${name}"]`)?.focus()
+      return
+    }
+    status.set('sending')
+    try {
+      const reply = await sendContactRequest({ ...values(), offering })
+      result.set({ trackingCode: reply.trackingCode, email: values().email.trim() })
+      status.set('sent')
+      values.set(EMPTY)
+    } catch {
+      status.set('error')
+    }
+  }
 
-  const restart = useCallback(() => {
-    setResult(null)
-    setStatus('idle')
-  }, [])
+  const restart = () => {
+    result.set(null)
+    status.set('idle')
+  }
 
-  return { values, errors, status, offering, result, handleChange, handleSubmit, restart }
+  return {
+    values: values.asReadonly(),
+    errors: errors.asReadonly(),
+    status: status.asReadonly(),
+    offering,
+    result: result.asReadonly(),
+    change,
+    submit,
+    restart,
+  }
 }

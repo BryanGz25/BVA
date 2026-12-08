@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react'
-import { useLocation } from 'react-router-dom'
+import { DestroyRef, effect, inject, untracked } from '@angular/core'
 import { useDismissible } from './useWizardUi'
-import { TOUR_START_EVENT } from './useGuidedTour'
+import { TOUR_START_EVENT } from './tourEvents'
+import { useLocation } from './useRouter'
+import { IS_BROWSER } from '../utils/browser'
 
 /**
  * Aviso de cookies: se muestra en la primera página visitada. Como solo informa (no pide
@@ -10,17 +11,16 @@ import { TOUR_START_EVENT } from './useGuidedTour'
 export function useCookieNotice() {
   const { visible, dismiss } = useDismissible('bva:aviso-cookies')
   const { pathname } = useLocation()
-  const firstPath = useRef(pathname)
+  const firstPath = untracked(pathname)
 
-  useEffect(() => {
-    if (visible && pathname !== firstPath.current) dismiss()
-  }, [pathname, visible, dismiss])
+  effect(() => {
+    if (pathname() !== firstPath && untracked(visible)) untracked(dismiss)
+  })
 
-  useEffect(() => {
-    if (!visible) return undefined
+  if (IS_BROWSER) {
     window.addEventListener(TOUR_START_EVENT, dismiss)
-    return () => window.removeEventListener(TOUR_START_EVENT, dismiss)
-  }, [visible, dismiss])
+    inject(DestroyRef).onDestroy(() => window.removeEventListener(TOUR_START_EVENT, dismiss))
+  }
 
   return { visible, dismiss }
 }

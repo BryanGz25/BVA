@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { computed, effect, signal } from '@angular/core'
 import { GALLERY_EXAMPLES, type GalleryExample } from '../config/gallery'
 import { ALL, filterExamples, galleryTemplates, type GalleryFilters, type KindFilter } from '../utils/gallery'
 
@@ -6,31 +6,37 @@ export type ViewerDevice = 'computadora' | 'celular'
 
 /**
  * Galería: filtros (tipo y rubro), ejemplos visibles y el visor en grande, que es un <dialog>
- * nativo (Esc lo cierra y el foco queda dentro mientras está abierto).
+ * nativo (Esc lo cierra y el foco queda dentro mientras está abierto). `dialog` entrega el elemento.
  */
-export function useGallery() {
-  const [filters, setFilters] = useState<GalleryFilters>({ kind: ALL, template: ALL })
-  const [openId, setOpenId] = useState<string | null>(null)
-  const [device, setDevice] = useState<ViewerDevice>('computadora')
-  const dialogRef = useRef<HTMLDialogElement>(null)
+export function useGallery(dialog: () => HTMLDialogElement | null | undefined) {
+  const filters = signal<GalleryFilters>({ kind: ALL, template: ALL })
+  const openId = signal<string | null>(null)
+  const device = signal<ViewerDevice>('computadora')
 
-  const examples = useMemo(() => filterExamples(filters), [filters])
-  const templates = useMemo(() => galleryTemplates(), [])
-  const open: GalleryExample | null = GALLERY_EXAMPLES.find((e) => e.id === openId) ?? null
+  const examples = computed(() => filterExamples(filters()))
+  const templates = galleryTemplates()
+  const open = computed<GalleryExample | null>(() => GALLERY_EXAMPLES.find((e) => e.id === openId()) ?? null)
 
-  useEffect(() => {
-    const dialog = dialogRef.current
-    if (!dialog) return
-    if (openId && !dialog.open) dialog.showModal?.()
-    if (!openId && dialog.open) dialog.close()
-  }, [openId])
+  effect(() => {
+    const el = dialog()
+    const id = openId()
+    if (!el) return
+    if (id && !el.open) el.showModal?.()
+    if (!id && el.open) el.close()
+  })
 
-  const setKind = useCallback((kind: KindFilter) => setFilters((f) => ({ ...f, kind })), [])
-  const setTemplate = useCallback((template: string) => setFilters((f) => ({ ...f, template })), [])
-  const view = useCallback((id: string) => setOpenId(id), [])
-  const close = useCallback(() => setOpenId(null), [])
-
-  return { filters, setKind, setTemplate, templates, examples, open, view, close, device, setDevice, dialogRef }
+  return {
+    filters: filters.asReadonly(),
+    setKind: (kind: KindFilter) => filters.update((f) => ({ ...f, kind })),
+    setTemplate: (template: string) => filters.update((f) => ({ ...f, template })),
+    templates,
+    examples,
+    open,
+    view: (id: string) => openId.set(id),
+    close: () => openId.set(null),
+    device: device.asReadonly(),
+    setDevice: (value: ViewerDevice) => device.set(value),
+  }
 }
 
 export type GalleryApi = ReturnType<typeof useGallery>

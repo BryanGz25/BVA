@@ -1,13 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { effect, signal } from '@angular/core'
 import { PATHS } from '../routing/paths'
 import { useIdleSession } from './useIdleSession'
-import {
-  HttpError,
-  fetchAdminSession,
-  logoutAdmin,
-  type AdminProfile,
-} from '../services/authService'
+import { useNavigate } from './useRouter'
+import { HttpError, fetchAdminSession, logoutAdmin, type AdminProfile } from '../services/authService'
 import { fetchMe } from '../services/tenantPanelService'
 import { clearSession, markSession } from '../utils/sessionStore'
 
@@ -26,59 +21,57 @@ export type ExpiredNotice = { expired: true }
  * - Sin servidor (error de red): deja ver la demostración con datos de ejemplo y lo avisa.
  */
 export function useAdminSession() {
-  const [status, setStatus] = useState<AdminSessionStatus>('checking')
-  const [profile, setProfile] = useState<AdminProfile | null>(null)
+  const status = signal<AdminSessionStatus>('checking')
+  const profile = signal<AdminProfile | null>(null)
   const navigate = useNavigate()
 
-  useEffect(() => {
-    const controller = new AbortController()
-    fetchAdminSession(controller.signal)
-      .then((admin) => {
-        setProfile(admin)
-        markSession('admin')
-        setStatus('ok')
-      })
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return
-        if (error instanceof HttpError && error.status === 401) {
-          clearSession('admin')
-          navigate(PATHS.login, { replace: true })
-          return
-        }
-        if (error instanceof HttpError && error.status === 403) {
-          // 403 con una sesión de empresa válida: se explica. Cualquier otro caso va a /ingresar.
-          fetchMe(controller.signal)
-            .then(() => setStatus('forbidden'))
-            .catch(() => !controller.signal.aborted && navigate(PATHS.login, { replace: true }))
-          return
-        }
-        setStatus('offline')
-      })
-    return () => controller.abort()
-  }, [navigate])
+  const controller = new AbortController()
+  effect((onCleanup) => onCleanup(() => controller.abort()))
+  fetchAdminSession(controller.signal)
+    .then((admin) => {
+      profile.set(admin)
+      markSession('admin')
+      status.set('ok')
+    })
+    .catch((error: unknown) => {
+      if (controller.signal.aborted) return
+      if (error instanceof HttpError && error.status === 401) {
+        clearSession('admin')
+        void navigate(PATHS.login, { replace: true })
+        return
+      }
+      if (error instanceof HttpError && error.status === 403) {
+        // 403 con una sesión de empresa válida: se explica. Cualquier otro caso va a /ingresar.
+        fetchMe(controller.signal)
+          .then(() => status.set('forbidden'))
+          .catch(() => !controller.signal.aborted && void navigate(PATHS.login, { replace: true }))
+        return
+      }
+      status.set('offline')
+    })
 
-  const logout = useCallback(async () => {
+  const logout = async () => {
     try {
       await logoutAdmin()
     } finally {
       clearSession('admin')
-      navigate(PATHS.login, { replace: true })
+      void navigate(PATHS.login, { replace: true })
     }
-  }, [navigate])
+  }
 
-  const expire = useCallback(() => {
+  const expire = () => {
     const notice: ExpiredNotice = { expired: true }
     clearSession('admin')
     logoutAdmin()
       .catch(() => undefined)
-      .finally(() => navigate(PATHS.login, { replace: true, state: notice }))
-  }, [navigate])
+      .finally(() => void navigate(PATHS.login, { replace: true, state: notice }))
+  }
 
-  const ping = useCallback(async () => {
+  const ping = async () => {
     await fetchAdminSession()
-  }, [])
+  }
 
-  const idle = useIdleSession({ enabled: status === 'ok', ping, onExpire: expire })
+  const idle = useIdleSession({ enabled: () => status() === 'ok', ping, onExpire: expire })
 
-  return { status, profile, logout, idle }
+  return { status: status.asReadonly(), profile: profile.asReadonly(), logout, idle }
 }

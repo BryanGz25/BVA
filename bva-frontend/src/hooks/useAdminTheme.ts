@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { computed, effect, signal } from '@angular/core'
 import { readStorage, writeStorage } from '../utils/storage'
+import { IS_BROWSER } from '../utils/browser'
 
 export type PanelTheme = 'light' | 'dark'
 
@@ -9,19 +10,17 @@ const STORAGE_KEY = 'bva-admin-theme'
 function initialTheme(): PanelTheme {
   const saved = readStorage(STORAGE_KEY)
   if (saved === 'light' || saved === 'dark') return saved
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  return IS_BROWSER && window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
 /** Modo claro u oscuro del panel de administración, recordado entre visitas. */
 export function useAdminTheme() {
-  const [theme, setTheme] = useState<PanelTheme>(initialTheme)
-
+  const theme = signal<PanelTheme>(initialTheme())
   // Si no se puede guardar, el modo dura solo esta visita.
-  useEffect(() => void writeStorage(STORAGE_KEY, theme), [theme])
-
+  effect(() => void writeStorage(STORAGE_KEY, theme()))
   return {
-    theme,
-    isDark: theme === 'dark',
-    toggle: () => setTheme((t) => (t === 'dark' ? 'light' : 'dark')),
+    theme: theme.asReadonly(),
+    isDark: computed(() => theme() === 'dark'),
+    toggle: () => theme.update((t) => (t === 'dark' ? 'light' : 'dark')),
   }
 }

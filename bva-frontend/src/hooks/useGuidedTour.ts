@@ -1,33 +1,36 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { effect, signal, untracked } from '@angular/core'
 import { useFirstVisitOffer } from './useFirstVisitOffer'
-import { useReducedMotion } from '../context/MotionContext'
+import { useReducedMotion } from '../context/motion'
+import { TOUR_START_EVENT } from './tourEvents'
 import type { Box } from '../utils/tourPosition'
 import type { TourStep } from '../content/es'
+import { IS_BROWSER } from '../utils/browser'
 
-/** Se emite al empezar un recorrido (el aviso de cookies se aparta para no estorbar). */
-export const TOUR_START_EVENT = 'bva:tour-start'
+export { TOUR_START_EVENT }
 
-const findTarget =(target: string) => document.querySelector<HTMLElement>(`[data-tour="${target}"]`)
+const findTarget = (target: string) => (IS_BROWSER ? document.querySelector<HTMLElement>(`[data-tour="${target}"]`) : null)
 
 /**
  * Posición en pantalla del elemento `[data-tour=target]`. Al cambiar de destino lo desplaza a la
  * vista, y sigue su posición al hacer scroll o cambiar el tamaño de la ventana.
  */
-export function useTargetBox(target: string | null): Box | null {
-  const [box, setBox] = useState<Box | null>(null)
+export function useTargetBox(target: () => string | null) {
+  const box = signal<Box | null>(null)
   const reduced = useReducedMotion()
 
-  useEffect(() => {
-    if (!target) {
-      setBox(null)
-      return undefined
+  effect((onCleanup) => {
+    const name = target()
+    const isReduced = reduced()
+    if (!name) {
+      untracked(() => box.set(null))
+      return
     }
-    const element = findTarget(target)
+    const element = findTarget(name)
     if (!element) {
-      setBox(null)
-      return undefined
+      untracked(() => box.set(null))
+      return
     }
-    element.scrollIntoView?.({ block: 'center', behavior: reduced ? 'auto' : 'smooth' })
+    element.scrollIntoView?.({ block: 'center', behavior: isReduced ? 'auto' : 'smooth' })
     let frame = 0
     const measure = () => {
       cancelAnimationFrame(frame)
@@ -36,7 +39,7 @@ export function useTargetBox(target: string | null): Box | null {
         // Solo la parte visible: un elemento más alto que la pantalla se recorta a ella.
         const top = Math.max(r.top, 0)
         const bottom = Math.min(r.bottom, window.innerHeight)
-        setBox({ top, left: r.left, width: r.width, height: Math.max(bottom - top, 0) })
+        box.set({ top, left: r.left, width: r.width, height: Math.max(bottom - top, 0) })
       })
     }
     measure()
@@ -44,31 +47,31 @@ export function useTargetBox(target: string | null): Box | null {
     window.addEventListener('resize', measure)
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
     observer?.observe(element)
-    return () => {
+    onCleanup(() => {
       cancelAnimationFrame(frame)
       window.removeEventListener('scroll', measure, { capture: true })
       window.removeEventListener('resize', measure)
       observer?.disconnect()
-    }
-  }, [target, reduced])
+    })
+  })
 
-  return box
+  return box.asReadonly()
 }
 
 /**
  * Tamaño de la tarjeta del recorrido (cambia con cada texto) y foco en ella al cambiar de paso,
  * para que el teclado y el lector de pantalla la sigan.
  */
-export function useTourCard(stepKey: unknown) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [size, setSize] = useState({ width: 360, height: 220 })
-  useLayoutEffect(() => {
-    const el = ref.current
+export function useTourCard(target: () => HTMLElement | null | undefined, stepKey: () => unknown) {
+  const size = signal({ width: 360, height: 220 })
+  effect(() => {
+    stepKey()
+    const el = target()
     if (!el) return
-    setSize({ width: el.offsetWidth, height: el.offsetHeight })
+    untracked(() => size.set({ width: el.offsetWidth, height: el.offsetHeight }))
     el.focus({ preventScroll: true })
-  }, [stepKey])
-  return { ref, size }
+  })
+  return { size: size.asReadonly() }
 }
 
 /**
@@ -77,35 +80,38 @@ export function useTourCard(stepKey: unknown) {
  */
 export function useGuidedTour(steps: readonly TourStep[], storageKey: string) {
   const { visible: offerVisible, dismiss: dismissOffer } = useFirstVisitOffer(storageKey)
-  const [index, setIndex] = useState<number | null>(null)
+  const index = signal<number | null>(null)
   const total = steps.length
 
-  const start = useCallback(() => {
+  const start = () => {
     dismissOffer()
-    setIndex(0)
-    window.dispatchEvent(new Event(TOUR_START_EVENT))
-  }, [dismissOffer])
-  const close = useCallback(() => setIndex(null), [])
-  const next = useCallback(() => setIndex((i) => (i === null || i + 1 >= total ? null : i + 1)), [total])
-  const back = useCallback(() => setIndex((i) => (i === null ? null : Math.max(i - 1, 0))), [])
+    index.set(0)
+    if (IS_BROWSER) window.dispatchEvent(new Event(TOUR_START_EVENT))
+  }
+  const close = () => index.set(null)
+  const next = () => index.update((i) => (i === null || i + 1 >= total ? null : i + 1))
+  const back = () => index.update((i) => (i === null ? null : Math.max(i - 1, 0)))
 
-  useEffect(() => {
-    if (index === null) return undefined
+  effect((onCleanup) => {
+    if (index() === null || !IS_BROWSER) return
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') close()
       else if (event.key === 'ArrowRight') next()
       else if (event.key === 'ArrowLeft') back()
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [index, close, next, back])
+    onCleanup(() => window.removeEventListener('keydown', onKey))
+  })
 
   return {
     offerVisible,
     dismissOffer,
-    index,
+    index: index.asReadonly(),
     total,
-    step: index === null ? null : (steps[index] ?? null),
+    step: () => {
+      const i = index()
+      return i === null ? null : (steps[i] ?? null)
+    },
     start,
     close,
     next,

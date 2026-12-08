@@ -44,3 +44,24 @@ export function withCspSources(headers: string, sources: { connect: readonly str
     })
     .join('\n')
 }
+
+/** Scripts en línea ejecutables de un HTML (los JSON de datos no cuentan para la CSP). */
+export function inlineScripts(html: string): string[] {
+  const found: string[] = []
+  for (const match of html.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/g)) {
+    const attrs = match[1] ?? ''
+    if (/\ssrc=/.test(attrs)) continue
+    const type = /\stype="([^"]*)"/.exec(attrs)?.[1]
+    if (type && !/^(text|application)\/javascript$|^module$/.test(type)) continue
+    found.push(match[2] ?? '')
+  }
+  return found
+}
+
+/**
+ * La hidratación de Angular pone un par de scripts en línea (el registro de eventos que se repiten al
+ * hidratar). En vez de abrir la CSP con 'unsafe-inline', se permite solo ese código por su hash.
+ */
+export function withScriptHashes(headers: string, hashes: readonly string[]): string {
+  return withCspSources(headers, { connect: [], script: hashes.map((h) => `'sha256-${h}'`) })
+}

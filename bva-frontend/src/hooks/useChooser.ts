@@ -1,7 +1,7 @@
-import { useCallback, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { computed, signal } from '@angular/core'
 import { PATHS } from '../routing/paths'
 import { alternativeFor, recommend, type Recommendation } from '../utils/chooser'
+import { useNavigate } from './useRouter'
 
 /** Estado que reciben los asistentes al abrirse desde la ayuda para elegir. */
 export type BlankHandoff = { plan: string; template: string }
@@ -12,32 +12,36 @@ export type ModularHandoff = { preset: { business: string; active: string[] } }
  * `open` lleva al asistente que corresponde con todo ya elegido.
  */
 export function useChooser() {
-  const [needs, setNeeds] = useState<string[]>([])
-  const [business, setBusiness] = useState<string | null>(null)
+  const needs = signal<string[]>([])
+  const business = signal<string | null>(null)
   const navigate = useNavigate()
 
-  const toggleNeed = useCallback((id: string) => {
-    setNeeds((list) => (list.includes(id) ? list.filter((n) => n !== id) : [...list, id]))
-  }, [])
+  const toggleNeed = (id: string) =>
+    needs.update((list) => (list.includes(id) ? list.filter((n) => n !== id) : [...list, id]))
 
-  const recommendation = useMemo(() => recommend(needs, business), [needs, business])
-  const alternative = useMemo(
-    () => (recommendation ? alternativeFor(recommendation, business) : null),
-    [recommendation, business],
-  )
+  const recommendation = computed(() => recommend(needs(), business()))
+  const alternative = computed(() => {
+    const rec = recommendation()
+    return rec ? alternativeFor(rec, business()) : null
+  })
 
-  const open = useCallback(
-    (rec: Recommendation) => {
-      if (rec.kind === 'blanca') {
-        const state: BlankHandoff = { plan: rec.plan, template: rec.template }
-        navigate(PATHS.blankPreview, { state })
-      } else {
-        const state: ModularHandoff = { preset: { business: rec.business, active: rec.active } }
-        navigate(PATHS.modularPlan, { state })
-      }
-    },
-    [navigate],
-  )
+  const open = (rec: Recommendation) => {
+    if (rec.kind === 'blanca') {
+      const state: BlankHandoff = { plan: rec.plan, template: rec.template }
+      void navigate(PATHS.blankPreview, { state })
+    } else {
+      const state: ModularHandoff = { preset: { business: rec.business, active: rec.active } }
+      void navigate(PATHS.modularPlan, { state })
+    }
+  }
 
-  return { needs, toggleNeed, business, setBusiness, recommendation, alternative, open }
+  return {
+    needs: needs.asReadonly(),
+    toggleNeed,
+    business: business.asReadonly(),
+    setBusiness: (id: string | null) => business.set(id),
+    recommendation,
+    alternative,
+    open,
+  }
 }

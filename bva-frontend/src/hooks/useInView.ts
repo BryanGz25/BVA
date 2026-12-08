@@ -1,39 +1,35 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { effect, signal } from '@angular/core'
+import { IS_BROWSER } from '../utils/browser'
 
 type InViewOptions = { rootMargin?: string; once?: boolean }
 
 /**
- * Observa si un elemento está cerca o dentro de la pantalla.
- * `T` es el tipo del elemento que se observa (p. ej. HTMLDivElement).
+ * Observa si un elemento está cerca o dentro de la pantalla. `target` entrega el elemento
+ * (por ejemplo, `() => box()?.nativeElement` con un viewChild); se vuelve a observar si cambia.
  */
-export function useInView<T extends Element = HTMLElement>({
-  rootMargin = '0px',
-  once = false,
-}: InViewOptions = {}): [RefObject<T>, boolean] {
-  const ref = useRef<T>(null)
-  const [inView, setInView] = useState(false)
-
-  useEffect(() => {
-    const element = ref.current
-    if (!element) return undefined
+export function useInView(target: () => Element | null | undefined, { rootMargin = '0px', once = false }: InViewOptions = {}) {
+  const inView = signal(false)
+  effect((onCleanup) => {
+    const element = target()
+    if (!element || !IS_BROWSER) return
     if (!('IntersectionObserver' in window)) {
-      setInView(true)
-      return undefined
+      inView.set(true)
+      return
     }
     const observer = new IntersectionObserver(
       ([entry]) => {
+        if (!entry) return
         if (entry.isIntersecting) {
-          setInView(true)
+          inView.set(true)
           if (once) observer.disconnect()
         } else if (!once) {
-          setInView(false)
+          inView.set(false)
         }
       },
       { rootMargin },
     )
     observer.observe(element)
-    return () => observer.disconnect()
-  }, [rootMargin, once])
-
-  return [ref, inView]
+    onCleanup(() => observer.disconnect())
+  })
+  return inView.asReadonly()
 }

@@ -10,7 +10,7 @@ export const wahaRules: CrmResource = {
   title: (row) => str(row, 'contains'), details: (row) => [str(row, 'reply')],
   create: { access: 'manage', fields },
   actions: [
-    { id: 'edit', label: crm.actions.edit, access: 'manage', kind: 'form', method: 'PATCH', prefill: true, path: (r) => `/waha/rules/${r.id}`, fields },
+    { id: 'edit', label: crm.actions.edit, access: 'manage', kind: 'form', method: 'PATCH', prefill: true, full: true, path: (r) => `/waha/rules/${r.id}`, fields },
     { id: 'delete', label: crm.actions.delete, access: 'manage', kind: 'send', method: 'DELETE', path: (r) => `/waha/rules/${r.id}`, confirm: t.remove },
   ],
 }

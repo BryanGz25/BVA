@@ -1,19 +1,20 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { DestroyRef, inject, signal } from '@angular/core'
+import { IS_BROWSER } from '../utils/browser'
 
 /** Copia un texto al portapapeles y marca «copiado» por unos segundos. */
-export function useCopy(value: string) {
-  const [copied, setCopied] = useState(false)
-  const timer = useRef<number | undefined>(undefined)
-  useEffect(() => () => window.clearTimeout(timer.current), [])
-  const copy = useCallback(async () => {
+export function useCopy(value: () => string) {
+  const copied = signal(false)
+  let timer: number | undefined
+  inject(DestroyRef).onDestroy(() => IS_BROWSER && window.clearTimeout(timer))
+  const copy = async () => {
     try {
-      await navigator.clipboard.writeText(value)
-      setCopied(true)
-      window.clearTimeout(timer.current)
-      timer.current = window.setTimeout(() => setCopied(false), 2500)
+      await navigator.clipboard.writeText(value())
+      copied.set(true)
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => copied.set(false), 2500)
     } catch {
       // Sin permiso de portapapeles: el código sigue a la vista para copiarlo a mano.
     }
-  }, [value])
-  return { copied, copy }
+  }
+  return { copied: copied.asReadonly(), copy }
 }

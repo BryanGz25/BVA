@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { effect, signal, untracked } from '@angular/core'
 import { readFlag, useDismissible } from './useWizardUi'
 import { writeStorage } from '../utils/storage'
 
@@ -12,13 +12,13 @@ export const FIRST_VISIT_KEY = 'bva:primera-vez'
  */
 export function useFirstVisitOffer(storageKey: string) {
   const own = useDismissible(storageKey)
-  const [offeredBefore] = useState(() => readFlag(FIRST_VISIT_KEY))
-  const visible = own.visible && !offeredBefore
+  const offeredBefore = signal(readFlag(FIRST_VISIT_KEY)).asReadonly()
+  const visible = () => own.visible() && !offeredBefore()
 
   // Sin almacenamiento, se ofrece de nuevo en la próxima visita.
-  useEffect(() => {
-    if (visible) writeStorage(FIRST_VISIT_KEY, '1')
-  }, [visible])
+  effect(() => {
+    if (visible()) untracked(() => writeStorage(FIRST_VISIT_KEY, '1'))
+  })
 
   return { visible, dismiss: own.dismiss }
 }

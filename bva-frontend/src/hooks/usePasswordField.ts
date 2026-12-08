@@ -1,15 +1,13 @@
-import { useCallback, useState, type KeyboardEvent } from 'react'
+import { signal } from '@angular/core'
 
 /** Mostrar u ocultar la contraseña y avisar si las mayúsculas están activadas. */
 export function usePasswordField() {
-  const [visible, setVisible] = useState(false)
-  const [capsLock, setCapsLock] = useState(false)
+  const visible = signal(false)
+  const capsLock = signal(false)
 
-  const toggle = useCallback(() => setVisible((v) => !v), [])
-  const onKey = useCallback((event: KeyboardEvent<HTMLInputElement>) => {
-    setCapsLock(event.getModifierState?.('CapsLock') ?? false)
-  }, [])
-  const onBlur = useCallback(() => setCapsLock(false), [])
+  const toggle = () => visible.update((v) => !v)
+  const onKey = (event: KeyboardEvent) => capsLock.set(event.getModifierState?.('CapsLock') ?? false)
+  const onBlur = () => capsLock.set(false)
 
-  return { visible, capsLock, toggle, onKey, onBlur }
+  return { visible: visible.asReadonly(), capsLock: capsLock.asReadonly(), toggle, onKey, onBlur }
 }

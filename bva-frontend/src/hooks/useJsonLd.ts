@@ -1,15 +1,17 @@
-import { useEffect } from 'react'
+import { DOCUMENT } from '@angular/common'
+import { effect, inject } from '@angular/core'
 import { inlineJson } from '../utils/seo'
 
 /** Publica datos estructurados (schema.org) en el <head> mientras el componente está en pantalla. */
-export function useJsonLd(id: string, data: unknown) {
-  const json = inlineJson(data)
-  useEffect(() => {
+export function useJsonLd(id: string, data: () => unknown) {
+  const document = inject(DOCUMENT)
+  effect((onCleanup) => {
+    document.getElementById(id)?.remove() // el que dejó el prerender, para no duplicarlo
     const script = document.createElement('script')
     script.type = 'application/ld+json'
     script.id = id
-    script.textContent = json
+    script.textContent = inlineJson(data())
     document.head.appendChild(script)
-    return () => script.remove()
-  }, [id, json])
+    onCleanup(() => script.remove())
+  })
 }

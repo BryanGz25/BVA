@@ -16,7 +16,7 @@ Lea también `CLAUDE.md`: las reglas del proyecto son las mismas para todos los 
 - Paneles (`/panel`, `/admin`): colores con los tokens del tema (`bg-surface`, `text-fg`, `text-dim`, `border-edge`, `bg-subtle`, `bg-canvas`), no `bg-white` ni `text-ink`, para que funcione el modo oscuro.
 - Backend: MVC (`routes` → `controllers` → `models`), acceso a datos solo con Sequelize (prohibido SQL a mano), imports con extensión `.js`.
 - Esquema nuevo solo con una migración en `bva-backend/src/migrations/index.ts`.
-- Pruebas con `node --test` en el backend y Vitest en el frontend.
+- Pruebas con `node --test` en el backend y Vitest (vía `ng test`) en el frontend.
 
 ## Antes de abrir el PR
 

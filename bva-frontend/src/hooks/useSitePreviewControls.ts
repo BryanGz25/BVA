@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { effect, signal } from '@angular/core'
+import { IS_BROWSER } from '../utils/browser'
 
 export type PreviewView = 'pagina' | 'panel'
 export type PreviewDevice = 'computadora' | 'celular'
@@ -8,26 +9,26 @@ export type PreviewDevice = 'computadora' | 'celular'
  * el panel del cliente), en qué dispositivo y si está en pantalla completa (Esc la cierra).
  */
 export function useSitePreviewControls() {
-  const [view, setView] = useState<PreviewView>('pagina')
-  const [device, setDevice] = useState<PreviewDevice>('computadora')
-  const [full, setFull] = useState(false)
+  const view = signal<PreviewView>('pagina')
+  const device = signal<PreviewDevice>('computadora')
+  const full = signal(false)
 
-  useEffect(() => {
-    if (!full) return undefined
+  effect((onCleanup) => {
+    if (!full() || !IS_BROWSER) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setFull(false)
+      if (e.key === 'Escape') full.set(false)
     }
     const overflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     window.addEventListener('keydown', onKey)
-    return () => {
+    onCleanup(() => {
       document.body.style.overflow = overflow
       window.removeEventListener('keydown', onKey)
-    }
-  }, [full])
+    })
+  })
 
-  const openFull = useCallback(() => setFull(true), [])
-  const closeFull = useCallback(() => setFull(false), [])
-
-  return { view, setView, device, setDevice, full, openFull, closeFull }
+  return {
+    view, setView: (v: PreviewView) => view.set(v), device, setDevice: (d: PreviewDevice) => device.set(d),
+    full, openFull: () => full.set(true), closeFull: () => full.set(false),
+  }
 }

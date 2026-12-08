@@ -1,6 +1,6 @@
 /**
  * Utilidades de SEO puras: las usa el navegador (usePageMeta) y también el build
- * (build/sitePlugin.ts genera robots.txt, sitemap.xml y el HTML de cada ruta pública).
+ * (build/postbuild.ts genera robots.txt, sitemap.xml y el HTML de cada ruta pública).
  */
 import { SITE } from '../config/site'
 import { seo } from '../content/es'

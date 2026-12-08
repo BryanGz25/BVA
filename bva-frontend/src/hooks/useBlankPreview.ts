@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
-import { useReducedMotion } from '../context/MotionContext'
+import { DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core'
+import { useReducedMotion } from '../context/motion'
 import { PATHS } from '../routing/paths'
 import { PREVIEW_STORAGE_KEY } from '../config/blankPreview'
 import { blankPreview } from '../content/es'
@@ -12,6 +11,7 @@ import {
   restoreState,
   serializeState,
   stepError,
+  type PreviewAction,
   type Device,
   type LogoShape,
   type TextField,
@@ -20,6 +20,8 @@ import { readStorage, writeStorage } from '../utils/storage'
 import type { Billing } from '../utils/pricing'
 import type { BlankBlockId, EditableBlockId } from '../config/blocks'
 import type { PreviewItem } from '../content/es'
+import { useLocation, useNavigate } from './useRouter'
+import { IS_BROWSER } from '../utils/browser'
 
 /**
  * Estado que el formulario de contacto lee para venir con el mensaje ya escrito.
@@ -37,64 +39,58 @@ const STAGE_MS_REDUCED = 250
  * guardado en este navegador y la publicación simulada (tres etapas con animación).
  * `coverUrl` es la foto propia de portada: al subirla se elige sola; al quitarla, vuelve el color.
  */
-export function useBlankPreview({ coverUrl }: { coverUrl: string | null }) {
+export function useBlankPreview(coverUrl: () => string | null) {
   const location = useLocation()
-  const [state, dispatch] = useReducer(previewReducer, location.state, (navState: unknown) =>
-    startFromNavigation(restoreState(readStorage(PREVIEW_STORAGE_KEY)), navState),
-  )
+  const state = signal(startFromNavigation(restoreState(readStorage(PREVIEW_STORAGE_KEY)), location.state()))
+  const dispatch = (action: PreviewAction) => state.update((current) => previewReducer(current, action))
   const reduced = useReducedMotion()
   const navigate = useNavigate()
-  const timers = useRef<number[]>([])
+  let timers: number[] = []
 
   // Solo reacciona a que la foto aparezca o se quite; el reductor decide con el borrador actual.
-  const hasCoverPhoto = Boolean(coverUrl)
-  useEffect(() => dispatch({ type: 'coverPhoto', present: hasCoverPhoto }), [hasCoverPhoto])
+  const hasCoverPhoto = computed(() => Boolean(coverUrl()))
+  effect(() => {
+    const present = hasCoverPhoto()
+    untracked(() => dispatch({ type: 'coverPhoto', present }))
+  })
 
   // Sin almacenamiento (modo privado) la vista previa funciona igual; solo no se recuerda.
-  useEffect(() => void writeStorage(PREVIEW_STORAGE_KEY, serializeState(state)), [state])
+  effect(() => void writeStorage(PREVIEW_STORAGE_KEY, serializeState(state())))
 
-  useEffect(() => () => timers.current.forEach((id) => window.clearTimeout(id)), [])
+  inject(DestroyRef).onDestroy(() => IS_BROWSER && timers.forEach((id) => window.clearTimeout(id)))
 
-  const publish = useCallback(() => {
-    timers.current.forEach((id) => window.clearTimeout(id))
-    const ms = reduced ? STAGE_MS_REDUCED : STAGE_MS
+  const publish = () => {
+    timers.forEach((id) => window.clearTimeout(id))
+    const ms = reduced() ? STAGE_MS_REDUCED : STAGE_MS
     const stages = blankPreview.publish.stages
-    timers.current = stages.map((_, i) =>
-      window.setTimeout(() => dispatch({ type: 'publishStage', stage: i }), i * ms),
-    )
-    timers.current.push(
-      window.setTimeout(() => dispatch({ type: 'published' }), stages.length * ms),
-    )
+    timers = stages.map((_, i) => window.setTimeout(() => dispatch({ type: 'publishStage', stage: i }), i * ms))
+    timers.push(window.setTimeout(() => dispatch({ type: 'published' }), stages.length * ms))
     dispatch({ type: 'publishStage', stage: 0 })
-  }, [reduced])
+  }
 
-  const actions = useMemo(
-    () => ({
-      chooseTemplate: (id: string) => dispatch({ type: 'template', id }),
-      setField: (key: TextField, value: string) => dispatch({ type: 'field', key, value }),
-      setShape: (value: LogoShape) => dispatch({ type: 'shape', value }),
-      setPlan: (id: string) => dispatch({ type: 'plan', id }),
-      setBilling: (value: Billing) => dispatch({ type: 'billing', value }),
-      setItem: (index: number, patch: Partial<PreviewItem>) =>
-        dispatch({ type: 'item', index, patch }),
-      addItem: () => dispatch({ type: 'addItem' }),
-      removeItem: (index: number) => dispatch({ type: 'removeItem', index }),
-      toggleBlock: (id: BlankBlockId) => dispatch({ type: 'blockToggle', id }),
-      moveBlock: (id: BlankBlockId, dir: -1 | 1) => dispatch({ type: 'blockMove', id, dir }),
-      setBlockContent: (id: EditableBlockId, value: unknown) => dispatch({ type: 'blockContent', id, value }),
-      resetBlock: (id: EditableBlockId) => dispatch({ type: 'blockReset', id }),
-      goTo: (step: number) => dispatch({ type: 'goTo', step }),
-      next: () => dispatch({ type: 'next' }),
-      back: () => dispatch({ type: 'back' }),
-      setDevice: (value: Device) => dispatch({ type: 'device', value }),
-      editAgain: () => dispatch({ type: 'editAgain' }),
-      reset: () => dispatch({ type: 'reset' }),
-    }),
-    [],
-  )
+  const actions = {
+    chooseTemplate: (id: string) => dispatch({ type: 'template', id }),
+    setField: (key: TextField, value: string) => dispatch({ type: 'field', key, value }),
+    setShape: (value: LogoShape) => dispatch({ type: 'shape', value }),
+    setPlan: (id: string) => dispatch({ type: 'plan', id }),
+    setBilling: (value: Billing) => dispatch({ type: 'billing', value }),
+    setItem: (index: number, patch: Partial<PreviewItem>) => dispatch({ type: 'item', index, patch }),
+    addItem: () => dispatch({ type: 'addItem' }),
+    removeItem: (index: number) => dispatch({ type: 'removeItem', index }),
+    toggleBlock: (id: BlankBlockId) => dispatch({ type: 'blockToggle', id }),
+    moveBlock: (id: BlankBlockId, dir: -1 | 1) => dispatch({ type: 'blockMove', id, dir }),
+    setBlockContent: (id: EditableBlockId, value: unknown) => dispatch({ type: 'blockContent', id, value }),
+    resetBlock: (id: EditableBlockId) => dispatch({ type: 'blockReset', id }),
+    goTo: (step: number) => dispatch({ type: 'goTo', step }),
+    next: () => dispatch({ type: 'next' }),
+    back: () => dispatch({ type: 'back' }),
+    setDevice: (value: Device) => dispatch({ type: 'device', value }),
+    editAgain: () => dispatch({ type: 'editAgain' }),
+    reset: () => dispatch({ type: 'reset' }),
+  }
 
-  const { draft } = state
-  const wantThisPage = useCallback(() => {
+  const wantThisPage = () => {
+    const draft = state().draft
     const prefill: ContactPrefill = {
       prefill: {
         message: blankPreview.publish.contactMessage(draftSummary(draft)),
@@ -102,13 +98,14 @@ export function useBlankPreview({ coverUrl }: { coverUrl: string | null }) {
         offering: 'white_page',
       },
     }
-    navigate(PATHS.contact, { state: prefill })
-  }, [draft, navigate])
+    void navigate(PATHS.contact, { state: prefill })
+  }
 
   return {
-    state,
-    stepId: STEP_IDS[state.step],
-    error: stepError(state.step, draft),
+    state: state.asReadonly(),
+    draft: computed(() => state().draft),
+    stepId: computed(() => STEP_IDS[state().step]),
+    error: computed(() => stepError(state().step, state().draft)),
     actions,
     publish,
     wantThisPage,

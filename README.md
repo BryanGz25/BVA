@@ -2,7 +2,7 @@
 
 Tres proyectos, todos en TypeScript:
 
-- [`bva-frontend/`](bva-frontend): sitio web (React, Vite, Tailwind CSS). Lo descrito abajo.
+- [`bva-frontend/`](bva-frontend): sitio web (Angular, Tailwind CSS). Lo descrito abajo.
 - [`bva-backend/`](bva-backend): API Node + Express + MySQL con MVC. Ver su README.
 - [`agents/`](agents): motor y catálogo de agentes de IA que usa el backend. Ver su README.
 
@@ -56,7 +56,7 @@ La tabla completa está en [`bva-backend/README.md`](bva-backend/README.md).
 
 Página de presentación de BVA Business Solutions: páginas web, automatización e inteligencia artificial para pymes y empresarios de Costa Rica.
 
-Hecha con React 18, TypeScript, Vite 7, React Router 7 y Tailwind CSS v4, con escenas 3D (Three.js + React Three Fiber) en la portada, el proceso de trabajo y el contacto, y una vista 3D de la plataforma hecha con CSS.
+Hecha con Angular 22 (componentes standalone y signals), TypeScript y Tailwind CSS v4, con escenas 3D (Three.js) en la portada, el proceso de trabajo y el contacto, y una vista 3D de la plataforma hecha con CSS.
 
 ## Requisitos
 
@@ -71,15 +71,16 @@ npm install
 npm run dev
 ```
 
-Se abre en `http://localhost:5173`.
+Se abre en `http://localhost:4200`.
 
 ## Scripts
 
 | Comando           | Qué hace                                                  |
 | ----------------- | --------------------------------------------------------- |
-| `npm run dev`     | Servidor de desarrollo con recarga automática             |
-| `npm run build`   | Genera la versión de producción en `dist/`                |
-| `npm run preview` | Sirve `dist/` para revisarla antes de publicar            |
+| `npm run dev`     | Servidor de desarrollo con recarga automática (genera antes `src/config/env.generated.ts`) |
+| `npm run build`   | Genera la versión de producción en `dist/` (verifica los datos reales, compila y crea el HTML por ruta, `sitemap.xml` y `robots.txt`) |
+| `npm run preview` | Sirve la versión de producción para revisarla antes de publicar |
+| `npm run typecheck` | Revisa los tipos del código y de las pruebas             |
 | `npm run lint`    | Revisa el código con ESLint                               |
 | `npm run format`  | Ordena el formato con Prettier                            |
 | `npm run test`    | Corre las pruebas (utilidades, hooks, componentes y build) |
@@ -112,18 +113,57 @@ Ninguna es secreta: todas llegan al navegador.
 si `VITE_SITE_URL` es un dominio público con `https`, **el build falla**. `BVA_STRICT_ENV=1` fuerza el fallo
 (úselo en el despliegue, así falla aunque falte también la URL) y `BVA_STRICT_ENV=0` lo apaga para pruebas.
 
-## SEO
+## SEO, prerender e hidratación
 
-El plugin `build/sitePlugin.ts`, sin dependencias extra, hace en cada build:
+Las rutas públicas (y `/registro`) se **prerenderizan** en el build con `@angular/ssr` (`outputMode: 'static'`,
+`src/app/app.routes.server.ts`): cada una sale como HTML completo, sin servidor Node. Las privadas (panel,
+admin, sitios de clientes) se dibujan en el navegador desde `index.csr.html`.
 
-- un `index.html` por ruta pública (`config/routes.ts`) con su título, descripción, canónica y Open Graph,
-  para que WhatsApp, Facebook y los buscadores los vean sin ejecutar JavaScript. No es SSR: el contenido
-  de la página se sigue dibujando en el navegador;
-- el JSON-LD `Organization`/`LocalBusiness` en el HTML (el `FAQPage` lo agrega la portada al cargar);
-- `robots.txt` y, si hay `VITE_SITE_URL`, `sitemap.xml`;
-- amplía la CSP de `_headers` con el origen de la API y de la analítica configurados.
+- En el servidor no hay `window` ni `document`: use `IS_BROWSER` (`utils/browser.ts`) o `inject(DOCUMENT)`.
+  Los datos de la API se piden solo en el navegador; el HTML sale en estado «cargando».
+- Hidratación incremental (`withIncrementalHydration`): cada sección bajo el primer pantallazo va en
+  `@defer (on viewport; hydrate on viewport)`. El HTML ya trae el contenido; su código baja y se hidrata al
+  llegar con el scroll. Al navegar dentro del sitio se ve su `@placeholder`, el esqueleto `bva-skeleton`
+  (`components/ui/skeleton.ts`) con la forma de la sección y el mismo id de ancla.
+- El contenido del `@defer` va envuelto en un `<div>`: los hosts con `display: contents` no tienen caja y
+  el observador de viewport nunca los vería.
 
-La imagen para compartir es `public/og-image.jpg` (1200×630). `public/_redirects` sirve `index.html` en las
+`build/postbuild.ts`, que corre después de `ng build`:
+
+- aplica a cada ruta pública su título, descripción, canónica y Open Graph;
+- agrega el JSON-LD `Organization`/`LocalBusiness` (el `FAQPage` lo agrega la portada al cargar);
+- escribe `robots.txt` y, si hay `VITE_SITE_URL`, `sitemap.xml`;
+- amplía la CSP de `_headers` con el origen de la API y de la analítica, y con el hash de cada script en
+  línea de Angular (reproducción de eventos); para nginx deja la misma CSP en `dist/_csp.nginx`.
+
+Luego `build/obfuscate.ts`:
+
+- quita **todos** los `console.*` (la consola del navegador queda en silencio en producción);
+- ofusca el código de la app (Three.js queda fuera, ya va minificado y es una librería pública);
+- guarda las cadenas en un arreglo en base64. Las rutas (`/…`, `?…`, `http…`) van siempre ahí, así ninguna
+  ruta de la API se lee ni se encuentra buscando `/api/` en el código. Una primera pasada convierte las
+  plantillas `${API_URL}/ruta` en cadenas sueltas para que también queden cubiertas.
+
+No hay sourcemaps en producción. Ofuscar solo dificulta leer el código: la pestaña Red del navegador
+siempre mostrará a qué URL se llama, así que nada secreto debe vivir en el frontend. Los permisos y
+los datos sensibles se validan en el backend.
+
+Panel y admin: cada pestaña va en su propio `@defer (on immediate)` y baja su código solo al abrirla.
+El recorrido guiado baja al iniciarlo (`@defer (when …)`).
+
+Cabeceras (`public/_headers` y `deploy/nginx.conf`):
+- CSP con hashes;
+- `X-Frame-Options: DENY`, `nosniff`, HSTS;
+- `Cross-Origin-Opener-Policy` y `Cross-Origin-Resource-Policy: same-origin`;
+- `Permissions-Policy` restrictiva;
+- nginx oculta el `X-Powered-By` de la API.
+
+`npm run preview` sirve `dist/` en `http://localhost:4173` con las cabeceras de `_headers` (CSP incluida) y,
+como el nginx de producción, reenvía `/api/` a la API (`BVA_API`, por omisión `http://localhost:4000`).
+Así se prueba el build como quedará publicado. Para que la API local lo acepte, arránquela con
+`CORS_ORIGIN="http://localhost:5173,http://localhost:4173"`. `npm run dev` usa el puerto 5173, como antes.
+
+La imagen para compartir es `public/og-image.jpg` (1200×630). `public/_redirects` sirve `index.csr.html` en las
 rutas sin archivo propio, así recargar `/panel` no da 404.
 
 ## Rutas
@@ -153,16 +193,16 @@ rutas sin archivo propio, así recargar `/panel` no da 404.
 ## Estructura
 
 ```
-build/              # plugin de Vite del sitio: datos reales, SEO y CSP
+build/              # genEnv (variables VITE_*), checkEnv (datos reales) y postbuild (SEO por ruta, sitemap, CSP)
 src/
-├── app/            # App.tsx (Suspense + ErrorBoundary) y providers.tsx (Router, movimiento)
-├── routing/        # AppRouter (rutas con carga diferida), paths.ts, lazyWithRetry
-├── pages/          # una página por ruta (HomePage, ServicesPage, …)
+├── app/            # app.ts (raíz con pantalla de error y carga), app.config.ts y app.routes.ts (rutas con carga diferida)
+├── routing/        # paths.ts y load-with-retry.ts
+├── pages/          # una página por ruta (home-page, services-page, …)
 ├── components/
-│   ├── layout/     # PublicLayout, SiteHeader, NavLinks, MenuToggle, SiteFooter, PageHero, ErrorBoundary
-│   ├── ui/         # Button, SectionHeading, Field, TextInput, TextArea, Checkbox, StatusMessage, PageLoader, Reveal, PlayMarker
-│   ├── brand/      # Logo (SVG) y BrandLink
-│   ├── three/      # LazyScene, SceneErrorBoundary y scenes/ (LogoScene, FlowScene, PlayFieldScene)
+│   ├── layout/     # public-layout, site-header, nav-links, menu-toggle, site-footer, page-hero
+│   ├── ui/         # button, section-heading, field, text-input, text-area, checkbox, status-message, page-loader, reveal
+│   ├── brand/      # logo (SVG) y brand-link
+│   ├── three/      # lazy-scene y escenas 3D con carga diferida
 │   ├── hero/       # portada
 │   ├── services/   # ServicesSection, ServiceList, ServiceItem
 │   ├── process/    # ProcessSection, ProcessSteps, ProcessStep
@@ -171,14 +211,14 @@ src/
 │   ├── contact/    # ContactSection, ContactForm, ContactDirect
 │   ├── cta/        # CtaBanner
 │   └── …           # una carpeta por sección (pricing, trust, faq, stories, panel, admin…)
-├── hooks/          # lógica y estado (usePageMeta, useIdleSession, useContactForm…)
+├── hooks/          # lógica y estado: funciones useX que devuelven signals (usePageMeta, useIdleSession, useContactForm…)
 ├── services/       # toda llamada de red (httpClient.ts, servicios por área, analytics)
 ├── utils/          # funciones puras (seo, sesión, precios, validaciones)
-├── context/        # MotionContext (preferencia "reducir movimiento") y ThemeContext
+├── context/        # motion (preferencia "reducir movimiento") y theme
 ├── lib/three/      # geometrías del logo para las escenas 3D
 ├── config/         # datos del sitio, rutas, precios, datos legales, casos de éxito
 ├── content/        # es.ts: todos los textos del sitio
-├── styles/         # index.css: Tailwind y tema (@theme)
+├── styles.css      # Tailwind y tema (@theme)
 └── assets/img/     # imágenes importadas desde el código (public/img para las estáticas)
 ```
 
@@ -186,9 +226,9 @@ Reglas: los componentes solo muestran; la lógica vive en `hooks/`; toda llamada
 
 ## Rendimiento
 
-- Cada página se descarga solo al visitarla (`lazyWithRetry` + `Suspense`), con reintento si falla el archivo.
-- Three.js y React van en paquetes separados (`vite.config.ts`); las escenas 3D se cargan solo cuando su sección se acerca a la pantalla y se pausan fuera de ella.
-- Listas y piezas repetidas usan `memo`; el scroll del encabezado se lee una vez por fotograma.
+- Cada página se descarga solo al visitarla (`loadComponent` con `load-with-retry`), con reintento si falla el archivo.
+- Three.js va en un paquete aparte; las escenas 3D se cargan solo cuando su sección se acerca a la pantalla y se pausan fuera de ella.
+- Todos los componentes son `OnPush` y la app corre sin zone.js; el scroll del encabezado se lee una vez por fotograma.
 - Todo el movimiento se apaga si la persona activó "reducir movimiento" en su sistema.
 
 ## Antes de publicar

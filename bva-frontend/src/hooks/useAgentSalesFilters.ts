@@ -1,21 +1,21 @@
-import { useState } from 'react'
+import { linkedSignal, signal } from '@angular/core'
 import type { Id } from '../services/adminTenantService'
 
 /** Filtros de «Venta de agentes» y la suscripción que espera confirmación para pausarse. */
-export function useAgentSalesFilters(initialOrderStatus = '') {
-  const [company, setCompany] = useState('')
-  const [subscriptionStatus, setSubscriptionStatus] = useState('')
-  const [orderStatus, setOrderStatus] = useState(initialOrderStatus)
-  const [pausing, setPausing] = useState<Id | null>(null)
+export function useAgentSalesFilters(initialOrderStatus: () => string | undefined) {
+  const company = signal('')
+  const subscriptionStatus = signal('')
+  const orderStatus = linkedSignal(() => initialOrderStatus() ?? '')
+  const pausing = signal<Id | null>(null)
   return {
     company,
-    setCompany,
+    setCompany: (v: string) => company.set(v),
     subscriptionStatus,
-    setSubscriptionStatus,
+    setSubscriptionStatus: (v: string) => subscriptionStatus.set(v),
     orderStatus,
-    setOrderStatus,
+    setOrderStatus: (v: string) => orderStatus.set(v),
     pausing,
-    setPausing,
+    setPausing: (v: Id | null) => pausing.set(v),
   }
 }
 export type AgentSalesFilters = ReturnType<typeof useAgentSalesFilters>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { DestroyRef, effect, inject, signal } from '@angular/core'
 import { IDLE_POLICY, idlePhase, shouldPing, type IdlePhase } from '../utils/idleSession'
 import { openActivityChannel, type ActivityChannel } from '../utils/activityChannel'
 import { UNAUTHORIZED_EVENT, isAuthError, readActivity } from '../utils/sessionStore'
@@ -9,7 +9,7 @@ const PUBLISH_EVERY_MS = 1000
 
 type IdleOptions = {
   /** Solo se vigila con una sesión real abierta. */
-  enabled: boolean
+  enabled: () => boolean
   /** Renueva la sesión en el servidor (p. ej. GET /admin/auth/me). Si responde 401/403, expira. */
   ping: () => Promise<void>
   /** Cierra la sesión y lleva a ingresar. Se llama una sola vez. */
@@ -23,83 +23,78 @@ type IdleOptions = {
  * «Seguir conectado». Un fallo de red al renovar no cierra la sesión.
  */
 export function useIdleSession({ enabled, ping, onExpire }: IdleOptions) {
-  const [phase, setPhase] = useState<IdlePhase>({ phase: 'active' })
-  const lastActivity = useRef(Date.now())
-  const lastPing = useRef(Date.now())
-  const lastPublish = useRef(0)
-  const channel = useRef<ActivityChannel | null>(null)
-  const expired = useRef(false)
-  const expireRef = useRef(onExpire)
-  const warning = phase.phase === 'warning'
+  const phase = signal<IdlePhase>({ phase: 'active' })
+  let lastActivity = Date.now()
+  let lastPing = Date.now()
+  let lastPublish = 0
+  let channel: ActivityChannel | null = null
+  let expired = false
 
-  useEffect(() => {
-    expireRef.current = onExpire
-  }, [onExpire])
+  const expire = () => {
+    if (expired) return
+    expired = true
+    onExpire()
+  }
 
-  const expire = useCallback(() => {
-    if (expired.current) return
-    expired.current = true
-    expireRef.current()
-  }, [])
-
-  const renew = useCallback(() => {
+  const renew = () => {
     const now = Date.now()
-    lastActivity.current = now
-    setPhase({ phase: 'active' })
-    if (now - lastPublish.current >= PUBLISH_EVERY_MS) {
-      lastPublish.current = now
-      channel.current?.publish(now)
+    lastActivity = now
+    phase.set({ phase: 'active' })
+    if (now - lastPublish >= PUBLISH_EVERY_MS) {
+      lastPublish = now
+      channel?.publish(now)
     }
-    if (shouldPing(now, lastPing.current)) {
-      lastPing.current = now
+    if (shouldPing(now, lastPing)) {
+      lastPing = now
       ping().catch((error: unknown) => isAuthError(error) && expire())
     }
-  }, [ping, expire])
+  }
 
-  const stayConnected = useCallback(() => {
-    lastPing.current = 0 // fuerza la renovación en el servidor
-    lastPublish.current = 0
+  const stayConnected = () => {
+    lastPing = 0 // fuerza la renovación en el servidor
+    lastPublish = 0
     renew()
-  }, [renew])
+  }
 
   // Actividad compartida entre pestañas y 401 de cualquier petición.
-  useEffect(() => {
-    if (!enabled) return undefined
-    expired.current = false
-    lastActivity.current = Date.now()
-    channel.current = openActivityChannel((time) => {
-      if (time <= lastActivity.current) return
-      lastActivity.current = time
-      setPhase(idlePhase(Date.now(), time, IDLE_POLICY))
+  effect((onCleanup) => {
+    if (!enabled()) return
+    expired = false
+    lastActivity = Date.now()
+    channel = openActivityChannel((time) => {
+      if (time <= lastActivity) return
+      lastActivity = time
+      phase.set(idlePhase(Date.now(), time, IDLE_POLICY))
     })
-    channel.current.publish(lastActivity.current)
+    channel.publish(lastActivity)
     window.addEventListener(UNAUTHORIZED_EVENT, expire)
-    return () => {
+    onCleanup(() => {
       window.removeEventListener(UNAUTHORIZED_EVENT, expire)
-      channel.current?.close()
-      channel.current = null
-    }
-  }, [enabled, expire])
+      channel?.close()
+      channel = null
+    })
+  })
 
-  useEffect(() => {
-    if (!enabled || warning) return undefined
+  effect((onCleanup) => {
+    if (!enabled() || phase().phase === 'warning') return
     const onActivity = () => renew()
     ACTIVITY.forEach((e) => window.addEventListener(e, onActivity, { passive: true }))
-    return () => ACTIVITY.forEach((e) => window.removeEventListener(e, onActivity))
-  }, [enabled, warning, renew])
+    onCleanup(() => ACTIVITY.forEach((e) => window.removeEventListener(e, onActivity)))
+  })
 
-  useEffect(() => {
-    if (!enabled) return undefined
+  effect((onCleanup) => {
+    if (!enabled()) return
     const id = window.setInterval(() => {
-      if (expired.current) return
+      if (expired) return
       // La marca guardada cubre un aviso de otra pestaña que no haya llegado.
-      lastActivity.current = Math.max(lastActivity.current, readActivity())
-      const next = idlePhase(Date.now(), lastActivity.current, IDLE_POLICY)
-      setPhase(next)
+      lastActivity = Math.max(lastActivity, readActivity())
+      const next = idlePhase(Date.now(), lastActivity, IDLE_POLICY)
+      phase.set(next)
       if (next.phase === 'expired') expire()
     }, 1000)
-    return () => window.clearInterval(id)
-  }, [enabled, expire])
+    onCleanup(() => window.clearInterval(id))
+  })
 
-  return { phase, stayConnected }
+  inject(DestroyRef).onDestroy(() => channel?.close())
+  return { phase: phase.asReadonly(), stayConnected }
 }

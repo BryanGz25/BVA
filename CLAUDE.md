@@ -2,31 +2,35 @@
 
 Dos proyectos independientes en esta carpeta. Textos en español.
 
-- `bva-frontend/`: sitio web. React 18 + TypeScript + Vite 7 + React Router 7 + Three.js + Tailwind CSS v4.
+- `bva-frontend/`: sitio web. Angular 22 (componentes standalone, signals, OnPush, sin zone.js) + TypeScript + Angular Router + Three.js + Tailwind CSS v4.
 - `bva-backend/`: API Node + Express + MySQL (JWT, bcrypt), arquitectura MVC en TypeScript.
 - `agents/`: paquete `bva-agents` con los 16 agentes de IA (DeepSeek por defecto) que usa el backend. No accede a la base de datos: recibe un puerto de datos filtrado por tenant. Ver `agents/README.md`.
 
-Todo el código es TypeScript (frontend con React/TSX, backend sin JS) y los estilos son solo Tailwind. No se añade JavaScript, JSX ni CSS propio.
+Todo el código es TypeScript (frontend con Angular, backend sin JS) y los estilos son solo Tailwind. No se añade JavaScript ni CSS propio.
 
 ## Frontend: estructura (no cambiarla sin preguntar)
 
-- `src/app/` arranque y providers · `src/routing/` rutas, `paths.ts` (única fuente de URLs), `lazyWithRetry`
+- `src/app/` arranque, providers y `app.routes.ts` · `src/routing/` `paths.ts` (única fuente de URLs) y `load-with-retry.ts`
 - `src/pages/` una página por ruta · `src/components/<sección>/` componentes pequeños por sección
 - `src/components/ui/` piezas reutilizables · `src/components/three/` escenas 3D con carga diferida
-- `src/hooks/` lógica y estado · `src/services/` toda llamada de red · `src/utils/` funciones puras
+- `src/hooks/` lógica y estado (funciones `useX` que se llaman en un contexto de inyección y devuelven signals) · `src/services/` toda llamada de red · `src/utils/` funciones puras
 - `src/content/es.ts` todos los textos visibles · `src/config/` datos del sitio y menús
-- `src/styles/index.css` tema Tailwind (`@theme`): colores, tipografía, espaciado, movimiento
-- `public/` imágenes y videos estáticos
+- `src/styles.css` tema Tailwind (`@theme`): colores, tipografía, espaciado, movimiento
+- `public/` imágenes y videos estáticos · `build/` datos reales, variables `VITE_*` (`genEnv.ts`), SEO por ruta y CSP (`postbuild.ts`)
 
 ## Frontend: reglas
 
-- Todo estilo va en Tailwind (clases en el JSX o `@utility` en `index.css`). No hay CSS Modules ni CSS nuevo por componente.
+- Todo estilo va en Tailwind (clases en la plantilla o `@utility` en `styles.css`). No hay CSS Modules ni CSS nuevo por componente.
 - Componentes solo muestran; la lógica va en un hook. Menos de ~150 líneas por componente.
 - Nada de `fetch` en componentes: usar `services/`.
 - Nunca poner secretos en variables `VITE_*`.
-- Three.js debe quedar fuera de la carga inicial: en `vite.config.ts` el `vite/preload-helper` va en el chunk `react`.
-- Marca: #0A0A0B, #2F5BFF, #F4F4F5; fuentes Sora (títulos) e Inter (texto). Los tokens viven en `@theme` de `index.css`.
-- Componentes en PascalCase `.tsx`; utilidades y hooks en camelCase `.ts`.
+- Producción sin `console.*` ni rutas legibles (`build/obfuscate.ts`). Lo importado por `lib/three/` (p. ej. `Stage`) se carga con `import()`, nunca con import estático.
+- Three.js debe quedar fuera de la carga inicial: solo se importa con `import()` desde las escenas de `components/three/`.
+- Las rutas públicas se prerenderizan (SSR en el build) con hidratación incremental. En el servidor no hay `window`/`document`: usar `IS_BROWSER` (`utils/browser.ts`) o `inject(DOCUMENT)`, y no pedir datos a la API.
+- Secciones bajo el primer pantallazo: `@defer (on viewport; hydrate on viewport) { <div>…</div> } @placeholder { <bva-skeleton …/> }` (el `<div>` da caja al observador; el esqueleto lleva la forma y el id de ancla de la sección).
+- Marca: #0A0A0B, #2F5BFF, #F4F4F5; fuentes Sora (títulos) e Inter (texto). Los tokens viven en `@theme` de `styles.css`.
+- Componentes standalone con `ChangeDetectionStrategy.OnPush`, selector `bva-*` y archivo en kebab-case (`site-header.ts`); hooks y utilidades en camelCase `.ts`. Plantillas en línea, con `@if/@for/@switch`, `input()`/`output()`.
+- Los hooks que reciben datos de un componente toman funciones (`() => this.x()`), porque las entradas aún no existen al crearse el componente: no las lean al construir.
 
 ## Backend: reglas
 
@@ -37,7 +41,7 @@ Todo el código es TypeScript (frontend con React/TSX, backend sin JS) y los est
 
 ## Comandos
 
-Frontend (dentro de `bva-frontend/`): `npm run dev` · `npm run lint` · `npm test` · `npm run build` (incluye `tsc -b`).
+Frontend (dentro de `bva-frontend/`): `npm run dev` · `npm run lint` · `npm test` · `npm run build` · `npm run typecheck` (genera `env.generated.ts` y luego `ng build` + `build/postbuild.ts`).
 Backend (dentro de `bva-backend/`): `npm run dev` · `npm run typecheck` · `npm test` · `npm run build`.
 
 Verificar lint, pruebas y build antes de dar algo por terminado.

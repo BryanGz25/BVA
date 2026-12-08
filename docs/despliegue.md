@@ -4,7 +4,7 @@
 
 ```
 Visitante → Cloudflare (DNS + HTTPS)
-  ├─ bvabusinessolution.com, www  → Cloudflare Pages (sitio React)
+  ├─ bvabusinessolution.com, www  → Cloudflare Pages (sitio Angular)
   ├─ api.bvabusinessolution.com   → VPS Contabo → Caddy → API (127.0.0.1:4000) → MySQL
   └─ n8n.bvabusinessolution.com   → VPS Contabo → Caddy → n8n (127.0.0.1:5678)
 ```
@@ -30,7 +30,7 @@ La cookie de sesión funciona porque el sitio y `api.<dominio>` son el mismo sit
    `up -d` y comprobación de `/api/health/ready`. Los pasos manuales de abajo hacen lo mismo.
 
 **1. Sitio en Cloudflare Pages.** Conecte el repositorio de GitHub. Carpeta raíz `bva-frontend`, comando
-`npm run build`, salida `dist`. Variables: `NODE_VERSION=22`, `VITE_SITE_URL=https://bva.cr`,
+`npm run build`, salida `dist`. Variables: `NODE_VERSION=24`, `VITE_SITE_URL=https://bva.cr`,
 `VITE_API_URL=https://api.bva.cr/api`, `VITE_CONTACT_EMAIL`, `VITE_CONTACT_WHATSAPP` y los cuatro `VITE_LEGAL_*`.
 Sin `VITE_API_URL`, el login pediría `/api` a Pages y recibiría el HTML del sitio. El build agrega
 `api.bva.cr` a `connect-src` solo. En las vistas previas `*.pages.dev` el login no funciona (no está en `CORS_ORIGIN`).

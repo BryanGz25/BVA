@@ -38,7 +38,7 @@ export function galleryTemplates(list: readonly GalleryExample[] = GALLERY_EXAMP
 }
 
 /** Asistente y estado de navegación para empezar desde un ejemplo. */
-export function exampleTarget(example: GalleryExample): { to: string; state: unknown } {
+export function exampleTarget(example: GalleryExample): { to: string; state: Record<string, unknown> } {
   if (example.kind === 'blanca') return { to: PATHS.blankPreview, state: { template: example.template, plan: example.plan } }
   return { to: PATHS.modularPlan, state: { preset: { business: example.business ?? 'otro', active: example.modules ?? [] } } }
 }

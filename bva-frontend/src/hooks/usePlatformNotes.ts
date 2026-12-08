@@ -1,39 +1,29 @@
-import { useCallback, useState } from 'react'
-import { useResource, useAction } from './useResource'
-import {
-  fetchPlatformNotes,
-  createPlatformNote,
-  updatePlatformNote,
-  type PlatformNote,
-} from '../services/platformNotesService'
+import { computed, linkedSignal, signal } from '@angular/core'
+import { useAction, useResource } from './useResource'
+import { fetchPlatformNotes, createPlatformNote, updatePlatformNote, type PlatformNote } from '../services/platformNotesService'
 import { fetchTenantOptions } from '../services/adminBillingService'
 import { adminLive } from '../content/es'
+
 /** Notas de seguimiento. Con `fixedTenant` (ficha de empresa) se ven y crean solo las suyas. */
-export function usePlatformNotes(fixedTenant = '') {
-  const [tenantId, setTenantId] = useState(fixedTenant)
-  const [page, setPage] = useState(1)
-  const [editing, setEditing] = useState<PlatformNote | null>(null)
-  const [company, setCompany] = useState(fixedTenant)
+export function usePlatformNotes(fixedTenant: () => string | undefined) {
+  const tenantId = linkedSignal(() => fixedTenant() ?? '')
+  const page = signal(1)
+  const editing = signal<PlatformNote | null>(null)
+  const company = linkedSignal(() => fixedTenant() ?? '')
   const options = useResource(fetchTenantOptions)
-  const [body, setBody] = useState('')
-  const fetcher = useCallback(
-    (signal: AbortSignal) => fetchPlatformNotes(tenantId, page, signal),
-    [tenantId, page],
-  )
-  const resource = useResource(fetcher)
+  const body = signal('')
+  const resource = useResource((abort) => fetchPlatformNotes(tenantId(), page(), abort))
   const action = useAction(adminLive.saveError)
   const cancel = () => {
-    setEditing(null)
-    setCompany(fixedTenant)
-    setBody('')
+    editing.set(null)
+    company.set(fixedTenant() ?? '')
+    body.set('')
   }
   const save = async () => {
-    if (action.busy || !body.trim() || (!editing && !company.trim())) return
+    const current = editing()
+    if (action.busy() || !body().trim() || (!current && !company().trim())) return
     const ok = await action.run(
-      () =>
-        editing
-          ? updatePlatformNote(editing.id, body.trim())
-          : createPlatformNote(company.trim(), body.trim()),
+      () => (current ? updatePlatformNote(current.id, body().trim()) : createPlatformNote(company().trim(), body().trim())),
       adminLive.saved,
     )
     if (ok) {
@@ -44,25 +34,25 @@ export function usePlatformNotes(fixedTenant = '') {
   return {
     ...resource,
     action,
-    tenants: options.data?.items ?? [],
+    tenants: computed(() => options.data()?.items ?? []),
     tenantId,
     page,
-    setPage,
+    setPage: (p: number) => page.set(p),
     company,
-    setCompany,
+    setCompany: (v: string) => company.set(v),
     body,
-    setBody,
+    setBody: (v: string) => body.set(v),
     editing,
     save,
     cancel,
     filter: (value: string) => {
-      setTenantId(value)
-      setPage(1)
+      tenantId.set(value)
+      page.set(1)
     },
     edit: (note: PlatformNote) => {
-      setEditing(note)
-      setBody(note.body)
-      setCompany(String(note.tenantId))
+      editing.set(note)
+      body.set(note.body)
+      company.set(String(note.tenantId))
     },
   }
 }

@@ -25,7 +25,7 @@ type ActionBase = { id: string; label: string; access: Access | 'read'; when?: (
 export type CrmAction = ActionBase &
   (
     | { kind: 'send'; method: 'POST' | 'PATCH' | 'DELETE'; path: (row: CrmRow) => string; body?: Record<string, unknown>; confirm?: string }
-    | { kind: 'form'; method: 'POST' | 'PATCH'; path: (row: CrmRow) => string; fields: CrmField[]; body?: Record<string, unknown>; prefill?: boolean }
+    | { kind: 'form'; method: 'POST' | 'PATCH'; path: (row: CrmRow) => string; fields: CrmField[]; body?: Record<string, unknown>; prefill?: boolean; /** Al editar, envía todos los campos (la API valida el registro completo). */ full?: boolean }
     | { kind: 'detail'; path: (row: CrmRow) => string; sections: (data: unknown) => DetailSection[] }
   )
 

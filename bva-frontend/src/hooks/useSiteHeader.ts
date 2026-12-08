@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { computed, effect, signal, untracked } from '@angular/core'
 import { PATHS } from '../routing/paths'
+import { useLocation } from './useRouter'
 import { useScrolled } from './useScrolled'
+import { IS_BROWSER } from '../utils/browser'
 
 /**
  * Estado del encabezado: menú móvil abierto o cerrado y si el encabezado va sólido.
@@ -10,29 +11,30 @@ import { useScrolled } from './useScrolled'
 export function useSiteHeader() {
   const { pathname } = useLocation()
   const scrolled = useScrolled(24)
-  const [open, setOpen] = useState(false)
-  const close = useCallback(() => setOpen(false), [])
-  const toggle = useCallback(() => setOpen((value) => !value), [])
+  const open = signal(false)
+  const close = () => open.set(false)
+  const toggle = () => open.update((value) => !value)
 
   // Al cambiar de página el menú móvil se cierra solo.
-  useEffect(() => {
-    close()
-  }, [pathname, close])
+  effect(() => {
+    pathname()
+    untracked(close)
+  })
 
   // Escape cierra el menú; al pasar a pantalla ancha también.
-  useEffect(() => {
-    if (!open) return undefined
+  effect((onCleanup) => {
+    if (!open() || !IS_BROWSER) return
     const onKey = (event: KeyboardEvent) => event.key === 'Escape' && close()
     const wide = window.matchMedia('(min-width: 861px)')
     const onWide = (event: MediaQueryListEvent) => event.matches && close()
     document.addEventListener('keydown', onKey)
     wide.addEventListener('change', onWide)
-    return () => {
+    onCleanup(() => {
       document.removeEventListener('keydown', onKey)
       wide.removeEventListener('change', onWide)
-    }
-  }, [open, close])
+    })
+  })
 
-  const solid = scrolled || open || pathname !== PATHS.home
-  return { open, solid, close, toggle }
+  const solid = computed(() => scrolled() || open() || pathname() !== PATHS.home)
+  return { open: open.asReadonly(), solid, close, toggle }
 }

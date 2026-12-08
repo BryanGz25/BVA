@@ -845,6 +845,7 @@ export const layout = {
   whatsapp: 'WhatsApp',
   whatsappLink: (number: string) => `WhatsApp ${number}`,
   whatsappButton: 'Escríbanos por WhatsApp (se abre en otra pestaña)',
+  loadingSection: 'Cargando esta sección…',
 }
 
 /** Pantalla que reemplaza a una página cuando falla (ErrorBoundary). */

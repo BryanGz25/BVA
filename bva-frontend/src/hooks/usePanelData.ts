@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { effect, signal } from '@angular/core'
 import { HttpError } from '../services/httpClient'
 import {
   createTeamUser,
@@ -15,98 +15,116 @@ import {
 import { reportUnauthorized } from '../utils/sessionStore'
 import { panel } from '../content/es'
 
-type Load<T> = { data: T | null; loading: boolean; error: boolean; reload: () => void }
+export type Load<T> = {
+  data: () => T | null
+  loading: () => boolean
+  error: () => boolean
+  reload: () => void
+}
 
-/** Carga un recurso del panel con estados de carga y error, y permite recargarlo. */
-export function useResource<T>(fetcher: (signal: AbortSignal) => Promise<T>, enabled = true): Load<T> {
-  const [data, setData] = useState<T | null>(null)
-  const [loading, setLoading] = useState(enabled)
-  const [error, setError] = useState(false)
-  const [tick, setTick] = useState(0)
-  useEffect(() => {
-    if (!enabled) return undefined
+/**
+ * Carga un recurso del panel con estados de carga y error, y permite recargarlo. `fetcher` puede
+ * leer señales (p. ej. la página): si cambian, vuelve a cargar.
+ */
+export function usePanelResource<T>(fetcher: (signal: AbortSignal) => Promise<T>, enabled: () => boolean = () => true): Load<T> {
+  const data = signal<T | null>(null)
+  // `enabled()` puede leer entradas del componente: no se evalúa al crearlo, sino en el efecto.
+  const loading = signal(true)
+  const error = signal(false)
+  const tick = signal(0)
+  effect((onCleanup) => {
+    tick()
+    if (!enabled()) {
+      loading.set(false)
+      return
+    }
     const controller = new AbortController()
-    setLoading(true)
-    setError(false)
+    onCleanup(() => controller.abort())
+    loading.set(true)
+    error.set(false)
     fetcher(controller.signal)
-      .then((value) => setData(value))
+      .then((value) => data.set(value))
       .catch((e: unknown) => {
         // 401 a mitad de sesión: la sesión abierta se cierra y lleva a /ingresar.
-        if (!controller.signal.aborted && !reportUnauthorized(e)) setError(true)
+        if (!controller.signal.aborted && !reportUnauthorized(e)) error.set(true)
       })
-      .finally(() => !controller.signal.aborted && setLoading(false))
-    return () => controller.abort()
-  }, [fetcher, enabled, tick])
-  const reload = useCallback(() => setTick((n) => n + 1), [])
-  return { data, loading, error, reload }
+      .finally(() => !controller.signal.aborted && loading.set(false))
+  })
+  return { data, loading, error, reload: () => tick.update((n) => n + 1) }
 }
+
+type SendState = { status: 'idle' | 'sending' | 'ok' | 'error'; message: string }
 
 /** Solicitudes que dejaron los clientes de la empresa en su página, por páginas de 20. */
 export function usePanelRequests() {
-  const [page, setPage] = useState(1)
-  const fetcher = useCallback((signal: AbortSignal) => fetchRequests(page, signal), [page])
-  const res = useResource<{ items: TenantRequest[]; total: number; page: number }>(fetcher)
-  const pages = Math.max(1, Math.ceil((res.data?.total ?? 0) / 20))
-  return { ...res, page, pages, setPage }
+  const page = signal(1)
+  const res = usePanelResource<{ items: TenantRequest[]; total: number; page: number }>((s) => fetchRequests(page(), s))
+  return {
+    ...res,
+    page: page.asReadonly(),
+    pages: () => Math.max(1, Math.ceil((res.data()?.total ?? 0) / 20)),
+    setPage: (n: number) => page.set(n),
+  }
 }
 
 const EMPTY_MEMBER = { fullName: '', email: '', password: '', role: 'agent' as TenantRole, area: 'general' as UserArea }
 
 /** Equipo: lista de usuarios y alta de una persona nueva (solo owner o admin). */
-export function usePanelTeam(enabled: boolean) {
-  const users = useResource<TenantUser[]>(fetchUsers, enabled)
-  const [form, setForm] = useState(EMPTY_MEMBER)
-  const [state, setState] = useState<{ status: 'idle' | 'sending' | 'ok' | 'error'; message: string }>({ status: 'idle', message: '' })
+export function usePanelTeam(enabled: () => boolean) {
+  const users = usePanelResource<TenantUser[]>(fetchUsers, enabled)
+  const form = signal({ ...EMPTY_MEMBER })
+  const state = signal<SendState>({ status: 'idle', message: '' })
 
-  const change = useCallback((key: keyof typeof EMPTY_MEMBER, value: string) => setForm((f) => ({ ...f, [key]: value })), [])
-  const submit = useCallback(async () => {
-    if (!form.fullName.trim() || !form.email.trim() || form.password.length < 12) {
-      setState({ status: 'error', message: panel.team.required })
+  const change = (key: keyof typeof EMPTY_MEMBER, value: string) => form.update((f) => ({ ...f, [key]: value }))
+  const submit = async () => {
+    const current = form()
+    if (!current.fullName.trim() || !current.email.trim() || current.password.length < 12) {
+      state.set({ status: 'error', message: panel.team.required })
       return
     }
-    setState({ status: 'sending', message: '' })
+    state.set({ status: 'sending', message: '' })
     try {
-      await createTeamUser(form)
-      setState({ status: 'ok', message: panel.team.added(form.fullName.trim()) })
-      setForm(EMPTY_MEMBER)
+      await createTeamUser(current)
+      state.set({ status: 'ok', message: panel.team.added(current.fullName.trim()) })
+      form.set({ ...EMPTY_MEMBER })
       users.reload()
     } catch (error) {
       reportUnauthorized(error)
-      setState({ status: 'error', message: (error instanceof HttpError && error.detail) || panel.team.failed })
+      state.set({ status: 'error', message: (error instanceof HttpError && error.detail) || panel.team.failed })
     }
-  }, [form, users])
+  }
 
-  return { users, form, change, submit, state }
+  return { users, form, change, submit, state: state.asReadonly() }
 }
 
 /** Privacidad: historial de bajas y la solicitud de baja con contraseña y confirmación. */
 export function usePanelPrivacy() {
-  const history = useResource<DeletionRequest[]>(fetchDeletionRequests)
-  const [password, setPassword] = useState('')
-  const [reason, setReason] = useState('')
-  const [confirmed, setConfirmed] = useState(false)
-  const [state, setState] = useState<{ status: 'idle' | 'sending' | 'ok' | 'error'; message: string }>({ status: 'idle', message: '' })
+  const history = usePanelResource<DeletionRequest[]>(fetchDeletionRequests)
+  const password = signal('')
+  const reason = signal('')
+  const confirmed = signal(false)
+  const state = signal<SendState>({ status: 'idle', message: '' })
 
-  const submit = useCallback(async () => {
-    if (!password || !confirmed) {
-      setState({ status: 'error', message: panel.privacy.required })
+  const submit = async () => {
+    if (!password() || !confirmed()) {
+      state.set({ status: 'error', message: panel.privacy.required })
       return
     }
-    setState({ status: 'sending', message: '' })
+    state.set({ status: 'sending', message: '' })
     try {
-      await requestDeletion(password, reason)
-      setState({ status: 'ok', message: panel.privacy.sent })
-      setPassword('')
-      setReason('')
-      setConfirmed(false)
+      await requestDeletion(password(), reason())
+      state.set({ status: 'ok', message: panel.privacy.sent })
+      password.set('')
+      reason.set('')
+      confirmed.set(false)
       history.reload()
     } catch (error) {
       reportUnauthorized(error)
-      setState({ status: 'error', message: (error instanceof HttpError && error.detail) || panel.privacy.failed })
+      state.set({ status: 'error', message: (error instanceof HttpError && error.detail) || panel.privacy.failed })
     }
-  }, [password, reason, confirmed, history])
+  }
 
-  return { history, password, setPassword, reason, setReason, confirmed, setConfirmed, submit, state }
+  return { history, password, reason, confirmed, submit, state: state.asReadonly() }
 }
 
 /** Descarga un archivo de texto generado en el navegador (no se envía nada). */

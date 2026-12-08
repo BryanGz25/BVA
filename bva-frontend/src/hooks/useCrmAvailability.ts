@@ -1,19 +1,23 @@
-import { useState } from 'react'
+import { signal } from '@angular/core'
 import type { CrmRow } from '../utils/crm'
 import { useCrmLoad } from './useCrmLoad'
 
 /** Disponibilidad por fechas y ocupación de los próximos 30 días. */
 export function useCrmAvailability() {
-  const [from, setFrom] = useState('')
-  const [to, setTo] = useState('')
-  const [range, setRange] = useState<{ from: string; to: string } | null>(null)
-  const result = useCrmLoad<{ items: CrmRow[] }>(range ? `/tourism/availability?from=${range.from}&to=${range.to}` : null)
-  const occupancy = useCrmLoad<{ rate: number }>('/tourism/occupancy')
-  const valid = Boolean(from && to && to > from)
+  const from = signal('')
+  const to = signal('')
+  const range = signal<{ from: string; to: string } | null>(null)
+  const result = useCrmLoad<{ items: CrmRow[] }>(() => {
+    const r = range()
+    return r ? `/tourism/availability?from=${r.from}&to=${r.to}` : null
+  })
+  const occupancy = useCrmLoad<{ rate: number }>(() => '/tourism/occupancy')
+  const valid = () => Boolean(from() && to() && to() > from())
   const search = () => {
-    if (!valid) return
-    if (range?.from === from && range.to === to) result.reload()
-    else setRange({ from, to })
+    if (!valid()) return
+    const r = range()
+    if (r?.from === from() && r.to === to()) result.reload()
+    else range.set({ from: from(), to: to() })
   }
-  return { from, setFrom, to, setTo, valid, search, searched: Boolean(range), result, rate: occupancy.data?.rate }
+  return { from, to, valid, search, searched: () => Boolean(range()), result, rate: () => occupancy.data()?.rate }
 }

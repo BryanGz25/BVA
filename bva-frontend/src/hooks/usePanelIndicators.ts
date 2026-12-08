@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { computed, signal } from '@angular/core'
 import { useResource } from './useResource'
 import { fetchExchangeRate, fetchWeather } from '../services/panelExtrasService'
 import { panelExtras } from '../content/es'
@@ -12,8 +12,7 @@ export function useExchangeRate() {
 
 /** Pronóstico de la zona elegida (empresas de turismo). */
 export function useSpotWeather() {
-  const [spotId, setSpotId] = useState<string>(SPOTS[0].id)
-  const spot = SPOTS.find((s) => s.id === spotId) ?? SPOTS[0]
-  const fetcher = useCallback((signal: AbortSignal) => fetchWeather(spot.lat, spot.lon, signal), [spot])
-  return { ...useResource(fetcher), spotId, setSpotId }
+  const spotId = signal<string>(SPOTS[0].id)
+  const spot = computed(() => SPOTS.find((s) => s.id === spotId()) ?? SPOTS[0])
+  return { ...useResource((signal) => fetchWeather(spot().lat, spot().lon, signal)), spotId, setSpotId: (id: string) => spotId.set(id) }
 }

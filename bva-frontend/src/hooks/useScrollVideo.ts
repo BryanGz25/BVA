@@ -1,5 +1,6 @@
-import { useEffect, type RefObject } from 'react'
+import { effect } from '@angular/core'
 import { scrollFraction } from '../utils/scrollFraction'
+import { IS_BROWSER } from '../utils/browser'
 
 /** Suavizado por cuadro: 1 = salto directo; valores bajos = más inercia. */
 const EASE = 0.18
@@ -19,54 +20,54 @@ const MIN_STEP = 1 / 60
  * Para que el avance se vea fluido, el video debe tener un fotograma clave en cada cuadro:
  *   ffmpeg -i in.mp4 -an -vf scale=1600:-2 -c:v libx264 -g 1 -crf 26 -movflags +faststart out.mp4
  *
- * @param sectionRef sección alta que define el recorrido
- * @param videoRef video que se controla
+ * @param section sección alta que define el recorrido
+ * @param video video que se controla
  * @param enabled false con "reducir movimiento": el video queda quieto
  */
 export function useScrollVideo(
-  sectionRef: RefObject<HTMLElement>,
-  videoRef: RefObject<HTMLVideoElement>,
-  { enabled = true }: { enabled?: boolean } = {},
+  section: () => HTMLElement | null | undefined,
+  video: () => HTMLVideoElement | null | undefined,
+  enabled: () => boolean,
 ) {
-  useEffect(() => {
-    const section = sectionRef.current
-    const video = videoRef.current
-    if (!enabled || !section || !video) return undefined
+  effect((onCleanup) => {
+    const sectionEl = section()
+    const videoEl = video()
+    if (!IS_BROWSER || !enabled() || !sectionEl || !videoEl) return
 
     let frame = 0
     let current = 0
 
     const tick = () => {
       frame = 0
-      const duration = video.duration
+      const duration = videoEl.duration
       if (!Number.isFinite(duration) || duration <= 0) return
 
-      const target = scrollFraction(section.getBoundingClientRect(), window.innerHeight)
+      const target = scrollFraction(sectionEl.getBoundingClientRect(), window.innerHeight)
       current += (target - current) * EASE
       if (Math.abs(target - current) < 0.001) current = target
 
       const time = current * duration
-      if (!video.seeking && Math.abs(video.currentTime - time) > MIN_STEP) {
-        video.currentTime = time
+      if (!videoEl.seeking && Math.abs(videoEl.currentTime - time) > MIN_STEP) {
+        videoEl.currentTime = time
       }
-      if (current !== target || video.seeking) frame = requestAnimationFrame(tick)
+      if (current !== target || videoEl.seeking) frame = requestAnimationFrame(tick)
     }
 
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(tick)
     }
 
-    video.pause()
+    videoEl.pause()
     window.addEventListener('scroll', schedule, { passive: true })
     window.addEventListener('resize', schedule)
-    video.addEventListener('loadedmetadata', schedule)
+    videoEl.addEventListener('loadedmetadata', schedule)
     schedule()
 
-    return () => {
+    onCleanup(() => {
       cancelAnimationFrame(frame)
       window.removeEventListener('scroll', schedule)
       window.removeEventListener('resize', schedule)
-      video.removeEventListener('loadedmetadata', schedule)
-    }
-  }, [sectionRef, videoRef, enabled])
+      videoEl.removeEventListener('loadedmetadata', schedule)
+    })
+  })
 }

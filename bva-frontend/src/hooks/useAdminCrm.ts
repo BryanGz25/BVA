@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { computed, linkedSignal, signal } from '@angular/core'
 import { useAction, useResource } from './useResource'
 import { fetchTenantOptions } from '../services/adminBillingService'
 import {
@@ -17,74 +17,75 @@ import type { Id } from '../services/adminTenantService'
 import { adminLive } from '../content/es'
 
 /** Bandeja de solicitudes de BVA: filtro por estado, páginas y la solicitud abierta. */
-export function useAdminRequests(initialStatus = '', tenantId?: string) {
-  const [status, setStatus] = useState(initialStatus)
-  const [page, setPage] = useState(1)
-  const [open, setOpen] = useState<Id | null>(null)
-  const fetcher = useCallback((signal: AbortSignal) => fetchAdminRequests({ status, page, tenantId }, signal), [status, page, tenantId])
-  const list = useResource(fetcher)
-  const filter = useCallback((value: string) => {
-    setStatus(value)
-    setPage(1)
-    setOpen(null)
-  }, [])
-  return { ...list, status, filter, page, setPage, open, setOpen, pages: Math.max(1, Math.ceil((list.data?.total ?? 0) / 20)) }
+export function useAdminRequests(initialStatus: () => string | undefined, tenantId: () => string | undefined) {
+  const status = linkedSignal(() => initialStatus() ?? '')
+  const page = signal(1)
+  const open = signal<Id | null>(null)
+  const list = useResource((abort) => fetchAdminRequests({ status: status(), page: page(), tenantId: tenantId() }, abort))
+  const filter = (value: string) => {
+    status.set(value)
+    page.set(1)
+    open.set(null)
+  }
+  return {
+    ...list, status, filter, page, setPage: (p: number) => page.set(p), open, setOpen: (id: Id | null) => open.set(id),
+    pages: computed(() => Math.max(1, Math.ceil((list.data()?.total ?? 0) / 20))),
+  }
 }
 
 /** Una solicitud con sus notas internas de BVA: cambiar el estado y anotar. */
-export function useAdminRequest(id: Id, onChanged: () => void) {
-  const fetcher = useCallback((signal: AbortSignal) => fetchAdminRequest(id, signal), [id])
-  const detail = useResource(fetcher)
+export function useAdminRequest(id: () => Id, onChanged: () => void) {
+  const detail = useResource((abort) => fetchAdminRequest(id(), abort))
   const action = useAction(adminLive.saveError)
-  const [note, setNote] = useState('')
+  const note = signal('')
 
   const setStatus = async (status: RequestStatus) => {
-    if (await action.run(() => setAdminRequestStatus(id, status), adminLive.saved)) {
+    if (await action.run(() => setAdminRequestStatus(id(), status), adminLive.saved)) {
       detail.reload()
       onChanged()
     }
   }
   const addNote = async () => {
-    if (!note.trim()) return
-    if (await action.run(() => addAdminNote(id, note.trim()), adminLive.saved)) {
-      setNote('')
+    if (!note().trim()) return
+    if (await action.run(() => addAdminNote(id(), note().trim()), adminLive.saved)) {
+      note.set('')
       detail.reload()
     }
   }
-  return { detail, note, setNote, setStatus, addNote, state: action.state, busy: action.busy }
+  return { detail, note, setNote: (v: string) => note.set(v), setStatus, addNote, state: action.state, busy: action.busy }
 }
 
 const EMPTY = { kind: 'promotion', title: '', discount: '', starts: '', ends: '', tenantId: '' }
 
 /** Promociones: lista, alta como borrador, publicar y pausar. */
 export function useAdminCampaigns() {
-  const [page, setPage] = useState(1)
-  const fetcher = useCallback((signal: AbortSignal) => fetchCampaigns(page, signal), [page])
-  const list = useResource(fetcher)
+  const page = signal(1)
+  const list = useResource((abort) => fetchCampaigns(page(), abort))
   const tenants = useResource(fetchTenantOptions)
   const action = useAction(adminLive.saveError)
-  const [form, setForm] = useState(EMPTY)
-  const change = useCallback((key: keyof typeof EMPTY, value: string) => setForm((f) => ({ ...f, [key]: value })), [])
+  const form = signal(EMPTY)
+  const change = (key: keyof typeof EMPTY, value: string) => form.update((f) => ({ ...f, [key]: value }))
 
   const create = async () => {
-    if (!form.title.trim() || !form.starts || !form.ends) {
+    const f = form()
+    if (!f.title.trim() || !f.starts || !f.ends) {
       action.fail(adminLive.campaigns.required)
       return
     }
     const ok = await action.run(
       () =>
         createCampaign({
-          kind: form.kind as AdminCampaign['kind'],
-          title: form.title.trim(),
-          ...(form.discount ? { discountPercent: Number(form.discount) } : {}),
-          startsAt: `${form.starts}T00:00:00-06:00`,
-          endsAt: `${form.ends}T23:59:59-06:00`,
-          ...(form.tenantId ? { tenantId: form.tenantId } : {}),
+          kind: f.kind as AdminCampaign['kind'],
+          title: f.title.trim(),
+          ...(f.discount ? { discountPercent: Number(f.discount) } : {}),
+          startsAt: `${f.starts}T00:00:00-06:00`,
+          endsAt: `${f.ends}T23:59:59-06:00`,
+          ...(f.tenantId ? { tenantId: f.tenantId } : {}),
         }),
       adminLive.campaigns.created,
     )
     if (ok) {
-      setForm(EMPTY)
+      form.set(EMPTY)
       list.reload()
     }
   }
@@ -98,5 +99,8 @@ export function useAdminCampaigns() {
     if (ok) list.reload()
   }
 
-  return { ...list, tenants: tenants.data?.items ?? [], page, setPage, pages: Math.max(1, Math.ceil((list.data?.total ?? 0) / 20)), form, change, create, toggle, state: action.state, busy: action.busy }
+  return {
+    ...list, tenants: computed(() => tenants.data()?.items ?? []), page, setPage: (p: number) => page.set(p),
+    pages: computed(() => Math.max(1, Math.ceil((list.data()?.total ?? 0) / 20))), form, change, create, toggle, state: action.state, busy: action.busy,
+  }
 }

@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { computed, effect, signal } from '@angular/core'
 import { PATHS } from '../routing/paths'
 import { PLAN_HIGHLIGHT_MS, PLAN_STORAGE_KEY } from '../config/modularPlan'
 import { modularPlan } from '../content/es'
@@ -15,10 +14,12 @@ import {
   startPlanFromNavigation,
   type PackId,
   type PanelStyle,
+  type PlanAction,
 } from '../utils/modularPlan'
 import { bestAddOn, modularQuote, type Billing } from '../utils/pricing'
 import { readStorage, writeStorage } from '../utils/storage'
 import type { ContactPrefill } from './useBlankPreview'
+import { useLocation, useNavigate } from './useRouter'
 
 /**
  * Estado del armado del plan modular: rubro, plantilla, módulos, marca, forma de pago y pasos.
@@ -26,55 +27,51 @@ import type { ContactPrefill } from './useBlankPreview'
  */
 export function useModularPlan() {
   const location = useLocation()
-  const [state, dispatch] = useReducer(planReducer, location.state, (navState: unknown) =>
-    startPlanFromNavigation(restorePlan(readStorage(PLAN_STORAGE_KEY)), navState),
-  )
+  const state = signal(startPlanFromNavigation(restorePlan(readStorage(PLAN_STORAGE_KEY)), location.state()))
+  const dispatch = (action: PlanAction) => state.update((current) => planReducer(current, action))
   const navigate = useNavigate()
 
   // Sin almacenamiento el asistente funciona igual; solo no recuerda el plan.
-  useEffect(() => void writeStorage(PLAN_STORAGE_KEY, serializePlan(state)), [state])
+  effect(() => void writeStorage(PLAN_STORAGE_KEY, serializePlan(state())))
 
-  useEffect(() => {
-    if (!state.lastActivated) return undefined
+  effect((onCleanup) => {
+    if (!state().lastActivated) return
     const id = window.setTimeout(() => dispatch({ type: 'clearHighlight' }), PLAN_HIGHLIGHT_MS)
-    return () => window.clearTimeout(id)
-  }, [state.lastActivated])
+    onCleanup(() => window.clearTimeout(id))
+  })
 
-  const actions = useMemo(
-    () => ({
-      chooseBusiness: (id: string) => dispatch({ type: 'business', id }),
-      choosePack: (id: PackId) => dispatch({ type: 'pack', id }),
-      toggle: (id: string) => dispatch({ type: 'toggle', id }),
-      setBilling: (value: Billing) => dispatch({ type: 'billing', value }),
-      setBrandName: (value: string) => dispatch({ type: 'brandName', value }),
-      setColor: (value: string) => dispatch({ type: 'color', value }),
-      setPanelStyle: (value: PanelStyle) => dispatch({ type: 'panelStyle', value }),
-      goTo: (step: number) => dispatch({ type: 'goTo', step }),
-      next: () => dispatch({ type: 'next' }),
-      back: () => dispatch({ type: 'back' }),
-      reset: () => dispatch({ type: 'reset' }),
-    }),
-    [],
-  )
+  const actions = {
+    chooseBusiness: (id: string) => dispatch({ type: 'business', id }),
+    choosePack: (id: PackId) => dispatch({ type: 'pack', id }),
+    toggle: (id: string) => dispatch({ type: 'toggle', id }),
+    setBilling: (value: Billing) => dispatch({ type: 'billing', value }),
+    setBrandName: (value: string) => dispatch({ type: 'brandName', value }),
+    setColor: (value: string) => dispatch({ type: 'color', value }),
+    setPanelStyle: (value: PanelStyle) => dispatch({ type: 'panelStyle', value }),
+    goTo: (step: number) => dispatch({ type: 'goTo', step }),
+    next: () => dispatch({ type: 'next' }),
+    back: () => dispatch({ type: 'back' }),
+    reset: () => dispatch({ type: 'reset' }),
+  }
 
-  const wantThisPlan = useCallback(() => {
+  const wantThisPlan = () => {
     const prefill: ContactPrefill = {
       prefill: {
-        message: modularPlan.summary.contactMessage(planSummary(state)),
-        business: displayName(state),
+        message: modularPlan.summary.contactMessage(planSummary(state())),
+        business: displayName(state()),
         offering: 'modular',
       },
     }
-    navigate(PATHS.contact, { state: prefill })
-  }, [state, navigate])
+    void navigate(PATHS.contact, { state: prefill })
+  }
 
   return {
-    state,
-    stepId: PLAN_STEP_IDS[state.step],
-    error: planStepError(state.step, state),
-    quote: modularQuote(state.active, state.billing),
+    state: state.asReadonly(),
+    stepId: computed(() => PLAN_STEP_IDS[state().step]),
+    error: computed(() => planStepError(state().step, state())),
+    quote: computed(() => modularQuote(state().active, state().billing)),
     /** El módulo que conviene sumar (descuento de paquete o tope), o null. */
-    addOn: bestAddOn(state.active, MODULE_IDS, state.billing),
+    addOn: computed(() => bestAddOn(state().active, MODULE_IDS, state().billing)),
     actions,
     wantThisPlan,
   }

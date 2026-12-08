@@ -1,48 +1,41 @@
 import js from '@eslint/js'
 import globals from 'globals'
-import reactHooks from 'eslint-plugin-react-hooks'
-import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
+import angular from 'angular-eslint'
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', 'coverage'] },
+  { ignores: ['dist', 'node_modules', 'coverage', '.angular', 'src/config/env.generated.ts'] },
   {
-    files: ['**/*.{ts,tsx}'],
-    extends: [js.configs.recommended, ...tseslint.configs.recommended],
-    languageOptions: {
-      ecmaVersion: 'latest',
-      sourceType: 'module',
-      globals: { ...globals.browser },
-    },
-    plugins: { 'react-hooks': reactHooks, 'react-refresh': reactRefresh },
+    files: ['**/*.ts'],
+    extends: [js.configs.recommended, ...tseslint.configs.recommended, ...angular.configs.tsRecommended],
+    processor: angular.processInlineTemplates,
+    languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: { ...globals.browser } },
     rules: {
-      // Reglas clásicas de hooks (las nuevas de v7 asumen el React Compiler, que no se usa aquí).
-      'react-hooks/rules-of-hooks': 'error',
-      'react-hooks/exhaustive-deps': 'warn',
-      '@typescript-eslint/no-unused-vars': [
-        'error',
-        { varsIgnorePattern: '^[A-Z_]', argsIgnorePattern: '^(_|[A-Z])' },
-      ],
-      'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+      '@angular-eslint/directive-selector': ['error', { type: 'attribute', prefix: 'bva', style: 'camelCase' }],
+      '@angular-eslint/component-selector': ['error', { type: 'element', prefix: 'bva', style: 'kebab-case' }],
+      '@typescript-eslint/no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]', argsIgnorePattern: '^(_|[A-Z])' }],
       // Seguridad: nada de HTML crudo ni eval.
       'no-eval': 'error',
       'no-implied-eval': 'error',
       'no-restricted-syntax': [
         'error',
-        {
-          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
-          message: 'No uses dangerouslySetInnerHTML.',
-        },
+        { selector: "AssignmentExpression[left.property.name='innerHTML']", message: 'No asigne innerHTML.' },
+        { selector: "CallExpression[callee.property.name=/^bypassSecurityTrust/]", message: 'No omita el saneamiento de Angular.' },
       ],
     },
   },
-  // Contextos, rutas y piezas compartidas exportan funciones junto a componentes a propósito.
   {
-    files: ['src/context/**', 'src/routing/**', 'src/components/**'],
-    rules: { 'react-refresh/only-export-components': 'off' },
+    // Entradas con alias `as` (etiqueta HTML) y salidas `toggle`/`reset`: nombres elegidos a propósito.
+    files: ['src/components/clientSite/preview-zone.ts', 'src/components/ui/section-heading.ts', 'src/components/blankPreview/blocks/*.ts'],
+    rules: { '@angular-eslint/no-input-rename': 'off', '@angular-eslint/no-output-native': 'off' },
   },
   {
-    files: ['**/*.test.{ts,tsx}', 'vite.config.ts', 'eslint.config.ts', 'build/**'],
+    files: ['**/*.html'],
+    extends: [...angular.configs.templateRecommended, ...angular.configs.templateAccessibility],
+  },
+  {
+    files: ['**/*.test.ts', 'src/test/**', 'eslint.config.ts', 'build/**'],
     languageOptions: { globals: { ...globals.node, ...globals.vitest } },
+    rules: { '@angular-eslint/component-selector': 'off', '@typescript-eslint/no-explicit-any': 'off' },
   },
 )

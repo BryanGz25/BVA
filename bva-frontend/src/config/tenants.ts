@@ -1,3 +1,4 @@
+import { ENV } from './env'
 /** Marca de un cliente tal como la devuelve la API (información pública de marca). */
 export type TenantTheme = {
   slug: string
@@ -26,4 +27,4 @@ export const MOCK_TENANTS: Readonly<Record<string, TenantTheme>> = Object.freeze
   },
 })
 
-export const DEFAULT_TENANT_SLUG: string = import.meta.env.VITE_TENANT_SLUG || 'bva'
+export const DEFAULT_TENANT_SLUG: string = ENV.vars['VITE_TENANT_SLUG'] || 'bva'

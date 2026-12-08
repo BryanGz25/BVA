@@ -1,5 +1,5 @@
 # Cabeceras de seguridad del sitio (Cloudflare Pages y Netlify las aplican solas desde este archivo).
-# connect-src y script-src: el build (build/sitePlugin.ts) les agrega solo el origen de VITE_API_URL,
+# connect-src y script-src: el build (build/postbuild.ts) les agrega solo el origen de VITE_API_URL,
 # VITE_TENANT_API_URL y, si hay analítica configurada, el de su proveedor. No hace falta editarlo a mano.
 # style-src 'unsafe-inline': el sitio usa atributos style para colores de marca (no ejecuta código).
 /*
@@ -7,7 +7,11 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), hid=(), midi=(), display-capture=(), browsing-topics=()
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  X-Permitted-Cross-Domain-Policies: none
+  Origin-Agent-Cluster: ?1
   Strict-Transport-Security: max-age=31536000; includeSubDomains
 
 /assets/*

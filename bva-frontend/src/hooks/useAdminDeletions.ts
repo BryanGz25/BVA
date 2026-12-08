@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { effect, signal } from '@angular/core'
 import { HttpError } from '../services/httpClient'
 import { fetchDeletionRequests, resolveDeletionRequest, type AdminDeletionRequest } from '../services/adminService'
 import { reportUnauthorized } from '../utils/sessionStore'
@@ -9,42 +9,45 @@ import { admin } from '../content/es'
  * con un segundo toque de confirmación. Completar anonimiza la cuenta en el servidor.
  */
 export function useAdminDeletions() {
-  const [status, setStatus] = useState<'pending' | ''>('pending')
-  const [items, setItems] = useState<AdminDeletionRequest[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [asking, setAsking] = useState<{ id: AdminDeletionRequest['id']; action: 'completed' | 'rejected' } | null>(null)
-  const [tick, setTick] = useState(0)
+  const status = signal<'pending' | ''>('pending')
+  const items = signal<AdminDeletionRequest[]>([])
+  const loading = signal(true)
+  const error = signal<string | null>(null)
+  const asking = signal<{ id: AdminDeletionRequest['id']; action: 'completed' | 'rejected' } | null>(null)
+  const tick = signal(0)
 
-  useEffect(() => {
+  effect((onCleanup) => {
+    const current = status()
+    tick()
     const controller = new AbortController()
-    setLoading(true)
-    setError(null)
-    fetchDeletionRequests(status, controller.signal)
-      .then((data) => setItems(data.items))
+    onCleanup(() => controller.abort())
+    loading.set(true)
+    error.set(null)
+    fetchDeletionRequests(current, controller.signal)
+      .then((data) => items.set(data.items))
       .catch((e: unknown) => {
         if (controller.signal.aborted) return
         reportUnauthorized(e)
-        setError(e instanceof HttpError && e.status === 401 ? admin.deletions.noSession : admin.deletions.error)
+        error.set(e instanceof HttpError && e.status === 401 ? admin.deletions.noSession : admin.deletions.error)
       })
-      .finally(() => !controller.signal.aborted && setLoading(false))
-    return () => controller.abort()
-  }, [status, tick])
+      .finally(() => !controller.signal.aborted && loading.set(false))
+  })
 
-  const ask = useCallback((id: AdminDeletionRequest['id'], action: 'completed' | 'rejected') => setAsking({ id, action }), [])
-  const cancel = useCallback(() => setAsking(null), [])
-  const confirm = useCallback(async () => {
-    if (!asking) return
+  const ask = (id: AdminDeletionRequest['id'], action: 'completed' | 'rejected') => asking.set({ id, action })
+  const cancel = () => asking.set(null)
+  const confirm = async () => {
+    const current = asking()
+    if (!current) return
     try {
-      await resolveDeletionRequest(asking.id, asking.action)
-      setTick((n) => n + 1)
+      await resolveDeletionRequest(current.id, current.action)
+      tick.update((n) => n + 1)
     } catch (e) {
       reportUnauthorized(e)
-      setError((e instanceof HttpError && e.detail) || admin.deletions.error)
+      error.set((e instanceof HttpError && e.detail) || admin.deletions.error)
     } finally {
-      setAsking(null)
+      asking.set(null)
     }
-  }, [asking])
+  }
 
-  return { status, setStatus, items, loading, error, asking, ask, cancel, confirm, reload: () => setTick((n) => n + 1) }
+  return { status, setStatus: (s: 'pending' | '') => status.set(s), items, loading, error, asking, ask, cancel, confirm, reload: () => tick.update((n) => n + 1) }
 }

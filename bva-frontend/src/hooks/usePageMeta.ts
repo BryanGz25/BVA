@@ -1,10 +1,12 @@
-import { useEffect } from 'react'
-import { useLocation } from 'react-router-dom'
+import { DOCUMENT } from '@angular/common'
+import { effect, inject } from '@angular/core'
 import { SITE } from '../config/site'
 import { DEFAULT_DESCRIPTION, OG_IMAGE_PATH, absoluteUrl, fullTitle } from '../utils/seo'
+import { useLocation } from './useRouter'
+import { IS_BROWSER } from '../utils/browser'
 
 /** Crea o actualiza una etiqueta <meta>/<link> del <head> (las de index.html se reutilizan). */
-function setHeadTag(selector: string, create: () => HTMLElement, attr: string, value: string) {
+function setHeadTag(document: Document, selector: string, create: () => HTMLElement, attr: string, value: string) {
   let el = document.head.querySelector<HTMLElement>(selector)
   if (!el) {
     el = create()
@@ -13,8 +15,9 @@ function setHeadTag(selector: string, create: () => HTMLElement, attr: string, v
   el.setAttribute(attr, value)
 }
 
-const meta = (key: string, value: string, attr: 'name' | 'property' = 'name') =>
+const meta = (document: Document, key: string, value: string, attr: 'name' | 'property' = 'name') =>
   setHeadTag(
+    document,
     `meta[${attr}="${key}"]`,
     () => {
       const m = document.createElement('meta')
@@ -25,8 +28,9 @@ const meta = (key: string, value: string, attr: 'name' | 'property' = 'name') =>
     value,
   )
 
-const canonical = (href: string) =>
+const canonical = (document: Document, href: string) =>
   setHeadTag(
+    document,
     'link[rel="canonical"]',
     () => {
       const l = document.createElement('link')
@@ -43,24 +47,25 @@ type PageMeta = { title?: string; description?: string; noindex?: boolean }
  * Título, descripción, URL canónica, Open Graph y Twitter por página (SPA). El build ya deja
  * estas etiquetas en el HTML de cada ruta pública; aquí se mantienen al navegar sin recargar.
  */
-export function usePageMeta({ title, description = DEFAULT_DESCRIPTION, noindex = false }: PageMeta = {}) {
+export function usePageMeta(source: PageMeta | (() => PageMeta) = {}) {
   const { pathname } = useLocation()
-
-  useEffect(() => {
+  const document = inject(DOCUMENT)
+  effect(() => {
+    const { title, description = DEFAULT_DESCRIPTION, noindex = false } = typeof source === 'function' ? source() : source
     const text = fullTitle(title)
-    const origin = SITE.url || window.location.origin
-    const url = absoluteUrl(origin, pathname)
+    const origin = SITE.url || (IS_BROWSER ? window.location.origin : '')
+    const url = absoluteUrl(origin, pathname())
     const image = absoluteUrl(origin, OG_IMAGE_PATH)
     document.title = text
-    meta('description', description)
-    meta('robots', noindex ? 'noindex, follow' : 'index, follow')
-    meta('og:title', text, 'property')
-    meta('og:description', description, 'property')
-    meta('og:url', url, 'property')
-    meta('og:image', image, 'property')
-    meta('twitter:title', text)
-    meta('twitter:description', description)
-    meta('twitter:image', image)
-    canonical(url)
-  }, [title, description, noindex, pathname])
+    meta(document, 'description', description)
+    meta(document, 'robots', noindex ? 'noindex, follow' : 'index, follow')
+    meta(document, 'og:title', text, 'property')
+    meta(document, 'og:description', description, 'property')
+    meta(document, 'og:url', url, 'property')
+    meta(document, 'og:image', image, 'property')
+    meta(document, 'twitter:title', text)
+    meta(document, 'twitter:description', description)
+    meta(document, 'twitter:image', image)
+    canonical(document, url)
+  })
 }

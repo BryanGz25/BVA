@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { computed, effect, signal } from '@angular/core'
 import { HttpError } from '../services/httpClient'
 import {
   fetchAgentRuns,
@@ -16,113 +16,104 @@ import { panel, panelExtras } from '../content/es'
  * la prueba de un agente con su entrada de ejemplo. La entrada se valida como JSON antes de enviarla.
  */
 export function usePanelAgents() {
-  const [agents, setAgents] = useState<PanelAgent[]>([])
-  const [quotaExhausted, setQuotaExhausted] = useState(false)
-  const [configured, setConfigured] = useState(false)
-  const [runs, setRuns] = useState<AgentRunView[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(false)
-  const [tick, setTick] = useState(0)
-  const [open, setOpen] = useState<string | null>(null)
-  const [input, setInput] = useState('')
-  const [state, setState] = useState<{
-    status: 'idle' | 'sending' | 'ok' | 'error'
-    message: string
-  }>({ status: 'idle', message: '' })
+  const agents = signal<PanelAgent[]>([])
+  const quotaExhausted = signal(false)
+  const configured = signal(false)
+  const runs = signal<AgentRunView[]>([])
+  const loading = signal(true)
+  const error = signal(false)
+  const tick = signal(0)
+  const open = signal<string | null>(null)
+  const input = signal('')
+  const state = signal<{ status: 'idle' | 'sending' | 'ok' | 'error'; message: string }>({ status: 'idle', message: '' })
 
-  useEffect(() => {
+  effect((onCleanup) => {
+    tick()
     const controller = new AbortController()
-    setLoading(true)
-    setError(false)
+    onCleanup(() => controller.abort())
+    loading.set(true)
+    error.set(false)
     Promise.all([fetchAgents(controller.signal), fetchAgentRuns(controller.signal)])
       .then(([catalog, list]) => {
         // Primero los que tiene la empresa: es lo que más le interesa ver.
-        setAgents([...catalog.agents].sort((a, b) => Number(b.licensed) - Number(a.licensed)))
-        setConfigured(catalog.configured)
-        setRuns(list)
+        agents.set([...catalog.agents].sort((a, b) => Number(b.licensed) - Number(a.licensed)))
+        configured.set(catalog.configured)
+        runs.set(list)
       })
       .catch((e: unknown) => {
-        if (!controller.signal.aborted && !reportUnauthorized(e)) setError(true)
+        if (!controller.signal.aborted && !reportUnauthorized(e)) error.set(true)
       })
-      .finally(() => !controller.signal.aborted && setLoading(false))
-    return () => controller.abort()
-  }, [tick])
+      .finally(() => !controller.signal.aborted && loading.set(false))
+  })
 
-  const reload = useCallback(() => setTick((n) => n + 1), [])
-  const openTry = useCallback((agent: PanelAgent) => {
-    setOpen((current) => (current === agent.slug ? null : agent.slug))
-    setInput(JSON.stringify(agent.inputExample ?? {}, null, 2))
-    setState({ status: 'idle', message: '' })
-  }, [])
+  const reload = () => tick.update((n) => n + 1)
+  const openTry = (agent: PanelAgent) => {
+    open.update((current) => (current === agent.slug ? null : agent.slug))
+    input.set(JSON.stringify(agent.inputExample ?? {}, null, 2))
+    state.set({ status: 'idle', message: '' })
+  }
 
-  const run = useCallback(async () => {
-    if (!open) return
+  const run = async () => {
+    const slug = open()
+    if (!slug) return
     let body: unknown
     try {
-      body = JSON.parse(input)
+      body = JSON.parse(input())
     } catch {
-      setState({ status: 'error', message: panel.agents.badJson })
+      state.set({ status: 'error', message: panel.agents.badJson })
       return
     }
-    setQuotaExhausted(false)
-    setState({ status: 'sending', message: '' })
+    quotaExhausted.set(false)
+    state.set({ status: 'sending', message: '' })
     try {
-      const result = await runAgent(open, body)
-      setState({
-        status: 'ok',
-        message: result ? panel.agents.results[result.result] : panel.agents.done,
-      })
+      const result = await runAgent(slug, body)
+      state.set({ status: 'ok', message: result ? panel.agents.results[result.result] : panel.agents.done })
       reload()
     } catch (e) {
       reportUnauthorized(e)
-      setQuotaExhausted(e instanceof HttpError && e.code === 'quota_exhausted')
-      setState({
-        status: 'error',
-        message: (e instanceof HttpError && e.detail) || panel.agents.failed,
-      })
+      quotaExhausted.set(e instanceof HttpError && e.code === 'quota_exhausted')
+      state.set({ status: 'error', message: (e instanceof HttpError && e.detail) || panel.agents.failed })
       reload()
     }
-  }, [open, input, reload])
+  }
 
-  const [approving, setApproving] = useState<string | null>(null)
-  const [approveError, setApproveError] = useState('')
+  const approving = signal<string | null>(null)
+  const approveError = signal('')
   /** Aprueba una ejecución que quedó en «revisar» (owner o admin) y la actualiza en la bitácora. */
-  const approve = useCallback(async (id: string) => {
-    setApproving(id)
-    setApproveError('')
+  const approve = async (id: string) => {
+    approving.set(id)
+    approveError.set('')
     try {
       const approved = await approveRun(id)
-      setRuns((list) =>
-        list.map((r) =>
-          r.id === id
-            ? { ...r, approvedBy: approved.approvedBy, approvedAt: approved.approvedAt }
-            : r,
-        ),
+      runs.update((list) =>
+        list.map((r) => (r.id === id ? { ...r, approvedBy: approved.approvedBy, approvedAt: approved.approvedAt } : r)),
       )
     } catch (e) {
       reportUnauthorized(e)
-      setApproveError((e instanceof HttpError && e.detail) || panelExtras.agents.approveFailed)
+      approveError.set((e instanceof HttpError && e.detail) || panelExtras.agents.approveFailed)
     } finally {
-      setApproving(null)
+      approving.set(null)
     }
-  }, [])
+  }
 
   return {
-    quotaExhausted,
-    agents,
-    configured,
-    runs,
-    loading,
-    error,
+    quotaExhausted: quotaExhausted.asReadonly(),
+    agents: agents.asReadonly(),
+    licensed: computed(() => agents().filter((x) => x.licensed)),
+    configured: configured.asReadonly(),
+    runs: runs.asReadonly(),
+    loading: loading.asReadonly(),
+    error: error.asReadonly(),
     reload,
-    open,
+    open: open.asReadonly(),
     openTry,
     input,
-    setInput,
     run,
-    state,
+    state: state.asReadonly(),
     approve,
-    approving,
-    approveError,
+    approving: approving.asReadonly(),
+    approveError: approveError.asReadonly(),
   }
 }
+
+export type PanelAgentsState = ReturnType<typeof usePanelAgents>

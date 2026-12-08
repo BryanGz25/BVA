@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { signal } from '@angular/core'
 
 export type ChatMessage = { from: 'cliente' | 'agente'; text: string }
 export type SiteLegalDoc = 'privacidad' | 'cookies' | 'ia'
@@ -8,57 +8,30 @@ export type SiteLegalDoc = 'privacidad' | 'cookies' | 'ia'
  * reservar cita u hospedaje, dejar sus datos y conversar con el agente. Todo es local.
  */
 export function useSiteDemo(greeting: string) {
-  const [cart, setCart] = useState<string[]>([])
-  const [booking, setBooking] = useState({ service: 0, day: 0, time: 1, done: false })
-  const [rooms, setRooms] = useState<string[]>([])
-  const [chatOpen, setChatOpen] = useState(false)
-  const [messages, setMessages] = useState<ChatMessage[]>([{ from: 'agente', text: greeting }])
+  const cart = signal<string[]>([])
+  const booking = signal({ service: 0, day: 0, time: 1, done: false })
+  const rooms = signal<string[]>([])
+  const chatOpen = signal(false)
+  const messages = signal<ChatMessage[]>([{ from: 'agente', text: greeting }])
   /** Documento legal abierto en el pie de la página del cliente. */
-  const [legal, setLegal] = useState<SiteLegalDoc | null>(null)
-
-  const openLegal = useCallback((doc: SiteLegalDoc) => setLegal((current) => (current === doc ? null : doc)), [])
-  const closeLegal = useCallback(() => setLegal(null), [])
-
-  const addToCart = useCallback((name: string) => {
-    setCart((list) => (list.includes(name) ? list : [...list, name]))
-  }, [])
-
-  const pick = useCallback((key: 'service' | 'day' | 'time', index: number) => {
-    setBooking((b) => ({ ...b, [key]: index, done: false }))
-  }, [])
-
-  const confirmBooking = useCallback(() => setBooking((b) => ({ ...b, done: true })), [])
-  const bookRoom = useCallback(
-    (name: string) => setRooms((list) => (list.includes(name) ? list : [...list, name])),
-    [],
-  )
-  const toggleChat = useCallback(() => setChatOpen((v) => !v), [])
-  const ask = useCallback((question: string, answer: string) => {
-    setMessages((list) => {
-      const next: ChatMessage[] = [
-        ...list,
-        { from: 'cliente', text: question },
-        { from: 'agente', text: answer },
-      ]
-      return next.slice(-8)
-    })
-  }, [])
+  const legal = signal<SiteLegalDoc | null>(null)
 
   return {
-    cart,
-    addToCart,
-    booking,
-    pick,
-    confirmBooking,
-    rooms,
-    bookRoom,
-    legal,
-    openLegal,
-    closeLegal,
-    chatOpen,
-    toggleChat,
-    messages,
-    ask,
+    cart: cart.asReadonly(),
+    addToCart: (name: string) => cart.update((list) => (list.includes(name) ? list : [...list, name])),
+    booking: booking.asReadonly(),
+    pick: (key: 'service' | 'day' | 'time', index: number) => booking.update((b) => ({ ...b, [key]: index, done: false })),
+    confirmBooking: () => booking.update((b) => ({ ...b, done: true })),
+    rooms: rooms.asReadonly(),
+    bookRoom: (name: string) => rooms.update((list) => (list.includes(name) ? list : [...list, name])),
+    legal: legal.asReadonly(),
+    openLegal: (doc: SiteLegalDoc) => legal.update((current) => (current === doc ? null : doc)),
+    closeLegal: () => legal.set(null),
+    chatOpen: chatOpen.asReadonly(),
+    toggleChat: () => chatOpen.update((v) => !v),
+    messages: messages.asReadonly(),
+    ask: (question: string, answer: string) =>
+      messages.update((list) => [...list, { from: 'cliente' as const, text: question }, { from: 'agente' as const, text: answer }].slice(-8)),
   }
 }
 

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { signal } from '@angular/core'
 import { registerTenant, type RegisterReply, type Sector } from '../services/accountService'
 import { companyProblem, registerProblem } from '../utils/account'
 import { currentLegalVersions, forgetLegalVersions } from '../services/legalService'
@@ -20,35 +20,32 @@ export type RegisterStep = 0 | 1
 
 /** Alta pública de una empresa en dos pasos. Ya no se pide identificador: el servidor lo crea a partir del nombre. */
 export function useRegisterForm() {
-  const [values, setValues] = useState(EMPTY)
-  const [step, setStep] = useState<RegisterStep>(0)
-  const [created, setCreated] = useState<RegisterReply['tenant'] | null>(null)
+  const values = signal<RegisterFormValues>({ ...EMPTY })
+  const step = signal<RegisterStep>(0)
+  const created = signal<RegisterReply['tenant'] | null>(null)
   const { state, run, fail, clear } = useSubmit()
 
-  const change = useCallback(
-    <K extends keyof RegisterFormValues>(key: K, value: RegisterFormValues[K]) => {
-      setValues((current) => ({ ...current, [key]: value }))
-    },
-    [],
-  )
+  const change = <K extends keyof RegisterFormValues>(key: K, value: RegisterFormValues[K]) => {
+    values.update((current) => ({ ...current, [key]: value }))
+  }
 
-  const next = useCallback(() => {
-    const problem = companyProblem(values)
+  const next = () => {
+    const problem = companyProblem(values())
     if (problem) return fail(problem)
     clear()
-    setStep(1)
-  }, [values, fail, clear])
+    step.set(1)
+  }
 
-  const back = useCallback(() => {
+  const back = () => {
     clear()
-    setStep(0)
-  }, [clear])
+    step.set(0)
+  }
 
-  const submit = useCallback(async () => {
-    if (step === 0) return next()
-    const problem = registerProblem(values)
+  const submit = async () => {
+    if (step() === 0) return next()
+    const problem = registerProblem(values())
     if (problem) return fail(problem)
-    const { terms, privacy, marketing, ...data } = values
+    const { terms, privacy, marketing, ...data } = values()
     await run(async () => {
       const legal = await currentLegalVersions()
       const reply = await registerTenant({
@@ -61,9 +58,9 @@ export function useRegisterForm() {
         forgetLegalVersions(error)
         throw error
       })
-      setCreated(reply.tenant)
+      created.set(reply.tenant)
     })
-  }, [step, next, values, run, fail])
+  }
 
   return { values, change, step, next, back, submit, state, created }
 }

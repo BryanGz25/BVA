@@ -1,51 +1,68 @@
-import { useEffect, useRef, useState } from 'react'
+import { effect, signal, untracked } from '@angular/core'
 import { crm } from '../content/es'
 import { addStop, fetchStops, markStop, reorderStops, type RouteStop } from '../services/logisticsService'
 import { HttpError } from '../services/httpClient'
 
-export function useLogisticsRoute(id: string | number) {
-  const [stops, setStops] = useState<RouteStop[]>([])
-  const [address, setAddress] = useState('')
-  const [orderId, setOrderId] = useState('')
-  const [busy, setBusy] = useState(true)
-  const [error, setError] = useState('')
-  const locked = useRef(false)
-  const generation = useRef(0)
-  useEffect(() => {
+export function useLogisticsRoute(id: () => string | number) {
+  const stops = signal<RouteStop[]>([])
+  const address = signal('')
+  const orderId = signal('')
+  const busy = signal(true)
+  const error = signal('')
+  let locked = false
+  let generation = 0
+
+  effect((onCleanup) => {
+    const current = id()
     const controller = new AbortController()
-    generation.current++
-    setBusy(true)
-    setError('')
-    setStops([])
-    fetchStops(id, controller.signal).then((data) => { if (!controller.signal.aborted) setStops(data.items) })
-      .catch(() => { if (!controller.signal.aborted) setError(crm.failed) })
-      .finally(() => { if (!controller.signal.aborted) setBusy(false) })
-    return () => controller.abort()
-  }, [id])
+    onCleanup(() => controller.abort())
+    untracked(() => {
+      generation++
+      busy.set(true)
+      error.set('')
+      stops.set([])
+    })
+    fetchStops(current, controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) stops.set(data.items)
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) error.set(crm.failed)
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) busy.set(false)
+      })
+  })
+
   async function save(action: () => Promise<void>) {
-    if (locked.current) return
-    locked.current = true
-    const current = generation.current
-    setBusy(true)
-    setError('')
+    if (locked) return
+    locked = true
+    const current = generation
+    busy.set(true)
+    error.set('')
     try {
       await action()
-      const data = await fetchStops(id)
-      if (current === generation.current) setStops(data.items)
+      const data = await fetchStops(id())
+      if (current === generation) stops.set(data.items)
     } catch (e) {
-      if (current === generation.current) setError(e instanceof HttpError && e.detail ? e.detail : crm.failed)
+      if (current === generation) error.set(e instanceof HttpError && e.detail ? e.detail : crm.failed)
     } finally {
-      locked.current = false
-      if (current === generation.current) setBusy(false)
+      locked = false
+      if (current === generation) busy.set(false)
     }
   }
-  const add = () => save(async () => { await addStop(id, address, orderId); setAddress(''); setOrderId('') })
-  const mark = (stop: RouteStop, status: RouteStop['status']) => save(() => markStop(id, stop.id, status))
+  const add = () =>
+    save(async () => {
+      await addStop(id(), address(), orderId())
+      address.set('')
+      orderId.set('')
+    })
+  const mark = (stop: RouteStop, status: RouteStop['status']) => save(() => markStop(id(), stop.id, status))
   const move = (index: number, delta: number) => {
-    const next = [...stops]
+    const next = [...stops()]
     if (index + delta < 0 || index + delta >= next.length) return Promise.resolve()
     ;[next[index], next[index + delta]] = [next[index + delta], next[index]]
-    return save(() => reorderStops(id, next.map((stop) => stop.id)))
+    return save(() => reorderStops(id(), next.map((stop) => stop.id)))
   }
-  return { stops, address, setAddress, orderId, setOrderId, busy, error, add, move, mark }
+  return { stops: stops.asReadonly(), address, orderId, busy: busy.asReadonly(), error: error.asReadonly(), add, move, mark }
 }

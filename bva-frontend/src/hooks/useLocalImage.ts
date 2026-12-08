@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ChangeEvent } from 'react'
+import { DestroyRef, inject, signal } from '@angular/core'
 import { PREVIEW_LIMITS } from '../config/blankPreview'
 import { imageUpload } from '../content/es'
 
@@ -7,38 +7,40 @@ import { imageUpload } from '../content/es'
  * (blob:) y nunca se sube a ningún servidor. La URL se libera al cambiarla, al quitarla y al salir.
  */
 export function useLocalImage() {
-  const [url, setUrl] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const url = signal<string | null>(null)
+  const error = signal<string | null>(null)
 
-  useEffect(
-    () => () => {
-      if (url) URL.revokeObjectURL(url)
-    },
-    [url],
-  )
+  const release = () => {
+    const current = url()
+    if (current) URL.revokeObjectURL(current)
+  }
+  inject(DestroyRef).onDestroy(release)
 
-  const onFile = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    event.target.value = ''
+  const onFile = (event: Event) => {
+    const input = event.target as HTMLInputElement
+    const file = input.files?.[0]
+    input.value = ''
     if (!file) return
     if (!file.type.startsWith('image/')) {
-      setError(imageUpload.notImage)
+      error.set(imageUpload.notImage)
       return
     }
     if (file.size > PREVIEW_LIMITS.maxLogoBytes) {
-      setError(imageUpload.tooBig)
+      error.set(imageUpload.tooBig)
       return
     }
-    setError(null)
-    setUrl(URL.createObjectURL(file))
-  }, [])
+    error.set(null)
+    release()
+    url.set(URL.createObjectURL(file))
+  }
 
-  const remove = useCallback(() => {
-    setUrl(null)
-    setError(null)
-  }, [])
+  const remove = () => {
+    release()
+    url.set(null)
+    error.set(null)
+  }
 
-  return { url, error, onFile, remove }
+  return { url: url.asReadonly(), error: error.asReadonly(), onFile, remove }
 }
 
 export type LocalImage = ReturnType<typeof useLocalImage>

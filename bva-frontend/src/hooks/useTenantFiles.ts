@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { computed, signal } from '@angular/core'
 import { useAction, useResource } from './useResource'
 import { deleteFile, downloadFile, fetchFiles, uploadFile, type TenantFile } from '../services/filesService'
 import { fileProblem, fileRights } from '../utils/tenantFiles'
@@ -29,56 +29,55 @@ function save(blob: Blob, name: string) {
 }
 
 /** Archivos de la empresa: lista, subida, descarga y borrado (con confirmación). */
-export function useTenantFiles(role: TenantRole) {
-  const rights = fileRights(role)
-  const [page, setPage] = useState(1)
-  const [asking, setAsking] = useState<TenantFile | null>(null)
-  const [downloading, setDownloading] = useState<string | null>(null)
-  const fetcher = useCallback((signal: AbortSignal) => fetchFiles(page, signal), [page])
-  const resource = useResource(fetcher)
+export function useTenantFiles(role: () => TenantRole) {
+  const rights = computed(() => fileRights(role()))
+  const page = signal(1)
+  const asking = signal<TenantFile | null>(null)
+  const downloading = signal<string | null>(null)
+  const resource = useResource((signal) => fetchFiles(page(), signal))
   const action = useAction(text.failed)
 
   const upload = async (file: File | undefined) => {
-    if (!file || action.busy || !rights.upload) return
+    if (!file || action.busy() || !rights().upload) return
     const problem = fileProblem(file.name, file.size)
     if (problem) return action.fail(text.problems[problem])
     const ok = await action.run(async () => uploadFile(file.name, await readBase64(file)), text.uploaded(file.name))
     if (ok) {
-      setPage(1)
+      page.set(1)
       resource.reload()
     }
   }
 
   const download = async (file: TenantFile) => {
-    if (!rights.download || downloading) return
-    setDownloading(file.id)
+    if (!rights().download || downloading()) return
+    downloading.set(file.id)
     const ok = await action.run(async () => save(await downloadFile(file.id), file.name))
     if (!ok) action.fail(text.downloadFailed)
-    setDownloading(null)
+    downloading.set(null)
   }
 
   const confirmRemove = async () => {
-    if (!asking || action.busy) return
-    const target = asking
+    const target = asking()
+    if (!target || action.busy()) return
     const ok = await action.run(() => deleteFile(target.id), text.removed(target.name))
-    setAsking(null)
+    asking.set(null)
     if (ok) resource.reload()
   }
 
   return {
     ...resource,
-    items: resource.data?.items ?? [],
-    pages: resource.data?.pages ?? 1,
+    items: computed(() => resource.data()?.items ?? []),
+    pages: computed(() => resource.data()?.pages ?? 1),
     rights,
     action,
-    page,
-    setPage,
-    asking,
-    ask: (file: TenantFile) => setAsking(file),
-    cancel: () => setAsking(null),
+    page: page.asReadonly(),
+    setPage: (n: number) => page.set(n),
+    asking: asking.asReadonly(),
+    ask: (file: TenantFile) => asking.set(file),
+    cancel: () => asking.set(null),
     confirmRemove,
     upload,
     download,
-    downloading,
+    downloading: downloading.asReadonly(),
   }
 }

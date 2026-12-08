@@ -1,14 +1,14 @@
+import { ENV } from './env'
 // Datos públicos del sitio. Se configuran con VITE_* en .env (son públicos, no secretos).
 // Sin valor, lo que depende de ellos no se muestra (p. ej. sin WhatsApp no hay botón de WhatsApp).
-// `?? {}`: el plugin de build (vite.config.ts) importa estos archivos fuera de Vite, sin import.meta.env.
-const env: Partial<Record<string, string>> = import.meta.env ?? {}
+const env: Partial<Record<string, string>> = ENV.vars
 
 /** Lee una variable pública sin espacios; vacía = no configurada. */
 const read = (name: string): string => (env[name] ?? '').trim()
 
 /** Solo en desarrollo: número de relleno (el build de producción lo rechaza, ver build/envCheck.ts). */
 const DEV_WHATSAPP = '50688888888'
-const isDev = Boolean((import.meta.env as { DEV?: boolean } | undefined)?.DEV)
+const isDev = ENV.dev
 
 export const SITE = Object.freeze({
   name: 'BVA Business Solutions',

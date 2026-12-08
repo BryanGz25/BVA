@@ -1,4 +1,4 @@
-import { useCallback, useState, type FormEvent } from 'react'
+import { signal } from '@angular/core'
 import { useAction } from './useResource'
 import { createTenant, type ApiIndustry, type ApiTenant } from '../services/adminTenantService'
 import { toSlug, validateTenantForm, type TenantFormErrors, type TenantFormValues } from '../utils/adminTenant'
@@ -8,34 +8,30 @@ const EMPTY: TenantFormValues = { name: '', slug: '', industry: 'other', color: 
 
 /** Alta real de una empresa. El identificador se propone a partir del nombre mientras no se edite a mano. */
 export function useAdminNewTenant(onCreated: (tenant: ApiTenant) => void) {
-  const [values, setValues] = useState(EMPTY)
-  const [errors, setErrors] = useState<TenantFormErrors>({})
-  const [slugTouched, setSlugTouched] = useState(false)
+  const values = signal<TenantFormValues>(EMPTY)
+  const errors = signal<TenantFormErrors>({})
+  const slugTouched = signal(false)
   const action = useAction(adminLive.saveError)
 
-  const set = useCallback(
-    (key: keyof TenantFormValues, value: string) => {
-      if (key === 'slug') setSlugTouched(true)
-      setValues((v) => ({ ...v, [key]: value, ...(key === 'name' && !slugTouched ? { slug: toSlug(value) } : {}) }))
-      setErrors((e) => ({ ...e, [key]: undefined, owner: undefined }))
-    },
-    [slugTouched],
-  )
+  const set = (key: keyof TenantFormValues, value: string) => {
+    if (key === 'slug') slugTouched.set(true)
+    values.update((v) => ({ ...v, [key]: value, ...(key === 'name' && !slugTouched() ? { slug: toSlug(value) } : {}) }))
+    errors.update((e) => ({ ...e, [key]: undefined, owner: undefined }))
+  }
 
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const found = validateTenantForm(values)
-    setErrors(found)
+  const submit = async (event?: Event) => {
+    event?.preventDefault()
+    const v = values()
+    const found = validateTenantForm(v)
+    errors.set(found)
     if (Object.keys(found).length > 0) return
-    const owner = values.ownerEmail.trim()
-      ? { email: values.ownerEmail.trim(), fullName: values.ownerName.trim(), password: values.ownerPassword }
-      : undefined
+    const owner = v.ownerEmail.trim() ? { email: v.ownerEmail.trim(), fullName: v.ownerName.trim(), password: v.ownerPassword } : undefined
     await action.run(async () => {
       const tenant = await createTenant({
-        name: values.name.trim(),
-        slug: values.slug,
-        industry: values.industry as ApiIndustry,
-        primaryColor: values.color,
+        name: v.name.trim(),
+        slug: v.slug,
+        industry: v.industry as ApiIndustry,
+        primaryColor: v.color,
         owner,
       })
       onCreated(tenant)

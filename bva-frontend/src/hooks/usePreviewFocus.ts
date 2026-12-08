@@ -1,9 +1,9 @@
-import { useEffect, type RefObject } from 'react'
-import { useReducedMotion } from '../context/MotionContext'
+import { effect } from '@angular/core'
+import { useReducedMotion } from '../context/motion'
 
 type PreviewFocusOptions = {
   /** Repite el desplazamiento cuando cambia (por ejemplo, de computadora a celular). */
-  trigger?: unknown
+  trigger?: () => unknown
   /** Sin zona: true vuelve al inicio del marco; false lo deja donde está. */
   resetWithoutZone?: boolean
 }
@@ -13,18 +13,21 @@ type PreviewFocusOptions = {
  * Solo desplaza el marco, nunca la página completa.
  */
 export function usePreviewFocus(
-  frameRef: RefObject<HTMLElement>,
-  zone: string | null,
+  frame: () => HTMLElement | null | undefined,
+  zone: () => string | null,
   { trigger, resetWithoutZone = true }: PreviewFocusOptions = {},
 ) {
   const reduced = useReducedMotion()
 
-  useEffect(() => {
-    const frame = frameRef.current
-    if (!frame) return
-    if (!zone && !resetWithoutZone) return
-    const target = zone ? frame.querySelector<HTMLElement>(`[data-zone="${zone}"]`) : null
+  effect(() => {
+    const el = frame()
+    const current = zone()
+    trigger?.()
+    const smooth = !reduced()
+    if (!el) return
+    if (!current && !resetWithoutZone) return
+    const target = current ? el.querySelector<HTMLElement>(`[data-zone="${current}"]`) : null
     const top = target ? target.offsetTop - 16 : 0
-    frame.scrollTo?.({ top: Math.max(top, 0), behavior: reduced ? 'auto' : 'smooth' })
-  }, [frameRef, zone, trigger, resetWithoutZone, reduced])
+    el.scrollTo?.({ top: Math.max(top, 0), behavior: smooth ? 'smooth' : 'auto' })
+  })
 }

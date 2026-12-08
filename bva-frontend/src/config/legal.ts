@@ -1,7 +1,7 @@
+import { ENV } from './env'
 import { ANALYTICS, SITE, type AnalyticsProvider } from './site'
 
-// `?? {}`: el plugin de build importa este archivo fuera de Vite, sin import.meta.env.
-const env: Partial<Record<string, string>> = import.meta.env ?? {}
+const env: Partial<Record<string, string>> = ENV.vars
 
 /**
  * DATOS LEGALES DE LA EMPRESA: se configuran con estas variables públicas (no son secretas) en
