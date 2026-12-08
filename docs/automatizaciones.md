@@ -90,4 +90,6 @@ Prueba en una instalación de n8n:
 
 El flujo no conserva datos de ejecuciones exitosas, fallidas ni manuales en su configuración exportada; revise también las políticas de retención del buzón y de la bitácora. La validación automatizada del JSON, sus conexiones, extracción y firma está en `bva-backend/test/invoiceWorkflow.test.ts` y `bva-backend/test/invoiceWebhook.test.ts`. La importación y conexión real a IMAP/PDF requieren la instancia de n8n y sus credenciales.
 
+Este circuito atiende el buzón global de BVA y termina en **Facturas recibidas** de `/admin`. El agente Facturas se ejecuta desde el panel de una empresa con su propio texto o XML. Para comprobar los dos recorridos, use el [guion de entrega](agentes/Guion_de_demo_FWD.md).
+
 Referencia del disparador: [documentación oficial de IMAP de n8n](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.emailimap/).

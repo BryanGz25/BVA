@@ -70,7 +70,7 @@ Un nombre, teléfono o correo escrito en el mensaje no prueba quién escribe. `a
 { "mensaje": "¿Qué citas tengo?", "canal": "whatsapp", "contactoVerificado": { "telefono": "+50688881234" } }
 ```
 
-- Lo llena el backend o el integrador del canal con un dato comprobado (número que firmó el canal, correo de una sesión). **Nunca** se copia del mensaje ni de un formulario público: quien exponga el agente al público debe descartar el campo que venga del visitante.
+- Es un campo interno que debe derivarse de una identidad comprobada por el servidor. La ruta pública del agente valida la sesión o el token de agente y rechaza este campo con HTTP 400.
 - `contacto` (lo que la persona dice de sí misma) sirve solo para registrar un prospecto.
 - Sin contacto verificado, las herramientas de clientes no existen en esa ejecución.
 - Con él, `buscar_clientes` no recibe parámetros y devuelve solo las fichas cuyo teléfono o correo coincide exactamente; `citas_de_cliente` rechaza cualquier otro id. Se aplica en código (`toolsFor` del agente y `verifiedCustomerTools`).
@@ -132,7 +132,7 @@ Límites a tener en cuenta con DeepSeek: no lee ni genera imágenes (el lector d
 
 ## Comandos
 
-El canal de WhatsApp tiene una [integración WAHA para el backend de BVA](../docs/whatsapp-waha.md).
+El canal de WhatsApp tiene una [integración WAHA para el backend de BVA](../docs/whatsapp-waha.md). Para preparar la entrega, siga el [guion de demostración con datos sintéticos](../docs/agentes/Guion_de_demo_FWD.md).
 
 ```bash
 npm install
@@ -148,6 +148,6 @@ npm run build   # genera dist/, que es lo que importa el backend
 3. Si necesita datos nuevos, agregar el método a `AgentDataPort` (`src/core/types.ts`) e implementarlo en `bva-backend/src/services/agentDataPort.ts`, siempre filtrando por `tenantId`.
 4. Probar con `npm test`. Al arrancar, el backend lo agrega solo a la tabla `agents`.
 
-## Contacto verificado desde la API
+## Contacto verificado en WhatsApp
 
-`contactoVerificado` en `POST /api/agents/support/run` solo debe enviarlo una integración del servidor que haya comprobado el canal. El webhook de WhatsApp del backend lo arma con el número firmado por WAHA (ver [docs/whatsapp-waha.md](../docs/whatsapp-waha.md)).
+El webhook de WhatsApp del backend deriva el contacto del número firmado por WAHA en chats individuales que lo incluyen. Su automatización limita las herramientas al catálogo público de la empresa. [Guía de WAHA](../docs/whatsapp-waha.md)

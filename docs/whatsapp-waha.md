@@ -27,18 +27,25 @@ Está implementada con MySQL y el ORM. Queda apagada hasta configurar las variab
 
 El número de un chat `@c.us`, probado por la firma de WAHA, se entrega al agente como `contactoVerificado`. En WhatsApp las herramientas siguen limitadas al catálogo público.
 
-`POST /api/agents/:slug/run` también acepta `contactoVerificado`: solo debe enviarlo una integración del servidor que haya comprobado el canal, nunca un formulario o un texto que escribe la persona.
+`POST /api/agents/support/run` rechaza con HTTP 400 el campo `contactoVerificado` enviado por una sesión o un token de agente autorizado. El webhook de WAHA deriva la identidad de la sesión y el remitente autenticados.
 
-Pendiente: pantalla de la bandeja y de reglas fijas, reproceso de mensajes que quedaron `pending` o `processing` tras un reinicio, y registro en `agent_runs` del consumo de estas respuestas.
+La bandeja y las reglas fijas se administran desde **WhatsApp** en `/panel`. Cada respuesta con IA registra consumo y duración en `agent_runs`. Al reiniciar se retoman los mensajes `pending`. Los mensajes que quedaron en `processing` pasan a `uncertain` para revisión humana.
 
 ## Agente WAHA
 
 El agente responde con IA según la función configurada para la empresa, por ejemplo atención al cliente u orientación comercial. Puede consultar el catálogo público si la empresa habilita la herramienta. Una regla de texto activa puede responder directamente a una consulta conocida, como el horario, y ahorrar una llamada al modelo. Cuando ninguna regla coincide, se usa el motor de IA de BVA. Una respuesta de IA requiere un resultado válido y sin escalamiento para enviarse.
 
-`WahaAutomationStore.authorize` debe consultar en el servidor si la empresa tiene el agente WAHA activo y si le pertenece la sesión. La compra o activación del token desde la página principal debe otorgar esa habilitación a la empresa. Validar el token en BVA y guardar la habilitación con su vigencia y revocación. WhatsApp solo aporta el mensaje y la sesión firmada. El token comercial y las credenciales permanecen en BVA.
+`WahaAutomationStore.authorize` verifica en el servidor la asociación de la sesión, el estado de la empresa, el módulo y la licencia. WhatsApp aporta el mensaje y la sesión firmada. Las credenciales permanecen en BVA.
 
 El almacén autorizado devuelve el rol, las herramientas permitidas y el contexto filtrado por empresa. Si habilita `buscar_catalogo`, el puerto de datos debe exponer únicamente productos, servicios y precios públicos de esa empresa. El rol configurado orienta la respuesta y los permisos de herramientas se aplican en código: en WhatsApp el agente solo puede usar `buscar_catalogo`, nunca datos de clientes.
 
-El almacén carga las reglas activas en orden de prioridad, reclama el mensaje de forma atómica y registra el resultado como `sent`, `review`, `failed`, `disabled` o `uncertain`. Implementar el reclamo como una transición condicional en Supabase o con una transacción en Cloud Firestore. Derivar `review` a una persona y revisar reclamos interrumpidos o resultados inciertos antes de reenviar.
+El almacén carga las reglas en orden de creación, reclama el mensaje con una actualización condicional en MySQL y registra el resultado como `sent`, `review`, `failed`, `disabled` o `uncertain`. Derive `review` a una persona y compruebe si el destinatario recibió un mensaje `uncertain` antes de reenviar.
+
+## Prueba en una sesión de ensayo
+
+1. Cree una regla para el texto «horario» y escriba desde un número de prueba autorizado. Compruebe una respuesta y el estado `sent` en la bandeja. La regla fija no consume una ejecución de IA.
+2. Envíe una consulta de catálogo y una queja. Compruebe el registro de consumo para la ejecución de IA y el estado `review` de la queja escalada.
+3. Repita en ensayo el mismo evento firmado con el mismo identificador. Compruebe que aparece una sola fila y que se envía una sola respuesta.
+4. Simule un envío interrumpido y reinicie. Compruebe la transición de `processing` a `uncertain` y confirme que el destinatario no recibe otro mensaje. Compruebe también que un mensaje que seguía en `pending` se toma al arrancar.
 
 La sesión real de WhatsApp debe conectarla el operador. WAHA es una integración no oficial y su uso puede provocar bloqueos de cuenta. [Eventos de WAHA](https://waha.devlike.pro/docs/how-to/events/) · [Envío de mensajes](https://waha.devlike.pro/docs/how-to/send-messages/) · [WAHA](https://waha.devlike.pro/)

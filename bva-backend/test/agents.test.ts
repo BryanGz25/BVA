@@ -201,6 +201,49 @@ test('una falla del proveedor responde 502 y también queda en la bitácora', as
   assert.doesNotMatch(body.run.error, /caído/)
 })
 
+test('Atención reserva el contacto verificado al canal autenticado, incluso con un token del agente', async () => {
+  await license(ids.clinic, 'atencion')
+  const scoped = await api('POST', '/agent-tokens', {
+    auth: ownerSession, body: { name: 'Atención de prueba', agents: ['atencion'] },
+  })
+  assert.equal(scoped.status, 201)
+  const input = {
+    mensaje: 'Quisiera consultar mis citas',
+    canal: 'whatsapp',
+    contactoVerificado: { telefono: '+50688881234' },
+  }
+  const before = llmCalls
+  const runs = await m.AgentRun.count()
+  for (const auth of [ownerSession, scoped.body.token as string]) {
+    const response = await api('POST', '/agents/support/run', { auth, body: input })
+    assert.equal(response.status, 400)
+    assert.match(response.body.error, /canal de atención autenticado/)
+  }
+  assert.equal((await api('POST', '/agents/atencion/run', { auth: ownerSession, body: input })).status, 400)
+  assert.equal(llmCalls, before)
+  assert.equal(await m.AgentRun.count(), runs)
+
+  finalOutput = {
+    respuesta: 'Una persona de la empresa puede confirmarle la cita.', intencion: 'cita',
+    escalar: true, motivoEscalamiento: 'El canal requiere confirmación humana', prospectoId: null,
+  }
+  let tools: string[] = []
+  setLlmClientForTests({
+    async chat(request) {
+      tools = request.tools.map((tool) => tool.function.name)
+      return fakeLlm.chat(request)
+    },
+  })
+  const declared = await api('POST', '/agents/support/run', {
+    auth: scoped.body.token,
+    body: { mensaje: input.mensaje, canal: input.canal, contacto: input.contactoVerificado },
+  })
+  assert.equal(declared.status, 200)
+  assert.equal(declared.body.run.result, 'revisar')
+  assert.ok(tools.includes('registrar_prospecto'))
+  assert.ok(!tools.includes('buscar_clientes') && !tools.includes('citas_de_cliente'))
+})
+
 /* ---------- Tokens desde la plataforma ---------- */
 
 test('el dueño crea un token y el agente trabaja solo con él, dentro de su alcance', async () => {
@@ -274,6 +317,7 @@ test('la bitácora respeta empresa y rol, y la aprobación solo aplica a "revisa
   assert.ok(all.body.runs.length > mine.body.runs.length)
   assert.ok(mine.body.runs.every((r: { userId: string }) => r.userId === ids.collab))
   assert.ok(audit.body.runs.length >= 1 && audit.body.runs.every((r: { result: string }) => r.result === 'revisar'))
+  assert.ok(audit.body.runs.every((r: object) => !Object.hasOwn(r, 'output')))
   assert.equal(other.body.runs.length, 0)
   assert.equal((await api('GET', '/agent-runs?result=malo', { auth: ownerSession })).status, 400)
 

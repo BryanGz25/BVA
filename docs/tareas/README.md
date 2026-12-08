@@ -21,6 +21,7 @@ Cada tarea tiene una sola persona o agente a cargo. Para que nadie repita trabaj
 | ~~[C9. Logística: borrar y rutas de reparto](codex-9-logistica.md)~~ | Codex | `feat/codex-logistica` | `logisticsController.ts`, `routes/crm.ts`, pantalla de Logística, migración | hecho por Codex, rama feat/codex-logistica |
 | ~~[C10. Suscripción vigente y pruebas del script admin](codex-10-suscripcion-admin.md)~~ | Codex | `feat/codex-suscripcion-vigente` | middleware nuevo, rutas de la matriz, `scripts/admin.ts` | hecho por Codex |
 | ~~Validación por middleware en el resto de rutas~~ | Claude | `Angel-bryan` | controladores, rutas, `validators/`, `services/` | hecho el 04/12 |
+| Cierre de agentes para FWD | Codex | `feat/cierre-agentes` | validador de agentes, pruebas y guion de demo | Cambio de identidad y pruebas locales en la rama. Pendientes las pruebas con proveedor de IA, WAHA y n8n/IMAP de ensayo |
 | Separar `es.ts` por página | — | después, en solitario | todo el frontend | En espera |
 | `POST /pages`, mapa de flota, expediente de pacientes | equipo | — | — | Falta decisión del equipo |
 
