@@ -16,7 +16,7 @@ const legalVersion =
   }
 
 /**
- * POST /tenants/register { companyName, slug, sector, fullName, email, password, termsAccepted,
+ * POST /tenants/register { companyName, slug?, sector, fullName, email, password, termsAccepted,
  * privacyAccepted, termsVersion, privacyVersion, marketingAccepted? }. La contraseña pasa por la
  * política del modelo; si el identificador está libre lo decide el controlador.
  */
@@ -28,11 +28,13 @@ export const registrationSchema = {
   termsVersion: legalVersion('Versión de los términos'),
   privacyVersion: legalVersion('Versión de la política'),
   companyName: ((value) => text(value, 'Nombre de la empresa', 150, 2)) satisfies FieldRule<string>,
+  /** Opcional: si no viene, el servidor lo crea a partir del nombre (ya no se pide en el registro). */
   slug: ((value) => {
+    if (value === undefined || value === null || value === '') return null
     const slug = text(value, 'Identificador', 63, 3).toLowerCase()
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) throw bad('Identificador: use minúsculas, números y guiones')
     return slug
-  }) satisfies FieldRule<string>,
+  }) satisfies FieldRule<string | null>,
   sector: ((value) => oneOf(value, TENANT_INDUSTRIES, 'Sector')) satisfies FieldRule<(typeof TENANT_INDUSTRIES)[number]>,
   fullName: ((value) => text(value, 'Nombre', 120, 2)) satisfies FieldRule<string>,
   email: ((value) => email(value)) satisfies FieldRule<string>,

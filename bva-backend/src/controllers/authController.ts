@@ -1,44 +1,41 @@
 import type { Request, Response } from 'express'
 import { config } from '../config/env.js'
-import { Tenant, User } from '../models/index.js'
+import { User } from '../models/index.js'
 import { TenantModule } from '../models/platform.js'
 import { Session } from '../models/security.js'
 import { AuditLog } from '../models/security.js'
 import { auditContext } from '../utils/audit.js'
 import { clearSessionCookie } from '../utils/cookies.js'
 import { HttpError } from '../utils/httpError.js'
-import { loginWithPassword } from '../utils/loginFlow.js'
+import { loginByEmail } from '../services/loginAccounts.js'
 import { rehashIfWeak } from '../utils/password.js'
 import { validated } from '../middlewares/validateRequest.js'
 import type { loginSchema } from '../validators/auth.js'
 
 /**
- * POST /api/auth/login  { tenantSlug, email, password }
- * Entrega la sesión en una cookie HttpOnly (no en el cuerpo) y responde { user, session }.
+ * POST /api/auth/login  { email, password, tenantSlug? }
+ * Basta el correo y la contraseña: sirve para el equipo de un negocio y para el de BVA.
+ * Entrega la sesión en una cookie HttpOnly (no en el cuerpo) y responde { kind, user | admin, session }.
+ * Si el correo tiene cuenta con esa contraseña en varios negocios, no abre sesión: responde
+ * { kind: 'choose', tenants } y la web reenvía el ingreso con el `tenantSlug` elegido.
  * Cualquier fallo devuelve el mismo mensaje; los intentos fallidos suman al bloqueo.
  */
 export async function login(req: Request, res: Response): Promise<void> {
   const { tenantSlug, email, password } = validated<typeof loginSchema>(res)
 
-  const tenant = await Tenant.findActiveBySlug(tenantSlug)
-  const user = tenant ? await User.scope('withPassword').findOne({ where: { tenantId: tenant.id, email: email.trim().toLowerCase() } }) : null
-
-  await loginWithPassword(req, res, {
-    kind: 'user',
-    tenantId: tenant?.id ?? null,
-    identifier: email.trim().toLowerCase(),
-    password,
-    account: user
-      ? { id: user.id, passwordHash: user.passwordHash, active: user.status === 'active', role: user.role, label: user.email }
-      : null,
-  })
-  if (!user) throw new HttpError(401, 'No fue posible iniciar sesión') // inalcanzable: loginWithPassword ya lanzó
-
-  user.lastLoginAt = new Date()
-  const renewed = await rehashIfWeak(user.passwordHash, password)
-  if (renewed) user.passwordHash = renewed
-  await user.save()
-  res.json({ user: user.toPublic(), session: { idleMinutes: config.session.idleMs / 60_000 } })
+  const result = await loginByEmail(req, res, { email, password, tenantSlug })
+  if (result.kind === 'choose') {
+    res.json({ kind: 'choose', tenants: result.tenants })
+    return
+  }
+  const { record } = result
+  record.lastLoginAt = new Date()
+  const renewed = await rehashIfWeak(record.passwordHash, password)
+  if (renewed) record.passwordHash = renewed
+  await record.save()
+  const session = { idleMinutes: config.session.idleMs / 60_000 }
+  if (result.kind === 'super_admin') res.json({ kind: 'super_admin', admin: result.record.toPublic(), session })
+  else res.json({ kind: 'user', user: result.record.toPublic(), session })
 }
 
 /** POST /api/auth/logout — cierra la sesión en el servidor y borra la cookie. */
