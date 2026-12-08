@@ -97,7 +97,8 @@ services:
       WAHA_DASHBOARD_ENABLED: "False"
       WHATSAPP_SWAGGER_ENABLED: "False"
       WHATSAPP_HOOK_URL: http://api:4000/api/webhooks/waha
-      WHATSAPP_HOOK_EVENTS: message
+      # message.any: también lo que sale (bot, panel o teléfono), para la vista de chats.
+      WHATSAPP_HOOK_EVENTS: message.any
       WHATSAPP_HOOK_HMAC_KEY: ${WAHA_WEBHOOK_SECRET:?Falta WAHA_WEBHOOK_SECRET}
     volumes:
       - waha-sessions:/app/.sessions

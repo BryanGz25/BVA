@@ -6,7 +6,26 @@ export interface WahaIncomingMessage {
   messageId: string
   chatId: string
   text: string
+  /** Enviado desde el número de la empresa (teléfono, bot o panel). Solo con `includeOwn`. */
+  fromMe?: boolean
+  /** Foto, audio o documento sin texto: se guarda con un aviso y lo atiende una persona. */
+  media?: boolean
+  /** Nombre del contacto según WhatsApp, si viene. */
+  contactName?: string | null
 }
+
+export interface WahaReceiveOptions {
+  /**
+   * Guardar también los mensajes propios y los adjuntos sin texto (evento `message.any`), para
+   * mostrar la conversación completa. Sin esta opción solo se aceptan mensajes de texto entrantes.
+   */
+  includeOwn?: boolean
+}
+
+/** Texto que se guarda para un adjunto: el contenido se ve en el teléfono. */
+export const WAHA_MEDIA_TEXT = '📎 Adjunto (foto, audio o documento): véalo en el teléfono.'
+
+const CHAT = /@(c\.us|lid)$/
 
 export interface WahaInbox {
   /** Resolve the session using BVA's server-side configuration. */
@@ -22,6 +41,7 @@ export async function receiveWahaWebhook(
   signature: string | null,
   secret: string,
   inbox: WahaInbox,
+  options: WahaReceiveOptions = {},
 ): Promise<WahaWebhookResult> {
   if (!secret.trim()) throw new Error('Falta el secreto del webhook WAHA')
   if (!signature || !/^[a-f0-9]{128}$/i.test(signature)) return 'unauthorized'
@@ -35,14 +55,18 @@ export async function receiveWahaWebhook(
     return 'invalid'
   }
   if (!isRecord(event) || !hasText(event.event)) return 'invalid'
-  if (event.event !== 'message') return 'ignored'
+  const all = options.includeOwn === true
+  if (event.event !== 'message' && !(all && event.event === 'message.any')) return 'ignored'
   if (!hasText(event.session) || !isRecord(event.payload)) return 'invalid'
 
-  const { id, from, fromMe, body } = event.payload
+  const { id, from, to, fromMe, body, hasMedia } = event.payload
   if (typeof fromMe !== 'boolean') return 'invalid'
-  if (fromMe || !hasText(body)) return 'ignored'
-  if (!hasText(id) || !hasText(from)) return 'invalid'
-  if (!from.endsWith('@c.us') && !from.endsWith('@lid')) return 'ignored'
+  if (fromMe && !all) return 'ignored'
+  const media = all && !hasText(body) && hasMedia === true
+  if (!hasText(body) && !media) return 'ignored'
+  const chatId = fromMe ? to : from
+  if (!hasText(id) || !hasText(chatId)) return 'invalid'
+  if (!CHAT.test(chatId)) return 'ignored'
 
   const tenantId = await inbox.tenantForSession(event.session)
   if (!tenantId) return 'ignored'
@@ -50,9 +74,18 @@ export async function receiveWahaWebhook(
     tenantId,
     session: event.session,
     messageId: id,
-    chatId: from,
-    text: body,
+    chatId,
+    text: media ? WAHA_MEDIA_TEXT : (body as string),
+    ...(all ? { fromMe, media, contactName: fromMe ? null : contactNameOf(event.payload) } : {}),
   })
+}
+
+/** El nombre visible del contacto viene en distinto lugar según el motor de WAHA. */
+function contactNameOf(payload: Record<string, unknown>): string | null {
+  const data = isRecord(payload._data) ? payload._data : {}
+  const info = isRecord(data.Info) ? data.Info : {}
+  const name = [payload.notifyName, data.notifyName, data.pushName, info.PushName].find(hasText)
+  return name ? name.trim().slice(0, 80) : null
 }
 
 export function createWahaClient(config: { baseUrl: string; apiKey: string }, request = fetch) {
