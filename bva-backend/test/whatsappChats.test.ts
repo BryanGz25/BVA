@@ -38,7 +38,6 @@ setChatSenderForTests(sender)
 let server: Server
 let baseUrl = ''
 const auth = {} as Record<'agent' | 'viewer' | 'other', string>
-let clinicId = ''
 const SESSION = 'bva-chats'
 const CHAT = '50688887777@c.us'
 
@@ -68,7 +67,6 @@ before(async () => {
   await sequelize.sync({ force: true })
   const clinic = await m.Tenant.create({ slug: 'clinica-chats', name: 'Clínica', status: 'active' })
   const other = await m.Tenant.create({ slug: 'otra-chats', name: 'Otra', status: 'active' })
-  clinicId = String(clinic.id)
   await m.WahaSession.create({ tenantId: clinic.id, session: SESSION, enabled: true })
   await m.WahaRule.create({ tenantId: clinic.id, contains: 'horario', reply: 'Abrimos de 8 a 5.' })
   // El bot responde solo con el módulo de agentes y la licencia del agente de atención.
