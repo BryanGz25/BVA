@@ -125,8 +125,8 @@ Por defecto DeepSeek (`deepseek-flash`, V4.1 Flash) sin modo pensamiento, con el
 AGENTS_LLM_API_KEY=...
 AGENTS_LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
 AGENTS_LLM_MODEL_LIGHT=gemini-3.5-flash-lite
-AGENTS_LLM_MODEL=gemini-3.5-flash
-AGENTS_LLM_MODEL_ADVANCED=gemini-3.5-flash   # un modelo Pro cuando la cuenta tenga créditos
+AGENTS_LLM_MODEL=gemini-3.6-flash
+AGENTS_LLM_MODEL_ADVANCED=gemini-3.6-flash   # un modelo Pro cuando la cuenta tenga créditos
 AGENTS_LLM_THINKING=omit                     # Gemini no conoce el parámetro de DeepSeek
 ```
 
@@ -142,7 +142,11 @@ Cada agente tiene un nivel en [`src/catalog/tiers.ts`](src/catalog/tiers.ts), y 
 
 Un agente nuevo debe agregarse a `tiers.ts`; una prueba lo exige.
 
-**Pendiente:** el costo de IA que muestra `/admin` (`costUsd` en `src/pricing.ts`) se calcula con las tarifas de DeepSeek; falta pasarlo a las de Gemini por modelo.
+**Costo.** El costo de IA de `/admin` suma por agente y aplica la tarifa del modelo de su nivel (`PROVIDER_PRICES` en `src/pricing.ts`). Un modelo sin tarifa en la tabla se calcula con la más cara, para no subestimar; al cambiar de modelo, agregue su tarifa. `npm run costs` estima el costo y el margen de cada agente con los modelos por nivel.
+
+**Plan gratuito de Google:** no sirve para producción. En las pruebas del 08/12 los agentes recibieron "saturado" (429) y se pasaron del tiempo con todos los modelos; además Google usa esos datos para mejorar sus productos. Hay que agregar créditos antes de vender agentes.
+
+**Margen con Gemini (cuota llena, `gemini-3.6-flash`):** atención usa el 75 % del precio de la licencia y rag el 63 %, contra la meta de 15 %. Con `gemini-3.5-flash-lite` bajan a 19,5 % y 17,2 %. Falta decidir entre bajarlos de nivel, subir el precio o reducir las ejecuciones incluidas.
 
 Límites a tener en cuenta con DeepSeek: no lee ni genera imágenes (el lector de facturas trabaja con texto o XML y el agente multimedia entrega `promptImagen` para otro generador; si la entrada trae una imagen, ambos la rechazan con un error claro en vez de inventar su contenido), y procesa los datos fuera de Costa Rica (revisar la política de privacidad y los consentimientos).
 

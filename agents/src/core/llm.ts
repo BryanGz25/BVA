@@ -202,7 +202,14 @@ export function createLlmClient(config: LlmConfig): LlmClient {
           finish_reason?: string | null
           message?: { content?: string | null; tool_calls?: unknown; reasoning_content?: string | null }
         }>
-        usage?: { prompt_tokens?: number; completion_tokens?: number; prompt_cache_hit_tokens?: number }
+        usage?: {
+          prompt_tokens?: number
+          completion_tokens?: number
+          /** DeepSeek. */
+          prompt_cache_hit_tokens?: number
+          /** Formato de OpenAI, que usa Gemini. */
+          prompt_tokens_details?: { cached_tokens?: number }
+        }
       } | null
       if (signal?.aborted) throw new LlmError(OUT_OF_TIME)
       const choice = data?.choices?.[0]
@@ -221,7 +228,7 @@ export function createLlmClient(config: LlmConfig): LlmClient {
         usage: {
           promptTokens: data?.usage?.prompt_tokens ?? 0,
           completionTokens: data?.usage?.completion_tokens ?? 0,
-          cacheHitTokens: data?.usage?.prompt_cache_hit_tokens ?? 0,
+          cacheHitTokens: data?.usage?.prompt_cache_hit_tokens ?? data?.usage?.prompt_tokens_details?.cached_tokens ?? 0,
         },
       }
     },

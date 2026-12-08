@@ -3,7 +3,7 @@
  *   npm run costs                 # usa el tipo de cambio de hoy (BCCR vía API de Hacienda)
  *   npm run costs -- 450          # o uno fijo
  */
-import { AGENTS, estimateCosts, PROVIDER_PRICES } from '../src/index.js'
+import { AGENTS, estimateCosts, hasPrice, PROVIDER_PRICES, tierOf, type ModelTier, type PricedModel } from '../src/index.js'
 
 async function exchangeRate(): Promise<{ rate: number; source: string }> {
   const fixed = Number(process.argv[2])
@@ -21,10 +21,22 @@ const crc = (n: number, d = 2) => `₡${n.toLocaleString('es-CR', { minimumFract
 const int = (n: number) => n.toLocaleString('es-CR', { maximumFractionDigits: 0 })
 const pct = (n: number) => `${(n * 100).toLocaleString('es-CR', { maximumFractionDigits: 1 })} %`
 
+/** Modelo por nivel, como en producción (variables AGENTS_LLM_MODEL_* del backend). */
+const TIER_MODELS: Record<ModelTier, string> = {
+  light: process.env.AGENTS_LLM_MODEL_LIGHT || 'gemini-3.5-flash-lite',
+  standard: process.env.AGENTS_LLM_MODEL || 'gemini-3.6-flash',
+  advanced: process.env.AGENTS_LLM_MODEL_ADVANCED || 'gemini-3.6-flash',
+}
+const modelOf = (code: string) => TIER_MODELS[tierOf(code)]
+
 const { rate, source } = await exchangeRate()
-const rows = estimateCosts(rate)
-const price = PROVIDER_PRICES['deepseek-flash'].peak
-console.log(`Tipo de cambio: ₡${rate} por USD (${source}). Modelo deepseek-flash, tarifa de hora pico: entrada $${price.miss}/M, caché $${price.hit}/M, salida $${price.output}/M.\n`)
+const rows = estimateCosts(rate, modelOf)
+console.log(`Tipo de cambio: ₡${rate} por USD (${source}). Modelos por nivel:`)
+for (const [tier, model] of Object.entries(TIER_MODELS)) {
+  const p = hasPrice(model) ? PROVIDER_PRICES[model as PricedModel].peak : null
+  console.log(`- ${tier}: ${model} — ${p ? `entrada $${p.miss}/M, caché $${p.hit}/M, salida $${p.output}/M` : 'sin tarifa en la tabla: se calcula con la más cara'}`)
+}
+console.log('')
 console.log('| Agente | Tokens por ejecución (típico / máximo) | Costo IA por ejecución (típico / máximo) | Uso típico al mes | Costo IA al mes | Licencia propuesta | Ejecuciones incluidas | Costo IA con la cuota llena | % del precio |')
 console.log('| --- | --- | --- | --- | --- | --- | --- | --- | --- |')
 for (const r of rows) {
