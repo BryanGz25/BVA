@@ -1,7 +1,6 @@
 import { config } from '../config/env.js'
-import type { PaymentGatewayConfig } from '../config/payments.js'
-import type { AgentOrder, GatewayMode, GatewayName } from '../models/agentCommerce.js'
-import { HttpError } from '../utils/httpError.js'
+import type { AgentOrder, AgentSubscription, GatewayMode, GatewayName } from '../models/agentCommerce.js'
+import { createOnvoGateway } from './onvo.js'
 
 /**
  * Avisos de la pasarela, ya traducidos a un formato propio. Solo estos cambian el estado de una
@@ -26,6 +25,8 @@ export type GatewayEvent = {
   subscriptionRef?: string
   /** Id del intento de pago, para no registrar el mismo cobro dos veces. */
   paymentRef?: string
+  /** Cliente de la pasarela que pagó (ONVO guarda ahí la tarjeta para los cobros siguientes). */
+  customerRef?: string
   occurredAt: Date
 }
 
@@ -38,7 +39,18 @@ export interface PaymentGateway {
   createCheckout(order: AgentOrder, returnUrl: string): Promise<Checkout>
   /** Pide a la pasarela que no vuelva a cobrar (la suscripción sigue hasta fin de periodo). */
   cancelRecurring(providerRef: string): Promise<void>
+  /** Deshace la cancelación antes de que termine el periodo: vuelve a renovar. */
+  resumeRecurring(providerRef: string): Promise<void>
+  /**
+   * Pasarelas que cobran el primer mes como pago único (ONVO): crea el cobro recurrente desde el
+   * mes siguiente y devuelve su id. Sin este método, el aviso de pago ya trae la suscripción.
+   */
+  startRecurring?(sub: AgentSubscription): Promise<string>
 }
+
+/** Referencia provisional de una suscripción cuyo cobro recurrente todavía no existe en la pasarela. */
+export const pendingRecurringRef = (orderRef: string) => `${orderRef}_sub`
+export const isPendingRecurring = (providerRef: string) => providerRef.endsWith('_sub')
 
 /**
  * Pasarela de prueba: no cobra nada. El «pago» se aprueba o rechaza desde el panel (solo en
@@ -53,26 +65,7 @@ export const simulatedGateway: PaymentGateway = {
     return { providerRef: `sim_ord_${order.id}`, checkoutUrl: url.toString() }
   },
   async cancelRecurring() {},
-}
-
-/**
- * ONVO Pay. Su documentación no deja claros los campos del cliente, las rutas de consulta ni el
- * formato del webhook (ver docs/pagos.md): hasta probarlo con una cuenta de pruebas real, la
- * compra responde 503 en vez de adivinar. Nada se activa sin un cobro verificado.
- */
-function onvoGateway(settings: Extract<PaymentGatewayConfig, { provider: 'onvo' }>): PaymentGateway {
-  const pending = () =>
-    new HttpError(503, 'La compra en línea con ONVO aún no está habilitada. Escríbanos y la activamos a mano.', { code: 'gateway_pending' })
-  return {
-    name: 'onvo',
-    mode: settings.mode,
-    async createCheckout() {
-      throw pending()
-    },
-    async cancelRecurring() {
-      throw pending()
-    },
-  }
+  async resumeRecurring() {},
 }
 
 let override: PaymentGateway | null | undefined
@@ -82,7 +75,7 @@ export function paymentGateway(): PaymentGateway | null {
   if (override !== undefined) return override
   const settings = config.payments.gateway
   if (!settings) return null
-  return settings.provider === 'simulated' ? simulatedGateway : onvoGateway(settings)
+  return settings.provider === 'simulated' ? simulatedGateway : createOnvoGateway(settings)
 }
 
 /** Solo pruebas: fija la pasarela (undefined vuelve a la del entorno). */

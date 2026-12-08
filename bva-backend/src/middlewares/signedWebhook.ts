@@ -5,6 +5,8 @@
  */
 import { timingSafeEqual } from 'node:crypto'
 import type { RequestHandler } from 'express'
+import { config } from '../config/env.js'
+import { parseOnvoEvent, verifyOnvoSignature } from '../services/onvo.js'
 import { signAutomationPayload } from '../utils/automation.js'
 import { HttpError } from '../utils/httpError.js'
 
@@ -38,3 +40,22 @@ export const verifyAutomationSignature =
     if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) throw new HttpError(400, 'Datos de factura inválidos')
     next()
   }
+
+/**
+ * Firma de ONVO Pay (X-Onvo-Signature: t=<unix>,v1=<hex>) sobre el cuerpo crudo. Firma válida → el
+ * aviso ya traducido queda en `res.locals.paymentEvent` (null si es un evento que BVA no usa).
+ * Sin ONVO configurado responde 503 con Retry-After: ONVO reintenta y no se pierde el aviso.
+ */
+export const verifyOnvoWebhook: RequestHandler = (req, res, next) => {
+  if (req.params.provider !== 'onvo') throw new HttpError(404, 'No encontrado')
+  const gateway = config.payments.gateway
+  if (gateway?.provider !== 'onvo') {
+    res.set('Retry-After', '3600')
+    throw new HttpError(503, 'Pagos con ONVO no configurados')
+  }
+  const raw = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0)
+  if (!verifyOnvoSignature(raw, req.get('X-Onvo-Signature'), gateway.webhookSecret)) throw new HttpError(401, 'Firma no válida')
+  res.locals.paymentEvent = parseOnvoEvent(raw)
+  res.locals.gatewayMode = gateway.mode
+  next()
+}

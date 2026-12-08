@@ -162,9 +162,12 @@ export async function setCancelAtPeriodEnd(tenantId: Id, subscriptionId: string,
   if (!/^\d{1,19}$/.test(subscriptionId)) throw new HttpError(404, 'Suscripción no encontrada')
   const sub = await AgentSubscription.findOne({ where: { id: subscriptionId, tenantId } })
   if (!sub || sub.status === 'cancelled') throw new HttpError(404, 'Suscripción no encontrada')
-  if (cancel && !sub.cancelAtPeriodEnd) {
+  // La pasarela primero: si falla, no se guarda un cambio que el cobro real no tiene.
+  if (cancel !== sub.cancelAtPeriodEnd) {
     const gateway = paymentGateway()
-    if (gateway && gateway.name === sub.provider) await gateway.cancelRecurring(sub.providerRef)
+    if (gateway && gateway.name === sub.provider) {
+      await (cancel ? gateway.cancelRecurring(sub.providerRef) : gateway.resumeRecurring(sub.providerRef))
+    }
   }
   return sub.update({ cancelAtPeriodEnd: cancel })
 }
