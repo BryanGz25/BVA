@@ -79,13 +79,14 @@ export const USAGE_PROFILES: Record<string, UsageProfile> = {
  * Propuesta de licencia mensual (CRC) con ejecuciones incluidas. Es una propuesta comercial de
  * valor para la pyme, no un costo: BVA la confirma y la guarda en `agents.monthly_license`.
  */
+/** Atención y rag incluyen el uso típico (08/12/2026, al pasar a Gemini): el resto se vende en paquetes extra. */
 export const LICENSE_PROPOSAL: Record<string, { monthlyCRC: number; includedRuns: number }> = {
   facturas: { monthlyCRC: 19_900, includedRuns: 500 },
-  rag: { monthlyCRC: 14_900, includedRuns: 2_000 },
+  rag: { monthlyCRC: 14_900, includedRuns: 1_000 },
   multimedia: { monthlyCRC: 14_900, includedRuns: 100 },
   contable: { monthlyCRC: 17_900, includedRuns: 60 },
   rrhh: { monthlyCRC: 12_900, includedRuns: 100 },
-  atencion: { monthlyCRC: 24_900, includedRuns: 3_000 },
+  atencion: { monthlyCRC: 24_900, includedRuns: 1_500 },
   analista: { monthlyCRC: 19_900, includedRuns: 100 },
   cumplimiento: { monthlyCRC: 12_900, includedRuns: 50 },
   redes: { monthlyCRC: 14_900, includedRuns: 60 },
