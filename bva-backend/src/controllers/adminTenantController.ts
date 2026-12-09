@@ -10,9 +10,9 @@ import { audited } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
 import { escapeLike } from '../utils/sanitize.js'
 import { toHttpError } from '../utils/dbErrors.js'
-import { assertSlugAllowed } from '../services/platformTenant.js'
+import { assertSlugAllowed, isPlatformTenant } from '../services/platformTenant.js'
 import { defined, validated, validatedQuery } from '../middlewares/validateRequest.js'
-import type { newTenantSchema, tenantChangesSchema, tenantListSchema, tenantModulesSchema } from '../validators/tenants.js'
+import type { bulkStatusSchema, newTenantSchema, tenantChangesSchema, tenantListSchema, tenantModulesSchema } from '../validators/tenants.js'
 
 const tenantView = (tenant: Tenant) => ({
   id: tenant.id,
@@ -160,4 +160,28 @@ export async function setTenantModules(req: Request, res: Response): Promise<voi
     }
   })
   res.json({ modules })
+}
+
+/**
+ * POST /api/admin/tenants/bulk-status { ids, status, statusReason? } — cambia el estado de varias
+ * empresas en una sola transacción (todas o ninguna). Las que ya tienen ese estado no se tocan y la
+ * empresa de BVA (plataforma) nunca se suspende ni se cancela desde aquí.
+ */
+export async function bulkTenantStatus(req: Request, res: Response): Promise<void> {
+  const { ids, status, statusReason } = validated<typeof bulkStatusSchema>(res)
+  const result = await audited(req, async (transaction) => {
+    const tenants = await Tenant.findAll({ where: { id: { [Op.in]: ids } }, transaction, lock: transaction.LOCK.UPDATE })
+    if (tenants.length !== ids.length) throw new HttpError(404, 'Alguna de las empresas elegidas ya no existe')
+    const blocked = status === 'suspended' || status === 'cancelled'
+    const targets = tenants.filter((tenant) => tenant.status !== status && !(blocked && isPlatformTenant(tenant)))
+    for (const tenant of targets) {
+      await tenant.update({ status, statusReason }, { transaction })
+      if (blocked) await Session.revokeAllForTenant(tenant.id, 'tenant_status', { transaction })
+    }
+    const entries = targets.map((tenant) => ({
+      action: 'tenant.update', tenantId: tenant.id, entityType: 'tenant', entityId: tenant.id, metadata: { bulk: true, changes: { status, statusReason } },
+    }))
+    return { result: { updated: targets.length, skipped: tenants.length - targets.length }, entry: entries.length ? entries : [{ action: 'tenant.bulk_noop', metadata: { ids, status } }] }
+  })
+  res.json(result)
 }

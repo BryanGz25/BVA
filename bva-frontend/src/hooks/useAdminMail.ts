@@ -11,6 +11,7 @@ import {
 } from '../services/adminInsightsService'
 import type { ApiTenantStatus } from '../services/adminTenantService'
 import { adminLive } from '../content/es'
+import { MAIL_TENANTS_PREFIX } from './useCompanyBulk'
 
 const { mail: text } = adminLive
 type Preset = (typeof text.presets)[number]
@@ -22,16 +23,28 @@ const PREVIEW_DELAY_MS = 350
 /** Pone o quita un valor de una lista (selección múltiple). */
 export const toggle = <T,>(list: readonly T[], value: T): T[] => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value])
 
+const ALL_STATUSES: ApiTenantStatus[] = ['trial', 'active', 'suspended', 'cancelled']
+
+/** Empresas elegidas en la lista (?filtro=empresas:3-8): solo ids válidos, máximo 200. */
+export function tenantsFromFilter(filter?: string): string[] {
+  if (!filter?.startsWith(MAIL_TENANTS_PREFIX)) return []
+  return [...new Set(filter.slice(MAIL_TENANTS_PREFIX.length).split('-').filter((id) => /^[1-9]\d{0,17}$/.test(id)))].slice(0, 200)
+}
+
 /**
  * Correos de BVA a sus clientes: plantilla, filtros de destinatarios (con su conteo en vivo),
- * confirmación antes de enviar e historial de envíos.
+ * confirmación antes de enviar e historial de envíos. Si llega con empresas elegidas en la lista,
+ * el correo va solo a ellas (sea cual sea su estado) hasta que se quite la selección.
  */
-export function useAdminMail() {
+export function useAdminMail(initial?: string) {
+  const chosen = tenantsFromFilter(initial)
   const [presetId, setPresetId] = useState<string>(text.presets[0].id)
   const [subject, setSubject] = useState<string>(text.presets[0].subject)
   const [body, setBody] = useState<string>(text.presets[0].body)
   const [purpose, setPurpose] = useState<MailPurpose>(text.presets[0].purpose as MailPurpose)
-  const [audience, setAudience] = useState<Audience>({ ...DEFAULT_AUDIENCE, tenantStatuses: [...text.presets[0].statuses] as ApiTenantStatus[] })
+  const [audience, setAudience] = useState<Audience>(() =>
+    chosen.length ? { ...DEFAULT_AUDIENCE, tenantIds: chosen, tenantStatuses: ALL_STATUSES } : { ...DEFAULT_AUDIENCE, tenantStatuses: [...text.presets[0].statuses] as ApiTenantStatus[] },
+  )
   const [preview, setPreview] = useState<AudiencePreview | null>(null)
   const [counting, setCounting] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -65,7 +78,12 @@ export function useAdminMail() {
     setSubject(preset.subject)
     setBody(preset.body)
     setPurpose(preset.purpose as MailPurpose)
-    setAudience((current) => ({ ...current, tenantStatuses: [...preset.statuses] as ApiTenantStatus[] }))
+    setAudience((current) => (current.tenantIds.length ? current : { ...current, tenantStatuses: [...preset.statuses] as ApiTenantStatus[] }))
+  }, [])
+
+  const clearTenants = useCallback(() => {
+    setConfirming(false)
+    setAudience((current) => ({ ...current, tenantIds: [], tenantStatuses: [...DEFAULT_AUDIENCE.tenantStatuses] }))
   }, [])
 
   const changeAudience = useCallback(<K extends keyof Audience>(key: K, value: Audience[K][number]) => {
@@ -89,7 +107,7 @@ export function useAdminMail() {
     presetId, choosePreset,
     subject, setSubject, body, setBody,
     purpose, setPurpose: (value: MailPurpose) => { setConfirming(false); setPurpose(value) },
-    audience, changeAudience,
+    audience, changeAudience, clearTenants,
     preview, counting, canSend, confirming, cancel: () => setConfirming(false),
     send, state: submit.state, history,
   }

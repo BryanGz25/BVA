@@ -85,6 +85,9 @@ export type AdminDashboard = {
     expiredSubscriptions: number
     pendingDeletions: number
     agentOrdersInReview: number
+    /** Tickets de soporte que esperan respuesta de BVA y los que ya pasaron el plazo. */
+    openTickets?: number
+    overdueTickets?: number
   }
   /** Agentes de IA vendidos: lo que suman al mes (CRC, con IVA) y cuántos hay por estado. */
   agentBilling?: { monthlyRecurring: number; active: number; grace: number; paused: number }
@@ -135,6 +138,10 @@ export type TenantChanges = Partial<Pick<ApiTenant, 'name' | 'industry' | 'prima
 
 export const updateTenant = (id: Id, changes: TenantChanges) =>
   patchJson(tenantUrl(id), changes, withCookie)
+
+/** Mismo estado para varias empresas (todas o ninguna). La de BVA nunca se suspende desde aquí. */
+export const bulkTenantStatus = async (ids: Id[], status: ApiTenantStatus, statusReason: string | null) =>
+  (await postJson(`${base}/tenants/bulk-status`, { ids: ids.map(String), status, statusReason }, withCookie)) as { updated: number; skipped: number }
 
 export const setTenantModules = (id: Id, modules: Record<string, boolean>) => putJson(`${tenantUrl(id)}/modules`, { modules }, withCookie)
 

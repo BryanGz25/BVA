@@ -81,6 +81,25 @@ export function adminUrl(section: string, id?: string | number, filter?: string)
   return filter ? `${path}?filtro=${encodeURIComponent(filter)}` : path
 }
 
+/**
+ * Pestañas de la ficha de una empresa con su parte de la URL: /admin/empresas/7?pestana=cobros.
+ * La primera (resumen) no lleva parámetro.
+ */
+export const COMPANY_TABS = Object.freeze({
+  summary: 'resumen',
+  general: 'datos',
+  site: 'pagina',
+  billing: 'cobros',
+  agents: 'agentes',
+  users: 'usuarios',
+  notes: 'notas',
+} as const)
+export type CompanyTab = keyof typeof COMPANY_TABS
+
+/** companyUrl(7, 'billing') -> "/admin/empresas/7?pestana=cobros" */
+export const companyUrl = (id: string | number, tab: CompanyTab = 'summary') =>
+  tab === 'summary' ? adminUrl('tenants', id) : `${adminUrl('tenants', id)}?pestana=${COMPANY_TABS[tab]}`
+
 /** "/admin/empresas/7" -> { section: 'tenants', id: '7' }. Una sección desconocida es el resumen. */
 export function parseAdminPath(pathname: string): { section: AdminSection; id?: string } {
   const [slug = '', id] = pathname.slice(PATHS.admin.length).split('/').filter(Boolean)

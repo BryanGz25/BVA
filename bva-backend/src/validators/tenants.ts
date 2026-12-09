@@ -90,3 +90,18 @@ export const tenantModulesSchema = {
     })
   }) satisfies FieldRule<[ModuleKey, boolean][]>,
 }
+
+/** Máximo de empresas por acción en lote (una página completa de la lista). */
+export const BULK_MAX = 100
+
+/** POST /admin/tenants/bulk-status { ids, status, statusReason? } — mismo estado para varias empresas. */
+export const bulkStatusSchema = {
+  ids: ((value) => {
+    if (!Array.isArray(value) || value.length === 0 || value.length > BULK_MAX) throw bad(`Empresas: elija de 1 a ${BULK_MAX}`)
+    const ids = [...new Set(value.map(String))]
+    if (ids.some((id) => !/^[1-9]\d{0,17}$/.test(id))) throw bad('Empresas: identificador no válido')
+    return ids
+  }) satisfies FieldRule<string[]>,
+  status: ((value) => oneOf(value, TENANT_STATUSES, 'Estado')) satisfies FieldRule<(typeof TENANT_STATUSES)[number]>,
+  statusReason: legalFields.statusReason,
+}

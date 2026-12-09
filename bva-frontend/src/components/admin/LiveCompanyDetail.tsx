@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useTabParam } from '../../hooks/useTabParam'
+import { COMPANY_TABS, type CompanyTab } from '../../routing/paths'
 import AdminCard, { Badge, FilterChips } from './AdminCard'
 import LiveCompanyBilling from './LiveCompanyBilling'
 import LiveCompanyGeneral from './LiveCompanyGeneral'
@@ -16,13 +18,20 @@ import { adminLive } from '../../content/es'
 
 const { detail: text, tenantStatus, companies } = adminLive
 
-type Tab = keyof typeof text.tabs
-const TABS = (Object.keys(text.tabs) as Tab[]).map((id) => ({ id, label: text.tabs[id] }))
+type Tab = CompanyTab
+const TABS = (Object.keys(COMPANY_TABS) as Tab[]).map((id) => ({ id, label: text.tabs[id] }))
+const SLUGS = Object.values(COMPANY_TABS)
+const TAB_OF = Object.fromEntries(Object.entries(COMPANY_TABS).map(([id, slug]) => [slug, id])) as Record<string, Tab>
 
-/** Ficha de una empresa: estado y cobro arriba; datos, cobros, agentes, usuarios y seguimiento. */
+/**
+ * Ficha de una empresa: estado y cobro arriba; datos, cobros, agentes, usuarios y seguimiento.
+ * La pestaña va en la URL (?pestana=cobros): se puede recargar, volver atrás y compartir.
+ */
 export default function LiveCompanyDetail({ id, notice, onBack }: { id: Id; notice: string; onBack: () => void }) {
   const t = useAdminTenant(id)
-  const [tab, setTab] = useState<Tab>('summary')
+  const [slug, setSlug] = useTabParam(SLUGS, COMPANY_TABS.summary, 'pestana')
+  const tab = TAB_OF[slug] ?? 'summary'
+  const setTab = (next: Tab) => setSlug(COMPANY_TABS[next])
   const [reason, setReason] = useState('')
   const data = t.detail.data
   const tenantId = String(id)

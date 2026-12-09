@@ -27,7 +27,7 @@ import { search } from '../controllers/adminSearchController.js'
 import { exportTable } from '../controllers/adminExportController.js'
 import * as adminToolsV from '../validators/adminTools.js'
 import * as analyticsV from '../validators/analytics.js'
-import { createTenant, getTenant, getTenantOverview, listTenants, moduleCatalog, setTenantModules, updateTenant } from '../controllers/adminTenantController.js'
+import { bulkTenantStatus, createTenant, getTenant, getTenantOverview, listTenants, moduleCatalog, setTenantModules, updateTenant } from '../controllers/adminTenantController.js'
 import { listAuditLogs, listLogins } from '../controllers/adminAuditController.js'
 import { createBlock, listBlocks, listSessions, releaseBlock, revokeSession } from '../controllers/adminSecurityController.js'
 import { createCampaign, listCampaigns, pauseCampaign, updateCampaign } from '../controllers/adminCampaignController.js'
@@ -130,6 +130,7 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   admin.get('/modules', moduleCatalog)
   admin.get('/tenants', validateQuery(tenantsV.tenantListSchema), listTenants)
   admin.post('/tenants', validateBody(tenantsV.newTenantSchema), createTenant)
+  admin.post('/tenants/bulk-status', validateBody(tenantsV.bulkStatusSchema), bulkTenantStatus)
   admin.get('/tenants/:id', getTenant)
   admin.get('/tenants/:id/overview', getTenantOverview)
   admin.patch('/tenants/:id', validateBody(tenantsV.tenantChangesSchema, tenantsV.tenantChangesOptions), updateTenant)

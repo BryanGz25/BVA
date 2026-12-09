@@ -12,6 +12,12 @@ export default function MailAudience({ mail }: { mail: AdminMailApi }) {
   return (
     <section aria-label={text.audience} className="grid content-start gap-5 rounded-xl border border-edge bg-subtle/40 p-5">
       <h3 className="font-display text-base font-semibold">{text.audience}</h3>
+      {audience.tenantIds.length > 0 && (
+        <p className="m-0 flex flex-wrap items-center gap-2 rounded-md border border-blue/40 bg-blue/5 p-3 text-sm">
+          {text.chosen(audience.tenantIds.length)}
+          <button type="button" onClick={mail.clearTenants} className="cursor-pointer font-semibold underline underline-offset-4">{text.clearChosen}</button>
+        </p>
+      )}
       <ToggleChips label={text.purpose} options={entries(text.purposes)} selected={[purpose]} onToggle={(id) => setPurpose(id as MailPurpose)} />
       <ToggleChips label={text.statuses} options={entries(tenantStatus)} selected={audience.tenantStatuses} onToggle={(id) => changeAudience('tenantStatuses', id)} />
       <ToggleChips label={text.industries} options={entries(industries)} selected={audience.industries} onToggle={(id) => changeAudience('industries', id)} allLabel={text.all} />

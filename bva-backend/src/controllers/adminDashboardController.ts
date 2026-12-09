@@ -1,24 +1,28 @@
 import type { Request, Response } from 'express'
 import { Op } from 'sequelize'
-import { AgentOrder, AgentSubscription, DeletionRequest, Subscription, SubscriptionPayment, Tenant } from '../models/index.js'
+import { AgentOrder, AgentSubscription, DeletionRequest, Subscription, SubscriptionPayment, SupportTicket, Tenant } from '../models/index.js'
 import { AiAgent, Campaign, ClientRequest } from '../models/platform.js'
 import { AuditLog, LoginAttempt, SecurityBlock, Session } from '../models/security.js'
 import { config } from '../config/env.js'
 import { dueWhere } from '../services/billingService.js'
+import { readSetting } from '../services/platformSettings.js'
 import { withTenantNames } from '../utils/names.js'
 import { todayIn } from '../utils/tenantData.js'
 import { bvaRequestsWhere } from './adminRequestController.js'
 
 /** Lo que espera una acción del super administrador, además de solicitudes y bloqueos. */
 async function attention() {
-  const [pendingPayments, graceSubscriptions, expiredSubscriptions, pendingDeletions, agentOrdersInReview] = await Promise.all([
+  const { firstResponseHours } = await readSetting('support')
+  const [pendingPayments, graceSubscriptions, expiredSubscriptions, pendingDeletions, agentOrdersInReview, openTickets, overdueTickets] = await Promise.all([
     SubscriptionPayment.count({ where: { status: 'pending' } }),
     Subscription.count({ where: dueWhere('grace') }),
     Subscription.count({ where: dueWhere('expired') }),
     DeletionRequest.count({ where: { status: 'pending' } }),
     AgentOrder.count({ where: { status: 'review' } }),
+    SupportTicket.count({ where: { status: 'open' } }),
+    SupportTicket.count({ where: { status: 'open', awaitingSince: { [Op.lte]: new Date(Date.now() - firstResponseHours * 3_600_000) } } }),
   ])
-  return { pendingPayments, graceSubscriptions, expiredSubscriptions, pendingDeletions, agentOrdersInReview }
+  return { pendingPayments, graceSubscriptions, expiredSubscriptions, pendingDeletions, agentOrdersInReview, openTickets, overdueTickets }
 }
 
 /**

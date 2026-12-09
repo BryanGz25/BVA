@@ -8,8 +8,8 @@ import { adminLive } from '../../content/es'
 const { mail: text } = adminLive
 
 /** Correos de BVA a los socios y equipos de las empresas: redactar, filtrar, enviar y ver el historial. */
-export default function LiveMail() {
-  const mail = useAdminMail()
+export default function LiveMail({ initial }: { initial?: string }) {
+  const mail = useAdminMail(initial)
   return (
     <div className="grid gap-6">
       <AdminCard title={text.title} lead={text.lead}>

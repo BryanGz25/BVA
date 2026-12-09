@@ -4193,6 +4193,8 @@ export const adminLive = {
     subject: 'Asunto',
     body: 'Mensaje',
     bodyHelp: 'Deje una línea vacía entre párrafos. Una línea con solo un enlace se convierte en botón.',
+    chosen: (n: number) => `Solo ${n === 1 ? 'la empresa elegida' : `las ${n} empresas elegidas`} en la lista, sea cual sea su estado.`,
+    clearChosen: 'Enviar a todas según los filtros',
     preview: (people: number, tenants: number) => `${people} ${people === 1 ? 'persona' : 'personas'} de ${tenants} ${tenants === 1 ? 'empresa' : 'empresas'}`,
     previewNone: 'Nadie cumple estos filtros.',
     previewMax: (max: number) => `El máximo por envío es ${max}: afine los filtros.`,
@@ -4296,6 +4298,8 @@ export const adminLive = {
       pendingDeletions: 'Bajas de cuenta pendientes',
       agentOrdersInReview: 'Compras de agentes en revisión',
       activeBlocks: 'Bloqueos de seguridad activos',
+      openTickets: 'Tickets de soporte por responder',
+      overdueTickets: 'Tickets de soporte atrasados',
     },
   },
   companies: {
@@ -4308,6 +4312,20 @@ export const adminLive = {
     view: 'Ver',
     empty: 'No hay empresas con ese filtro.',
     head: ['Empresa', 'Rubro', 'Cuenta', 'Plan', 'Vence', 'Cobro', 'Uso (30 días)', ''],
+    bulk: {
+      selectAll: 'Elegir todas las de esta página',
+      select: (name: string) => `Elegir ${name}`,
+      selected: (n: number) => (n === 1 ? '1 empresa elegida' : `${n} empresas elegidas`),
+      status: 'Cambiar estado a',
+      choose: 'Elija un estado',
+      reason: 'Motivo (opcional, lo ve el equipo)',
+      apply: 'Aplicar',
+      confirm: (n: number, status: string) => `¿Pasar ${n === 1 ? '1 empresa' : `${n} empresas`} a «${status}»? Las suspendidas o canceladas pierden sus sesiones de inmediato.`,
+      done: (updated: number, skipped: number) =>
+        `${updated === 1 ? '1 empresa actualizada' : `${updated} empresas actualizadas`}${skipped ? ` · ${skipped} sin cambios (ya tenían ese estado o es la empresa de BVA)` : ''}.`,
+      mail: 'Escribirles un correo',
+      clear: 'Quitar selección',
+    },
     billing: { ok: 'Al día', grace: 'En gracia', expired: 'Vencida', pending: 'Por confirmar', none: 'Sin suscripción' },
     count: (n: number) => (n === 1 ? '1 empresa' : `${n} empresas`),
     filters: {

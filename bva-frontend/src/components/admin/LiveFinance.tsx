@@ -3,7 +3,8 @@ import MetricBars from './MetricBars'
 import PanelState from '../panel/PanelState'
 import { BTN_LINE, SelectField } from './LiveUi'
 import { useAdminFinance } from '../../hooks/useAdminOps'
-import { useAdminRoute } from '../../hooks/useAdminRoute'
+import { useNavigate } from 'react-router-dom'
+import { companyUrl } from '../../routing/paths'
 import { formatMoney, monthLabel } from '../../utils/adminMetrics'
 import { adminLive } from '../../content/es'
 
@@ -12,7 +13,7 @@ const { finance: text, billing } = adminLive
 /** Finanzas: MRR y su historia, altas y bajas por mes, y cuentas por cobrar por antigüedad. */
 export default function LiveFinance() {
   const f = useAdminFinance()
-  const route = useAdminRoute()
+  const navigate = useNavigate()
   const c = f.current
   if (!c) {
     return (
@@ -69,7 +70,7 @@ export default function LiveFinance() {
               billing.plans[o.plan],
               String(o.days),
               money(o.amount),
-              <button key="o" type="button" onClick={() => route.openItem('tenants', o.tenantId)} className={BTN_LINE}>{text.open}</button>,
+              <button key="o" type="button" onClick={() => navigate(companyUrl(o.tenantId, 'billing'))} className={BTN_LINE}>{text.open}</button>,
             ])}
           />
         )}
