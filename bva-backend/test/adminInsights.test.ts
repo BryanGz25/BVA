@@ -134,3 +134,30 @@ test('correos: filtra empresas y personas, respeta la publicidad autorizada y en
   const logs = await m.AuditLog.findAll({ where: { action: 'email.broadcast' } })
   assert.equal(logs.length, 1)
 })
+
+test('búsqueda general: empresas, personas y nada de solicitudes hechas a una empresa', async () => {
+  await m.ClientRequest.create({ tenantId: null, type: 'contact', name: 'Hotelera Lima', email: 'lima@x.cr', source: 'web' })
+  const hotel = await m.Tenant.findOne({ where: { slug: 'hotel-sol' } })
+  await m.ClientRequest.create({ tenantId: hotel!.id, type: 'contact', name: 'Hotel huésped', email: 'huesped@x.cr', source: 'web' })
+  assert.equal((await api('GET', '/admin/search?q=hotel', ownerCookie)).status, 403)
+  assert.equal((await api('GET', '/admin/search?q=h')).status, 400)
+  const found = (await api('GET', '/admin/search?q=hotel')).body
+  assert.deepEqual(found.tenants.map((t: { name: string }) => t.name), ['Hotel Sol'])
+  assert.deepEqual(found.users.map((u: { email: string }) => u.email).sort(), ['ana@hotel.cr', 'staff@hotel.cr'])
+  assert.equal(found.users[0].tenant, 'Hotel Sol')
+  assert.deepEqual(found.requests.map((r: { name: string }) => r.name), ['Hotelera Lima'])
+})
+
+test('exportar: CSV con tildes, sin contraseñas, sin fórmulas y en la bitácora', async () => {
+  const response = await fetch(`${url}/api/admin/export?tipo=usuarios`, { headers: { cookie: sa, origin: config.corsOrigins[0]! } })
+  assert.equal(response.status, 200)
+  assert.match(String(response.headers.get('content-disposition')), /usuarios-\d{4}-\d{2}-\d{2}\.csv/)
+  const csv = await response.text()
+  assert.ok(csv.replace(/^\uFEFF/, '').startsWith('"Empresa","Nombre","Correo"'), csv.slice(0, 80))
+  assert.match(csv, /"Hotel Sol","Ana Mora","ana@hotel.cr","Dueño","Activo"/)
+  assert.doesNotMatch(csv, /\$2[aby]\$/)
+  assert.equal((await api('GET', '/admin/export?tipo=clientes')).status, 400)
+  assert.equal((await fetch(`${url}/api/admin/export?tipo=empresas`, { headers: { cookie: ownerCookie, origin: config.corsOrigins[0]! } })).status, 403)
+  const exported = await m.AuditLog.findAll({ where: { action: 'crm.export', entityType: 'usuarios' } })
+  assert.equal(exported.length, 1)
+})

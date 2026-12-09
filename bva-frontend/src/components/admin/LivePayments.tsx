@@ -1,3 +1,4 @@
+import ExportButton from './ExportButton'
 import AdminCard, { Badge, Table } from './AdminCard'
 import PanelState from '../panel/PanelState'
 import { BTN_LINE, BTN_MAIN, Feedback, Pager, SelectField, formatDay } from './LiveUi'
@@ -12,7 +13,7 @@ export default function LivePayments({ initial, tenantId, onChanged }: { initial
   const p = useAdminPayments(initial, tenantId, onChanged)
   const items = p.data?.items ?? []
   return (
-    <AdminCard title={text.paymentsTitle} lead={text.paymentsLead}>
+    <AdminCard title={text.paymentsTitle} lead={text.paymentsLead} actions={<ExportButton kind="pagos" />}>
       <div className="mb-4 max-w-xs">
         <SelectField label={text.status} value={p.status} onChange={p.filter}>
           <option value="">{text.all}</option>

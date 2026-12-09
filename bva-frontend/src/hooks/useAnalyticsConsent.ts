@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { ANALYTICS } from '../config/site'
-import { PRIVATE_PATHS } from '../config/routes'
+import { isPrivatePath } from '../routing/paths'
 import { loadAnalytics, type AnalyticsConfig } from '../services/analyticsService'
 import { readStorage, removeStorage, writeStorage } from '../utils/storage'
 
@@ -28,7 +28,7 @@ export function useAnalyticsConsent(config: AnalyticsConfig | null = ANALYTICS) 
   const [consent, setConsent] = useState<Consent>(readConsent)
 
   useEffect(() => {
-    if (config && consent === 'si' && !PRIVATE_PATHS.includes(pathname)) loadAnalytics(config)
+    if (config && consent === 'si' && !isPrivatePath(pathname)) loadAnalytics(config)
   }, [config, consent, pathname])
 
   const decide = useCallback((value: 'si' | 'no') => {

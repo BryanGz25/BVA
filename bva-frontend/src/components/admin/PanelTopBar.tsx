@@ -9,6 +9,8 @@ type Props = {
   leading?: ReactNode
   isDark: boolean
   onToggleTheme: () => void
+  /** Herramientas en el centro de la barra (p. ej. la búsqueda general). */
+  center?: ReactNode
   /** Sin esta función no se muestra el botón (p. ej. en la demostración sin servidor). */
   onLogout?: () => void
   logoutLabel: string
@@ -23,6 +25,7 @@ export default function PanelTopBar({
   titleId,
   subtitle,
   leading,
+  center,
   isDark,
   onToggleTheme,
   onLogout,
@@ -42,6 +45,7 @@ export default function PanelTopBar({
           <p className="mt-0.5 truncate text-xs text-dim sm:text-sm">{subtitle}</p>
         </div>
       </div>
+      {center && <div className="flex min-w-0 flex-1 justify-center">{center}</div>}
       <div className="flex shrink-0 items-center gap-3">
         <AdminThemeSwitch isDark={isDark} onToggle={onToggleTheme} />
         {onLogout && (

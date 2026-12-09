@@ -10,7 +10,7 @@ function renderAdmin() {
     <MotionProvider>
       <MemoryRouter initialEntries={[PATHS.admin]}>
         <Routes>
-          <Route path={PATHS.admin} element={<AdminPage />} />
+          <Route path={`${PATHS.admin}/*`} element={<AdminPage />} />
           <Route path={PATHS.login} element={<p>Página de ingreso</p>} />
         </Routes>
       </MemoryRouter>

@@ -62,6 +62,7 @@ function server() {
     if (path.startsWith('/admin/requests?')) return json({ items: [], total: 0, page: 1 })
     if (path === '/admin/revenue') return json({ currencies: [revenue] })
     if (path === '/admin/metrics') return json(metrics)
+    if (path.startsWith('/admin/search?')) return json({ tenants: [{ id: '7', name: 'Clínica Sonría', slug: 'sonria', status: 'active' }], users: [], payments: [], requests: [] })
     if (path === '/admin/emails/preview') return json(preview)
     if (path === '/admin/emails' && method === 'POST') return json({ broadcast: { id: 1, subject: 'x', purpose: 'service', recipients: 2, sent: 0, failed: 0, status: 'sending', createdAt: '2026-12-09T10:00:00Z' } }, 202)
     if (path.startsWith('/admin/emails')) return json({ items: [], total: 0 })
@@ -71,12 +72,12 @@ function server() {
   return calls
 }
 
-function renderAdmin() {
+function renderAdmin(path: string = PATHS.admin) {
   render(
     <MotionProvider>
-      <MemoryRouter initialEntries={[PATHS.admin]}>
+      <MemoryRouter initialEntries={[path]}>
         <Routes>
-          <Route path={PATHS.admin} element={<AdminPage />} />
+          <Route path={`${PATHS.admin}/*`} element={<AdminPage />} />
           <Route path={PATHS.login} element={<p>Página de ingreso</p>} />
         </Routes>
       </MemoryRouter>
@@ -129,6 +130,23 @@ describe('panel de super administrador con la API', () => {
     await asked('/platform/notes?')
     expect(screen.queryByLabelText('Filtrar por empresa')).not.toBeInTheDocument()
     expect(calls.some((c) => c.path.startsWith('/admin/requests'))).toBe(false)
+  })
+
+  it('cada sección tiene su dirección: un enlace abre la ficha de la empresa directamente', async () => {
+    server()
+    renderAdmin('/admin/empresas/7')
+    expect(await screen.findByRole('heading', { name: 'Clínica Sonría' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Volver/ }))
+    expect(await screen.findByRole('button', { name: 'Ver Clínica Sonría' })).toBeInTheDocument()
+  })
+
+  it('la búsqueda general salta a la empresa encontrada', async () => {
+    const calls = server()
+    renderAdmin()
+    fireEvent.change(await screen.findByLabelText('Buscar en el panel'), { target: { value: 'sonr' } })
+    fireEvent.click(await screen.findByRole('button', { name: /Clínica Sonría/ }))
+    expect(await screen.findByRole('heading', { name: 'Clínica Sonría' })).toBeInTheDocument()
+    expect(calls.some((c) => c.path === '/admin/search?q=sonr')).toBe(true)
   })
 
   it('el resumen muestra visitas, suscripciones y uso de IA', async () => {

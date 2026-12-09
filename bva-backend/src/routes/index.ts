@@ -10,6 +10,9 @@ import { dashboard } from '../controllers/adminDashboardController.js'
 import { metrics } from '../controllers/adminMetricsController.js'
 import { listBroadcasts, previewBroadcast, sendBroadcast } from '../controllers/adminEmailController.js'
 import { recordVisit } from '../controllers/visitController.js'
+import { search } from '../controllers/adminSearchController.js'
+import { exportTable } from '../controllers/adminExportController.js'
+import * as adminToolsV from '../validators/adminTools.js'
 import * as analyticsV from '../validators/analytics.js'
 import { createTenant, getTenant, listTenants, moduleCatalog, setTenantModules, updateTenant } from '../controllers/adminTenantController.js'
 import { listAuditLogs, listLogins } from '../controllers/adminAuditController.js'
@@ -88,6 +91,8 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   admin.get('/auth/me', adminMe)
   admin.get('/dashboard', dashboard)
   admin.get('/metrics', metrics)
+  admin.get('/search', validateQuery(adminToolsV.searchSchema), search)
+  admin.get('/export', validateQuery(adminToolsV.exportSchema), exportTable)
   admin.get('/emails', validateQuery(pageSchema), listBroadcasts)
   admin.post('/emails/preview', validateBody(analyticsV.broadcastPreviewSchema), previewBroadcast)
   admin.post('/emails', validateBody(analyticsV.broadcastSchema), sendBroadcast)

@@ -1,6 +1,7 @@
 import AdminCard, { Badge } from './AdminCard'
 import LiveRequestDetail from './LiveRequestDetail'
 import PanelState from '../panel/PanelState'
+import ExportButton from './ExportButton'
 import { BTN_LINE, Pager, SelectField, formatMoment } from './LiveUi'
 import { useAdminRequests } from '../../hooks/useAdminCrm'
 import { adminLive } from '../../content/es'
@@ -12,7 +13,7 @@ export default function LiveRequests({ initial }: { initial?: string }) {
   const r = useAdminRequests(initial)
   const items = r.data?.items ?? []
   return (
-    <AdminCard title={text.title} lead={text.lead}>
+    <AdminCard title={text.title} lead={text.lead} actions={<ExportButton kind="solicitudes" />}>
       <div className="mb-4 flex">
         <SelectField label={text.filter} value={r.status} onChange={r.filter}>
           <option value="">{text.all}</option>

@@ -1,3 +1,4 @@
+import ExportButton from './ExportButton'
 import AdminCard, { Badge, Table } from './AdminCard'
 import LiveNewSubscription from './LiveNewSubscription'
 import LiveRegisterPayment from './LiveRegisterPayment'
@@ -17,7 +18,7 @@ export default function LiveSubscriptions({ initial, tenantId, onChanged }: { in
   const canCreate = !tenantId || (!s.loading && !s.error && items.every((row) => row.status === 'cancelled'))
   return (
     <div className="grid gap-6">
-      <AdminCard title={text.subscriptionsTitle} lead={text.subscriptionsLead}>
+      <AdminCard title={text.subscriptionsTitle} lead={text.subscriptionsLead} actions={<ExportButton kind="suscripciones" />}>
         <div className={tenantId ? 'hidden' : 'mb-4 grid max-w-md gap-3 sm:grid-cols-2'}>
           <SelectField label={text.status} value={s.status} onChange={s.filter}>
             <option value="">{text.all}</option>

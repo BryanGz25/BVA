@@ -2,7 +2,7 @@ import LivePlatformNotes from './LivePlatformNotes'
 import LiveConsents from './LiveConsents'
 import LiveLegal from './LiveLegal'
 import LivePlatformClients from './LivePlatformClients'
-import { useState, type ComponentType } from 'react'
+import type { ComponentType } from 'react'
 import LiveAgentRuns from './LiveAgentRuns'
 import AdminShell from './AdminShell'
 import LiveAgentSales from './LiveAgentSales'
@@ -19,6 +19,7 @@ import LiveRevenue from './LiveRevenue'
 import AdminDeletions from './AdminDeletions'
 import LiveReceivedInvoices from './LiveReceivedInvoices'
 import { adminLive } from '../../content/es'
+import { useAdminRoute } from '../../hooks/useAdminRoute'
 
 /** `initial`: filtro con el que abre la sección cuando se llega desde «Por atender». */
 type SectionProps = { tenantId?: string; initial?: string; onOpen: (tab: string, filter?: string) => void }
@@ -44,14 +45,14 @@ const SECTIONS: Record<string, ComponentType<SectionProps>> = {
   security: LiveSecurity,
 }
 
-/** Panel conectado al servidor: cada sección carga y guarda sus propios datos. */
+/** Panel conectado al servidor: la sección sale de la URL y cada una carga sus propios datos. */
 export default function LiveAdmin() {
-  const [view, setView] = useState<{ tab: string; filter?: string }>({ tab: 'overview' })
-  const Section = SECTIONS[view.tab] ?? LiveOverview
-  const open = (tab: string, filter?: string) => setView({ tab, filter })
+  const route = useAdminRoute()
+  const tab = route.section in SECTIONS ? route.section : 'overview'
+  const Section = SECTIONS[tab]
   return (
-    <AdminShell tabs={adminLive.tabs} current={view.tab} onTab={open}>
-      <Section initial={view.filter} onOpen={open} />
+    <AdminShell tabs={adminLive.tabs} current={tab} onTab={(id) => route.open(id)}>
+      <Section key={`${tab}:${route.filter ?? ''}`} initial={route.filter} onOpen={route.open} />
     </AdminShell>
   )
 }

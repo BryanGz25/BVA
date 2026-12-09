@@ -1,4 +1,4 @@
-import { getJson, postJson } from './httpClient'
+import { getBlob, getJson, postJson } from './httpClient'
 import { API_URL } from './apiBase'
 import type { ApiIndustry, ApiTenantStatus } from './adminTenantService'
 
@@ -72,3 +72,19 @@ export const sendBroadcast = (input: { audience: Audience; purpose: MailPurpose;
 
 export const fetchBroadcasts = (signal?: AbortSignal) =>
   getJson<{ items: Broadcast[]; total: number }>(`${base}/emails?limit=10`, { ...withCookie, signal })
+
+export type SearchResults = {
+  tenants: { id: string; name: string; slug: string; status: string }[]
+  users: { id: string; tenantId: string; tenant: string; name: string; email: string; role: string }[]
+  payments: { id: string; tenantId: string; tenant: string; amount: string; currency: string; status: string; paidOn: string; reference: string | null }[]
+  requests: { id: string; name: string; email: string; status: string; createdAt: string }[]
+}
+
+/** Búsqueda general del panel: empresas, personas, pagos y solicitudes hechas a BVA. */
+export const searchAdmin = (q: string, signal?: AbortSignal) =>
+  getJson<SearchResults>(`${base}/search?q=${encodeURIComponent(q)}`, { ...withCookie, signal })
+
+export type ExportKind = 'empresas' | 'usuarios' | 'suscripciones' | 'pagos' | 'solicitudes' | 'bitacora'
+
+/** Descarga una tabla completa en CSV (el servidor deja la exportación en la bitácora). */
+export const downloadExport = (kind: ExportKind) => getBlob(`${base}/export?tipo=${kind}`, withCookie)

@@ -2,6 +2,7 @@ import AdminForbidden from '../components/admin/AdminForbidden'
 import DemoAdmin from '../components/admin/DemoAdmin'
 import IdleWarning from '../components/admin/IdleWarning'
 import LiveAdmin from '../components/admin/LiveAdmin'
+import AdminSearch from '../components/admin/AdminSearch'
 import PanelShell from '../components/admin/PanelShell'
 import PanelTopBar from '../components/admin/PanelTopBar'
 import PageLoader from '../components/ui/PageLoader'
@@ -47,6 +48,7 @@ export default function AdminPage() {
         subtitle={session.profile ? admin.signedIn(session.profile.fullName) : admin.session}
         isDark={isDark}
         onToggleTheme={toggle}
+        center={live ? <AdminSearch /> : undefined}
         onLogout={live ? session.logout : undefined}
         logoutLabel={admin.logout}
       />

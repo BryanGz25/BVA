@@ -1,4 +1,5 @@
 import { auditActionLabel } from '../../utils/auditActions'
+import ExportButton from './ExportButton'
 import AdminCard, { Badge, FilterChips, Table } from './AdminCard'
 import PanelState from '../panel/PanelState'
 import { INPUT, Pager, formatMoment } from './LiveUi'
@@ -18,7 +19,7 @@ export default function LiveAudit() {
   ]
   return (
     <div className="grid gap-6">
-      <AdminCard title={text.title} lead={text.lead}>
+      <AdminCard title={text.title} lead={text.lead} actions={<ExportButton kind="bitacora" />}>
         <input type="search" aria-label={text.filter} placeholder={text.filter} value={a.action} onChange={(e) => a.filterAction(e.target.value)} className={`${INPUT} mb-4 w-full max-w-sm`} />
         <PanelState loading={a.logs.loading && !a.logs.data} error={a.logs.error} empty={!a.logs.loading && !a.logs.error && logs.length === 0} emptyText={text.empty} onRetry={a.logs.reload} />
         {!a.logs.error && logs.length > 0 && (

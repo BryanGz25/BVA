@@ -2,14 +2,19 @@ import type { ReactNode } from 'react'
 import AdminPagination from './AdminPagination'
 import { usePagination } from '../../hooks/usePagination'
 
-type Props = { title: string; lead?: string; children: ReactNode }
+type Props = { title: string; lead?: string; /** Botones junto al título (exportar, agregar…). */ actions?: ReactNode; children: ReactNode }
 
 /** Tarjeta con título, base de todas las secciones del panel (sigue el modo claro u oscuro). */
-export default function AdminCard({ title, lead, children }: Props) {
+export default function AdminCard({ title, lead, actions, children }: Props) {
   return (
     <section className="min-w-0 rounded-xl border border-edge bg-surface p-6 text-fg shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_-12px_rgb(0_0_0/0.08)] transition-colors duration-300 dark:shadow-[0_1px_0_rgb(255_255_255/0.04)_inset,0_12px_32px_-16px_rgb(0_0_0/0.6)]">
-      <h2 className="font-display text-xl font-semibold tracking-tight">{title}</h2>
-      {lead && <p className="mt-1 text-sm text-dim">{lead}</p>}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="font-display text-xl font-semibold tracking-tight">{title}</h2>
+          {lead && <p className="mt-1 text-sm text-dim">{lead}</p>}
+        </div>
+        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      </div>
       <div className="mt-5 overflow-x-auto">{children}</div>
     </section>
   )

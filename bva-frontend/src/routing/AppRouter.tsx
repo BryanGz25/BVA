@@ -45,7 +45,7 @@ export default function AppRouter() {
         <Route path={PATHS.register} element={<RegisterPage />} />
         <Route path={PATHS.forgotPassword} element={<ForgotPasswordPage />} />
         <Route path={PATHS.resetPassword} element={<ResetPasswordPage />} />
-        <Route path={PATHS.admin} element={<AdminPage />} />
+        <Route path={`${PATHS.admin}/*`} element={<AdminPage />} />
         <Route path={PATHS.client} element={<Navigate to={PATHS.panel} replace />} />
         <Route path={PATHS.panel} element={<PanelPage />} />
         <Route path={PATHS.privacy} element={<PrivacyPage />} />

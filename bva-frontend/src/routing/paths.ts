@@ -43,5 +43,49 @@ export const HOME_ANCHORS = Object.freeze({
 /** Ruta a una sección de la portada: toAnchor('proceso') -> "/#proceso" */
 export const toAnchor = (anchor: string) => `${PATHS.home}#${anchor}`
 
+/**
+ * Secciones del panel de BVA con su dirección: /admin/empresas, /admin/empresas/7, /admin/pagos…
+ * El id es el de la pestaña (content/es.ts adminLive.tabs); el valor, la parte de la URL.
+ */
+export const ADMIN_SECTIONS = Object.freeze({
+  overview: '',
+  tenants: 'empresas',
+  requests: 'solicitudes',
+  mail: 'correos',
+  notes: 'seguimiento',
+  deletions: 'bajas',
+  subscriptions: 'suscripciones',
+  payments: 'pagos',
+  income: 'ingresos',
+  invoices: 'facturas',
+  agentSales: 'venta-de-agentes',
+  agentRuns: 'bitacora-de-agentes',
+  clients: 'agente-16',
+  campaigns: 'promociones',
+  security: 'seguridad',
+  audit: 'bitacora',
+  consents: 'consentimientos',
+  legal: 'textos-legales',
+  team: 'equipo',
+  system: 'sistema',
+  settings: 'configuracion',
+  support: 'soporte',
+} as const)
+export type AdminSection = keyof typeof ADMIN_SECTIONS
+
+/** adminUrl('tenants', 7) -> "/admin/empresas/7"; adminUrl('payments', undefined, 'pending') -> "/admin/pagos?filtro=pending" */
+export function adminUrl(section: string, id?: string | number, filter?: string): string {
+  const slug = (ADMIN_SECTIONS as Record<string, string>)[section] ?? ''
+  const path = [PATHS.admin, slug, id === undefined ? '' : encodeURIComponent(String(id))].filter(Boolean).join('/')
+  return filter ? `${path}?filtro=${encodeURIComponent(filter)}` : path
+}
+
+/** "/admin/empresas/7" -> { section: 'tenants', id: '7' }. Una sección desconocida es el resumen. */
+export function parseAdminPath(pathname: string): { section: AdminSection; id?: string } {
+  const [slug = '', id] = pathname.slice(PATHS.admin.length).split('/').filter(Boolean)
+  const entry = (Object.entries(ADMIN_SECTIONS) as [AdminSection, string][]).find(([, value]) => value === slug)
+  return { section: entry?.[0] ?? 'overview', id: entry && id ? decodeURIComponent(id) : undefined }
+}
+
 /** Página pública de una empresa cliente: tenantSiteUrl('selva-verde') -> "/sitio/selva-verde" */
 export const tenantSiteUrl = (slug: string) => PATHS.tenantSite.replace(':slug', encodeURIComponent(slug))
