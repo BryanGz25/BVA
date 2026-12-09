@@ -1,5 +1,6 @@
 import AdminCard, { StatTiles, Table } from './AdminCard'
-import MetricBars from './MetricBars'
+import LineChart from '../ui/LineChart'
+import ShareBar from '../ui/ShareBar'
 import PanelState from '../panel/PanelState'
 import { BTN_LINE, SelectField } from './LiveUi'
 import { useAdminFinance } from '../../hooks/useAdminOps'
@@ -23,6 +24,7 @@ export default function LiveFinance() {
     )
   }
   const money = (value: string | number) => formatMoney(value, c.currency)
+  const months = c.history.map((h) => h.month)
   return (
     <div className="grid gap-6">
       <AdminCard
@@ -43,14 +45,41 @@ export default function LiveFinance() {
           ]}
         />
         <div className="mt-6">
-          <MetricBars title={text.chart} items={c.history.map((h) => ({ day: h.month, views: Number(h.mrr) }))} formatLabel={monthLabel} formatValue={money} heads={[text.month, text.mrr]} />
+          <LineChart
+            title={text.chart}
+            labels={months}
+            series={[{ id: 'mrr', name: text.mrr, values: c.history.map((h) => Number(h.mrr)) }]}
+            xLabel={text.month}
+            formatLabel={monthLabel}
+            formatValue={money}
+          />
         </div>
       </AdminCard>
       <div className="grid gap-6 xl:grid-cols-2">
         <AdminCard title={text.agingTitle} lead={text.agingLead}>
+          <div className="mb-5">
+            <ShareBar
+              title={text.agingChart}
+              items={c.aging.map((a) => ({ id: a.bucket, label: text.buckets[a.bucket], value: Number(a.amount) }))}
+              formatValue={money}
+              empty={text.noOverdue}
+            />
+          </div>
           <Table paginate={false} head={[...text.agingHead]} rows={c.aging.map((a) => [text.buckets[a.bucket], String(a.count), money(a.amount)])} />
         </AdminCard>
         <AdminCard title={text.churnTitle}>
+          <div className="mb-5">
+            <LineChart
+              title={text.churnChart}
+              labels={months}
+              series={[
+                { id: 'added', name: text.added, values: c.history.map((h) => h.added) },
+                { id: 'cancelled', name: text.cancelled, values: c.history.map((h) => h.cancelled) },
+              ]}
+              xLabel={text.month}
+              formatLabel={monthLabel}
+            />
+          </div>
           <Table
             paginate={false}
             head={[...text.churnHead]}

@@ -300,7 +300,8 @@ describe('panel de super administrador con la API', () => {
     renderAdmin(adminUrl('finance'))
     expect(await screen.findByText('Promedio por empresa')).toBeInTheDocument()
     expect(screen.getByText(/Al año: .*1\s?080\s?000/)).toBeInTheDocument()
-    expect(screen.getByText('31 a 60 días')).toBeInTheDocument()
+    // Aparece en la leyenda del gráfico y en la tabla.
+    expect(screen.getAllByText('31 a 60 días')).toHaveLength(2)
     expect(screen.getByText('2 · el más viejo de hace 9 días')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Abrir' }))
     expect(await screen.findByRole('heading', { name: 'Clínica Sonría' })).toBeInTheDocument()

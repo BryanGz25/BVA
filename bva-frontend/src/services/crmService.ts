@@ -35,13 +35,18 @@ export async function crmCsv(path: string): Promise<Blob> {
   return (await request(`${path}${separator}format=csv`, { method: 'GET' })).blob()
 }
 
+export type DayPoint = { day: string; value: number }
+
 export type TenantStats = {
   date: string
-  requests: { weeks: { from: string; count: number }[] }
-  crm?: { customers: number; openLeads: number; newRequests: number }
-  appointments?: { today: number; nextWeek: number }
+  requests: { weeks: { from: string; count: number }[]; byStatus?: Record<string, number> }
+  /** Visitas a la página pública por día (últimos 30). */
+  visits?: { byDay: DayPoint[] }
+  crm?: { customers: number; openLeads: number; newRequests: number; leadsByStatus?: Record<string, number> }
+  /** `byDay`: citas de hoy y los próximos 13 días. */
+  appointments?: { today: number; nextWeek: number; byDay?: DayPoint[] }
   tourism?: { occupancyRate: number; arrivalsToday: number }
-  commerce?: { monthSales: string; monthOrders: number; lowStock: number }
+  commerce?: { monthSales: string; monthOrders: number; lowStock: number; salesByDay?: DayPoint[] }
   receivables?: { overdue: number; overdueBalance: string }
   logistics?: { dispatchesToday: number }
   /** Con agentes de IA: mensajes de WhatsApp que el bot no respondió y nadie atendió. */

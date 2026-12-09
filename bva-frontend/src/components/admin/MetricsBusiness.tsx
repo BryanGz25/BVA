@@ -1,5 +1,6 @@
 import { StatTiles } from './AdminCard'
 import RankList from './RankList'
+import ShareBar from '../ui/ShareBar'
 import { count, share } from '../../utils/adminMetrics'
 import type { AdminMetrics } from '../../services/adminInsightsService'
 import { adminLive } from '../../content/es'
@@ -17,13 +18,21 @@ export function MetricsSubscriptions({ subscriptions: s }: Pick<Props, 'subscrip
     { label: text.business.pastDue, value: count(s.byStatus.past_due ?? 0) },
     { label: text.business.conversion, value: `${s.trialConversion} %`, hint: `${text.business.newTenants}: ${count(s.newTenants30)}` },
   ]
-  const plans = (Object.keys(billing.plans) as (keyof typeof billing.plans)[]).map((p) => ({ label: billing.plans[p], value: s.byPlan[p] ?? 0 }))
+  const statuses = [
+    { id: 'active', label: text.business.active, value: s.byStatus.active ?? 0, tone: 'good' as const },
+    { id: 'trialing', label: text.business.trialing, value: s.byStatus.trialing ?? 0, tone: 'none' as const },
+    { id: 'past_due', label: text.business.pastDue, value: s.byStatus.past_due ?? 0, tone: 'bad' as const },
+  ]
+  const plans = (Object.keys(billing.plans) as (keyof typeof billing.plans)[]).map((p) => ({ id: p, label: billing.plans[p], value: s.byPlan[p] ?? 0 }))
   const sectors = (Object.keys(industries) as (keyof typeof industries)[]).map((i) => ({ label: industries[i], value: s.byIndustry[i] ?? 0 }))
   return (
     <div className="grid gap-4">
       <StatTiles items={tiles} />
       <div className={PANEL}>
-        <RankList title={text.business.byPlan} empty="" items={plans} />
+        <ShareBar title={text.business.byStatus} items={statuses} empty={text.business.none} />
+        <ShareBar title={text.business.byPlan} items={plans} empty={text.business.none} />
+      </div>
+      <div className="rounded-xl border border-edge bg-surface p-5 shadow-sm transition-colors duration-300">
         <RankList title={text.business.byIndustry} empty="" items={sectors.sort((a, b) => b.value - a.value)} />
       </div>
     </div>
@@ -41,7 +50,16 @@ export function MetricsAi({ ai, people }: Pick<Props, 'ai' | 'people'>) {
   return (
     <div className="grid gap-4">
       <StatTiles items={tiles} />
-      <div className="rounded-xl border border-edge bg-surface p-5 shadow-sm transition-colors duration-300">
+      <div className={PANEL}>
+        <ShareBar
+          title={text.ai.byResult}
+          empty={text.ai.none}
+          items={[
+            { id: 'ok', label: text.ai.okRate, value: ok, tone: 'good' },
+            { id: 'revisar', label: text.ai.review, value: ai.byResult.revisar ?? 0, tone: 'warn' },
+            { id: 'error', label: text.ai.errors, value: ai.byResult.error ?? 0, tone: 'bad' },
+          ]}
+        />
         <RankList title={text.ai.topAgents} empty={text.ai.none} items={ai.topAgents.map((a) => ({ label: a.name, value: a.runs }))} />
       </div>
     </div>
