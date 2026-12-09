@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { MODULAR_BASE_PRICE, MODULE_PRICES, MONTHLY_CAP, TRIAL_DAYS, withIva } from './pricing'
+import { DEFAULT_NET_PRICING, MODULAR_BASE_PRICE, MODULE_PRICES, MONTHLY_CAP, TRIAL_DAYS, withIva } from './pricing'
 
 /**
  * El backend usa los mismos precios (sin IVA) para los datos de ejemplo: así la factura de una
@@ -19,6 +19,8 @@ describe('precios del backend', () => {
     const block = source().match(/MODULE_NET_PRICES[^{]*\{([^}]*)\}/)?.[1] ?? ''
     const backend = Object.fromEntries([...block.matchAll(/(\w+): ([\d_]+)/g)].map(([, key, value]) => [key, withIva(Number(value.replace(/_/g, '')))]))
     expect(backend).toEqual(MODULE_PRICES)
+    const blank = source().match(/BLANK_PLAN_NET_PRICES[^{]*\{([^}]*)\}/)?.[1] ?? ''
+    expect(Object.fromEntries([...blank.matchAll(/(\w+): ([\d_]+)/g)].map(([, key, value]) => [key, Number(value.replace(/_/g, ''))]))).toEqual(DEFAULT_NET_PRICING.blankPlans)
   })
 })
 

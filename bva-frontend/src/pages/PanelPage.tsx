@@ -16,6 +16,7 @@ import PanelProfile from '../components/panel/PanelProfile'
 import PanelBranding from '../components/panel/PanelBranding'
 import PanelFiles from '../components/panel/PanelFiles'
 import PanelWhatsapp from '../components/panel/PanelWhatsapp'
+import PanelSupport from '../components/panel/PanelSupport'
 import { useAdminTheme } from '../hooks/useAdminTheme'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { useTenantSession } from '../hooks/useTenantSession'
@@ -94,6 +95,7 @@ export default function PanelPage() {
           {current === 'archivos' && <PanelFiles role={user.role} />}
           {current === 'modulos' && <PanelModules active={session.modules} company={tenant.name} />}
           {current === 'agentes' && <PanelAgents role={user.role} modules={session.modules} company={tenant.name} />}
+          {current === 'soporte' && <PanelSupport />}
           {current === 'equipo' && <PanelTeam role={user.role} selfId={user.id} />}
           {current === 'marca' && <PanelBranding tenant={tenant} onSaved={session.updateTenant} />}
           {current === 'perfil' && <PanelProfile user={user} onUserChange={session.updateUser} />}

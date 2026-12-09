@@ -18,7 +18,7 @@ export const ADMIN_RULES: Record<'admin' | 'platform', readonly Rule[]> = {
     { path: /^\/team(\/|$)/, write: ONLY_OWNER, read: ONLY_OWNER },
     { path: /^\/tenants\/[^/]+\/agent-licenses$/, write: ['owner', 'finance'] },
     { path: /^\/(subscriptions|payments|agent-sales)(\/|$)/, write: ['owner', 'finance'] },
-    { path: /^\/(tenants|requests|emails|security|deletion-requests|campaigns|system)(\/|$)/, write: ['owner', 'support'] },
+    { path: /^\/(tenants|requests|emails|security|deletion-requests|campaigns|system|support)(\/|$)/, write: ['owner', 'support'] },
   ],
   platform: [
     { path: /^\/notes(\/|$)/, write: ['owner', 'support', 'finance'] },

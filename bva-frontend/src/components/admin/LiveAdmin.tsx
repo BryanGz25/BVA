@@ -21,6 +21,8 @@ import LiveReceivedInvoices from './LiveReceivedInvoices'
 import LiveTeam from './LiveTeam'
 import LiveFinance from './LiveFinance'
 import LiveSystem from './LiveSystem'
+import LiveTickets from './LiveTickets'
+import LiveSettings from './LiveSettings'
 import { adminLive } from '../../content/es'
 import { useAdminRoute } from '../../hooks/useAdminRoute'
 
@@ -49,6 +51,8 @@ const SECTIONS: Record<string, ComponentType<SectionProps>> = {
   team: LiveTeam,
   finance: LiveFinance,
   system: LiveSystem,
+  support: LiveTickets,
+  settings: LiveSettings,
 }
 
 /** Panel conectado al servidor: la sección sale de la URL y cada una carga sus propios datos. */

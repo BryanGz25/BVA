@@ -66,6 +66,7 @@ export default function PanelHome({ session, tabs, onTab }: { session: TenantSes
           <Button variant="secondary" href={tenantSiteUrl(tenant.slug)}>{text.seeSite} ↗</Button>
           {tabs.includes('modulos') && <Button variant="secondary" onClick={() => onTab('modulos')}>{text.addModules}</Button>}
           <Button variant="secondary" onClick={() => onTab('privacidad')}>{text.myData}</Button>
+          {tabs.includes('soporte') && <Button variant="secondary" onClick={() => onTab('soporte')}>{text.ticket}</Button>}
           {hasWhatsapp && (
             <Button variant="ghost" href={whatsappUrl(`Hola BVA, soy de ${tenant.name} y necesito ayuda con mi panel.`)}>
               {text.support} ↗

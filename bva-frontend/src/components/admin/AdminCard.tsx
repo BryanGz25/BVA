@@ -63,6 +63,15 @@ const BADGE: Record<string, string> = {
   Cancelada: BAD,
   Cancelado: BAD,
   'No asistió': BAD,
+  // Tickets de soporte.
+  'Por responder': WARN,
+  'Esperando a BVA': WARN,
+  'Esperando a la empresa': INFO,
+  'Le respondimos': INFO,
+  Resuelto: GOOD,
+  Atrasado: BAD,
+  Urgente: BAD,
+  Alta: WARN,
 }
 
 /** Etiqueta de estado con color según su significado. */

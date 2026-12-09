@@ -5,7 +5,7 @@
 import type { TenantRole } from '../services/tenantPanelService'
 import { CRM_TABS, crmTabsFor } from './crmTabs'
 
-export const PANEL_TABS = ['inicio', 'solicitudes', 'whatsapp', ...CRM_TABS, 'archivos', 'modulos', 'agentes', 'equipo', 'marca', 'perfil', 'privacidad'] as const
+export const PANEL_TABS = ['inicio', 'solicitudes', 'whatsapp', ...CRM_TABS, 'archivos', 'modulos', 'agentes', 'soporte', 'equipo', 'marca', 'perfil', 'privacidad'] as const
 export type PanelTab = (typeof PANEL_TABS)[number]
 
 type BaseTab = Exclude<PanelTab, (typeof CRM_TABS)[number]>
@@ -21,6 +21,8 @@ const ACCESS: Record<BaseTab, readonly TenantRole[]> = {
   // El colaborador no gestiona lo contratado por la empresa.
   modulos: ['owner', 'admin', 'viewer'],
   agentes: ['owner', 'admin', 'agent', 'viewer'],
+  // Cualquiera puede pedir ayuda a BVA; dueño y administrador ven todos los tickets de la empresa.
+  soporte: ['owner', 'admin', 'agent', 'viewer'],
   // El auditor (viewer) ve el equipo en solo lectura.
   equipo: ['owner', 'admin', 'viewer'],
   marca: ['owner', 'admin'],
@@ -71,6 +73,7 @@ const GROUP_OF: Partial<Record<PanelTab, PanelGroup>> = {
   plan: 'cuenta',
   modulos: 'cuenta',
   agentes: 'cuenta',
+  soporte: 'cuenta',
   equipo: 'ajustes',
   marca: 'ajustes',
   perfil: 'ajustes',

@@ -22,6 +22,7 @@ import { LegalDocument, PlatformNote, ReceivedInvoice, initPlatformContent } fro
 import { SocialPost, initSocial } from './social.js'
 import { StoredFile, initFiles } from './files.js'
 import { EmailBroadcast, PageVisit, initAnalytics } from './analytics.js'
+import { PlatformSetting, SupportMessage, SupportTicket, initSupport } from './support.js'
 import {
   AgentOrder, AgentPayment, AgentProduct, AgentQuota, AgentSubscription, AgentTrial, PaymentCustomer, PaymentEvent, initAgentCommerce,
 } from './agentCommerce.js'
@@ -39,6 +40,7 @@ export { WahaMessage, WahaRule }
 export { SubscriptionPayment, PlatformNote, LegalDocument, ReceivedInvoice, SocialPost, StoredFile }
 export { AgentOrder, AgentPayment, AgentProduct, AgentQuota, AgentSubscription, AgentTrial, PaymentCustomer, PaymentEvent }
 export { EmailBroadcast, PageVisit }
+export { PlatformSetting, SupportMessage, SupportTicket }
 export { ValidationError } from './User.js'
 
 /**
@@ -70,6 +72,7 @@ export function initModels(connection: Sequelize) {
   initFiles(connection)
   initAgentCommerce(connection)
   initAnalytics(connection)
+  initSupport(connection)
 
   const restrict = { onDelete: 'RESTRICT', onUpdate: 'CASCADE' } as const
 
@@ -211,6 +214,13 @@ export function initModels(connection: Sequelize) {
   SocialPost.belongsTo(User, { as: 'approver', foreignKey: 'approvedBy', ...restrict })
   ownedByTenant(StoredFile)
   StoredFile.belongsTo(User, { as: 'uploader', foreignKey: 'uploadedBy', ...restrict })
+  // Soporte: tickets de las empresas a BVA con su hilo de mensajes.
+  ownedByTenant(SupportTicket)
+  SupportTicket.belongsTo(User, { as: 'requester', foreignKey: 'createdBy', ...restrict })
+  SupportTicket.belongsTo(SuperAdmin, { as: 'assignee', foreignKey: 'assignedTo', ...restrict })
+  SupportTicket.hasMany(SupportMessage, { as: 'messages', foreignKey: 'ticketId', ...restrict })
+  SupportMessage.belongsTo(SupportTicket, { foreignKey: 'ticketId', ...restrict })
+  PlatformSetting.belongsTo(SuperAdmin, { as: 'editor', foreignKey: 'updatedBy', ...restrict })
 
   return {
     Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment, Property, Booking, Product, Order, OrderItem, InventoryLog,
@@ -219,7 +229,7 @@ export function initModels(connection: Sequelize) {
     Consent, PasswordResetToken, RequestAssignment, TenantRequestNote,
     WahaRule, WahaMessage, SubscriptionPayment, PlatformNote, LegalDocument, ReceivedInvoice, SocialPost, StoredFile,
     AgentProduct, AgentOrder, AgentSubscription, AgentPayment, PaymentEvent, AgentQuota, AgentTrial, PaymentCustomer,
-    PageVisit, EmailBroadcast,
+    PageVisit, EmailBroadcast, SupportTicket, SupportMessage, PlatformSetting,
   }
 }
 

@@ -9,6 +9,8 @@ export const IVA_RATE = 0.13
 /** Monto sin IVA → precio con IVA, redondeado a la centena (igual que el sitio). */
 export const withIva = (net: number) => Math.round((net * (1 + IVA_RATE)) / 100) * 100
 
+/** Planes de la página blanca (sin IVA). */
+export const BLANK_PLAN_NET_PRICES = Object.freeze({ basica: 44_900, negocio: 59_900, premium: 79_900 })
 export const MODULAR_BASE_NET = 54_900
 export const MONTHLY_CAP_NET = 154_900
 export const MODULE_NET_PRICES: Readonly<Record<ModuleKey, number>> = Object.freeze({
