@@ -12,8 +12,8 @@ export type LoginRecord = { id: Id; identifier: string; success: boolean; ip: st
 export type SecurityBlockView = { id: Id; kind: 'ip' | 'user'; label: string; reason: string; createdAt: string }
 export type SessionView = { id: string; kind: 'user' | 'super_admin'; subjectId: Id; email?: string | null; tenantName?: string | null; ip: string; lastActivityAt: string }
 
-export function fetchAuditLogs({ action, page }: { action: string; page: number }, signal?: AbortSignal) {
-  const query = new URLSearchParams({ page: String(page), limit: '25', ...(action ? { action } : {}) })
+export function fetchAuditLogs({ action, page, tenantId, limit = 25 }: { action: string; page: number; tenantId?: Id; limit?: number }, signal?: AbortSignal) {
+  const query = new URLSearchParams({ page: String(page), limit: String(limit), ...(action ? { action } : {}), ...(tenantId ? { tenantId: String(tenantId) } : {}) })
   return getJson<Page<AdminActivity>>(`${base}/audit-logs?${query}`, { ...withCookie, signal })
 }
 

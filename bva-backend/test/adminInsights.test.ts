@@ -161,3 +161,42 @@ test('exportar: CSV con tildes, sin contraseñas, sin fórmulas y en la bitácor
   const exported = await m.AuditLog.findAll({ where: { action: 'crm.export', entityType: 'usuarios' } })
   assert.equal(exported.length, 1)
 })
+
+test('empresas: filtros, orden, uso y resumen de una empresa', async () => {
+  const hotel = (await m.Tenant.findOne({ where: { slug: 'hotel-sol' } }))!
+  await m.PageVisit.create({ day: today, site: 'hotel-sol', tenantId: hotel.id, path: '/sitio/hotel-sol/prueba-resumen', views: 4 })
+
+  const byName = await api('GET', '/admin/tenants?sort=name')
+  assert.equal(byName.status, 200)
+  assert.deepEqual(byName.body.items.map((t: any) => t.slug), ['cerrada', 'clinica', 'hotel-sol'])
+  const row = byName.body.items.find((t: any) => t.slug === 'hotel-sol')
+  // La prueba de visitas ya sumó vistas a este sitio: aquí se suman 4 más.
+  assert.equal(row.usage.users, 2)
+  assert.equal(row.usage.aiRuns30, 2)
+  assert.ok(row.usage.visits30 >= 4)
+
+  const tourism = await api('GET', '/admin/tenants?industry=tourism')
+  assert.deepEqual(tourism.body.items.map((t: any) => t.slug), ['hotel-sol'])
+  const growth = await api('GET', '/admin/tenants?plan=growth')
+  assert.deepEqual(growth.body.items.map((t: any) => t.slug), ['hotel-sol'])
+  const noPlan = await api('GET', '/admin/tenants?plan=none')
+  assert.deepEqual(noPlan.body.items.map((t: any) => t.slug), ['cerrada'])
+  const pending = await api('GET', '/admin/tenants?billing=pending')
+  assert.equal(pending.body.total, 0)
+  assert.equal((await api('GET', '/admin/tenants?sort=raro')).status, 400)
+
+  const legal = await api('PATCH', `/admin/tenants/${hotel.id}`, sa, { legalName: 'Hotel Sol S.A.', legalId: '3-101-123456', billingEmail: 'Pagos@Hotel.cr' })
+  assert.equal(legal.status, 200)
+  assert.equal(legal.body.tenant.legalName, 'Hotel Sol S.A.')
+  assert.equal(legal.body.tenant.billingEmail, 'pagos@hotel.cr')
+  assert.equal((await api('PATCH', `/admin/tenants/${hotel.id}`, sa, { legalId: 'abc' })).status, 400)
+
+  const overview = await api('GET', `/admin/tenants/${hotel.id}/overview`)
+  assert.equal(overview.status, 200)
+  assert.equal(overview.body.overview.people.active, 2)
+  assert.equal(overview.body.overview.visits.last30, row.usage.visits30)
+  assert.equal(overview.body.overview.visits.byDay.length, 30)
+  assert.equal(overview.body.overview.ai.runs30, 2)
+  assert.equal(overview.body.overview.openSessions, 1)
+  assert.equal((await api('GET', `/admin/tenants/${hotel.id}/overview`, ownerCookie)).status, 403)
+})

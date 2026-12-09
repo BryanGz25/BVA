@@ -2,12 +2,13 @@ import { useState } from 'react'
 import AdminCard, { Badge, FilterChips } from './AdminCard'
 import LiveCompanyBilling from './LiveCompanyBilling'
 import LiveCompanyGeneral from './LiveCompanyGeneral'
+import LiveCompanySummary from './LiveCompanySummary'
 import LiveCompanyUsers from './LiveCompanyUsers'
 import LiveLicenses from './LiveLicenses'
 import LivePlatformNotes from './LivePlatformNotes'
 import LiveSitePreview from './LiveSitePreview'
 import PanelState from '../panel/PanelState'
-import { Feedback, SelectField, formatDay } from './LiveUi'
+import { Feedback, INPUT, SelectField, formatDay } from './LiveUi'
 import { useAdminTenant } from '../../hooks/useAdminTenants'
 import type { ApiTenantStatus, Id } from '../../services/adminTenantService'
 import { tenantBillingView } from '../../utils/tenantBilling'
@@ -21,14 +22,15 @@ const TABS = (Object.keys(text.tabs) as Tab[]).map((id) => ({ id, label: text.ta
 /** Ficha de una empresa: estado y cobro arriba; datos, cobros, agentes, usuarios y seguimiento. */
 export default function LiveCompanyDetail({ id, notice, onBack }: { id: Id; notice: string; onBack: () => void }) {
   const t = useAdminTenant(id)
-  const [tab, setTab] = useState<Tab>('general')
+  const [tab, setTab] = useState<Tab>('summary')
+  const [reason, setReason] = useState('')
   const data = t.detail.data
   const tenantId = String(id)
   const billing = data && tenantBillingView(data.tenant)
   // Al volver a «General» se relee la cabecera: un pago pudo cambiar el vencimiento.
   const choose = (next: Tab) => {
     setTab(next)
-    if (next === 'general') t.detail.reload()
+    if (next === 'summary') t.detail.reload()
   }
   return (
     <div className="grid gap-6">
@@ -47,16 +49,22 @@ export default function LiveCompanyDetail({ id, notice, onBack }: { id: Id; noti
               <Badge>{tenantStatus[data.tenant.status]}</Badge>
               <Badge>{billing.state}</Badge>
               {data.tenant.subscription && <span className="text-sm text-dim">{billing.plan} · {billing.due}</span>}
-              <SelectField label={text.status} value={data.tenant.status} disabled={t.busy} onChange={(s) => void t.setStatus(s as ApiTenantStatus)}>
+              <SelectField label={text.status} value={data.tenant.status} disabled={t.busy} onChange={(s) => void t.setStatus(s as ApiTenantStatus, reason)}>
                 {Object.entries(tenantStatus).map(([key, label]) => (
                   <option key={key} value={key}>{label}</option>
                 ))}
               </SelectField>
+              <label className="flex min-w-56 flex-1 flex-col gap-1 text-xs font-semibold">
+                {text.reason}
+                <input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} className={INPUT} />
+              </label>
             </div>
+            {data.tenant.statusReason && <p className="mt-2 text-sm">{text.reasonShown(data.tenant.statusReason)}</p>}
             <p className="mt-2 text-xs text-dim">{text.statusHelp}</p>
             <div className="mt-3"><Feedback state={t.state} /></div>
           </AdminCard>
           <FilterChips options={TABS} value={tab} onChange={choose} label={text.sections} />
+          {tab === 'summary' && <LiveCompanySummary tenantId={id} />}
           {tab === 'general' && <LiveCompanyGeneral tenant={data.tenant} modules={data.modules} api={t} />}
           {tab === 'site' && (
             <AdminCard title={text.site.title}>

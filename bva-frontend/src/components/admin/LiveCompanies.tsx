@@ -3,7 +3,8 @@ import LiveCompanyDetail from './LiveCompanyDetail'
 import LiveNewCompany from './LiveNewCompany'
 import PanelState from '../panel/PanelState'
 import ExportButton from './ExportButton'
-import { BTN_LINE, BTN_MAIN, INPUT, Pager } from './LiveUi'
+import CompanyFilters from './CompanyFilters'
+import { BTN_LINE, BTN_MAIN, Pager, formatDay } from './LiveUi'
 import { useAdminTenants } from '../../hooks/useAdminTenants'
 import { useAdminRoute } from '../../hooks/useAdminRoute'
 import type { Id } from '../../services/adminTenantService'
@@ -16,8 +17,8 @@ const NEW = 'nueva'
 
 /** Empresas del servidor: lista con búsqueda y filtro; abre el detalle o el alta. */
 export default function LiveCompanies() {
-  const t = useAdminTenants()
   const route = useAdminRoute()
+  const t = useAdminTenants(route.filter)
   const back = () => route.openItem('tenants')
   const setSelected = (id: Id) => route.openItem('tenants', id)
 
@@ -28,15 +29,9 @@ export default function LiveCompanies() {
   const items = t.data?.items ?? []
   return (
     <AdminCard title={text.title} lead={text.lead} actions={<><ExportButton kind="empresas" /><ExportButton kind="usuarios" label={adminLive.export.users} /></>}>
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <input type="search" aria-label={text.search} placeholder={text.search} value={t.q} onChange={(e) => t.search(e.target.value)} className={`${INPUT} w-64`} />
-        <select aria-label={text.filter} value={t.status} onChange={(e) => t.filter(e.target.value)} className={INPUT}>
-          <option value="">{text.all}</option>
-          {Object.entries(tenantStatus).map(([id, label]) => (
-            <option key={id} value={id}>{label}</option>
-          ))}
-        </select>
-        <button type="button" onClick={() => route.openItem('tenants', NEW)} className={`${BTN_MAIN} ml-auto`}>+ {text.add}</button>
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <CompanyFilters list={t} />
+        <button type="button" onClick={() => route.openItem('tenants', NEW)} className={BTN_MAIN}>+ {text.add}</button>
       </div>
       <PanelState loading={t.loading} error={t.error} empty={!t.loading && !t.error && items.length === 0} emptyText={text.empty} onRetry={t.reload} />
       {!t.loading && !t.error && items.length > 0 && (
@@ -55,6 +50,12 @@ export default function LiveCompanies() {
               billing.plan,
               billing.due,
               <Badge key="p">{billing.state}</Badge>,
+              c.usage ? (
+                <div key="u" className="flex flex-col text-xs">
+                  <span>{text.usage(c.usage.users, c.usage.visits30, c.usage.aiRuns30)}</span>
+                  <span className="text-dim">{c.usage.lastLoginAt ? text.lastLogin(formatDay(c.usage.lastLoginAt)) : text.neverLogged}</span>
+                </div>
+              ) : '—',
               <button key="v" type="button" onClick={() => setSelected(c.id)} aria-label={`${text.view} ${c.name}`} className={BTN_LINE}>
                 {text.view}
               </button>,

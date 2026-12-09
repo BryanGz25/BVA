@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { MotionProvider } from '../context/MotionContext'
 import AdminPage from './AdminPage'
-import { PATHS } from '../routing/paths'
+import { PATHS, adminUrl } from '../routing/paths'
 import { toSlug, validateTenantForm } from '../utils/adminTenant'
 
 type Call = { method: string; path: string; body: unknown }
@@ -36,6 +36,15 @@ const metrics = {
   ai: { tenantsUsing30: 2, tenantsWithLicense: 3, tenantsWithSubscription: 1, runs30: 40, promptTokens30: 1000, byResult: { ok: 30, revisar: 8, error: 2 }, topAgents: [{ code: 'citas', name: 'Recordatorio de citas', runs: 25 }] },
   people: { active: 9, activeLast7: 4 },
 }
+const overview = {
+  people: { active: 3, invited: 1, disabled: 0 },
+  lastLoginAt: '2026-12-08T15:00:00Z',
+  openSessions: 2,
+  visits: { last30: 45, byDay: Array.from({ length: 30 }, (_, i) => ({ day: `2026-11-${String(i + 1).padStart(2, '0')}`, views: i % 3 })) },
+  ai: { runs30: 12, promptTokens30: 5000 },
+  modules: 1,
+  billing: { paidTotal: 60000, pendingPayments: 1 },
+}
 const preview = { tenants: 2, recipients: 2, max: 300, sample: [{ email: 'dueno@sonria.cr', name: 'Dueño', tenant: 'Clínica Sonría' }] }
 
 /** Servidor simulado: guarda cada llamada y responde según la ruta; las licencias cambian al guardar. */
@@ -56,6 +65,8 @@ function server() {
       return json({ moduleEnabled: true, licenses: [{ code: 'facturas', name: 'Facturas', area: 'contable', licensed, activeFrom: null, activeUntil: null }] })
     }
     if (path === '/admin/tenants/7') return json({ tenant, modules: ['ai_agents'] })
+    if (path === '/admin/tenants/7/overview') return json({ overview })
+    if (path.startsWith('/admin/audit-logs?')) return json({ items: [{ id: 1, actorLabel: 'root@bva.cr', actorKind: 'super_admin', tenantId: 7, action: 'tenant.update', ip: null, createdAt: '2026-12-08T15:00:00Z' }], total: 1, page: 1 })
     if (path.startsWith('/admin/subscriptions?')) return json({ items: [subscription], total: 1, page: 1, pages: 1 })
     if (path.startsWith('/admin/payments?')) return json({ items: [payment], total: 1, page: 1, pages: 1 })
     if (path.startsWith('/platform/notes')) return json({ items: [], pages: 1 })
@@ -179,9 +190,52 @@ describe('panel de super administrador con la API', () => {
     renderAdmin()
     fireEvent.click(await screen.findByRole('button', { name: 'Empresas' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Ver Clínica Sonría' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Datos' }))
     fireEvent.click(await screen.findByRole('checkbox', { name: 'Agentes de inteligencia artificial' }))
     await waitFor(() =>
       expect(calls).toContainEqual({ method: 'PUT', path: '/admin/tenants/7/modules', body: { modules: { ai_agents: false } } }),
+    )
+  })
+
+  it('empresas: los filtros y el orden viajan al servidor', async () => {
+    const calls = server()
+    renderAdmin(adminUrl('tenants'))
+    fireEvent.change(await screen.findByLabelText('Plan'), { target: { value: 'growth' } })
+    fireEvent.change(screen.getByLabelText('Cobro'), { target: { value: 'expired' } })
+    fireEvent.change(screen.getByLabelText('Ordenar'), { target: { value: 'name' } })
+    await waitFor(() => expect(calls.map((c) => c.path)).toContain('/admin/tenants?page=1&limit=25&plan=growth&billing=expired&sort=name'))
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar filtros' }))
+    await waitFor(() => expect(calls.at(-1)?.path).toBe('/admin/tenants?page=1&limit=25'))
+  })
+
+  it('la ficha abre en «Resumen» con cifras e historial, y suspender guarda el motivo', async () => {
+    const calls = server()
+    renderAdmin(adminUrl('tenants', 7))
+    expect(await screen.findByText('Personas activas')).toBeInTheDocument()
+    expect(screen.getByText('2 sesiones abiertas')).toBeInTheDocument()
+    expect(screen.getByText('1 pago por confirmar')).toBeInTheDocument()
+    expect(await screen.findByText('root@bva.cr')).toBeInTheDocument()
+    expect(calls.map((c) => c.path)).toContain('/admin/audit-logs?page=1&limit=10&tenantId=7')
+    fireEvent.change(screen.getByLabelText('Motivo (se guarda al suspender o cancelar)'), { target: { value: 'Pago atrasado' } })
+    fireEvent.change(screen.getByLabelText('Estado de la cuenta'), { target: { value: 'suspended' } })
+    await waitFor(() =>
+      expect(calls).toContainEqual({ method: 'PATCH', path: '/admin/tenants/7', body: { status: 'suspended', statusReason: 'Pago atrasado' } }),
+    )
+  })
+
+  it('datos legales: guarda y manda vacío como null', async () => {
+    const calls = server()
+    renderAdmin(adminUrl('tenants', 7))
+    fireEvent.click(await screen.findByRole('button', { name: 'Datos' }))
+    fireEvent.change(await screen.findByLabelText('Razón social'), { target: { value: ' Clínica Sonría S.A. ' } })
+    fireEvent.change(screen.getByLabelText('Cédula jurídica o física'), { target: { value: '3-101-123456' } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Guardar datos' })[1]!)
+    await waitFor(() =>
+      expect(calls).toContainEqual({
+        method: 'PATCH',
+        path: '/admin/tenants/7',
+        body: { legalName: 'Clínica Sonría S.A.', legalId: '3-101-123456', phone: null, billingEmail: null, address: null },
+      }),
     )
   })
 

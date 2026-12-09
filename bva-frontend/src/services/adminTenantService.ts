@@ -32,7 +32,36 @@ export type ApiTenant = TenantBilling & {
   logoUrl: string | null
   status: ApiTenantStatus
   createdAt: string
+} & Partial<TenantLegal> & {
+  /** Motivo del último cambio de estado (suspensión o cancelación). */
+  statusReason?: string | null
+  /** Solo en la lista: uso de los últimos 30 días. */
+  usage?: TenantUsage
 }
+
+/** Datos legales y de contacto de la empresa (para facturar y escribirle). */
+export type TenantLegal = {
+  legalName: string | null
+  legalId: string | null
+  phone: string | null
+  billingEmail: string | null
+  address: string | null
+}
+
+export type TenantUsage = { users: number; lastLoginAt: string | null; visits30: number; aiRuns30: number }
+
+/** Resumen de una empresa: personas, sesiones, visitas, IA, módulos y cobros. */
+export type TenantOverview = {
+  people: { active: number; invited: number; disabled: number }
+  lastLoginAt: string | null
+  openSessions: number
+  visits: { last30: number; byDay: { day: string; views: number }[] }
+  ai: { runs30: number; promptTokens30: number }
+  modules: number
+  billing: { paidTotal: number; pendingPayments: number }
+}
+
+export type TenantListFilters = { q: string; status: string; industry: string; plan: string; billing: string; sort: string; page: number }
 
 export type AdminActivity = {
   id: Id
@@ -87,8 +116,9 @@ export const fetchDashboard = (signal?: AbortSignal) => getJson<AdminDashboard>(
 export const fetchModuleCatalog = (signal?: AbortSignal) =>
   getJson<{ modules: { key: string; label: string }[] }>(`${base}/modules`, { ...withCookie, signal })
 
-export function fetchTenants({ q, status, page }: { q: string; status: string; page: number }, signal?: AbortSignal) {
-  const query = new URLSearchParams({ page: String(page), limit: '25', ...(q ? { q } : {}), ...(status ? { status } : {}) })
+export function fetchTenants({ page, ...filters }: TenantListFilters, signal?: AbortSignal) {
+  const query = new URLSearchParams({ page: String(page), limit: '25' })
+  for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value)
   return getJson<{ items: ApiTenant[]; total: number; page: number }>(`${base}/tenants?${query}`, { ...withCookie, signal })
 }
 
@@ -98,7 +128,12 @@ export const fetchTenantDetail = (id: Id, signal?: AbortSignal) =>
 export const createTenant = async (input: NewTenant) =>
   ((await postJson(`${base}/tenants`, input, withCookie)) as { tenant: ApiTenant }).tenant
 
-export const updateTenant = (id: Id, changes: Partial<Pick<ApiTenant, 'name' | 'industry' | 'primaryColor' | 'status'>>) =>
+export const fetchTenantOverview = async (id: Id, signal?: AbortSignal) =>
+  (await getJson<{ overview: TenantOverview }>(`${tenantUrl(id)}/overview`, { ...withCookie, signal })).overview
+
+export type TenantChanges = Partial<Pick<ApiTenant, 'name' | 'industry' | 'primaryColor' | 'status' | 'statusReason'> & TenantLegal>
+
+export const updateTenant = (id: Id, changes: TenantChanges) =>
   patchJson(tenantUrl(id), changes, withCookie)
 
 export const setTenantModules = (id: Id, modules: Record<string, boolean>) => putJson(`${tenantUrl(id)}/modules`, { modules }, withCookie)

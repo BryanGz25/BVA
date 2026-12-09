@@ -114,6 +114,18 @@ export const MIGRATIONS: readonly Migration[] = [
       await addIndex(q, 'waha_messages', 'ix_waha_tenant_handled', ['tenant_id', 'handled_at'])
     },
   },
+  {
+    // Ficha de la empresa en el panel de BVA: datos legales y de cobro, y el motivo de su estado.
+    id: '2026-12-09-01-empresa-datos-legales',
+    up: async (q) => {
+      await addColumn(q, 'tenants', 'legal_name', { type: DataTypes.STRING(150), allowNull: true })
+      await addColumn(q, 'tenants', 'legal_id', { type: DataTypes.STRING(30), allowNull: true })
+      await addColumn(q, 'tenants', 'phone', { type: DataTypes.STRING(30), allowNull: true })
+      await addColumn(q, 'tenants', 'billing_email', { type: DataTypes.STRING(254), allowNull: true })
+      await addColumn(q, 'tenants', 'address', { type: DataTypes.STRING(300), allowNull: true })
+      await addColumn(q, 'tenants', 'status_reason', { type: DataTypes.STRING(300), allowNull: true })
+    },
+  },
 ]
 
 class SchemaMigration extends Model {

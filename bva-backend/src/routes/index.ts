@@ -14,7 +14,7 @@ import { search } from '../controllers/adminSearchController.js'
 import { exportTable } from '../controllers/adminExportController.js'
 import * as adminToolsV from '../validators/adminTools.js'
 import * as analyticsV from '../validators/analytics.js'
-import { createTenant, getTenant, listTenants, moduleCatalog, setTenantModules, updateTenant } from '../controllers/adminTenantController.js'
+import { createTenant, getTenant, getTenantOverview, listTenants, moduleCatalog, setTenantModules, updateTenant } from '../controllers/adminTenantController.js'
 import { listAuditLogs, listLogins } from '../controllers/adminAuditController.js'
 import { createBlock, listBlocks, listSessions, releaseBlock, revokeSession } from '../controllers/adminSecurityController.js'
 import { createCampaign, listCampaigns, pauseCampaign, updateCampaign } from '../controllers/adminCampaignController.js'
@@ -104,6 +104,7 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   admin.get('/tenants', validateQuery(tenantsV.tenantListSchema), listTenants)
   admin.post('/tenants', validateBody(tenantsV.newTenantSchema), createTenant)
   admin.get('/tenants/:id', getTenant)
+  admin.get('/tenants/:id/overview', getTenantOverview)
   admin.patch('/tenants/:id', validateBody(tenantsV.tenantChangesSchema, tenantsV.tenantChangesOptions), updateTenant)
   admin.put('/tenants/:id/modules', validateBody(tenantsV.tenantModulesSchema), setTenantModules)
   admin.get('/audit-logs', validateQuery(auditV.auditListSchema), listAuditLogs)

@@ -1,5 +1,6 @@
 import AdminCard from './AdminCard'
 import LiveCompanyData from './LiveCompanyData'
+import LiveCompanyLegal from './LiveCompanyLegal'
 import { BTN_LINE } from './LiveUi'
 import type { useAdminTenant } from '../../hooks/useAdminTenants'
 import type { ApiTenant } from '../../services/adminTenantService'
@@ -15,6 +16,9 @@ export default function LiveCompanyGeneral({ tenant, modules, api: t }: Props) {
     <div className="grid gap-6">
       <AdminCard title={text.edit}>
         <LiveCompanyData key={`${tenant.name}|${tenant.industry}|${tenant.primaryColor}`} tenant={tenant} busy={t.busy} onSave={t.saveData} />
+      </AdminCard>
+      <AdminCard title={text.legal.title} lead={text.legal.lead}>
+        <LiveCompanyLegal key={`${tenant.legalName}|${tenant.legalId}|${tenant.phone}|${tenant.billingEmail}|${tenant.address}`} tenant={tenant} busy={t.busy} onSave={t.saveData} />
       </AdminCard>
       <AdminCard title={text.modules} lead={text.modulesLead}>
         <ul className="m-0 grid list-none gap-2 p-0 sm:grid-cols-2">

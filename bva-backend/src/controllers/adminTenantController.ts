@@ -5,6 +5,7 @@ import { Tenant, User } from '../models/index.js'
 import { TenantModule } from '../models/platform.js'
 import { Session } from '../models/security.js'
 import { billingSummaries } from '../services/billingService.js'
+import { tenantFilter, tenantOverview, usageSummaries } from '../services/tenantUsage.js'
 import { audited } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
 import { escapeLike } from '../utils/sanitize.js'
@@ -22,6 +23,12 @@ const tenantView = (tenant: Tenant) => ({
   logoUrl: tenant.logoUrl,
   country: tenant.country,
   status: tenant.status,
+  legalName: tenant.legalName ?? null,
+  legalId: tenant.legalId ?? null,
+  phone: tenant.phone ?? null,
+  billingEmail: tenant.billingEmail ?? null,
+  address: tenant.address ?? null,
+  statusReason: tenant.statusReason ?? null,
   createdAt: tenant.createdAt,
 })
 
@@ -33,16 +40,30 @@ async function findTenant(id: unknown): Promise<Tenant> {
   return tenant
 }
 
-/** GET /api/admin/tenants?q=&status=&page= */
+const SORT_ORDER: Record<string, [string, 'ASC' | 'DESC']> = { recent: ['createdAt', 'DESC'], oldest: ['createdAt', 'ASC'], name: ['name', 'ASC'] }
+
+/** GET /api/admin/tenants?q=&status=&industry=&plan=&billing=&sort=&page= — con cobro y uso de cada una. */
 export async function listTenants(_req: Request, res: Response): Promise<void> {
-  const { limit, offset, page, q, status } = validatedQuery<typeof tenantListSchema>(res)
+  const { limit, offset, page, q, status, industry, plan, billing: due, sort } = validatedQuery<typeof tenantListSchema>(res)
+  const { include, exclude } = await tenantFilter(plan, due)
   const where = {
     ...(status ? { status } : {}),
+    ...(industry ? { industry } : {}),
+    ...(include || exclude.length
+      ? { id: { ...(include ? { [Op.in]: include } : {}), ...(exclude.length ? { [Op.notIn]: exclude } : {}) } }
+      : {}),
     ...(q ? { [Op.or]: [{ name: { [Op.like]: `%${escapeLike(q)}%` } }, { slug: { [Op.like]: `%${escapeLike(q)}%` } }] } : {}),
   }
-  const { rows, count } = await Tenant.findAndCountAll({ where, limit, offset, order: [['createdAt', 'DESC']] })
-  const billing = await billingSummaries(rows.map((t) => t.id))
-  res.json({ items: rows.map((t) => ({ ...tenantView(t), ...billing(t.id) })), total: count, page, limit })
+  const { rows, count } = await Tenant.findAndCountAll({ where, limit, offset, order: [SORT_ORDER[sort ?? 'recent'], ['id', 'DESC']] })
+  const ids = rows.map((t) => t.id)
+  const [billing, usage] = await Promise.all([billingSummaries(ids), usageSummaries(ids)])
+  res.json({ items: rows.map((t) => ({ ...tenantView(t), ...billing(t.id), ...usage(t.id) })), total: count, page, limit })
+}
+
+/** GET /api/admin/tenants/:id/overview — personas, sesiones, visitas, IA, módulos y cobros de la empresa. */
+export async function getTenantOverview(req: Request, res: Response): Promise<void> {
+  const tenant = await findTenant(req.params.id)
+  res.json({ overview: await tenantOverview(tenant.id) })
 }
 
 /** GET /api/admin/tenants/:id — la empresa con sus módulos. */

@@ -3,7 +3,7 @@ import { partial, type FieldRule } from '../middlewares/validateRequest.js'
 import { MODULE_CATALOG, isModuleKey, type ModuleKey } from '../config/modules.js'
 import { TENANT_INDUSTRIES, TENANT_STATUSES } from '../models/Tenant.js'
 import { HttpError } from '../utils/httpError.js'
-import { boolean, email, oneOf, optionalUrl, text } from '../utils/validate.js'
+import { boolean, email, oneOf, optionalText, optionalUrl, text } from '../utils/validate.js'
 import { hexColor, objectValue, pageSchema, queryOneOf, queryString, someChange } from './common.js'
 
 const bad = (message: string) => new HttpError(400, message)
@@ -20,6 +20,24 @@ const tenantFields = {
   industry: ((value) => oneOf(value, TENANT_INDUSTRIES, 'Rubro')) satisfies FieldRule<(typeof TENANT_INDUSTRIES)[number]>,
   primaryColor: ((value) => hexColor(value)) satisfies FieldRule<string>,
   logoUrl: ((value) => optionalUrl(value, 'Logo', { httpsOnly: true }) ?? null) satisfies FieldRule<string | null>,
+}
+
+/** Datos legales y de cobro: todos opcionales; vacío los borra. */
+const legalFields = {
+  legalName: ((value) => optionalText(value, 'Razón social', 150) ?? null) satisfies FieldRule<string | null>,
+  legalId: ((value) => {
+    const id = optionalText(value, 'Cédula', 30) ?? null
+    if (id && !/^[\d-]{9,20}$/.test(id)) throw bad('Cédula: solo números y guiones')
+    return id
+  }) satisfies FieldRule<string | null>,
+  phone: ((value) => {
+    const phone = optionalText(value, 'Teléfono', 30) ?? null
+    if (phone && !/^[\d\s+()-]{6,30}$/.test(phone)) throw bad('Teléfono: solo números')
+    return phone
+  }) satisfies FieldRule<string | null>,
+  billingEmail: ((value) => (value === null || value === '' ? null : email(value, 'Correo de cobro'))) satisfies FieldRule<string | null>,
+  address: ((value) => optionalText(value, 'Dirección', 300) ?? null) satisfies FieldRule<string | null>,
+  statusReason: ((value) => optionalText(value, 'Motivo', 300) ?? null) satisfies FieldRule<string | null>,
 }
 
 /** Dueño opcional que se crea con la empresa. La contraseña la revisa la política del modelo. */
@@ -42,12 +60,24 @@ export const newTenantSchema = {
 /** PATCH /admin/tenants/:id { slug?, name?, industry?, primaryColor?, logoUrl?, status? } */
 export const tenantChangesSchema = partial({
   ...tenantFields,
+  ...legalFields,
   status: ((value) => oneOf(value, TENANT_STATUSES, 'Estado')) satisfies FieldRule<(typeof TENANT_STATUSES)[number]>,
 })
 export const tenantChangesOptions = { check: someChange }
 
 /** GET /admin/tenants?q=&status=&page= */
-export const tenantListSchema = { ...pageSchema, q: queryString(), status: queryOneOf(TENANT_STATUSES, 'Estado') }
+export const TENANT_SORTS = ['recent', 'oldest', 'name'] as const
+
+/** GET /admin/tenants?q=&status=&industry=&plan=&billing=&sort=&page= */
+export const tenantListSchema = {
+  ...pageSchema,
+  q: queryString(),
+  status: queryOneOf(TENANT_STATUSES, 'Estado'),
+  industry: queryOneOf(TENANT_INDUSTRIES, 'Rubro'),
+  plan: queryOneOf(['starter', 'growth', 'pro', 'none'] as const, 'Plan'),
+  billing: queryOneOf(['grace', 'expired', 'pending'] as const, 'Cobro'),
+  sort: queryOneOf(TENANT_SORTS, 'Orden'),
+}
 
 /** PUT /admin/tenants/:id/modules { modules: { crm: true, … } } — lo que no se menciona no cambia. */
 export const tenantModulesSchema = {
