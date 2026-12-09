@@ -21,9 +21,9 @@ import type { loginSchema } from '../validators/auth.js'
  * Cualquier fallo devuelve el mismo mensaje; los intentos fallidos suman al bloqueo.
  */
 export async function login(req: Request, res: Response): Promise<void> {
-  const { tenantSlug, email, password } = validated<typeof loginSchema>(res)
+  const { tenantSlug, email, password, code } = validated<typeof loginSchema>(res)
 
-  const result = await loginByEmail(req, res, { email, password, tenantSlug })
+  const result = await loginByEmail(req, res, { email, password, tenantSlug, code })
   if (result.kind === 'choose') {
     res.json({ kind: 'choose', tenants: result.tenants })
     return

@@ -19,6 +19,7 @@ import {
 import { noStore } from '../middlewares/httpSecurity.js'
 import { makeLimiter, type createRateLimiters, type RateLimitStoreFactory } from '../middlewares/rateLimiters.js'
 import { requireModule, requireRole, requireSuperAdmin } from '../middlewares/requireRole.js'
+import { adminPolicy } from '../middlewares/adminPolicy.js'
 import { verifyToken } from '../middlewares/verifyToken.js'
 import { validateBody, validateIds, validateParams, validateQuery } from '../middlewares/validateRequest.js'
 import * as subsV from '../validators/subscriptions.js'
@@ -48,7 +49,7 @@ adminMatrixRouter.get('/consents/summary', consentSummary)
 /** /api/platform — herramientas internas de BVA: solo super administrador. */
 export function createPlatformRouter(limiters: ReturnType<typeof createRateLimiters>, store?: RateLimitStoreFactory) {
   const router = validateIds(Router())
-  router.use(noStore, verifyToken, requireSuperAdmin, limiters.admin)
+  router.use(noStore, verifyToken, requireSuperAdmin, limiters.admin, adminPolicy('platform'))
   router.get('/notes', validateQuery(notesV.noteListSchema), listPlatformNotes)
   router.post('/notes', validateBody(notesV.newNoteSchema), createPlatformNote)
   router.patch('/notes/:id', validateBody(notesV.noteChangesSchema), updatePlatformNote)

@@ -4,6 +4,7 @@
  *   ADMIN_PASSWORD=... npm run admin -- create correo@bva.cr "Nombre Apellido"
  *   npm run admin -- unblock-ip 203.0.113.5
  *   npm run admin -- unblock-admin correo@bva.cr
+ *   npm run admin -- reset-2fa correo@bva.cr        (quita el segundo factor: teléfono perdido)
  *   npm run admin -- platform "BVA Business Solutions"   (crea o marca la empresa de plataforma)
  *
  * `create` crea el primer super administrador. `unblock-*` es la salida de emergencia por si el

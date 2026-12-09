@@ -126,6 +126,20 @@ export const MIGRATIONS: readonly Migration[] = [
       await addColumn(q, 'tenants', 'status_reason', { type: DataTypes.STRING(300), allowNull: true })
     },
   },
+  {
+    // Equipo de BVA: rol de cada administrador y segundo factor (TOTP).
+    id: '2026-12-09-02-equipo-roles-2fa',
+    up: async (q) => {
+      await addColumn(q, 'super_admins', 'admin_role', {
+        type: DataTypes.ENUM('owner', 'support', 'finance', 'readonly'),
+        allowNull: false,
+        defaultValue: 'owner',
+      })
+      await addColumn(q, 'super_admins', 'totp_secret', { type: DataTypes.STRING(255), allowNull: true })
+      await addColumn(q, 'super_admins', 'totp_pending', { type: DataTypes.STRING(255), allowNull: true })
+      await addColumn(q, 'super_admins', 'totp_last_step', { type: DataTypes.INTEGER, allowNull: true })
+    },
+  },
 ]
 
 class SchemaMigration extends Model {

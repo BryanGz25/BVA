@@ -25,6 +25,13 @@ export async function runAdmin(args: string[], password = ''): Promise<void> {
     for (const block of blocks) await SecurityBlock.release(block.id, admin.id)
     await AuditLog.record(system, { action: 'security.unblock.user', entityType: 'super_admin', entityId: admin.id })
     console.log(`Bloqueos de cuenta liberados: ${blocks.length}`)
+  } else if (command === 'reset-2fa' && first) {
+    // Salida de emergencia: el administrador perdió su teléfono y no hay otro dueño que lo quite.
+    const admin = await SuperAdmin.findOne({ where: { email: first.toLowerCase() } })
+    if (!admin) throw new Error('No existe ese super administrador')
+    await admin.update({ totpSecret: null, totpPending: null, totpLastStep: null })
+    await AuditLog.record(system, { action: 'team.2fa.reset', entityType: 'super_admin', entityId: admin.id })
+    console.log('Segundo factor quitado. Pídale que lo active de nuevo al entrar.')
   } else if (command === 'platform') {
     // El identificador de BVA está reservado en la API: la empresa de plataforma se crea o marca aquí.
     const slug = config.agents.platformTenantSlug
@@ -33,7 +40,7 @@ export async function runAdmin(args: string[], password = ''): Promise<void> {
     await AuditLog.record(system, { action: 'tenant.platform', tenantId: id, entityType: 'tenant', entityId: id })
     console.log(`Empresa de plataforma: id ${id}`)
   } else {
-    console.log('Uso: admin create <correo> "<nombre>" | admin platform ["<nombre>"] | admin unblock-ip <ip> | admin unblock-admin <correo>')
+    console.log('Uso: admin create <correo> "<nombre>" | admin platform ["<nombre>"] | admin unblock-ip <ip> | admin unblock-admin <correo> | admin reset-2fa <correo>')
     throw new Error('Comando o argumentos no válidos')
   }
 }

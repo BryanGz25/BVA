@@ -18,6 +18,7 @@ import LivePayments from './LivePayments'
 import LiveRevenue from './LiveRevenue'
 import AdminDeletions from './AdminDeletions'
 import LiveReceivedInvoices from './LiveReceivedInvoices'
+import LiveTeam from './LiveTeam'
 import { adminLive } from '../../content/es'
 import { useAdminRoute } from '../../hooks/useAdminRoute'
 
@@ -43,6 +44,7 @@ const SECTIONS: Record<string, ComponentType<SectionProps>> = {
   audit: LiveAudit,
   deletions: AdminDeletions,
   security: LiveSecurity,
+  team: LiveTeam,
 }
 
 /** Panel conectado al servidor: la sección sale de la URL y cada una carga sus propios datos. */

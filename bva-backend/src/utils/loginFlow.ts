@@ -27,7 +27,15 @@ export type LoginInput = {
   /** Cuenta encontrada, o null si el correo (o el negocio) no existe. */
   account: LoginAccount | null
   password: unknown
+  /**
+   * Segundo factor, si la cuenta lo tiene: se consulta solo con la contraseña correcta.
+   * 'missing' pide el código (no cuenta como fallo); 'invalid' cuenta como intento fallido.
+   */
+  secondFactor?: () => Promise<'ok' | 'missing' | 'invalid'>
 }
+
+/** La contraseña estaba bien y falta el código de la app de autenticación. */
+export const TWO_FACTOR_REQUIRED = 'Escriba el código de 6 dígitos de su app de autenticación.'
 
 const anonymous = (req: Request, label: string) => ({
   actorKind: 'anonymous' as const,
@@ -92,6 +100,12 @@ export async function loginWithPassword(req: Request, res: Response, input: Logi
   if (!account || !matched || !account.active || blocked) {
     await registerFailure(req, input)
     throw new HttpError(401, LOGIN_FAILED)
+  }
+  const factor = input.secondFactor ? await input.secondFactor() : 'ok'
+  if (factor === 'missing') throw new HttpError(401, TWO_FACTOR_REQUIRED, { code: 'two_factor_required' })
+  if (factor === 'invalid') {
+    await registerFailure(req, input)
+    throw new HttpError(401, 'El código no es correcto o ya se usó. Espere el siguiente e intente de nuevo.', { code: 'two_factor_invalid' })
   }
 
   const session = await startSession(req, res, { kind, id: account.id, tenantId, role: account.role })

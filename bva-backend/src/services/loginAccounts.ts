@@ -11,6 +11,7 @@ import { Tenant } from '../models/Tenant.js'
 import { User } from '../models/User.js'
 import { loginWithPassword, rejectLogin, type LoginInput } from '../utils/loginFlow.js'
 import { matchesPassword } from '../utils/password.js'
+import { checkAdminSecondFactor } from './adminTwoFactor.js'
 
 /** Tope de cuentas por correo que se revisan en un ingreso (cada una cuesta un bcrypt). */
 const MAX_CANDIDATES = 10
@@ -25,7 +26,7 @@ export type LoginResult =
   | { kind: 'choose'; tenants: { slug: string | null; name: string }[] }
 
 /** Cuentas activas o no de ese correo, en negocios en prueba o activos (y la de BVA si existe). */
-async function candidates(email: string, tenantSlug: string | null): Promise<Candidate[]> {
+async function candidates(email: string, tenantSlug: string | null, code: string | null): Promise<Candidate[]> {
   const users = await User.scope('withPassword').findAll({ where: { email }, limit: MAX_CANDIDATES })
   const tenants = users.length
     ? await Tenant.findAll({
@@ -50,6 +51,8 @@ async function candidates(email: string, tenantSlug: string | null): Promise<Can
       input: {
         kind: 'super_admin', tenantId: null, identifier: email, password: undefined,
         account: { id: admin.id, passwordHash: admin.passwordHash, active: admin.status === 'active', role: 'super_admin', label: admin.email },
+        // El segundo factor también rige aquí: este ingreso no es un atajo para saltarlo.
+        secondFactor: async () => checkAdminSecondFactor(admin, code),
       },
     })
   }
@@ -63,10 +66,10 @@ async function candidates(email: string, tenantSlug: string | null): Promise<Can
 export async function loginByEmail(
   req: Request,
   res: Response,
-  { email: rawEmail, password, tenantSlug }: { email: string; password: string; tenantSlug: string | null },
+  { email: rawEmail, password, tenantSlug, code = null }: { email: string; password: string; tenantSlug: string | null; code?: string | null },
 ): Promise<LoginResult> {
   const email = normalizeEmail(rawEmail)
-  const all = (await candidates(email, tenantSlug?.trim().toLowerCase() || null)).map((c) => ({ ...c, input: { ...c.input, password } }))
+  const all = (await candidates(email, tenantSlug?.trim().toLowerCase() || null, code)).map((c) => ({ ...c, input: { ...c.input, password } }))
 
   let chosen: Candidate | undefined = all[0]
   if (all.length > 1) {

@@ -87,6 +87,26 @@ describe('inicio de sesión', () => {
     expect(await screen.findByText('Panel del cliente', {}, { timeout: 2000 })).toBeInTheDocument()
   })
 
+  it('con verificación en dos pasos pide el código y lo reenvía con el mismo ingreso', async () => {
+    const { HttpError } = await import('../services/httpClient')
+    loginMock.mockRejectedValueOnce(new HttpError('Error HTTP 401', 401, 'Escriba el código', 'two_factor_required'))
+    loginMock.mockRejectedValueOnce(new HttpError('Error HTTP 401', 401, 'No', 'two_factor_invalid'))
+    loginMock.mockResolvedValueOnce({ kind: 'super_admin' })
+    renderLogin()
+    type(/Correo/, 'angel@bva.cr')
+    type(/^Contraseña/, 'ClaveSegura2026')
+    submit()
+    expect(await screen.findByText(/verificación en dos pasos/)).toBeInTheDocument()
+    type(/Código de su app/, '123 456')
+    submit()
+    expect(await screen.findByText(/El código no es correcto/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/Código de su app/)).toHaveValue('')
+    type(/Código de su app/, '654321')
+    submit()
+    await waitFor(() => expect(loginMock).toHaveBeenLastCalledWith({ email: 'angel@bva.cr', password: 'ClaveSegura2026', tenantSlug: undefined, code: '654321' }))
+    expect(await screen.findByText('Panel de BVA', {}, { timeout: 2000 })).toBeInTheDocument()
+  })
+
   it('la contraseña se puede mostrar', () => {
     renderLogin()
     const input = screen.getByLabelText(/^Contraseña/)

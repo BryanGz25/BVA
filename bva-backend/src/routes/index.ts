@@ -6,6 +6,18 @@ import { createUser } from '../controllers/userController.js'
 import { getTheme } from '../controllers/tenantController.js'
 import { createRequest, getSite, trackRequest } from '../controllers/publicController.js'
 import { adminLogin, adminLogout, adminMe } from '../controllers/adminAuthController.js'
+import {
+  changeAdminPassword,
+  createTeamMember,
+  disableTwoFactor,
+  enableTwoFactor,
+  listTeam,
+  resetTeamMemberTwoFactor,
+  setupTwoFactor,
+  updateTeamMember,
+} from '../controllers/adminTeamController.js'
+import { adminPolicy } from '../middlewares/adminPolicy.js'
+import * as teamV from '../validators/adminTeam.js'
 import { dashboard } from '../controllers/adminDashboardController.js'
 import { metrics } from '../controllers/adminMetricsController.js'
 import { listBroadcasts, previewBroadcast, sendBroadcast } from '../controllers/adminEmailController.js'
@@ -86,9 +98,17 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   admin.use(noStore)
   admin.post('/auth/login', limiters.login, validateBody(adminLoginSchema), adminLogin)
   // De aquí en adelante: sesión válida de super administrador y límite por cuenta.
-  admin.use(verifyToken, requireSuperAdmin, limiters.admin)
+  admin.use(verifyToken, requireSuperAdmin, limiters.admin, adminPolicy('admin'))
   admin.post('/auth/logout', adminLogout)
   admin.get('/auth/me', adminMe)
+  admin.post('/auth/password', limiters.login, validateBody(teamV.adminPasswordSchema, teamV.adminPasswordOptions), changeAdminPassword)
+  admin.post('/auth/2fa/setup', setupTwoFactor)
+  admin.post('/auth/2fa/enable', limiters.login, validateBody(teamV.totpSchema), enableTwoFactor)
+  admin.post('/auth/2fa/disable', limiters.login, validateBody(teamV.totpSchema), disableTwoFactor)
+  admin.get('/team', listTeam)
+  admin.post('/team', validateBody(teamV.newTeamMemberSchema), createTeamMember)
+  admin.patch('/team/:id', validateBody(teamV.teamMemberChangesSchema, teamV.teamMemberChangesOptions), updateTeamMember)
+  admin.delete('/team/:id/2fa', resetTeamMemberTwoFactor)
   admin.get('/dashboard', dashboard)
   admin.get('/metrics', metrics)
   admin.get('/search', validateQuery(adminToolsV.searchSchema), search)

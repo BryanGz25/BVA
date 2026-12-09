@@ -36,6 +36,10 @@ const metrics = {
   ai: { tenantsUsing30: 2, tenantsWithLicense: 3, tenantsWithSubscription: 1, runs30: 40, promptTokens30: 1000, byResult: { ok: 30, revisar: 8, error: 2 }, topAgents: [{ code: 'citas', name: 'Recordatorio de citas', runs: 25 }] },
   people: { active: 9, activeLast7: 4 },
 }
+const team = [
+  { id: '1', email: 'admin@bva.cr', fullName: 'Ana Admin', adminRole: 'owner', twoFactor: true, status: 'active', lastLoginAt: null, createdAt: '2026-01-01T00:00:00Z' },
+  { id: '2', email: 'luis@bva.cr', fullName: 'Luis Soporte', adminRole: 'support', twoFactor: false, status: 'active', lastLoginAt: null, createdAt: '2026-01-01T00:00:00Z' },
+]
 const overview = {
   people: { active: 3, invited: 1, disabled: 0 },
   lastLoginAt: '2026-12-08T15:00:00Z',
@@ -48,14 +52,16 @@ const overview = {
 const preview = { tenants: 2, recipients: 2, max: 300, sample: [{ email: 'dueno@sonria.cr', name: 'Dueño', tenant: 'Clínica Sonría' }] }
 
 /** Servidor simulado: guarda cada llamada y responde según la ruta; las licencias cambian al guardar. */
-function server() {
+function server({ me = admin }: { me?: Record<string, unknown> } = {}) {
   const calls: Call[] = []
   let licensed = false
   const fetchMock = vi.fn(async (url: string, init: RequestInit = {}) => {
     const path = url.replace(/^.*\/api/, '')
     const method = init.method ?? 'GET'
     calls.push({ method, path, body: init.body ? JSON.parse(String(init.body)) : null })
-    if (path === '/admin/auth/me') return json({ admin })
+    if (path === '/admin/auth/me') return json({ admin: me })
+    if (path === '/admin/team') return json({ items: team })
+    if (path === '/admin/auth/2fa/setup') return json({ secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', uri: 'otpauth://totp/BVA%20Admin%3Aadmin%40bva.cr?secret=JBSWY3DPEHPK3PXP' })
     if (path === '/admin/dashboard') return json(dashboard)
     if (path.startsWith('/admin/tenants?')) return json({ items: [tenant], total: 1, page: 1 })
     if (path === '/admin/modules') return json({ modules: [{ key: 'ai_agents', label: 'Agentes de inteligencia artificial' }] })
@@ -237,6 +243,35 @@ describe('panel de super administrador con la API', () => {
         body: { legalName: 'Clínica Sonría S.A.', legalId: '3-101-123456', phone: null, billingEmail: null, address: null },
       }),
     )
+  })
+
+  it('equipo: el dueño ve a todos, cambia un rol y agrega a alguien; nunca se toca a sí mismo', async () => {
+    const calls = server({ me: { ...admin, adminRole: 'owner', twoFactor: true } })
+    renderAdmin(adminUrl('team'))
+    expect(await screen.findByText('Luis Soporte')).toBeInTheDocument()
+    expect(screen.getByText('1 persona del equipo no tiene verificación en dos pasos.')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Rol de Ana Admin')).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Rol de Luis Soporte'), { target: { value: 'finance' } })
+    await waitFor(() => expect(calls).toContainEqual({ method: 'PATCH', path: '/admin/team/2', body: { adminRole: 'finance' } }))
+    fireEvent.change(screen.getByLabelText('Nombre completo'), { target: { value: ' Marta Finanzas ' } })
+    fireEvent.change(screen.getByLabelText('Correo'), { target: { value: 'marta@bva.cr' } })
+    fireEvent.change(screen.getByLabelText('Contraseña temporal (12 caracteres o más)'), { target: { value: 'ClaveSegura2026' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar' }))
+    await waitFor(() =>
+      expect(calls).toContainEqual({ method: 'POST', path: '/admin/team', body: { fullName: 'Marta Finanzas', email: 'marta@bva.cr', adminRole: 'support', password: 'ClaveSegura2026' } }),
+    )
+  })
+
+  it('mi cuenta: activa la verificación en dos pasos con la llave y un código; sin ser dueño no ve el equipo', async () => {
+    const calls = server({ me: { ...admin, adminRole: 'readonly', twoFactor: false } })
+    renderAdmin(adminUrl('team'))
+    expect(await screen.findByText('Solo un dueño del equipo ve y cambia esta lista.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Activar' }))
+    expect(await screen.findByText('JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Código de 6 dígitos'), { target: { value: '123456' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar y activar' }))
+    await waitFor(() => expect(calls).toContainEqual({ method: 'POST', path: '/admin/auth/2fa/enable', body: { code: '123456' } }))
+    expect(calls.some((c) => c.path === '/admin/team')).toBe(false)
   })
 
   it('registra un pago de una suscripción con los datos del servidor', async () => {

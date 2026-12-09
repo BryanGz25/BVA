@@ -10,7 +10,7 @@ export type LoginStatus = 'idle' | 'sending' | 'ok' | 'error'
 /** Cliente o equipo de BVA. */
 export type LoginAudience = 'client' | 'bva'
 
-const EMPTY = { email: '', password: '' }
+const EMPTY = { email: '', password: '', code: '' }
 /** Tiempo para ver «Acceso concedido» en la tarjeta antes de entrar al panel. */
 const GRANTED_MS = 700
 
@@ -25,6 +25,9 @@ export function useLoginForm() {
   const [status, setStatus] = useState<LoginStatus>('idle')
   const [message, setMessage] = useState('')
   const [choices, setChoices] = useState<LoginChoice[] | null>(null)
+  // Cuenta del equipo de BVA con segundo factor: se pide el código y se recuerda el negocio elegido.
+  const [needCode, setNeedCode] = useState(false)
+  const slug = useRef<string | null | undefined>(undefined)
   const timer = useRef<number>(undefined)
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
@@ -35,7 +38,11 @@ export function useLoginForm() {
   const handleChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = event.target
     setValues((current) => ({ ...current, [name]: value }))
-    setChoices(null)
+    if (name !== 'code') {
+      setChoices(null)
+      setNeedCode(false)
+      slug.current = undefined
+    }
     setStatus((current) => (current === 'error' ? 'idle' : current))
   }, [])
 
@@ -48,8 +55,10 @@ export function useLoginForm() {
       }
       setStatus('sending')
       setMessage('')
+      if (tenantSlug !== undefined) slug.current = tenantSlug
       try {
-        const reply = await login({ ...values, tenantSlug })
+        const { code, ...credentials } = values
+        const reply = await login({ ...credentials, tenantSlug: slug.current, ...(needCode && code.trim() ? { code: code.trim() } : {}) })
         if (reply.kind === 'choose') {
           setChoices(reply.tenants)
           setStatus('idle')
@@ -58,22 +67,33 @@ export function useLoginForm() {
         }
         const isAdmin = reply.kind === 'super_admin'
         setChoices(null)
-        setValues((current) => ({ ...current, password: '' }))
+        setNeedCode(false)
+        setValues((current) => ({ ...current, password: '', code: '' }))
         setAudience(isAdmin ? 'bva' : 'client')
         setStatus('ok')
         setMessage(text.form.ok)
         markSession(isAdmin ? 'admin' : 'panel')
         timer.current = window.setTimeout(() => navigate(isAdmin ? PATHS.admin : PATHS.panel), reduced ? 0 : GRANTED_MS)
       } catch (error) {
+        if (error instanceof HttpError && error.code === 'two_factor_required') {
+          setChoices(null)
+          setNeedCode(true)
+          setStatus('idle')
+          setMessage(text.form.codeNeeded)
+          return
+        }
         setStatus('error')
-        if (error instanceof HttpError) {
+        if (error instanceof HttpError && error.code === 'two_factor_invalid') {
+          setValues((current) => ({ ...current, code: '' }))
+          setMessage(text.form.codeInvalid)
+        } else if (error instanceof HttpError) {
           setMessage(error.status === 429 ? text.form.tooMany : text.form.invalid)
         } else {
           setMessage(text.form.network)
         }
       }
     },
-    [values, navigate, reduced],
+    [values, needCode, navigate, reduced],
   )
 
   const handleSubmit = useCallback(
@@ -87,7 +107,7 @@ export function useLoginForm() {
   /** Entra al negocio elegido de la lista (slug null = equipo de BVA). */
   const choose = useCallback((slug: string | null) => void send(slug), [send])
 
-  return { values, audience, status, message, choices, handleChange, handleSubmit, choose }
+  return { values, audience, status, message, choices, needCode, handleChange, handleSubmit, choose }
 }
 
 export type LoginFormApi = ReturnType<typeof useLoginForm>

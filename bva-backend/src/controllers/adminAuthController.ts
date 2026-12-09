@@ -8,11 +8,12 @@ import { HttpError } from '../utils/httpError.js'
 import { loginWithPassword } from '../utils/loginFlow.js'
 import { rehashIfWeak } from '../utils/password.js'
 import { validated } from '../middlewares/validateRequest.js'
+import { checkAdminSecondFactor } from '../services/adminTwoFactor.js'
 import type { adminLoginSchema } from '../validators/auth.js'
 
 /** POST /api/admin/auth/login  { email, password } — ingreso del super administrador. */
 export async function adminLogin(req: Request, res: Response): Promise<void> {
-  const { email, password } = validated<typeof adminLoginSchema>(res)
+  const { email, password, code } = validated<typeof adminLoginSchema>(res)
 
   const admin = await SuperAdmin.findForLogin(email)
   await loginWithPassword(req, res, {
@@ -23,6 +24,7 @@ export async function adminLogin(req: Request, res: Response): Promise<void> {
     account: admin
       ? { id: admin.id, passwordHash: admin.passwordHash, active: admin.status === 'active', role: 'super_admin', label: admin.email }
       : null,
+    secondFactor: admin ? async () => checkAdminSecondFactor(admin, code) : undefined,
   })
   if (!admin) throw new HttpError(401, 'No fue posible iniciar sesión') // inalcanzable
 

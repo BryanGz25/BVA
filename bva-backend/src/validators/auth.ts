@@ -23,6 +23,12 @@ export const loginSchema = {
   }) satisfies FieldRule<string | null>,
   email: required(254, LOGIN),
   password: required(200, LOGIN),
+  /** Código de la app de autenticación: solo lo usa una cuenta del equipo de BVA con segundo factor. */
+  code: ((value) => {
+    if (value === undefined || value === null || value === '') return null
+    if (typeof value !== 'string' || value.length > 12) throw new HttpError(400, 'Código no válido')
+    return value.replace(/\s/g, '')
+  }) satisfies FieldRule<string | null>,
 }
 
 /** Se recorta y se pasa a minúsculas antes de buscar. */
@@ -50,7 +56,16 @@ export const profileSchema = { fullName: ((value) => text(value, 'Nombre', 120, 
 
 const ADMIN_LOGIN = 'Indique el correo y la contraseña'
 /** POST /admin/auth/login */
-export const adminLoginSchema = { email: required(254, ADMIN_LOGIN), password: required(200, ADMIN_LOGIN) }
+export const adminLoginSchema = {
+  email: required(254, ADMIN_LOGIN),
+  password: required(200, ADMIN_LOGIN),
+  /** Código de la app de autenticación: solo si la cuenta tiene segundo factor. */
+  code: ((value) => {
+    if (value === undefined || value === null || value === '') return null
+    if (typeof value !== 'string' || value.length > 12) throw new HttpError(400, 'Código no válido')
+    return value.replace(/\s/g, '')
+  }) satisfies FieldRule<string | null>,
+}
 
 /** POST /auth/password { currentPassword, newPassword } — la actual se compara con la guardada; la nueva pasa por la política del modelo. */
 export const passwordChangeSchema = {
