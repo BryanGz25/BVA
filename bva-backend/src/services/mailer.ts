@@ -49,6 +49,9 @@ function getTransporter(settings: SmtpSettings): Transporter {
   return transporter
 }
 
+/** ¿Hay servidor de correo configurado? (sin él, en desarrollo los correos van a la consola). */
+export const smtpConfigured = () => smtp !== null
+
 /** Prueba la conexión y el usuario con el servidor SMTP. Lanza el error del servidor si falla. */
 export async function verifySmtp(): Promise<{ host: string; port: number; user: string | null; from: string }> {
   if (!smtp) throw new Error('SMTP no configurado: complete SMTP_HOST, SMTP_USER, SMTP_PASS y MAIL_FROM en el .env')

@@ -57,6 +57,7 @@ export const ADMIN_SECTIONS = Object.freeze({
   subscriptions: 'suscripciones',
   payments: 'pagos',
   income: 'ingresos',
+  finance: 'finanzas',
   invoices: 'facturas',
   agentSales: 'venta-de-agentes',
   agentRuns: 'bitacora-de-agentes',

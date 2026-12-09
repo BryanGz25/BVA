@@ -6,6 +6,7 @@ import { Sequelize } from 'sequelize'
 process.env.JWT_SECRET ??= 'secreto-de-prueba-con-mas-de-32-caracteres'
 process.env.CORS_ORIGIN = 'http://localhost:5173'
 process.env.MAIL_LOG = 'off'
+delete process.env.SMTP_HOST
 const { initModels } = await import('../src/models/index.js')
 const { createApp } = await import('../src/app.js')
 const { config } = await import('../src/config/env.js')
@@ -94,6 +95,23 @@ test('política: cada rol solo cambia lo suyo y el equipo es solo del dueño', a
   assert.equal((await api('POST', '/platform/notes', cookies.readonly, { tenantId: tenant.id, body: 'Hola' })).status, 403)
   // Todos pueden cerrar su propia sesión.
   assert.equal((await api('GET', '/admin/auth/me', cookies.readonly)).body.admin.adminRole, 'readonly')
+})
+
+test('finanzas y sistema: todos los ven, sin secretos; probar el correo es de dueño o soporte', async () => {
+  const money = await api('GET', '/admin/finance', cookies.readonly)
+  assert.equal(money.status, 200)
+  assert.equal(money.body.currencies[0].currency, 'CRC')
+  assert.equal(money.body.currencies[0].history.length, 12)
+  const status = await api('GET', '/admin/system', cookies.readonly)
+  assert.equal(status.status, 200)
+  const ids = status.body.checks.map((c: any) => c.id)
+  assert.deepEqual(ids, ['database', 'migrations', 'smtp', 'ai', 'n8n', 'waha'])
+  assert.equal(status.body.checks[0].state, 'ok')
+  assert.ok(!JSON.stringify(status.body).includes(config.jwt.secret))
+  assert.equal((await api('POST', '/admin/system/smtp-test', cookies.readonly)).status, 403)
+  const test = await api('POST', '/admin/system/smtp-test', cookies.owner)
+  assert.equal(test.status, 409)
+  assert.match(test.body.error, /SMTP/)
 })
 
 test('equipo: el dueño crea, cambia el rol y desactiva; nunca deja al equipo sin dueño', async () => {

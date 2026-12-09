@@ -21,3 +21,13 @@ describe('métricas del panel', () => {
     expect(barHeights([0, 0])).toEqual([0, 0])
   })
 })
+
+describe('finanzas', () => {
+  it('nombra el mes y da formato al dinero', async () => {
+    const { monthLabel, formatMoney } = await import('./adminMetrics')
+    expect(monthLabel('2026-11')).toMatch(/nov.*2026/)
+    expect(monthLabel('raro')).toBe('raro')
+    expect(formatMoney('30000.00')).toMatch(/30\s?000/)
+    expect(formatMoney('12.5', 'USD')).toMatch(/12,50/)
+  })
+})

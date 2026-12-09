@@ -40,6 +40,24 @@ const team = [
   { id: '1', email: 'admin@bva.cr', fullName: 'Ana Admin', adminRole: 'owner', twoFactor: true, status: 'active', lastLoginAt: null, createdAt: '2026-01-01T00:00:00Z' },
   { id: '2', email: 'luis@bva.cr', fullName: 'Luis Soporte', adminRole: 'support', twoFactor: false, status: 'active', lastLoginAt: null, createdAt: '2026-01-01T00:00:00Z' },
 ]
+const finance = {
+  currency: 'CRC', mrr: '90000.00', arr: '1080000.00', arpa: '30000.00', receivable: '60000.00',
+  history: Array.from({ length: 12 }, (_, i) => ({ month: `2026-${String(i + 1).padStart(2, '0')}`, mrr: String(i * 10000), active: i, added: 1, cancelled: i === 10 ? 1 : 0, churnPercent: i === 10 ? 10 : 0 })),
+  aging: [{ bucket: '1-5', count: 1, amount: '30000.00' }, { bucket: '6-30', count: 0, amount: '0.00' }, { bucket: '31-60', count: 1, amount: '30000.00' }, { bucket: '61-90', count: 0, amount: '0.00' }, { bucket: '90+', count: 0, amount: '0.00' }],
+  overdue: [{ subscriptionId: 3, tenantId: 7, tenantName: 'Clínica Sonría', plan: 'growth', days: 40, amount: '30000.00' }],
+  pendingPayments: { count: 2, total: '45000.00', oldestDays: 9 },
+}
+const systemStatus = {
+  checks: [
+    { id: 'database', state: 'ok', detail: 'mysql', ms: 4 },
+    { id: 'migrations', state: 'ok', detail: '12 aplicadas' },
+    { id: 'smtp', state: 'ok', detail: 'Configurado' },
+    { id: 'ai', state: 'off', detail: 'Sin AGENTS_LLM_API_KEY: los agentes responden 503' },
+    { id: 'n8n', state: 'off', detail: 'Sin N8N_WEBHOOK_URL' },
+    { id: 'waha', state: 'error', detail: 'x' },
+  ],
+  runtime: { node: 'v22.0.0', uptimeMinutes: 90, memoryMb: 120, environment: 'development' },
+}
 const overview = {
   people: { active: 3, invited: 1, disabled: 0 },
   lastLoginAt: '2026-12-08T15:00:00Z',
@@ -61,6 +79,9 @@ function server({ me = admin }: { me?: Record<string, unknown> } = {}) {
     calls.push({ method, path, body: init.body ? JSON.parse(String(init.body)) : null })
     if (path === '/admin/auth/me') return json({ admin: me })
     if (path === '/admin/team') return json({ items: team })
+    if (path === '/admin/finance') return json({ currencies: [finance] })
+    if (path === '/admin/system') return json(systemStatus)
+    if (path === '/admin/system/smtp-test') return json({ ok: true, to: 'admin@bva.cr' })
     if (path === '/admin/auth/2fa/setup') return json({ secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', uri: 'otpauth://totp/BVA%20Admin%3Aadmin%40bva.cr?secret=JBSWY3DPEHPK3PXP' })
     if (path === '/admin/dashboard') return json(dashboard)
     if (path.startsWith('/admin/tenants?')) return json({ items: [tenant], total: 1, page: 1 })
@@ -272,6 +293,29 @@ describe('panel de super administrador con la API', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar y activar' }))
     await waitFor(() => expect(calls).toContainEqual({ method: 'POST', path: '/admin/auth/2fa/enable', body: { code: '123456' } }))
     expect(calls.some((c) => c.path === '/admin/team')).toBe(false)
+  })
+
+  it('finanzas: MRR, antigüedad de lo vencido y salto a la empresa atrasada', async () => {
+    server()
+    renderAdmin(adminUrl('finance'))
+    expect(await screen.findByText('Promedio por empresa')).toBeInTheDocument()
+    expect(screen.getByText(/Al año: .*1\s?080\s?000/)).toBeInTheDocument()
+    expect(screen.getByText('31 a 60 días')).toBeInTheDocument()
+    expect(screen.getByText('2 · el más viejo de hace 9 días')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir' }))
+    expect(await screen.findByRole('heading', { name: 'Clínica Sonría' })).toBeInTheDocument()
+  })
+
+  it('estado del sistema: muestra cada pieza y envía el correo de prueba', async () => {
+    const calls = server()
+    renderAdmin(adminUrl('system'))
+    expect(await screen.findByText('Base de datos')).toBeInTheDocument()
+    expect(screen.getByText('mysql · 4 ms')).toBeInTheDocument()
+    expect(screen.getAllByText('Sin configurar')).toHaveLength(2)
+    expect(screen.getByText('Con fallas')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Enviarme un correo de prueba' }))
+    expect(await screen.findByText(/Correo de prueba enviado a admin@bva.cr/)).toBeInTheDocument()
+    expect(calls).toContainEqual({ method: 'POST', path: '/admin/system/smtp-test', body: {} })
   })
 
   it('registra un pago de una suscripción con los datos del servidor', async () => {

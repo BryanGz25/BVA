@@ -24,3 +24,16 @@ export function barHeights(values: readonly number[]): number[] {
   const max = Math.max(0, ...values)
   return values.map((v) => (max === 0 || v === 0 ? 0 : Math.max(4, Math.round((v / max) * 100))))
 }
+
+/** "2026-11" -> "nov 2026". */
+export function monthLabel(month: string): string {
+  const [year, m] = month.split('-').map(Number)
+  if (!year || !m) return month
+  return new Date(Date.UTC(year, m - 1, 1)).toLocaleDateString('es-CR', { month: 'short', year: 'numeric', timeZone: 'UTC' }).replace('.', '')
+}
+
+/** Monto en su moneda, sin decimales si es exacto (₡30 000, US$12,50). */
+export function formatMoney(value: string | number, currency = 'CRC'): string {
+  const amount = Number(value) || 0
+  return new Intl.NumberFormat('es-CR', { style: 'currency', currency, maximumFractionDigits: Number.isInteger(amount) ? 0 : 2 }).format(amount)
+}

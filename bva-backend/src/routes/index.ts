@@ -17,6 +17,7 @@ import {
   updateTeamMember,
 } from '../controllers/adminTeamController.js'
 import { adminPolicy } from '../middlewares/adminPolicy.js'
+import { finance, smtpTest, system } from '../controllers/adminFinanceController.js'
 import * as teamV from '../validators/adminTeam.js'
 import { dashboard } from '../controllers/adminDashboardController.js'
 import { metrics } from '../controllers/adminMetricsController.js'
@@ -105,6 +106,9 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   admin.post('/auth/2fa/setup', setupTwoFactor)
   admin.post('/auth/2fa/enable', limiters.login, validateBody(teamV.totpSchema), enableTwoFactor)
   admin.post('/auth/2fa/disable', limiters.login, validateBody(teamV.totpSchema), disableTwoFactor)
+  admin.get('/finance', finance)
+  admin.get('/system', system)
+  admin.post('/system/smtp-test', limiters.publicForm, smtpTest)
   admin.get('/team', listTeam)
   admin.post('/team', validateBody(teamV.newTeamMemberSchema), createTeamMember)
   admin.patch('/team/:id', validateBody(teamV.teamMemberChangesSchema, teamV.teamMemberChangesOptions), updateTeamMember)
