@@ -7,6 +7,7 @@ import { config } from '../config/env.js'
 import { dueWhere } from '../services/billingService.js'
 import { withTenantNames } from '../utils/names.js'
 import { todayIn } from '../utils/tenantData.js'
+import { bvaRequestsWhere } from './adminRequestController.js'
 
 /** Lo que espera una acción del super administrador, además de solicitudes y bloqueos. */
 async function attention() {
@@ -45,11 +46,12 @@ export async function dashboard(_req: Request, res: Response): Promise<void> {
   const dayAgo = new Date(now.getTime() - 86_400_000)
   const idleCutoff = new Date(now.getTime() - config.session.idleMs)
 
+  const ownRequests = await bvaRequestsWhere()
   const [tenants, newRequests, openRequests, activeCampaigns, activeAgents, activeBlocks, openSessions, failedLogins24h, logins24h, recent] =
     await Promise.all([
       Tenant.findAll({ attributes: ['status'] }),
-      ClientRequest.count({ where: { status: 'new' } }),
-      ClientRequest.count({ where: { status: { [Op.in]: ['new', 'in_progress'] } } }),
+      ClientRequest.count({ where: { ...ownRequests, status: 'new' } }),
+      ClientRequest.count({ where: { ...ownRequests, status: { [Op.in]: ['new', 'in_progress'] } } }),
       Campaign.count({ where: { status: 'active', startsAt: { [Op.lte]: now }, endsAt: { [Op.gte]: now } } }),
       AiAgent.count({ where: { status: 'active' } }),
       SecurityBlock.count({ where: { releasedAt: null } }),

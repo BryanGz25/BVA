@@ -7,6 +7,10 @@ import { getTheme } from '../controllers/tenantController.js'
 import { createRequest, getSite, trackRequest } from '../controllers/publicController.js'
 import { adminLogin, adminLogout, adminMe } from '../controllers/adminAuthController.js'
 import { dashboard } from '../controllers/adminDashboardController.js'
+import { metrics } from '../controllers/adminMetricsController.js'
+import { listBroadcasts, previewBroadcast, sendBroadcast } from '../controllers/adminEmailController.js'
+import { recordVisit } from '../controllers/visitController.js'
+import * as analyticsV from '../validators/analytics.js'
 import { createTenant, getTenant, listTenants, moduleCatalog, setTenantModules, updateTenant } from '../controllers/adminTenantController.js'
 import { listAuditLogs, listLogins } from '../controllers/adminAuditController.js'
 import { createBlock, listBlocks, listSessions, releaseBlock, revokeSession } from '../controllers/adminSecurityController.js'
@@ -62,6 +66,7 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   router.post('/requests', limiters.publicForm, validateBody(publicRequestSchema, publicRequestOptions), createRequest)
   router.post('/requests/track', noStore, limiters.tracking, validateBody(trackSchema), trackRequest)
   router.get('/public/legal/:documento', getPublicLegal)
+  router.post('/visits', validateBody(analyticsV.visitSchema), recordVisit)
 
   // ── Cuenta, equipo, registro y consentimientos (públicas y con sesión) ──
   router.use(createAccountRouter(limiters))
@@ -82,6 +87,10 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   admin.post('/auth/logout', adminLogout)
   admin.get('/auth/me', adminMe)
   admin.get('/dashboard', dashboard)
+  admin.get('/metrics', metrics)
+  admin.get('/emails', validateQuery(pageSchema), listBroadcasts)
+  admin.post('/emails/preview', validateBody(analyticsV.broadcastPreviewSchema), previewBroadcast)
+  admin.post('/emails', validateBody(analyticsV.broadcastSchema), sendBroadcast)
   admin.get('/agent-runs', validateQuery(adminRunListSchema), listAdminRuns)
   admin.get('/tenants/:id/users', listTenantUsers)
   admin.patch('/tenants/:id/users/:userId', validateBody(governanceV.tenantUserStatusSchema, governanceV.tenantUserStatusOptions), updateTenantUser)

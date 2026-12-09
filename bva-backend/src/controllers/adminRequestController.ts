@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express'
 import { Op, type WhereOptions } from 'sequelize'
 import { SuperAdmin } from '../models/SuperAdmin.js'
+import { Tenant } from '../models/Tenant.js'
 import { ClientRequest, RequestNote } from '../models/platform.js'
 import { audited } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
@@ -9,19 +10,28 @@ import { escapeLike } from '../utils/sanitize.js'
 import { defined, validated, validatedQuery } from '../middlewares/validateRequest.js'
 import type { requestChangesSchema, requestListSchema, requestNoteSchema } from '../validators/supportRequests.js'
 
+/**
+ * Solo lo que le piden a BVA: su formulario (sin empresa) y la empresa de plataforma. Lo que los
+ * clientes le piden a cada empresa desde su página es información de esa empresa y solo la ve ella.
+ */
+export async function bvaRequestsWhere(): Promise<WhereOptions> {
+  const platform = await Tenant.findOne({ where: { isPlatform: true }, attributes: ['id'] })
+  return platform ? { tenantId: { [Op.or]: [null, platform.id] } } : { tenantId: null }
+}
+
 async function findRequest(id: unknown): Promise<ClientRequest> {
-  const request = await ClientRequest.findByPk(String(id))
+  const request = await ClientRequest.findOne({ where: { id: String(id), ...(await bvaRequestsWhere()) } })
   if (!request) throw new HttpError(404, 'Solicitud no encontrada')
   return request
 }
 
-/** GET /api/admin/requests?type=&status=&tenantId=&q=&page= — bandeja de solicitudes (CRM). */
+/** GET /api/admin/requests?type=&status=&q=&page= — bandeja de solicitudes hechas a BVA. */
 export async function listRequests(_req: Request, res: Response): Promise<void> {
-  const { limit, offset, page, type, status, tenantId, q } = validatedQuery<typeof requestListSchema>(res)
+  const { limit, offset, page, type, status, q } = validatedQuery<typeof requestListSchema>(res)
   const where: WhereOptions = {
+    ...(await bvaRequestsWhere()),
     ...(type ? { type } : {}),
     ...(status ? { status } : {}),
-    ...(tenantId ? { tenantId } : {}),
     ...(q
       ? { [Op.or]: [{ name: { [Op.like]: `%${escapeLike(q)}%` } }, { email: { [Op.like]: `%${escapeLike(q)}%` } }] }
       : {}),

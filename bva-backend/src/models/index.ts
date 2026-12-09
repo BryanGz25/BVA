@@ -21,6 +21,7 @@ import { SubscriptionPayment, initBilling } from './billing.js'
 import { LegalDocument, PlatformNote, ReceivedInvoice, initPlatformContent } from './platformContent.js'
 import { SocialPost, initSocial } from './social.js'
 import { StoredFile, initFiles } from './files.js'
+import { EmailBroadcast, PageVisit, initAnalytics } from './analytics.js'
 import {
   AgentOrder, AgentPayment, AgentProduct, AgentQuota, AgentSubscription, AgentTrial, PaymentCustomer, PaymentEvent, initAgentCommerce,
 } from './agentCommerce.js'
@@ -37,6 +38,7 @@ export { RequestAssignment, TenantRequestNote }
 export { WahaMessage, WahaRule }
 export { SubscriptionPayment, PlatformNote, LegalDocument, ReceivedInvoice, SocialPost, StoredFile }
 export { AgentOrder, AgentPayment, AgentProduct, AgentQuota, AgentSubscription, AgentTrial, PaymentCustomer, PaymentEvent }
+export { EmailBroadcast, PageVisit }
 export { ValidationError } from './User.js'
 
 /**
@@ -67,6 +69,7 @@ export function initModels(connection: Sequelize) {
   initSocial(connection)
   initFiles(connection)
   initAgentCommerce(connection)
+  initAnalytics(connection)
 
   const restrict = { onDelete: 'RESTRICT', onUpdate: 'CASCADE' } as const
 
@@ -88,6 +91,7 @@ export function initModels(connection: Sequelize) {
   ownedByTenant(Order)
   ownedByTenant(OrderItem)
   ownedByTenant(InventoryLog)
+  PageVisit.belongsTo(Tenant, { foreignKey: 'tenantId', ...restrict })
 
   Lead.belongsTo(Customer, { foreignKey: 'customerId', ...restrict })
   Lead.belongsTo(User, { as: 'assignee', foreignKey: 'assignedTo', ...restrict })
@@ -215,6 +219,7 @@ export function initModels(connection: Sequelize) {
     Consent, PasswordResetToken, RequestAssignment, TenantRequestNote,
     WahaRule, WahaMessage, SubscriptionPayment, PlatformNote, LegalDocument, ReceivedInvoice, SocialPost, StoredFile,
     AgentProduct, AgentOrder, AgentSubscription, AgentPayment, PaymentEvent, AgentQuota, AgentTrial, PaymentCustomer,
+    PageVisit, EmailBroadcast,
   }
 }
 
