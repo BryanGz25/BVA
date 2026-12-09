@@ -19,7 +19,7 @@ export default function PanelShell({ theme, busy, labelledBy, accent, children }
       aria-busy={busy || undefined}
       aria-labelledby={busy ? undefined : labelledBy}
       style={accent as CSSProperties | undefined}
-      className="min-h-dvh bg-canvas pt-header pb-20 text-fg transition-colors duration-300"
+      className="min-h-dvh bg-canvas bg-[radial-gradient(60rem_28rem_at_85%_-10%,rgb(var(--accent-rgb)/0.10),transparent_70%)] bg-no-repeat pt-header pb-20 text-fg transition-colors duration-300 dark:bg-[radial-gradient(60rem_28rem_at_85%_-10%,rgb(var(--accent-rgb)/0.16),transparent_70%)]"
     >
       <div className="page-container">{children}</div>
     </section>

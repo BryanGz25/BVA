@@ -7,8 +7,8 @@ type Props = { title: string; lead?: string; children: ReactNode }
 /** Tarjeta con título, base de todas las secciones del panel (sigue el modo claro u oscuro). */
 export default function AdminCard({ title, lead, children }: Props) {
   return (
-    <section className="min-w-0 rounded-lg border border-edge bg-surface p-6 text-fg shadow-sm transition-colors duration-300">
-      <h2 className="font-display text-xl font-semibold">{title}</h2>
+    <section className="min-w-0 rounded-xl border border-edge bg-surface p-6 text-fg shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_-12px_rgb(0_0_0/0.08)] transition-colors duration-300 dark:shadow-[0_1px_0_rgb(255_255_255/0.04)_inset,0_12px_32px_-16px_rgb(0_0_0/0.6)]">
+      <h2 className="font-display text-xl font-semibold tracking-tight">{title}</h2>
       {lead && <p className="mt-1 text-sm text-dim">{lead}</p>}
       <div className="mt-5 overflow-x-auto">{children}</div>
     </section>
@@ -131,16 +131,18 @@ export function Table({
 }
 
 /** Fila de cifras clave (tarjetas) para la parte superior de cada sección. */
-export function StatTiles({ items }: { items: readonly { label: string; value: string }[] }) {
+export function StatTiles({ items }: { items: readonly { label: string; value: string; hint?: string }[] }) {
   return (
     <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {items.map((s) => (
         <li
           key={s.label}
-          className="rounded-lg border border-edge bg-surface p-5 text-fg shadow-sm transition-colors duration-300"
+          className="group relative overflow-hidden rounded-xl border border-edge bg-surface p-5 text-fg shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-all duration-300 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-[0_12px_28px_-14px_rgb(var(--accent-rgb)/0.45)] motion-reduce:hover:translate-y-0 dark:shadow-[0_1px_0_rgb(255_255_255/0.04)_inset]"
         >
+          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-linear-to-r from-accent/70 via-accent/30 to-transparent opacity-60 transition-opacity duration-300 group-hover:opacity-100" />
           <p className="text-sm text-dim">{s.label}</p>
-          <p className="mt-2 font-display text-2xl font-semibold wrap-break-word">{s.value}</p>
+          <p className="mt-2 font-display text-3xl font-semibold tracking-tight tabular-nums wrap-break-word">{s.value}</p>
+          {s.hint && <p className="mt-1 text-xs text-dim">{s.hint}</p>}
         </li>
       ))}
     </ul>

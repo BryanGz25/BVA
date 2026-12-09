@@ -45,8 +45,9 @@ export type NewCampaign = {
   tenantId?: string
 }
 
-export function fetchAdminRequests({ status, page, tenantId }: { status: string; page: number; tenantId?: string }, signal?: AbortSignal) {
-  const query = new URLSearchParams({ page: String(page), limit: '20', ...(status ? { status } : {}), ...(tenantId ? { tenantId } : {}) })
+/** Solo las solicitudes hechas a BVA: las de cada empresa son confidenciales y no llegan aquí. */
+export function fetchAdminRequests({ status, page }: { status: string; page: number }, signal?: AbortSignal) {
+  const query = new URLSearchParams({ page: String(page), limit: '20', ...(status ? { status } : {}) })
   return getJson<Page<AdminRequest>>(`${base}/requests?${query}`, { ...withCookie, signal })
 }
 

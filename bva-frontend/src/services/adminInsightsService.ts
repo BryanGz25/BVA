@@ -1,0 +1,74 @@
+import { getJson, postJson } from './httpClient'
+import { API_URL } from './apiBase'
+import type { ApiIndustry, ApiTenantStatus } from './adminTenantService'
+
+/** Métricas del negocio y correos de BVA a sus clientes (panel de super administrador). */
+const withCookie = { credentials: 'include' as const }
+const base = `${API_URL}/admin`
+
+export type AdminMetrics = {
+  today: string
+  visits: {
+    today: number
+    last7: number
+    last30: number
+    previous30: number
+    bva30: number
+    clientSites30: number
+    byDay: { day: string; views: number }[]
+    topPages: { path: string; views: number }[]
+    topSites: { slug: string; name: string; views: number }[]
+  }
+  subscriptions: {
+    total: number
+    byStatus: Partial<Record<'trialing' | 'active' | 'past_due', number>>
+    byPlan: Partial<Record<'starter' | 'growth' | 'pro', number>>
+    trialsEnding7: number
+    newTenants30: number
+    trialConversion: number
+    byIndustry: Partial<Record<ApiIndustry, number>>
+  }
+  ai: {
+    tenantsUsing30: number
+    tenantsWithLicense: number
+    tenantsWithSubscription: number
+    runs30: number
+    promptTokens30: number
+    byResult: Partial<Record<'ok' | 'revisar' | 'error', number>>
+    topAgents: { code: string; name: string; runs: number }[]
+  }
+  people: { active: number; activeLast7: number }
+}
+
+export const fetchMetrics = (signal?: AbortSignal) => getJson<AdminMetrics>(`${base}/metrics`, { ...withCookie, signal })
+
+export type MailPurpose = 'service' | 'marketing'
+export type MailRole = 'owner' | 'admin' | 'agent' | 'viewer'
+export type MailPlan = 'starter' | 'growth' | 'pro'
+export type Audience = {
+  tenantStatuses: ApiTenantStatus[]
+  industries: ApiIndustry[]
+  plans: MailPlan[]
+  tenantIds: string[]
+  roles: MailRole[]
+}
+export type AudiencePreview = { tenants: number; recipients: number; max: number; sample: { email: string; name: string; tenant: string }[] }
+export type Broadcast = {
+  id: number | string
+  subject: string
+  purpose: MailPurpose
+  recipients: number
+  sent: number
+  failed: number
+  status: 'sending' | 'sent' | 'failed'
+  createdAt: string
+}
+
+export const previewAudience = (audience: Audience, purpose: MailPurpose) =>
+  postJson(`${base}/emails/preview`, { audience, purpose }, withCookie) as Promise<AudiencePreview>
+
+export const sendBroadcast = (input: { audience: Audience; purpose: MailPurpose; subject: string; body: string }) =>
+  postJson(`${base}/emails`, input, { ...withCookie, timeoutMs: 20000 }) as Promise<{ broadcast: Broadcast }>
+
+export const fetchBroadcasts = (signal?: AbortSignal) =>
+  getJson<{ items: Broadcast[]; total: number }>(`${base}/emails?limit=10`, { ...withCookie, signal })

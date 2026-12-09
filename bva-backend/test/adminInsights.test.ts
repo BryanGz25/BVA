@@ -121,12 +121,13 @@ test('correos: filtra empresas y personas, respeta la publicidad autorizada y en
   assert.equal((await api('POST', '/admin/emails/preview', sa, { audience: { roles: ['jefe'] } })).status, 400)
 
   devOutbox.length = 0
-  const sent = await api('POST', '/admin/emails', sa, { subject: 'Novedades para {empresa}', body: 'Hola {nombre}:\n\nYa puede ver sus métricas.' })
+  const sent = await api('POST', '/admin/emails', sa, { subject: 'Novedades para {empresa}', body: 'Hola {nombre}:\n\nYa puede ver sus métricas en {sitio}/ingresar' })
   assert.equal(sent.status, 202, JSON.stringify(sent.body))
   await waitFor(async () => (await m.EmailBroadcast.findByPk(sent.body.broadcast.id))?.status === 'sent')
   const mail = devOutbox.find((m) => m.to === 'ana@hotel.cr')
   assert.equal(mail?.subject, 'Novedades para Hotel Sol')
   assert.match(String(mail?.text), /^Hola Ana:/)
+  assert.match(String(mail?.text), /https?:\/\/[^\s{}]+\/ingresar/)
   const history = (await api('GET', '/admin/emails')).body
   assert.equal(history.items[0].sent, 2)
   assert.equal((await api('POST', '/admin/emails', sa, { subject: 'x', body: 'corto' })).status, 400)

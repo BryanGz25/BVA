@@ -306,22 +306,22 @@
     --accent-rgb: 47, 91, 255;
 
     /* Panel en modo claro (por defecto). */
-    --panel-canvas: #f4f4f5;
+    --panel-canvas: #f5f6f8;
     --panel-surface: #ffffff;
-    --panel-subtle: #f0f1f4;
+    --panel-subtle: #eef0f4;
     --panel-fg: #0a0a0b;
-    --panel-dim: #52525b;
-    --panel-edge: #e4e4e7;
+    --panel-dim: #555866;
+    --panel-edge: #e3e5eb;
   }
 
   /* Panel en modo oscuro. */
   [data-panel-theme='dark'] {
-    --panel-canvas: #0a0a0b;
-    --panel-surface: #141417;
-    --panel-subtle: #1d1d21;
+    --panel-canvas: #08090c;
+    --panel-surface: #111318;
+    --panel-subtle: #1a1d24;
     --panel-fg: #f4f4f5;
-    --panel-dim: #a1a1aa;
-    --panel-edge: #2a2a2f;
+    --panel-dim: #a3a6b3;
+    --panel-edge: #262a33;
     color-scheme: dark;
   }
 

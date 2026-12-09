@@ -1,7 +1,7 @@
 import { Op, type WhereOptions } from 'sequelize'
 import { Consent, EmailBroadcast, Subscription, Tenant, User } from '../models/index.js'
 import type { Audience } from '../validators/analytics.js'
-import { sendMail } from './mailer.js'
+import { appUrl, sendMail } from './mailer.js'
 import { logger } from '../utils/logger.js'
 import { HttpError } from '../utils/httpError.js'
 
@@ -81,9 +81,12 @@ export async function sendableRecipients(audience: Audience, purpose: 'service' 
   return recipients
 }
 
-/** {nombre} y {empresa} se cambian por los datos de cada persona. */
+/** {nombre} y {empresa} se cambian por los datos de cada persona; {sitio}, por la dirección de BVA. */
 export const personalize = (template: string, r: Recipient) =>
-  template.replace(/\{nombre\}/gi, r.name.split(' ')[0] || r.name).replace(/\{empresa\}/gi, r.tenant)
+  template
+    .replace(/\{nombre\}/gi, r.name.split(' ')[0] || r.name)
+    .replace(/\{empresa\}/gi, r.tenant)
+    .replace(/\{sitio\}/gi, appUrl)
 
 const MARKETING_NOTE = '\n\nRecibe este correo porque aceptó recibir novedades de BVA. Si ya no los quiere, responda a este correo y le damos de baja.'
 

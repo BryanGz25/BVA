@@ -1,8 +1,8 @@
-import type { ReactNode } from 'react'
 import { auditActionLabel } from '../../utils/auditActions'
 import AdminCard, { StatTiles, Table } from './AdminCard'
 import OverviewAttention from './OverviewAttention'
 import OverviewMoney from './OverviewMoney'
+import OverviewMetrics, { OverviewGroup } from './OverviewMetrics'
 import PanelState from '../panel/PanelState'
 import { formatMoment } from './LiveUi'
 import { useResource } from '../../hooks/useResource'
@@ -10,16 +10,6 @@ import { fetchDashboard } from '../../services/adminTenantService'
 import { adminLive } from '../../content/es'
 
 const { overview: text } = adminLive
-
-/** Un bloque de cifras con su título: agrupa lo que se lee junto. */
-function OverviewGroup({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section aria-label={title} className="grid gap-3">
-      <h2 className="text-xs font-semibold tracking-wide text-dim uppercase">{title}</h2>
-      {children}
-    </section>
-  )
-}
 
 /** Resumen con las cifras del servidor y los últimos movimientos de la bitácora. */
 export default function LiveOverview({ onOpen }: { onOpen: (tab: string, filter?: string) => void }) {
@@ -53,6 +43,7 @@ export default function LiveOverview({ onOpen }: { onOpen: (tab: string, filter?
       <OverviewGroup title={text.groups.money}>
         <OverviewMoney agentsMonthly={agents?.monthlyRecurring ?? 0} />
       </OverviewGroup>
+      <OverviewMetrics />
       <OverviewGroup title={text.groups.standing}>
         <StatTiles items={standingTiles.map(([label, value]) => ({ label, value: String(value) }))} />
       </OverviewGroup>

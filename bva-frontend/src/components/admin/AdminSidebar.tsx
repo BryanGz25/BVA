@@ -24,7 +24,7 @@ export default function AdminSidebar<T extends string>({
       aria-label={label}
       className="sticky top-[calc(var(--spacing-header)+var(--spacing-panelbar))] z-20 -mx-gutter bg-canvas/90 px-gutter py-2 backdrop-blur-md transition-colors duration-300 lg:top-[calc(var(--spacing-header)+var(--spacing-panelbar)+1.5rem)] lg:mx-0 lg:max-h-[calc(100dvh-var(--spacing-header)-var(--spacing-panelbar)-3rem)] lg:self-start lg:overflow-y-auto lg:bg-transparent lg:px-0 lg:py-0 lg:backdrop-blur-none"
     >
-      <ul className="flex gap-1 overflow-x-auto rounded-lg border border-edge bg-surface p-2 shadow-sm transition-colors duration-300 lg:flex-col">
+      <ul className="flex gap-1 overflow-x-auto rounded-xl border border-edge bg-surface/90 p-2 shadow-[0_1px_2px_rgb(0_0_0/0.04)] backdrop-blur transition-colors duration-300 lg:flex-col">
         {tabs.map((t, i) => {
           const on = active === t.id
           const heading = t.group !== tabs[i - 1]?.group ? t.group : undefined
@@ -41,7 +41,7 @@ export default function AdminSidebar<T extends string>({
                 onClick={() => onSelect(t.id)}
                 className={`relative flex min-h-10 w-full cursor-pointer items-center rounded-md px-3 text-left text-sm font-semibold transition-all duration-200 ${
                   on
-                    ? 'bg-accent text-accent-contrast shadow-sm'
+                    ? 'bg-accent text-accent-contrast shadow-[0_6px_16px_-8px_rgb(var(--accent-rgb)/0.8)]'
                     : 'text-dim hover:bg-subtle hover:text-fg'
                 }`}
               >

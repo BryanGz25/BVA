@@ -9,6 +9,7 @@ import LiveAgentSales from './LiveAgentSales'
 import LiveOverview from './LiveOverview'
 import LiveCompanies from './LiveCompanies'
 import LiveRequests from './LiveRequests'
+import LiveMail from './LiveMail'
 import LiveCampaigns from './LiveCampaigns'
 import LiveAudit from './LiveAudit'
 import LiveSecurity from './LiveSecurity'
@@ -36,6 +37,7 @@ const SECTIONS: Record<string, ComponentType<SectionProps>> = {
   income: LiveRevenue,
   invoices: LiveReceivedInvoices,
   requests: LiveRequests,
+  mail: LiveMail,
   campaigns: LiveCampaigns,
   audit: LiveAudit,
   deletions: AdminDeletions,

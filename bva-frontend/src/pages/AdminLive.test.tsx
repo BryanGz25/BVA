@@ -24,6 +24,20 @@ const subscription = { id: 3, tenantId: 7, tenant: 'Clínica Sonría', plan: 'gr
 const payment = { id: 8, subscriptionId: 3, tenant: 'Clínica Sonría', amount: '30000.00', currency: 'CRC', method: 'sinpe', status: 'pending', paidOn: '2026-11-30', reference: null }
 const revenue = { currency: 'CRC', activeSubscriptions: 1, monthlyRecurring: '30000.00', collectedThisMonth: '0.00', pending: '30000.00', byMonth: [{ month: '2026-12', total: '0.00' }] }
 
+const metrics = {
+  today: '2026-12-09',
+  visits: {
+    today: 12, last7: 80, last30: 300, previous30: 200, bva30: 250, clientSites30: 50,
+    byDay: Array.from({ length: 30 }, (_, i) => ({ day: `2026-11-${String(i + 1).padStart(2, '0')}`, views: i })),
+    topPages: [{ path: '/servicios', views: 120 }],
+    topSites: [{ slug: 'sonria', name: 'Clínica Sonría', views: 50 }],
+  },
+  subscriptions: { total: 3, byStatus: { active: 2, trialing: 1 }, byPlan: { growth: 2, starter: 1 }, trialsEnding7: 1, newTenants30: 2, trialConversion: 67, byIndustry: { health: 2 } },
+  ai: { tenantsUsing30: 2, tenantsWithLicense: 3, tenantsWithSubscription: 1, runs30: 40, promptTokens30: 1000, byResult: { ok: 30, revisar: 8, error: 2 }, topAgents: [{ code: 'citas', name: 'Recordatorio de citas', runs: 25 }] },
+  people: { active: 9, activeLast7: 4 },
+}
+const preview = { tenants: 2, recipients: 2, max: 300, sample: [{ email: 'dueno@sonria.cr', name: 'Dueño', tenant: 'Clínica Sonría' }] }
+
 /** Servidor simulado: guarda cada llamada y responde según la ruta; las licencias cambian al guardar. */
 function server() {
   const calls: Call[] = []
@@ -47,6 +61,10 @@ function server() {
     if (path.startsWith('/platform/notes')) return json({ items: [], pages: 1 })
     if (path.startsWith('/admin/requests?')) return json({ items: [], total: 0, page: 1 })
     if (path === '/admin/revenue') return json({ currencies: [revenue] })
+    if (path === '/admin/metrics') return json(metrics)
+    if (path === '/admin/emails/preview') return json(preview)
+    if (path === '/admin/emails' && method === 'POST') return json({ broadcast: { id: 1, subject: 'x', purpose: 'service', recipients: 2, sent: 0, failed: 0, status: 'sending', createdAt: '2026-12-09T10:00:00Z' } }, 202)
+    if (path.startsWith('/admin/emails')) return json({ items: [], total: 0 })
     return json({ ok: true })
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -96,7 +114,7 @@ describe('panel de super administrador con la API', () => {
     expect(calls.find((c) => c.method === 'PUT')).toEqual({ method: 'PUT', path: '/admin/tenants/7/agent-licenses', body: { agents: { facturas: true }, months: 12 } })
   })
 
-  it('la ficha de una empresa pide cobros, solicitudes y notas solo de esa empresa', async () => {
+  it('la ficha de una empresa pide cobros y notas de esa empresa, pero no sus solicitudes (son confidenciales)', async () => {
     const calls = server()
     renderAdmin()
     fireEvent.click(await screen.findByRole('button', { name: 'Empresas' }))
@@ -106,11 +124,36 @@ describe('panel de super administrador con la API', () => {
     await asked('/admin/subscriptions?')
     await asked('/admin/payments?')
     const chips = screen.getByRole('group', { name: 'Secciones de la empresa' })
-    fireEvent.click(within(chips).getByRole('button', { name: 'Solicitudes' }))
-    await asked('/admin/requests?')
+    expect(within(chips).queryByRole('button', { name: 'Solicitudes' })).not.toBeInTheDocument()
     fireEvent.click(within(chips).getByRole('button', { name: 'Notas' }))
     await asked('/platform/notes?')
     expect(screen.queryByLabelText('Filtrar por empresa')).not.toBeInTheDocument()
+    expect(calls.some((c) => c.path.startsWith('/admin/requests'))).toBe(false)
+  })
+
+  it('el resumen muestra visitas, suscripciones y uso de IA', async () => {
+    server()
+    renderAdmin()
+    expect((await screen.findAllByText('Visitas por día (30 días)')).length).toBe(2) // gráfico y tabla para lectores de pantalla
+    expect(screen.getByText('▲ 50 % frente a los 30 días anteriores')).toBeInTheDocument()
+    expect(screen.getByText('/servicios')).toBeInTheDocument()
+    expect(screen.getByText('Empresas que usaron IA (30 días)')).toBeInTheDocument()
+    expect(screen.getByText('Recordatorio de citas')).toBeInTheDocument()
+  })
+
+  it('correos: la plantilla llena el texto, cuenta destinatarios y pide confirmar antes de enviar', async () => {
+    const calls = server()
+    renderAdmin()
+    fireEvent.click(await screen.findByRole('button', { name: 'Correos' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Prueba por terminar' }))
+    expect(screen.getByLabelText('Asunto')).toHaveValue('{empresa}: su prueba gratis está por terminar')
+    expect(await screen.findByText('2 personas de 2 empresas')).toBeInTheDocument()
+    await waitFor(() => expect(calls.at(-1)?.body).toMatchObject({ audience: { tenantStatuses: ['trial'], roles: ['owner'] }, purpose: 'service' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar correo →' }))
+    expect(calls.some((c) => c.method === 'POST' && c.path === '/admin/emails')).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, enviar' }))
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.path === '/admin/emails')?.body).toMatchObject({ subject: '{empresa}: su prueba gratis está por terminar', purpose: 'service' }))
+    expect(await screen.findByText('Correo en camino. El avance se ve en el historial.')).toBeInTheDocument()
   })
 
   it('apagar un módulo lo guarda en el servidor', async () => {
