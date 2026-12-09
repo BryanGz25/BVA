@@ -55,6 +55,8 @@ export const requireSameOrigin: RequestHandler = (req, _res, next) => {
   return next()
 }
 
+const PRE_SESSION_ADMIN = new Set(['/admin/auth/login', '/admin/auth/mfa', '/admin/auth/mfa/setup', '/admin/auth/mfa/confirm'])
+
 /**
  * Rechaza a las IP bloqueadas. Las rutas de administración con sesión de super administrador
  * no pasan por aquí (así una IP bloqueada nunca deja a todos sin poder desbloquear);
@@ -64,7 +66,9 @@ export const blockedIpGuard: RequestHandler = async (req, _res, next) => {
   // Express no distingue mayúsculas ni la barra final: se normaliza para que
   // «/admin/AUTH/login/» no se salte el bloqueo como si fuera otra ruta del área de administración.
   const path = req.path.toLowerCase().replace(/\/+$/, '')
-  const adminArea = path.startsWith('/admin/') && path !== '/admin/auth/login'
+  // Solo lo que va después de tener sesión queda exento. Los pasos previos (contraseña y segundo
+  // factor) sí se bloquean: una IP bloqueada no puede seguir probando códigos.
+  const adminArea = path.startsWith('/admin/') && !PRE_SESSION_ADMIN.has(path)
   if (adminArea) return next()
   // Con caché de 30 s en memoria: no se consulta la base en cada petición.
   if (await SecurityBlock.isIpBlockedCached(clientIp(req))) {

@@ -46,6 +46,7 @@ const { config } = await import('../src/config/env.js')
 const { devOutbox } = await import('../src/services/mailer.js')
 const { syncAgentCatalog } = await import('../src/services/agentService.js')
 const { generateAgentToken } = await import('../src/utils/agentToken.js')
+const { createEnrolledAdmin, fullAdminLogin } = await import('./support/superAdmin.js')
 
 const ORIGIN = 'http://localhost:5173'
 const ADMIN = { email: 'root@bva.cr', password: 'ClaveMuyLarga2026!' }
@@ -54,17 +55,17 @@ let server: Server
 let baseUrl = ''
 let ipSeq = 1
 
-type Reply = { status: number; body: any; cookie: string | null }
+type Reply = { status: number; body: any; cookie: string | null; cookies: string[] }
 
 /** Petición real; guarda la cookie de sesión que devuelva el servidor. Cada llamada usa otra IP. */
-async function call(method: string, path: string, { body, cookie }: { body?: unknown; cookie?: string | null } = {}): Promise<Reply> {
+async function call(method: string, path: string, { body, cookie }: { body?: unknown; cookie?: string | null } = {}): Promise<Reply & { cookies: string[] }> {
   const headers: Record<string, string> = { origin: ORIGIN, 'x-forwarded-for': `10.50.${Math.floor(ipSeq / 250)}.${ipSeq++ % 250}` }
   if (cookie) headers.cookie = cookie
   if (body !== undefined) headers['content-type'] = 'application/json'
   const res = await fetch(`${baseUrl}/api${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) })
   const text = await res.text()
   const setCookie = res.headers.getSetCookie().find((c) => c.startsWith(`${config.session.cookieName}=`) && !c.includes('Max-Age=0'))
-  return { status: res.status, body: text ? JSON.parse(text) : null, cookie: setCookie ? setCookie.split(';')[0] : null }
+  return { status: res.status, body: text ? JSON.parse(text) : null, cookie: setCookie ? setCookie.split(';')[0] : null, cookies: res.headers.getSetCookie() }
 }
 
 const login = async (tenantSlug: string, email: string, password: string) => {
@@ -95,7 +96,7 @@ const lastTokenFor = (email: string) => {
 before(async () => {
   await sequelize.sync({ force: true })
   await syncAgentCatalog()
-  await m.SuperAdmin.createAdmin({ ...ADMIN, fullName: 'Super Admin' }, { rounds: 4 })
+  await createEnrolledAdmin(m.SuperAdmin, { ...ADMIN, fullName: 'Super Admin' })
   server = createApp().listen(0, '127.0.0.1')
   await new Promise((resolve) => server.once('listening', resolve))
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
@@ -284,7 +285,9 @@ test('consentimientos y bajas: el formulario público deja constancia y owner/ad
   // Baja: el super administrador la resuelve y el usuario recibe el aviso con lo que se conserva.
   const made = await call('POST', '/account/deletion-requests', { cookie: agent.cookie, body: { password: 'ClaveDelEquipo2026' } })
   assert.equal(made.status, 201)
-  const adminCookie = (await call('POST', '/admin/auth/login', { body: ADMIN })).cookie
+  const adminCookie = (
+    await fullAdminLogin(m.SuperAdmin, (path, o) => call('POST', path, { body: o.body, cookie: o.cookie }), ADMIN)
+  ).cookie
   const resolved = await call('PATCH', `/admin/deletion-requests/${made.body.request.id}`, { cookie: adminCookie, body: { status: 'completed' } })
   assert.equal(resolved.status, 200)
   assert.ok(resolved.body.retained.length > 0)
@@ -339,10 +342,14 @@ test('ingreso: basta el correo y la contraseña, también para el super administ
   assert.ok(user.cookie)
   assert.equal((await call('GET', '/auth/me', { cookie: user.cookie })).body.user.email, owner.email)
 
+  // El equipo de BVA también escribe correo y contraseña aquí, pero la contraseña sola NO abre sesión:
+  // se entrega el paso del segundo factor y la sesión llega al completarlo.
   const admin = await call('POST', '/auth/login', { body: ADMIN })
   assert.equal(admin.status, 200, JSON.stringify(admin.body))
-  assert.equal(admin.body.kind, 'super_admin')
-  assert.equal((await call('GET', '/admin/auth/me', { cookie: admin.cookie })).status, 200)
+  assert.equal(admin.body.kind, 'mfa')
+  assert.equal(admin.cookie, null)
+  const adminSession = await fullAdminLogin(m.SuperAdmin, (path, o) => call('POST', path, { body: o.body, cookie: o.cookie }), ADMIN)
+  assert.equal((await call('GET', '/admin/auth/me', { cookie: adminSession.cookie })).status, 200)
 
   const wrong = await call('POST', '/auth/login', { body: { email: owner.email, password: 'NoEsLaClave2026' } })
   assert.equal(wrong.status, 401)

@@ -15,6 +15,7 @@ import { Agent, AgentLicense, AgentToken, AgentRun, initAgents } from './agents.
 import { Vehicle, Driver, Dispatch, DispatchStop, initLogistics } from './logistics.js'
 import { Receivable, initReceivables } from './receivables.js'
 import { Consent, PasswordResetToken, initAccount } from './account.js'
+import { LoginChallenge, OauthFlow, MfaRecoveryCode, initLoginChallenges, initOauthFlows, initMfaRecoveryCodes } from './authFlows.js'
 import { RequestAssignment, TenantRequestNote, initTenantRequests } from './tenantRequests.js'
 import { WahaChat, WahaMessage, WahaRule, WahaSession, initWaha } from './waha.js'
 import { SubscriptionPayment, initBilling } from './billing.js'
@@ -33,6 +34,7 @@ export { DeletionRequest }
 export { Agent, AgentLicense, AgentToken, AgentRun }
 export { Vehicle, Driver, Dispatch, DispatchStop, Receivable }
 export { Consent, PasswordResetToken }
+export { LoginChallenge, OauthFlow, MfaRecoveryCode }
 export { RequestAssignment, TenantRequestNote }
 export { WahaChat, WahaMessage, WahaRule, WahaSession }
 export { SubscriptionPayment, PlatformNote, LegalDocument, ReceivedInvoice, SocialPost, StoredFile }
@@ -67,6 +69,9 @@ export function initModels(connection: Sequelize) {
   initSocial(connection)
   initFiles(connection)
   initAgentCommerce(connection)
+  initLoginChallenges(connection)
+  initOauthFlows(connection)
+  initMfaRecoveryCodes(connection)
 
   const restrict = { onDelete: 'RESTRICT', onUpdate: 'CASCADE' } as const
 
@@ -215,7 +220,7 @@ export function initModels(connection: Sequelize) {
     Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment, Property, Booking, Product, Order, OrderItem, InventoryLog,
     SuperAdmin, Session, LoginAttempt, SecurityBlock, AuditLog, TenantModule, Campaign, ClientRequest, RequestNote, AiAgent,
     DeletionRequest, Agent, AgentLicense, AgentToken, AgentRun, Vehicle, Driver, Dispatch, DispatchStop, Receivable,
-    Consent, PasswordResetToken, RequestAssignment, TenantRequestNote,
+    Consent, PasswordResetToken, LoginChallenge, OauthFlow, MfaRecoveryCode, RequestAssignment, TenantRequestNote,
     WahaRule, WahaMessage, WahaSession, WahaChat, SubscriptionPayment, PlatformNote, LegalDocument, ReceivedInvoice, SocialPost, StoredFile,
     AgentProduct, AgentOrder, AgentSubscription, AgentPayment, PaymentEvent, AgentQuota, AgentTrial, PaymentCustomer,
   }

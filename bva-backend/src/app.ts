@@ -6,6 +6,7 @@ import { createWebhookRouter } from './routes/webhooks.js'
 import { createPaymentWebhookRouter } from './routes/agentStore.js'
 import { createRateLimiters } from './middlewares/rateLimiters.js'
 import type { WahaSender } from './services/wahaService.js'
+import { useGoogleVerifier, type GoogleVerifier } from './services/googleLogin.js'
 import { createRouter } from './routes/index.js'
 import { errorHandler, notFound } from './middlewares/errorHandler.js'
 import { corsPolicy, requireSameOrigin, securityHeaders } from './middlewares/httpSecurity.js'
@@ -20,12 +21,15 @@ export type AppOptions = {
   waha?: WahaConfig | null
   /** Solo pruebas: sustituye el envío por la API de WAHA. */
   wahaSender?: WahaSender
+  /** Inicio con Google: por defecto, el de las variables GOOGLE_*; null lo apaga; pruebas: uno falso. */
+  google?: GoogleVerifier | null
 }
 
 const FILE_UPLOAD = /^\/api\/files\/?$/i
 
 /** Aplicación Express sin arrancar el servidor (así se puede probar). */
-export function createApp({ rateLimits, rateLimitStore, waha = config.waha, wahaSender }: AppOptions = {}) {
+export function createApp({ rateLimits, rateLimitStore, waha = config.waha, wahaSender, google }: AppOptions = {}) {
+  if (google !== undefined) useGoogleVerifier(google)
   const app = express()
   app.disable('x-powered-by')
   // Detrás de un proxy (Nginx, Railway, Render) la IP real viene en X-Forwarded-For;

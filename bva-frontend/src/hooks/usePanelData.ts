@@ -127,9 +127,9 @@ export function usePanelPrivacy() {
   return { history, password, reason, confirmed, submit, state: state.asReadonly() }
 }
 
-/** Descarga un archivo de texto generado en el navegador (no se envía nada). */
-export function downloadFile(name: string, content: string) {
-  const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }))
+/** Descarga un archivo de texto generado en el navegador (no se envía nada). `type` es su tipo MIME. */
+export function downloadFile(name: string, content: string, type = 'application/json') {
+  const url = URL.createObjectURL(new Blob([content], { type }))
   const a = document.createElement('a')
   a.href = url
   a.download = name

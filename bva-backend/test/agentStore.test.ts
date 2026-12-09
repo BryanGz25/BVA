@@ -24,6 +24,7 @@ const { setPaymentGatewayForTests, simulatedGateway } = await import('../src/ser
 const { runBillingSweep, processGatewayEvent } = await import('../src/services/agentBilling.js')
 const { addMonth } = await import('../src/services/agentQuota.js')
 const { AGENT_TERMS_VERSION } = await import('../src/config/agentCatalog.js')
+const { createEnrolledAdmin, fullAdminLogin } = await import('./support/superAdmin.js')
 
 const sequelize = new Sequelize({ dialect: 'sqlite', storage: ':memory:', logging: false })
 const m = initModels(sequelize)
@@ -49,10 +50,10 @@ async function sessionCookie(id: unknown, tenantId: unknown, role: string): Prom
   return `${config.session.cookieName}=${token}`
 }
 
-async function api(method: string, path: string, { auth, body }: { auth?: string; body?: unknown } = {}) {
+async function api(method: string, path: string, { auth, body, cookie }: { auth?: string; body?: unknown; cookie?: string | null } = {}) {
   const response = await fetch(`${baseUrl}/api${path}`, {
     method,
-    headers: { 'content-type': 'application/json', origin: config.corsOrigins[0], ...(auth ? { cookie: auth } : {}) },
+    headers: { 'content-type': 'application/json', origin: config.corsOrigins[0], ...(auth ? { cookie: auth } : {}), ...(cookie ? { cookie } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   const text = await response.text()
@@ -62,7 +63,7 @@ async function api(method: string, path: string, { auth, body }: { auth?: string
   } catch {
     parsed = text
   }
-  return { status: response.status, body: parsed, setCookie: response.headers.get('set-cookie') }
+  return { status: response.status, body: parsed, setCookie: response.headers.get('set-cookie'), cookies: response.headers.getSetCookie() }
 }
 
 /** Fecha `AAAA-MM-DD` a `days` días de hoy. */
@@ -96,12 +97,12 @@ before(async () => {
   await sequelize.sync({ force: true })
   await syncAgentCatalog()
   await ensureAgentProducts()
-  await m.SuperAdmin.createAdmin({ ...ADMIN, fullName: 'Super Admin' }, { rounds: 4 })
+  await createEnrolledAdmin(m.SuperAdmin, { ...ADMIN, fullName: 'Super Admin' })
   server = createApp().listen(0)
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
-  const login = await api('POST', '/admin/auth/login', { body: ADMIN })
+  const login = await fullAdminLogin(m.SuperAdmin, (path, o) => api('POST', path, { body: o.body, cookie: o.cookie }), ADMIN)
   assert.equal(login.status, 200)
-  adminSession = login.setCookie!.split(';')[0]
+  adminSession = login.cookies.find((c) => c.startsWith(`${config.session.cookieName}=`))!.split(';')[0]!
 })
 
 after(async () => {

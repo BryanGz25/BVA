@@ -66,6 +66,9 @@ Si el propio super administrador queda bloqueado (desde el panel solo otro super
 operador del servidor tiene una salida de emergencia: `npm run admin -- unblock-admin correo@bva.cr` o
 `npm run admin -- unblock-ip 203.0.113.5`. Queda en la bitácora como actor `system`.
 
+La primera vez que entra, el super administrador **configura su app autenticadora** (segundo factor obligatorio, ver
+«Segundo factor y Google»). Si pierde el teléfono y los códigos de recuperación: `npm run admin -- mfa-reset correo@bva.cr`.
+
 ## Perfiles
 
 | Perfil | Ingreso | Qué hace |
@@ -218,6 +221,44 @@ producción, si hay URL, el secreto es obligatorio.
 - **Apagado:** con SIGTERM/SIGINT termina las peticiones en curso y cierra la base; a los 10 s fuerza la salida.
 - **Bloqueo por IP:** se consulta con una caché de 30 s en memoria. En el proceso que bloquea o libera el cambio es
   inmediato; en otras instancias tarda hasta 30 s.
+
+## Segundo factor y Google
+
+**Super administrador (obligatorio).** `POST /admin/auth/login` ya no abre sesión: responde `{ kind: 'mfa' }` o
+`{ kind: 'mfa_setup' }` y deja la cookie `bva_mfa` (un solo uso, 5 minutos, `HttpOnly`, `SameSite=Strict`, ruta `/api`).
+La sesión llega después:
+
+| Ruta | Qué hace |
+|---|---|
+| `POST /admin/auth/mfa` `{ code }` | Código TOTP de 6 dígitos o de recuperación (`XXXX-XXXX`). Abre la sesión. |
+| `POST /admin/auth/mfa/setup` | Primera vez: genera el secreto (`secret`, `otpauthUrl`). |
+| `POST /admin/auth/mfa/confirm` `{ code }` | Confirma la app, entrega 10 códigos de recuperación (una vez) y abre la sesión. |
+| `POST /admin/auth/mfa/recovery-codes` `{ password, code }` | Con sesión: códigos nuevos; los anteriores dejan de valer. |
+| `POST /auth/challenge/cancel` | Deja el paso y borra la cookie. |
+
+- TOTP propio (RFC 6238, `src/utils/totp.ts`, probado con los vectores del RFC). Cada paso de 30 s se acepta una sola vez
+  (reclamo atómico en la base). El secreto se guarda **cifrado** (AES-256-GCM, `MFA_ENCRYPTION_KEY`); los códigos de
+  recuperación, solo como SHA-256.
+- 5 intentos por paso; cada fallo suma al bloqueo de la cuenta y de la IP. `blockedIpGuard` también cubre estos pasos.
+- Se avisa por correo al activar el segundo factor y al usar un código de recuperación.
+- Quitarlo: solo el operador del servidor (`admin mfa-reset <correo>`), que además cierra las sesiones.
+
+**Google para las empresas (opcional, `GOOGLE_*`).** Solo usuarios de empresas que ya existen; nunca crea cuentas ni
+entra al panel de super administrador.
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /auth/methods` | `{ google: boolean }`. La web esconde el botón si es `false`. |
+| `GET /auth/google/start` | Redirige a Google con `state`, PKCE (S256) y `nonce`; cookie `bva_oauth` (`SameSite=Lax`). |
+| `GET /auth/google/callback` | Vuelta de Google. Valida cookie y `state` (se gasta aunque falle), canjea el código, verifica el `id_token` (firma, audiencia, `nonce`, correo verificado) y envía el código por correo. Redirige a `${APP_URL}/ingresar?google=code\|choose\|error`. |
+| `GET /auth/google/pending` | En qué paso va (`code` o `choose`), con el correo enmascarado. |
+| `POST /auth/google/choose` `{ tenantSlug }` | Si el correo está en varias empresas. |
+| `POST /auth/google/verify` `{ code }` | Código del correo (10 min, 5 intentos): abre la sesión. |
+| `POST /auth/google/resend` | Otro código (pausa de 60 s, máximo 3). |
+
+La cuenta queda vinculada al `sub` de Google en el primer ingreso; otra cuenta de Google con el mismo correo no entra.
+Código en `src/services/googleLogin.ts` (con `GoogleVerifier` inyectable: las pruebas usan uno falso, `createApp({ google })`).
+Pruebas: `test/totp.test.ts`, `test/adminMfa.test.ts` y `test/googleLogin.test.ts`.
 
 ## Sesión y cookie
 

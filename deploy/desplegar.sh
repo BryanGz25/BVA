@@ -27,6 +27,16 @@ docker info >/dev/null 2>&1 || die "Sin acceso a Docker. ¿Volvió a entrar por 
 
 compose() { docker compose --env-file "$ENV_FILE" "$@"; }
 
+# Llave del segundo factor: las versiones nuevas la exigen en producción. Si falta, se genera una. Es
+# seguro porque todavía no hay secretos cifrados con otra llave. Respalde deploy/.env: sin ella, cada
+# super administrador tendría que configurar de nuevo su app autenticadora (admin mfa-reset).
+if ! grep -qE '^MFA_ENCRYPTION_KEY=.{32,}' "$ENV_FILE"; then
+  command -v openssl >/dev/null || die "Falta MFA_ENCRYPTION_KEY en $ENV_FILE y no hay openssl para generarla (openssl rand -hex 32)."
+  sed -i '/^MFA_ENCRYPTION_KEY=/d' "$ENV_FILE"
+  printf 'MFA_ENCRYPTION_KEY=%s\n' "$(openssl rand -hex 32)" >> "$ENV_FILE"
+  log "Se generó MFA_ENCRYPTION_KEY en $ENV_FILE: guarde una copia de ese archivo"
+fi
+
 log "Código: git pull"
 # --ff-only: si hay cambios locales o historias divergentes, se detiene en vez de mezclar.
 git pull --ff-only

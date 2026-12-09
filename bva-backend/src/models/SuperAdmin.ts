@@ -20,6 +20,8 @@ export type PublicSuperAdmin = {
   status: string
   lastLoginAt: Date | null
   createdAt: Date
+  /** Verificación en dos pasos (app autenticadora) activa. Sin ella no se abre sesión. */
+  mfaEnabled: boolean
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -36,6 +38,11 @@ export class SuperAdmin extends Model<InferAttributes<SuperAdmin>, InferCreation
   declare fullName: string
   declare status: CreationOptional<(typeof ADMIN_STATUSES)[number]>
   declare lastLoginAt: CreationOptional<Date | null>
+  /** Secreto TOTP cifrado (utils/secretBox.ts). Nunca sale en claro ni en respuestas. */
+  declare totpSecretSealed: CreationOptional<string | null>
+  declare totpEnabledAt: CreationOptional<Date | null>
+  /** Último paso de 30 s aceptado: un código no se reutiliza. */
+  declare totpLastStep: CreationOptional<number | null>
   declare createdAt: CreationOptional<Date>
   declare updatedAt: CreationOptional<Date>
 
@@ -48,6 +55,7 @@ export class SuperAdmin extends Model<InferAttributes<SuperAdmin>, InferCreation
       status: this.status,
       lastLoginAt: this.lastLoginAt ?? null,
       createdAt: this.createdAt,
+      mfaEnabled: Boolean(this.totpEnabledAt),
     }
   }
 
@@ -78,6 +86,9 @@ export function initSuperAdmin(sequelize: Sequelize): void {
       fullName: { type: DataTypes.STRING(120), allowNull: false },
       status: { type: DataTypes.ENUM(...ADMIN_STATUSES), allowNull: false, defaultValue: 'active' },
       lastLoginAt: { type: DataTypes.DATE(3), allowNull: true },
+      totpSecretSealed: { type: DataTypes.TEXT, allowNull: true },
+      totpEnabledAt: { type: DataTypes.DATE(3), allowNull: true },
+      totpLastStep: { type: DataTypes.BIGINT, allowNull: true },
       createdAt: DataTypes.DATE(3),
       updatedAt: DataTypes.DATE(3),
     },
@@ -85,8 +96,9 @@ export function initSuperAdmin(sequelize: Sequelize): void {
       sequelize,
       underscored: true,
       tableName: 'super_admins',
-      defaultScope: { attributes: { exclude: ['passwordHash'] } },
-      scopes: { withPassword: { attributes: { include: ['passwordHash'] } } },
+      // El hash y el secreto del autenticador solo se piden con withPassword (ingreso y verificación).
+      defaultScope: { attributes: { exclude: ['passwordHash', 'totpSecretSealed', 'totpLastStep'] } },
+      scopes: { withPassword: { attributes: { include: ['passwordHash', 'totpSecretSealed', 'totpLastStep'] } } },
     },
   )
 }

@@ -31,6 +31,7 @@ const { reserveRun } = await import('../../src/services/agentQuota.js')
 const { processGatewayEvent } = await import('../../src/services/agentBilling.js')
 const { createOrder } = await import('../../src/services/agentCommerce.js')
 const { setPaymentGatewayForTests, simulatedGateway } = await import('../../src/services/paymentGateway.js')
+const { createEnrolledAdmin, fullAdminLogin } = await import('../support/superAdmin.js')
 const { AGENT_TERMS_VERSION } = await import('../../src/config/agentCatalog.js')
 
 const sequelize = new Sequelize(DB ?? 'sin_base', config.db.user, config.db.password, {
@@ -56,7 +57,7 @@ async function api(method: string, path: string, { cookie, body }: { cookie?: st
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   const text = await res.text()
-  return { status: res.status, body: text ? JSON.parse(text) : null, setCookie: res.headers.get('set-cookie') }
+  return { status: res.status, body: text ? JSON.parse(text) : null, setCookie: res.headers.get('set-cookie'), cookies: res.headers.getSetCookie() }
 }
 
 let n = 0
@@ -75,7 +76,7 @@ before(async () => {
   await migrate(sequelize)
   await syncAgentCatalog()
   await ensureAgentProducts()
-  await m.SuperAdmin.createAdmin({ ...ADMIN, fullName: 'Admin MySQL' }, { rounds: 4 })
+  await createEnrolledAdmin(m.SuperAdmin, { ...ADMIN, fullName: 'Admin MySQL' })
   setPaymentGatewayForTests(simulatedGateway)
   server = createApp().listen(0)
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
@@ -105,9 +106,9 @@ test('MySQL: dos peticiones en el mismo segundo no cierran la sesión', { skip }
 
 test('MySQL: al guardar los módulos, la respuesta trae los que quedaron activos', { skip }, async () => {
   const { tenant } = await tenantWithOwner()
-  const login = await api('POST', '/admin/auth/login', { body: ADMIN })
+  const login = await fullAdminLogin(m.SuperAdmin, (path, o) => api('POST', path, { body: o.body, cookie: o.cookie ?? undefined }), ADMIN)
   assert.equal(login.status, 200)
-  const cookie = login.setCookie!.split(';')[0]
+  const cookie = login.cookie!
   const res = await api('PUT', `/admin/tenants/${tenant.id}/modules`, { cookie, body: { modules: { crm: true, campaigns: true } } })
   assert.equal(res.status, 200)
   assert.deepEqual(res.body.modules, ['campaigns', 'crm'])

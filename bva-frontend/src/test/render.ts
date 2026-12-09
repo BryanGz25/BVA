@@ -14,8 +14,12 @@ export async function render<T>(component: Type<T>, inputs: Record<string, unkno
   return fixture
 }
 
-/** Como `waitFor` de Testing Library, pero deja correr la detección de cambios en cada intento. */
-export function waitFor<R>(check: () => R, timeout = 2000): Promise<R> {
+/**
+ * Como `waitFor` de Testing Library, pero deja correr la detección de cambios en cada intento. El plazo
+ * es holgado porque las pantallas cargan en diferido (@defer y rutas): con la suite completa corriendo en
+ * paralelo, 2 s no alcanzaban. Una prueba que pasa no espera más; solo una que falla tarda en fallar.
+ */
+export function waitFor<R>(check: () => R, timeout = 10_000): Promise<R> {
   return domWaitFor(
     () => {
       TestBed.tick()

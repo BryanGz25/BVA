@@ -33,7 +33,7 @@ test('crea todas las tablas del esquema a partir de los modelos', async () => {
     'agent_licenses', 'agent_orders', 'agent_payments', 'agent_products', 'agent_quotas', 'agent_runs', 'agent_subscriptions', 'agent_tokens',
     'agent_trials', 'agents', 'ai_agents', 'appointments', 'audit_logs', 'bookings', 'campaigns',
     'client_requests', 'consents', 'customers', 'deletion_requests', 'dispatch_stops', 'dispatches', 'drivers', 'inventory_logs', 'leads', 'legal_documents',
-    'login_attempts', 'order_items', 'orders', 'password_reset_tokens', 'payment_customers', 'payment_events', 'platform_notes', 'products', 'properties', 'receivables', 'received_invoices',
+    'login_attempts', 'login_challenges', 'mfa_recovery_codes', 'oauth_flows', 'order_items', 'orders', 'password_reset_tokens', 'payment_customers', 'payment_events', 'platform_notes', 'products', 'properties', 'receivables', 'received_invoices',
     'request_assignments', 'request_notes', 'security_blocks', 'services', 'sessions', 'social_posts', 'staff', 'stored_files',
     'subscription_payments', 'subscriptions', 'super_admins', 'tenant_modules', 'tenant_request_notes', 'tenants', 'users',
     'vehicles', 'waha_chats', 'waha_messages', 'waha_rules', 'waha_sessions',

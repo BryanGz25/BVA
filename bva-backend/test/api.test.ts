@@ -13,6 +13,8 @@ process.env.RATE_LIMIT_LOGIN = '1000'
 process.env.CORS_ORIGIN = 'http://localhost:5173'
 
 const { initModels } = await import('../src/models/index.js')
+// Después de fijar las variables: el helper carga la configuración (límites, llaves) al importarse.
+const { createEnrolledAdmin, fullAdminLogin } = await import('./support/superAdmin.js')
 const sequelize = new Sequelize({ dialect: 'sqlite', storage: ':memory:', logging: false })
 const m = initModels(sequelize)
 const { createApp } = await import('../src/app.js')
@@ -23,7 +25,7 @@ const ADMIN = { email: 'root@bva.cr', password: 'ClaveMuyLarga2026!' }
 let server: http.Server
 let port = 0
 
-type Reply = { status: number; headers: http.IncomingHttpHeaders; body: any; cookie: string | null; setCookie: string | null }
+type Reply = { status: number; headers: http.IncomingHttpHeaders; body: any; cookie: string | null; setCookie: string | null; cookies: string[] }
 
 /** Petición real contra el servidor. `cookie` es el par nombre=valor de la sesión. */
 function call(
@@ -49,7 +51,7 @@ function call(
         const setCookie = (res.headers['set-cookie'] ?? []).find((c) => c.startsWith(`${config.session.cookieName}=`)) ?? null
         let parsed: unknown = null
         try { parsed = text ? JSON.parse(text) : null } catch { parsed = text }
-        resolve({ status: res.statusCode ?? 0, headers: res.headers, body: parsed, setCookie, cookie: setCookie ? setCookie.split(';')[0] : null })
+        resolve({ status: res.statusCode ?? 0, headers: res.headers, body: parsed, setCookie, cookie: setCookie ? setCookie.split(';')[0] : null, cookies: res.headers['set-cookie'] ?? [] })
       })
     })
     req.on('error', reject)
@@ -66,12 +68,12 @@ async function listen(app: ReturnType<typeof createApp>): Promise<[http.Server, 
 
 before(async () => {
   await sequelize.sync({ force: true })
-  await m.SuperAdmin.createAdmin({ ...ADMIN, fullName: 'Super Admin' }, { rounds: 4 })
+  await createEnrolledAdmin(m.SuperAdmin, { ...ADMIN, fullName: 'Super Admin' })
   ;[server, port] = await listen(createApp())
 })
 after(() => { server.close() })
 
-const adminLogin = (ip = '10.1.1.1') => call('POST', '/admin/auth/login', { body: ADMIN, ip })
+const adminLogin = (ip = '10.1.1.1') => fullAdminLogin(m.SuperAdmin, (path, o) => call('POST', path, o), ADMIN, ip)
 
 /** Ingreso del super administrador; devuelve su cookie. */
 async function adminCookie(ip?: string): Promise<string> {

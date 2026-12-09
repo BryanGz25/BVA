@@ -76,6 +76,28 @@ const waha = parseWaha(
 // Venta de agentes de IA: pasarela, IVA, prueba y gracia.
 const payments = parsePayments(process.env)
 
+// Inicio de sesión con Google para los usuarios de las empresas. Apagado si falta cualquiera de las
+// tres variables; en producción, un juego incompleto detiene el arranque (no se apaga en silencio).
+const googleValues = {
+  clientId: process.env.GOOGLE_CLIENT_ID?.trim() || null,
+  clientSecret: process.env.GOOGLE_CLIENT_SECRET?.trim() || null,
+  redirectUri: process.env.GOOGLE_REDIRECT_URI?.trim() || null,
+}
+const googleSet = Object.values(googleValues).filter(Boolean).length
+if (googleSet > 0 && googleSet < 3) {
+  throw new Error('Para Google falta alguna de GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET o GOOGLE_REDIRECT_URI')
+}
+if (googleSet === 3 && isProduction && !googleValues.redirectUri!.startsWith('https://')) {
+  throw new Error('En producción GOOGLE_REDIRECT_URI debe usar https')
+}
+
+// Llave que cifra los secretos del autenticador (TOTP) de los super administradores. En producción
+// es obligatoria y propia; en desarrollo, si falta, se deriva de JWT_SECRET (como el seguimiento).
+const mfaKeyRaw = process.env.MFA_ENCRYPTION_KEY?.trim() || null
+if (isProduction && !mfaKeyRaw) throw new Error('Falta la variable de entorno MFA_ENCRYPTION_KEY (revisa .env.example)')
+if (mfaKeyRaw && mfaKeyRaw.length < 32) throw new Error('MFA_ENCRYPTION_KEY debe tener al menos 32 caracteres')
+const mfaKeyMaterial = mfaKeyRaw ?? `mfa:${jwtSecret}`
+
 // Archivos de las empresas: carpeta fuera del código y del sitio web. En el servidor debe ser un
 // volumen persistente y con respaldo.
 const filesDir = resolve(process.env.FILES_DIR?.trim() || fileURLToPath(new URL('../../storage/files', import.meta.url)))
@@ -95,6 +117,15 @@ export const config = Object.freeze({
   automation: Object.freeze({ webhookUrl: n8nUrl, secret: n8nSecret, timeoutMs: 5000 }),
   /** Llave HMAC de los códigos de seguimiento (`utils/trackingCode.ts`). */
   trackingSecret,
+  /** Cifrado de los secretos TOTP en la base (`utils/secretBox.ts`). Nunca sale del servidor. */
+  mfaKeyMaterial,
+  /** Google: enabled solo si hay las tres variables. El secreto nunca sale del servidor. */
+  google: Object.freeze({
+    enabled: googleSet === 3,
+    clientId: googleValues.clientId,
+    clientSecret: googleValues.clientSecret,
+    redirectUri: googleValues.redirectUri,
+  }),
   port: Number(process.env.PORT ?? 4000),
   isProduction,
   corsOrigins: Object.freeze(corsOrigins),

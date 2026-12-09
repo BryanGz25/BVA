@@ -64,6 +64,8 @@ export class User extends Model<InferAttributes<User>, InferCreationAttributes<U
   /** null = sin área asignada (equivale a «general»). */
   declare area: CreationOptional<UserArea | null>
   declare lastLoginAt: CreationOptional<Date | null>
+  /** Identificador de la cuenta de Google vinculada (sub). Lo pide solo el ingreso con Google. */
+  declare googleSub: CreationOptional<string | null>
   declare createdAt: CreationOptional<Date>
   declare updatedAt: CreationOptional<Date>
 
@@ -128,6 +130,7 @@ export function initUser(sequelize: Sequelize): void {
       status: { type: DataTypes.ENUM(...USER_STATUSES), allowNull: false, defaultValue: 'active' },
       area: { type: DataTypes.ENUM(...USER_AREAS), allowNull: true, defaultValue: null },
       lastLoginAt: { type: DataTypes.DATE(3), allowNull: true },
+      googleSub: { type: DataTypes.STRING(64), allowNull: true, defaultValue: null },
       createdAt: DataTypes.DATE(3),
       updatedAt: DataTypes.DATE(3),
     },
@@ -136,7 +139,7 @@ export function initUser(sequelize: Sequelize): void {
       underscored: true,
       tableName: 'users',
       // El hash nunca sale en una consulta normal; hay que pedirlo con User.scope('withPassword').
-      defaultScope: { attributes: { exclude: ['passwordHash'] } },
+      defaultScope: { attributes: { exclude: ['passwordHash', 'googleSub'] } },
       scopes: { withPassword: { attributes: { include: ['passwordHash'] } } },
       indexes: [{ unique: true, fields: ['tenant_id', 'email'], name: 'uq_users_tenant_email' }],
     },

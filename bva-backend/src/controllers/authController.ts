@@ -8,6 +8,9 @@ import { auditContext } from '../utils/audit.js'
 import { clearSessionCookie } from '../utils/cookies.js'
 import { HttpError } from '../utils/httpError.js'
 import { loginByEmail } from '../services/loginAccounts.js'
+import { beginAdminLogin } from '../services/adminMfa.js'
+import { cancelChallenge } from '../services/loginChallenges.js'
+import { googleEnabled } from '../services/googleLogin.js'
 import { rehashIfWeak } from '../utils/password.js'
 import { validated } from '../middlewares/validateRequest.js'
 import type { loginSchema } from '../validators/auth.js'
@@ -29,13 +32,17 @@ export async function login(req: Request, res: Response): Promise<void> {
     return
   }
   const { record } = result
-  record.lastLoginAt = new Date()
   const renewed = await rehashIfWeak(record.passwordHash, password)
   if (renewed) record.passwordHash = renewed
+  if (result.kind === 'super_admin') {
+    // El equipo de BVA no abre sesión con la contraseña sola: se entrega el paso del segundo factor.
+    await record.save()
+    res.json(await beginAdminLogin(req, res, result.record))
+    return
+  }
+  record.lastLoginAt = new Date()
   await record.save()
-  const session = { idleMinutes: config.session.idleMs / 60_000 }
-  if (result.kind === 'super_admin') res.json({ kind: 'super_admin', admin: result.record.toPublic(), session })
-  else res.json({ kind: 'user', user: result.record.toPublic(), session })
+  res.json({ kind: 'user', user: result.record.toPublic(), session: { idleMinutes: config.session.idleMs / 60_000 } })
 }
 
 /** POST /api/auth/logout — cierra la sesión en el servidor y borra la cookie. */
@@ -60,4 +67,15 @@ export async function me(req: Request, res: Response): Promise<void> {
 export async function myModules(req: Request, res: Response): Promise<void> {
   if (!req.user?.tenantId) throw new HttpError(403, 'No tiene permiso para esta acción')
   res.json({ modules: await TenantModule.enabledKeys(req.user.tenantId) })
+}
+
+/** GET /api/auth/methods — qué formas de ingreso están disponibles (la web muestra o esconde el botón de Google). */
+export function authMethods(_req: Request, res: Response): void {
+  res.json({ google: googleEnabled() })
+}
+
+/** POST /api/auth/challenge/cancel — deja el segundo paso (de cualquier ingreso) y borra su cookie. */
+export async function cancelLoginStep(req: Request, res: Response): Promise<void> {
+  await cancelChallenge(req, res)
+  res.status(204).end()
 }

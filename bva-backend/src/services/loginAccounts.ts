@@ -10,7 +10,7 @@ import { SecurityBlock } from '../models/security.js'
 import { SuperAdmin, normalizeEmail } from '../models/SuperAdmin.js'
 import { Tenant } from '../models/Tenant.js'
 import { User } from '../models/User.js'
-import { loginWithPassword, rejectLogin, type LoginInput } from '../utils/loginFlow.js'
+import { completeLogin, rejectLogin, verifyCredentials, type LoginInput } from '../utils/loginFlow.js'
 import { matchesPassword } from '../utils/password.js'
 
 /** Tope de cuentas por correo que se revisan en un ingreso (cada una cuesta un bcrypt). */
@@ -21,7 +21,9 @@ type Candidate =
   | { kind: 'super_admin'; record: SuperAdmin; tenant: null; input: LoginInput }
 
 export type LoginResult =
+  /** Cliente: la sesión ya quedó abierta. */
   | { kind: 'user'; record: User }
+  /** Equipo de BVA: la contraseña es correcta, pero NO hay sesión; falta el segundo factor (adminMfa). */
   | { kind: 'super_admin'; record: SuperAdmin }
   | { kind: 'choose'; tenants: { slug: string | null; name: string }[] }
 
@@ -88,7 +90,10 @@ export async function loginByEmail(
     chosen = usable[0]
   }
 
-  // Una sola cuenta (o ninguna): el flujo de siempre, con su bloqueo y su bitácora.
-  await loginWithPassword(req, res, chosen?.input ?? { kind: 'user', tenantId: null, identifier: email, password, account: null })
-  return chosen!.kind === 'user' ? { kind: 'user', record: chosen!.record } : { kind: 'super_admin', record: chosen!.record }
+  // Una sola cuenta (o ninguna): se valida con su bloqueo y su bitácora de siempre.
+  const input = chosen?.input ?? { kind: 'user' as const, tenantId: null, identifier: email, password, account: null }
+  const account = await verifyCredentials(req, input)
+  if (chosen!.kind === 'super_admin') return { kind: 'super_admin', record: chosen!.record }
+  await completeLogin(req, res, { kind: 'user', tenantId: input.tenantId, identifier: email, account })
+  return { kind: 'user', record: chosen!.record }
 }

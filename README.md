@@ -177,7 +177,7 @@ a `public/_redirects`.** `npm run preview` imita este comportamiento de Cloudfla
 | `/`           | Portada: servicios, precios comparados, confianza, proceso, preguntas frecuentes y contacto |
 | `/servicios`  | Recorrido «Cómo funciona» con efecto scroll, detalle de cada servicio y los tres caminos (blanca, modular, a la medida) |
 | `/plataforma` | Plataforma BVA (CRM), con cifras de ejemplo               |
-| `/ingresar`   | Inicio de sesión                                          |
+| `/ingresar`   | Inicio de sesión: contraseña, «Continuar con Google» (código por correo) y, para el equipo de BVA, segundo factor con app autenticadora |
 | `/registro`   | Alta de una empresa en prueba, con aceptación de términos y privacidad |
 | `/recuperar` · `/restablecer` | Recuperación de contraseña                 |
 | `/admin`      | Panel de super administrador: empresas, suscripciones, pagos, ingresos, solicitudes, promociones, bitácora, bajas y seguridad |

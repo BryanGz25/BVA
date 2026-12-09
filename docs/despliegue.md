@@ -74,7 +74,8 @@ Sirve cualquier VPS con 2 GB de RAM (Hetzner, DigitalOcean, Contabo) y un domini
 1. Instale Docker y Docker Compose en el servidor y clone el repositorio.
 2. `cp deploy/.env.example deploy/.env` y complete los valores. Genere los secretos con:
    `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`
-   Hace falta uno distinto para `JWT_SECRET`, `TRACKING_SECRET`, `N8N_WEBHOOK_SECRET`, `N8N_ENCRYPTION_KEY` y las contraseñas de MySQL.
+   Hace falta uno distinto para `JWT_SECRET`, `TRACKING_SECRET`, `MFA_ENCRYPTION_KEY`, `N8N_WEBHOOK_SECRET`, `N8N_ENCRYPTION_KEY` y las contraseñas de MySQL.
+   (`deploy/generar-env.sh` los genera todos; `deploy/desplegar.sh` crea `MFA_ENCRYPTION_KEY` si falta en un servidor que ya existía.)
 3. `docker compose --env-file deploy/.env --profile nginx up -d --build` (el perfil `nginx` incluye el sitio). Esto levanta:
    - MySQL.
    - La API.
@@ -84,6 +85,7 @@ Sirve cualquier VPS con 2 GB de RAM (Hetzner, DigitalOcean, Contabo) y un domini
 4. Aplique las migraciones y cree el superadmin:
    - `docker compose --env-file deploy/.env run --rm api node dist/scripts/migrate.js` (la API no arranca si faltan migraciones).
    - `docker compose --env-file deploy/.env exec -e ADMIN_PASSWORD='…' api node dist/scripts/admin.js create correo@bva.cr "Nombre"`
+   - **Entre de inmediato** y configure la app autenticadora (ver «Ingreso seguro» abajo): hasta que lo haga, quien conozca la contraseña podría configurarla primero.
 5. **HTTPS:** ponga delante un proxy con certificado. La forma más simple es Caddy:
    ```
    bva.cr {
@@ -96,6 +98,46 @@ Sirve cualquier VPS con 2 GB de RAM (Hetzner, DigitalOcean, Contabo) y un domini
    Con Caddy delante de Nginx, `TRUST_PROXY=2`.
 6. Importe los flujos de n8n como indica [`automatizaciones.md`](automatizaciones.md).
 7. Compruebe `https://bva.cr/api/health/ready`: debe responder 200 con la base de datos conectada.
+
+## Ingreso seguro: segundo factor y Google
+
+### Super administrador: contraseña + app autenticadora (obligatorio)
+
+La contraseña sola **no abre sesión**. El ingreso del super administrador tiene dos pasos:
+
+1. Correo y contraseña. Si son correctos, la API entrega una cookie de un solo uso (`bva_mfa`, `HttpOnly`, `SameSite=Strict`, 5 minutos) y pide el segundo paso.
+2. Un código de 6 dígitos de una app autenticadora (Google Authenticator, Authy, 1Password…) o, en su defecto, un código de recuperación.
+
+**Primer ingreso:** la pantalla muestra la clave de la app (o su dirección `otpauth://`), pide el primer código y entrega **10 códigos de recuperación, una sola vez**. Guárdelos en un gestor de contraseñas. Cada uno sirve una vez y avisa por correo al usarse. Al activarse el segundo factor también llega un correo: si usted no lo configuró, alguien conoce la contraseña.
+
+**Perdió el teléfono y los códigos:** quien administra el servidor puede quitar el segundo factor; el super administrador lo configurará de nuevo al entrar y se cierran sus sesiones:
+
+```bash
+docker compose --env-file deploy/.env exec api node dist/scripts/admin.js mfa-reset correo@bva.cr
+```
+
+**`MFA_ENCRYPTION_KEY`** cifra el secreto de cada app en la base. Es obligatoria en producción. Si se pierde o cambia, los secretos guardados no se pueden leer: habrá que correr `mfa-reset` para cada super administrador. Respalde `deploy/.env`.
+
+Protecciones: cada código sirve una sola vez (aunque dure 30 s), 5 intentos por paso, los fallos suman al bloqueo de la cuenta y de la IP, y una IP bloqueada tampoco puede probar el segundo factor.
+
+### Empresas: «Continuar con Google» + código por correo (opcional)
+
+Los usuarios de las empresas pueden entrar con su cuenta de Google. Google confirma quién es; además, **siempre** se pide un código de 6 dígitos que llega al correo de la cuenta (10 minutos, 5 intentos, hasta 3 reenvíos). La cuenta debe existir ya: Google nunca crea cuentas ni entra al panel del super administrador.
+
+Para activarlo, en [Google Cloud Console](https://console.cloud.google.com/):
+
+1. Cree un proyecto y, en **APIs y servicios → Pantalla de consentimiento de OAuth**, configure la app (tipo externo, nombre, correo de soporte, dominio `bvabusinessolution.com`). Basta con los alcances `openid` y `email`, que no requieren verificación de Google.
+2. En **Credenciales → Crear credenciales → ID de cliente de OAuth**, tipo **Aplicación web**. En **URI de redireccionamiento autorizados** agregue exactamente `https://api.bvabusinessolution.com/api/auth/google/callback` (no hacen falta «orígenes de JavaScript»).
+3. Pase a **Producción** la pantalla de consentimiento (en «Pruebas» solo entran los usuarios de prueba).
+4. En `deploy/.env` complete las tres variables y reinicie la API:
+   ```
+   GOOGLE_CLIENT_ID=…
+   GOOGLE_CLIENT_SECRET=…
+   GOOGLE_REDIRECT_URI=https://api.bvabusinessolution.com/api/auth/google/callback
+   ```
+   Las tres juntas o ninguna. Sin ellas el botón no aparece. Hace falta SMTP configurado (el código llega por correo) y `APP_URL` con la dirección del sitio (a donde vuelve Google).
+
+Protecciones: `state` aleatorio atado al navegador por una cookie, PKCE, `nonce` verificado dentro del `id_token`, correo verificado por Google, y la cuenta queda vinculada al `sub` de Google en el primer ingreso (otra cuenta de Google con el mismo correo no entra). Si el correo está en varias empresas, se pide elegir una antes de enviar el código.
 
 ## Opción B: servicios administrados
 
@@ -110,7 +152,8 @@ Sirve cualquier VPS con 2 GB de RAM (Hetzner, DigitalOcean, Contabo) y un domini
 ## Lista de verificación antes de entregar
 
 - [x] URLs públicas con HTTPS: https://bvabusinessolution.com y https://api.bvabusinessolution.com/api.
-- [ ] `NODE_ENV=production`, secretos nuevos (nunca los de desarrollo) y `CORS_ORIGIN` con el dominio real.
+- [ ] `NODE_ENV=production`, secretos nuevos (nunca los de desarrollo; incluida `MFA_ENCRYPTION_KEY`) y `CORS_ORIGIN` con el dominio real.
+- [ ] Cada super administrador configuró su app autenticadora y guardó sus códigos de recuperación.
 - [x] `VITE_CONTACT_WHATSAPP`, el correo y los datos legales reales, en Cloudflare Pages (si faltan, el build de producción falla).
 - [ ] `AGENTS_LLM_API_KEY` configurada si se van a mostrar los agentes.
 - [ ] SMTP configurado (recuperación de contraseña y avisos).

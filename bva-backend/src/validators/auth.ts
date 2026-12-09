@@ -1,5 +1,6 @@
 import type { FieldRule } from '../middlewares/validateRequest.js'
 import { isResetTokenShape } from '../services/passwordReset.js'
+import { isRecoveryCodeShape } from '../utils/recoveryCodes.js'
 import { HttpError } from '../utils/httpError.js'
 import { text } from '../utils/validate.js'
 
@@ -61,4 +62,50 @@ export const passwordChangeOptions = {
   check: ({ currentPassword, newPassword }: { currentPassword: unknown; newPassword: unknown }) => {
     if (newPassword === currentPassword) throw new HttpError(400, 'La contraseña nueva debe ser distinta de la actual')
   },
+}
+
+/* ───────────── Segundo factor ───────────── */
+
+const CODE_MESSAGE = 'Indique el código de 6 dígitos'
+/** Código de la app o del correo (6 dígitos). Sin espacios. */
+const sixDigits = ((value) => {
+  const clean = typeof value === 'string' ? value.replace(/\s/g, '') : ''
+  if (!/^\d{6}$/.test(clean)) throw new HttpError(400, CODE_MESSAGE)
+  return clean
+}) satisfies FieldRule<string>
+
+/** Código de la app (6 dígitos) o un código de recuperación (XXXX-XXXX). */
+const appOrRecovery = ((value) => {
+  const clean = typeof value === 'string' ? value.trim().toUpperCase() : ''
+  if (!/^\d{6}$/.test(clean) && !isRecoveryCodeShape(clean)) throw new HttpError(400, CODE_MESSAGE)
+  return clean
+}) satisfies FieldRule<string>
+
+/** POST /admin/auth/mfa, /admin/auth/mfa/confirm: código de la app o de recuperación. */
+export const mfaCodeSchema = { code: appOrRecovery }
+
+/** POST /auth/google/verify: el código que llega al correo. */
+export const emailCodeSchema = { code: sixDigits }
+
+const TENANT_SLUG = 'Elija una empresa de la lista'
+/** POST /auth/google/choose: el identificador (slug) de la empresa elegida. */
+export const googleChooseSchema = {
+  tenantSlug: ((value) => {
+    if (typeof value !== 'string' || !/^[a-z0-9][a-z0-9-]{0,62}$/.test(value)) throw new HttpError(400, TENANT_SLUG)
+    return value
+  }) satisfies FieldRule<string>,
+}
+
+/** POST /admin/auth/mfa/recovery-codes: contraseña y código de la app para generar códigos nuevos. */
+export const recoveryRegenerationSchema = {
+  password: required(200, 'Indique su contraseña'),
+  code: sixDigits,
+}
+
+/** GET /auth/google/callback: lo que Google devuelve en la URL. Lo que no sea texto se descarta. */
+const queryText = (value: unknown) => (typeof value === 'string' ? value : undefined)
+export const googleCallbackSchema = {
+  code: queryText,
+  state: queryText,
+  error: queryText,
 }

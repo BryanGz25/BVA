@@ -1,7 +1,9 @@
 import { adminWahaRouter, wahaRouter } from './waha.js'
 import { Router } from 'express'
 import { listAdminRuns, listTenantUsers, updateTenantUser, sendTenantUserPasswordLink } from '../controllers/adminSupportController.js'
-import { login, logout, me, myModules } from '../controllers/authController.js'
+import { authMethods, cancelLoginStep, login, logout, me, myModules } from '../controllers/authController.js'
+import { googleCallback, googleChoose, googlePending, googleResend, googleVerify, startGoogle } from '../controllers/googleAuthController.js'
+import { adminMfaConfirm, adminMfaSetup, adminMfaVerify, adminRecoveryCodes } from '../controllers/adminAuthController.js'
 import { createUser } from '../controllers/userController.js'
 import { getTheme } from '../controllers/tenantController.js'
 import { createRequest, getSite, trackRequest } from '../controllers/publicController.js'
@@ -28,7 +30,7 @@ import { crmRouter } from './crm.js'
 import { adminMatrixRouter, createCompanyMatrixRouter, createPlatformRouter } from './matrix.js'
 import { getPublicLegal } from '../controllers/legalController.js'
 import { validateBody, validateIds, validateQuery } from '../middlewares/validateRequest.js'
-import { adminLoginSchema, loginSchema } from '../validators/auth.js'
+import { adminLoginSchema, emailCodeSchema, googleCallbackSchema, googleChooseSchema, loginSchema, mfaCodeSchema, recoveryRegenerationSchema } from '../validators/auth.js'
 import { pageSchema } from '../validators/common.js'
 import { adminRunListSchema } from '../validators/agentRuns.js'
 import * as tenantsV from '../validators/tenants.js'
@@ -72,14 +74,28 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   // ── Ingreso de empresas ──
   router.post('/auth/login', noStore, limiters.login, validateBody(loginSchema), login)
   router.post('/auth/logout', noStore, verifyToken, logout)
+  router.get('/auth/methods', noStore, authMethods)
+  router.post('/auth/challenge/cancel', noStore, cancelLoginStep)
+  // Inicio con Google (sin sesión todavía): la vuelta de Google llega por GET con state y PKCE.
+  router.get('/auth/google/start', noStore, limiters.login, startGoogle)
+  router.get('/auth/google/callback', noStore, limiters.login, validateQuery(googleCallbackSchema), googleCallback)
+  router.get('/auth/google/pending', noStore, googlePending)
+  router.post('/auth/google/choose', noStore, limiters.login, validateBody(googleChooseSchema), googleChoose)
+  router.post('/auth/google/verify', noStore, limiters.login, validateBody(emailCodeSchema), googleVerify)
+  router.post('/auth/google/resend', noStore, limiters.login, googleResend)
 
   // ── Super administrador ──
   const admin = validateIds(Router())
   admin.use(noStore)
   admin.post('/auth/login', limiters.login, validateBody(adminLoginSchema), adminLogin)
+  // Segundo factor (antes de tener sesión): código de la app o de recuperación; primera vez, configurar.
+  admin.post('/auth/mfa', limiters.login, validateBody(mfaCodeSchema), adminMfaVerify)
+  admin.post('/auth/mfa/setup', limiters.login, adminMfaSetup)
+  admin.post('/auth/mfa/confirm', limiters.login, validateBody(mfaCodeSchema), adminMfaConfirm)
   // De aquí en adelante: sesión válida de super administrador y límite por cuenta.
   admin.use(verifyToken, requireSuperAdmin, limiters.admin)
   admin.post('/auth/logout', adminLogout)
+  admin.post('/auth/mfa/recovery-codes', validateBody(recoveryRegenerationSchema), adminRecoveryCodes)
   admin.get('/auth/me', adminMe)
   admin.get('/dashboard', dashboard)
   admin.get('/agent-runs', validateQuery(adminRunListSchema), listAdminRuns)

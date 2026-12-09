@@ -359,6 +359,7 @@ test('en producción se exigen N8N_WEBHOOK_SECRET (si hay webhook) y TRACKING_SE
         CORS_ORIGIN: 'https://bva.cr',
         N8N_WEBHOOK_SECRET: 'secreto-de-n8n-para-las-pruebas-123',
         TRACKING_SECRET: 'llave-de-seguimiento-de-mas-de-32-caracteres',
+        MFA_ENCRYPTION_KEY: 'llave-del-segundo-factor-de-mas-de-32-caracteres',
         ...extra,
       },
       stdio: 'pipe',

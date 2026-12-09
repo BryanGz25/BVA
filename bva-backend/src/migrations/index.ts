@@ -125,6 +125,18 @@ export const MIGRATIONS: readonly Migration[] = [
       await addIndex(q, 'waha_messages', 'ix_waha_chat', ['tenant_id', 'chat_id', 'id'])
     },
   },
+  {
+    // Segundo factor del super administrador (app autenticadora) y vínculo de Google de los usuarios.
+    // Las tablas nuevas (login_challenges, oauth_flows, mfa_recovery_codes) las crea sync().
+    id: '2026-12-09-01-mfa-y-google',
+    up: async (q) => {
+      await addColumn(q, 'super_admins', 'totp_secret_sealed', { type: DataTypes.TEXT, allowNull: true })
+      await addColumn(q, 'super_admins', 'totp_enabled_at', { type: DataTypes.DATE(3), allowNull: true })
+      await addColumn(q, 'super_admins', 'totp_last_step', { type: DataTypes.BIGINT, allowNull: true })
+      await addColumn(q, 'users', 'google_sub', { type: DataTypes.STRING(64), allowNull: true, defaultValue: null })
+      await addIndex(q, 'users', 'ix_users_google_sub', ['google_sub'])
+    },
+  },
 ]
 
 class SchemaMigration extends Model {

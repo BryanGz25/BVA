@@ -21,7 +21,8 @@ describe('inicio de sesión', () => {
     await fill(/Correo/, 'laura@selva.cr')
     await submit()
     expect(screen.getByText('Escriba su correo y su contraseña.')).toBeInTheDocument()
-    expect(api.calls).toHaveLength(0)
+    // (la consulta de las formas de ingreso disponibles no cuenta: no envía nada de la persona)
+    expect(api.to('POST', '/auth/login')).toHaveLength(0)
   })
 
   it('es un solo formulario: no pregunta cómo ingresa ni pide identificador', async () => {

@@ -39,6 +39,8 @@ Todo el código es TypeScript (frontend con Angular, backend sin JS) y los estil
 - ORM: todo acceso a datos con Sequelize (`src/models/`). Prohibido escribir SQL a mano (`sequelize.query`, `execute`). El esquema se define solo en los modelos.
 - Mantener MVC: `src/routes/` → `src/controllers/` → `src/models/`; middlewares y utilidades aparte.
 - Pruebas con `node --test` dentro de `bva-backend/`.
+- Sesiones: solo `completeLogin` (`utils/loginFlow.ts`) abre una sesión. La contraseña sola nunca abre la del super administrador: pasa por `services/adminMfa.ts` (app autenticadora obligatoria). Todo ingreso nuevo (otra ruta, otro método) debe validar con `verifyCredentials` y terminar en `completeLogin`; no llame a `startSession` directo.
+- Si agrega una ruta de ingreso previa a la sesión bajo `/admin/`, inclúyala en `PRE_SESSION_ADMIN` (`middlewares/httpSecurity.ts`) para que una IP bloqueada tampoco pueda usarla.
 
 ## Comandos
 
