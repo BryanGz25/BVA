@@ -21,6 +21,8 @@
 #   BACKUP_DIR         carpeta local (por defecto /opt/bva-respaldos). Se guardan 7 días.
 #   BACKUP_REMOTE_DAYS días que se guardan en el destino remoto (por defecto 30).
 set -euo pipefail
+# Paquetes y temporales solo legibles por el dueño: llevan los secretos de deploy/.env.
+umask 077
 
 main() {
   local APP_DIR
@@ -28,7 +30,7 @@ main() {
   cd "$APP_DIR"
   [[ -f deploy/.env ]] || fail "Falta deploy/.env"
 
-  local passphrase remote dir remote_days project stamp work bundle
+  local passphrase remote dir remote_days project stamp bundle
   passphrase="$(env_value BACKUP_PASSPHRASE)"
   remote="$(env_value BACKUP_REMOTE)"
   PING_URL="$(env_value BACKUP_PING_URL)"
@@ -41,8 +43,10 @@ main() {
   ping_monitor "/start"
   stamp="$(date +%F-%H%M)"
   mkdir -p "$dir"
-  work="$(mktemp -d)"
-  trap 'rm -rf "$work"' EXIT
+  WORK="$(mktemp -d)"
+  local work="$WORK"
+  # WORK es global: la trampa corre al salir del script, cuando las variables locales ya no existen.
+  trap 'rm -rf "$WORK"' EXIT
 
   log "MySQL"
   compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysqldump -uroot --single-transaction --routines --triggers --no-tablespaces --databases "$MYSQL_DATABASE"' \
@@ -79,6 +83,7 @@ main() {
 }
 
 PING_URL=""
+WORK=""
 log() { printf '\n==> %s\n' "$*"; }
 env_value() { grep -E "^$1=" deploy/.env | tail -n 1 | cut -d= -f2- || true; }
 compose() { docker compose --env-file deploy/.env "$@"; }

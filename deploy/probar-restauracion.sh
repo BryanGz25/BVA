@@ -79,7 +79,10 @@ main() {
   log "Revisando volúmenes"
   local files n8n_db
   files="$(tar -tzf "$WORK/pkg/files.tar.gz" | grep -vc '/$' || true)"
-  tar -tzf "$WORK/pkg/n8n-data.tar.gz" | grep -q 'database.sqlite$' && n8n_db="sí" || n8n_db="no"
+  # Se lista completo antes de buscar: con grep -q en tubería, tar recibe SIGPIPE y pipefail lo da por fallo.
+  local n8n_list
+  n8n_list="$(tar -tzf "$WORK/pkg/n8n-data.tar.gz")"
+  grep -q 'database.sqlite$' <<<"$n8n_list" && n8n_db="sí" || n8n_db="no"
   echo "Archivos subidos: $files · base de n8n: $n8n_db · revisión: $(cut -c1-7 "$WORK/pkg/REVISION")"
   [[ "$n8n_db" == "sí" ]] || { echo "El respaldo de n8n no trae database.sqlite." >&2; exit 1; }
 
@@ -97,6 +100,7 @@ sql() { docker exec -e MYSQL_PWD="$1" "bva-prueba-mysql-$SUFFIX" mysql -uroot -N
 cleanup() {
   [[ -n "$SUFFIX" ]] && { docker rm -f "bva-prueba-mysql-$SUFFIX" >/dev/null 2>&1 || true; docker network rm "bva-prueba-$SUFFIX" >/dev/null 2>&1 || true; }
   [[ -n "$WORK" ]] && rm -rf "$WORK"
+  return 0
 }
 
 main "$@"
