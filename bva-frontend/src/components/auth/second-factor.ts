@@ -3,7 +3,7 @@ import { CodeStep } from './code-step'
 import { RecoveryCodes } from './recovery-codes'
 import { LINK_BUTTON } from './authClasses'
 import { login } from '../../content/es'
-import { groupKey } from '../../utils/totpDisplay'
+import { groupKey, qrPath } from '../../utils/totpDisplay'
 import type { LoginFormApi } from '../../hooks/useLoginForm'
 
 /** Segundo factor del equipo de BVA: código de la app, configuración de la primera vez y códigos de recuperación. */
@@ -52,7 +52,19 @@ import type { LoginFormApi } from '../../hooks/useLoginForm'
           <div above class="flex flex-col gap-3 text-[0.9rem]">
             <p>{{ text.setup.step1 }}</p>
             <p>{{ text.setup.step2 }}</p>
+            @if (qr().path) {
+              <svg
+                class="mx-auto h-48 w-48 rounded-md bg-white"
+                [attr.viewBox]="'0 0 ' + qr().size + ' ' + qr().size"
+                shape-rendering="crispEdges"
+                role="img"
+                [attr.aria-label]="text.setup.qrLabel"
+              >
+                <path [attr.d]="qr().path" fill="#0A0A0B" />
+              </svg>
+            }
             @if (second().secret()) {
+              <p>{{ text.setup.orKey }}</p>
               <div class="flex flex-col gap-2 rounded-md bg-mist p-4">
                 <span class="text-[0.75rem] font-semibold tracking-[0.12em] text-muted uppercase">{{ text.setup.keyLabel }}</span>
                 <code class="font-mono text-[1.05rem] font-semibold tracking-wider break-all select-all">{{ key() }}</code>
@@ -77,6 +89,7 @@ export class SecondFactor {
   protected readonly link = LINK_BUTTON
   protected readonly second = computed(() => this.form().second)
   protected readonly key = computed(() => groupKey(this.second().secret()))
+  protected readonly qr = computed(() => qrPath(this.second().otpauthUrl()))
   protected readonly sending = computed(() => this.form().status() === 'sending' || this.form().status() === 'ok')
   protected readonly tone = computed(() => (this.form().status() === 'error' ? 'error' : 'neutral'))
 }

@@ -483,8 +483,10 @@ export const login = {
     setup: {
       title: 'Configure su app autenticadora',
       lead: 'Para proteger la administración, la verificación en dos pasos es obligatoria. Se configura una sola vez.',
-      step1: '1. Abra su app autenticadora (Google Authenticator, Authy, 1Password…) y agregue una cuenta con una clave de configuración.',
-      step2: '2. Escriba esta clave en la app:',
+      step1: '1. Abra su app autenticadora (Google Authenticator, Authy, 1Password…) y toque «Agregar» o «+».',
+      step2: '2. Escanee este código QR con la app:',
+      qrLabel: 'Código QR para agregar BVA a su app autenticadora',
+      orKey: 'Si no puede escanearlo, elija «Ingresar una clave de configuración» y escriba esta clave:',
       keyLabel: 'Clave de configuración',
       copy: 'Copiar clave',
       copied: 'Clave copiada',
