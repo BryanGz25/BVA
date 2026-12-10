@@ -12,7 +12,7 @@ import { validated } from '../middlewares/validateRequest.js'
 import type { registrationSchema } from '../validators/registration.js'
 
 /** Días de prueba gratuita de una empresa que se registra sola. */
-export const TRIAL_DAYS = 4
+export const TRIAL_DAYS = 7
 
 /** Identificadores que nunca se entregan: rutas de la plataforma y la empresa de BVA. */
 const RESERVED_SLUGS = new Set([

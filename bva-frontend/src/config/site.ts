@@ -29,6 +29,9 @@ export const SITE = Object.freeze({
   bookingUrl: /^https:\/\//.test(read('VITE_BOOKING_URL')) ? read('VITE_BOOKING_URL') : '',
 })
 
+/** Plazo en que BVA responde una solicitud de cualquier servicio (página, plan, idea o agentes). */
+export const RESPONSE_TIME = '24 a 48 horas'
+
 /** Hay un WhatsApp real configurado: solo entonces se muestran sus enlaces. */
 export const hasWhatsapp = SITE.whatsapp.length >= 8
 

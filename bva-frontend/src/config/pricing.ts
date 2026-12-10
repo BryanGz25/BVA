@@ -18,7 +18,7 @@ export const IVA_RATE = 0.13
 export const withIva = (net: number): number => Math.round((net * (1 + IVA_RATE)) / 100) * 100
 
 /** Días de prueba gratis de una página nueva (blanca o modular), desde que se publica. */
-export const TRIAL_DAYS = 4
+export const TRIAL_DAYS = 7
 
 /** Pago anual: se cobran estos meses y se reciben 12 (2 meses gratis). */
 export const ANNUAL_MONTHS_CHARGED = 10

@@ -4,7 +4,7 @@
  */
 import { LEGAL } from '../config/legal'
 import { TRIAL_DAYS } from '../config/pricing'
-import { ANALYTICS } from '../config/site'
+import { ANALYTICS, RESPONSE_TIME } from '../config/site'
 
 export const hero = {
   title: ['Su negocio,', 'en', 'automático.'],
@@ -174,7 +174,7 @@ export const contact = {
     privacyLink: 'Ver política de privacidad',
     submit: 'Enviar solicitud',
     sending: 'Enviando…',
-    sent: 'Recibimos su solicitud. Le escribimos al correo que dejó.',
+    sent: `Recibimos su solicitud. Le respondemos en ${RESPONSE_TIME} al correo que dejó.`,
     error: 'No se pudo enviar. Revise su conexión e inténtelo de nuevo.',
     errorEmail: (email: string) => `También puede escribirnos a ${email}.`,
     /** Etiqueta del campo trampa para bots (las personas no lo ven). */
@@ -191,7 +191,7 @@ export const contact = {
   purchase: {
     eyebrow: 'Está a un paso',
     title: (offering: string) => `Solicitud de ${offering}`,
-    text: 'Ya escribimos en el mensaje lo que armó. Complete sus datos y envíelo: le contactamos para confirmar y le enviamos una propuesta escrita, sin compromiso.',
+    text: `Ya escribimos en el mensaje lo que armó. Complete sus datos y envíelo: en ${RESPONSE_TIME} le contactamos para confirmar y le enviamos una propuesta escrita, sin compromiso.`,
     offerings: { white_page: 'página blanca', modular: 'página modular', custom: 'solución a la medida', agents: 'agentes de IA' },
     back: { white_page: 'Volver a mi página', modular: 'Volver a mi plan', custom: 'Volver a mi idea', agents: 'Volver a los agentes' },
   },
@@ -199,7 +199,7 @@ export const contact = {
   success: {
     title: '¡Listo! Recibimos su solicitud',
     text: (email: string) =>
-      email ? `Le escribiremos a ${email} en un día hábil como máximo.` : 'Le escribiremos muy pronto.',
+      email ? `Tendrá una respuesta en ${RESPONSE_TIME}: le escribiremos a ${email}.` : `Tendrá una respuesta en ${RESPONSE_TIME}.`,
     codeLabel: 'Su código de seguimiento',
     codeHelp: 'Guárdelo: con este código y su correo puede ver en qué va su solicitud cuando quiera.',
     copy: 'Copiar código',
@@ -226,7 +226,7 @@ export const journey = {
       id: 'propuesta',
       title: 'Le contactamos con una propuesta',
       text: 'Confirmamos lo que necesita y le enviamos por escrito el detalle, el precio y el plazo.',
-      when: 'En 1 día hábil',
+      when: `En ${RESPONSE_TIME}`,
     },
     {
       id: 'armado',
@@ -935,7 +935,7 @@ export const faq = {
   items: [
     {
       q: '¿En cuánto tiempo está lista mi página?',
-      a: 'Le respondemos en 1 día hábil. Una página blanca queda lista en pocos días desde que tenemos sus textos y fotos. En una página modular o una solución a la medida, el plazo va por escrito en la propuesta, antes de que pague.',
+      a: `Le respondemos en ${RESPONSE_TIME}, sea cual sea el servicio que pida. Una página blanca queda lista en pocos días desde que tenemos sus textos y fotos. En una página modular o una solución a la medida, el plazo va por escrito en la propuesta, antes de que pague.`,
     },
     {
       q: '¿Cómo puedo pagar?',
@@ -988,7 +988,7 @@ export const savings = {
 /** Aviso de qué pasa después de escribir, en /contacto. */
 export const afterContact = {
   title: '¿Qué pasa después?',
-  response: 'Respondemos en un máximo de 1 día hábil.',
+  response: `Le respondemos en ${RESPONSE_TIME}.`,
   steps: [
     'Leemos su mensaje y, si hace falta, le hacemos un par de preguntas.',
     'Le enviamos por escrito qué haríamos, en cuánto tiempo y cuánto cuesta.',
@@ -3080,7 +3080,7 @@ export const story = {
       title: 'De la idea a su negocio funcionando',
       text: 'Elija la opción que elija, el camino es el mismo: le contactamos, armamos su solución con usted, la publicamos y le acompañamos cada mes. Con su código de seguimiento ve en qué va.',
       points: [
-        'Respuesta en 1 día hábil.',
+        `Respuesta en ${RESPONSE_TIME}, pida el servicio que pida.`,
         `${TRIAL_DAYS} días de prueba gratis en las páginas.`,
         'Soporte por WhatsApp y respaldos diarios.',
       ],
@@ -3322,7 +3322,7 @@ export const reachUs = {
   title: 'Hable con una persona, cuando quiera',
   lead: 'Le ayudamos a elegir, resolvemos sus dudas y le acompañamos después de publicar. Escoja cómo prefiere hablar con nosotros.',
   whatsapp: { title: 'WhatsApp', text: 'La forma más rápida. Respondemos en horario laboral.', cta: 'Escribir por WhatsApp' },
-  form: { title: 'Formulario', text: 'Cuéntenos su caso y le enviamos una propuesta en 1 día hábil.', cta: 'Ir al formulario' },
+  form: { title: 'Formulario', text: `Cuéntenos su caso y le enviamos una propuesta en ${RESPONSE_TIME}.`, cta: 'Ir al formulario' },
   email: { title: 'Correo', text: 'Para enviarnos documentos o detalles largos.' },
   tracking: { title: '¿Ya nos escribió?', text: 'Vea en qué va su solicitud con su código.', cta: 'Ver mi solicitud' },
   whatsappMessage: 'Hola BVA, quiero información sobre sus servicios.',
@@ -3338,7 +3338,7 @@ export const customIdea = {
     eyebrow: 'Solución a la medida',
     title: 'Construyamos su idea',
     lead: 'Cuéntenos en cinco pasos qué quiere resolver. No necesita saber de tecnología: nosotros lo traducimos a una solución y le enviamos una propuesta.',
-    badges: ['Sin compromiso', 'Cinco preguntas simples', 'Propuesta escrita en 1 día hábil'],
+    badges: ['Sin compromiso', 'Cinco preguntas simples', `Propuesta escrita en ${RESPONSE_TIME}`],
   },
   guide: {
     progress: (current: number, total: number) => `Paso ${current} de ${total}`,
