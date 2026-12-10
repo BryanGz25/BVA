@@ -2,6 +2,8 @@ import type { CSSProperties } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import PreviewSite from '../components/clientSite/PreviewSite'
 import PageLoader from '../components/ui/PageLoader'
+import SeasonalDecor from '../components/ui/SeasonalDecor'
+import { resolveDecor } from '../utils/seasons'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { useTenantSite } from '../hooks/useTenantSite'
 import { fontFamily, previewTheme } from '../utils/blankPreview'
@@ -37,6 +39,7 @@ export default function TenantSitePage() {
   return (
     <main style={vars} className="min-h-svh bg-white">
       <h1 className="sr-only">{data.name}</h1>
+      <SeasonalDecor season={resolveDecor(data.decor)} placement="strip" />
       <PreviewSite site={site} logoUrl={data.logoUrl} coverUrl={null} zone={null} stepLabel="" sendLead={send} />
     </main>
   )

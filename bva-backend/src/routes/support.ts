@@ -1,6 +1,6 @@
 import { Router, type RequestHandler } from 'express'
 import { getTicket, listAssignees, listTickets, replyTicket, updateTicket } from '../controllers/adminTicketController.js'
-import { getSettings, resetPricing, savePricing, saveSupportSettings } from '../controllers/adminSettingsController.js'
+import { getSettings, resetPricing, saveDecorSettings, savePricing, saveSupportSettings } from '../controllers/adminSettingsController.js'
 import { createTicket, getMyTicket, listMyTickets, replyMyTicket, resolveMyTicket } from '../controllers/supportTicketController.js'
 import { validateBody, validateIds, validateQuery } from '../middlewares/validateRequest.js'
 import * as settingsV from '../validators/settings.js'
@@ -17,6 +17,7 @@ adminSupportRouter.get('/settings', getSettings)
 adminSupportRouter.put('/settings/pricing', validateBody(settingsV.pricingSchema, settingsV.pricingOptions), savePricing)
 adminSupportRouter.delete('/settings/pricing', resetPricing)
 adminSupportRouter.put('/settings/support', validateBody(settingsV.supportSettingsSchema), saveSupportSettings)
+adminSupportRouter.put('/settings/decor', validateBody(settingsV.decorSettingsSchema), saveDecorSettings)
 
 /**
  * Soporte desde el panel de la empresa (después de verifyToken). Cualquier rol puede pedir ayuda;

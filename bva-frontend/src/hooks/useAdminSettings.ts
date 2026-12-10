@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAction, useResource } from './useResource'
 import type { NetPricing } from '../config/pricing'
-import { fetchSettings, resetPricing, savePricing, saveSupportSettings, type PlatformSettings } from '../services/adminSettingsService'
+import { fetchSettings, resetPricing, saveDecorSettings, savePricing, saveSupportSettings, type PlatformSettings } from '../services/adminSettingsService'
+import { toDecorMode, type DecorMode } from '../utils/seasons'
 import { adminLive } from '../content/es'
 
 const text = adminLive.settings
@@ -41,11 +42,14 @@ export function useAdminSettings() {
   const [support, setSupport] = useState({ hours: '', email: '' })
   const pricingAction = useAction(adminLive.saveError)
   const supportAction = useAction(adminLive.saveError)
+  const [decor, setDecor] = useState<DecorMode>('auto')
+  const decorAction = useAction(adminLive.saveError)
 
   const load = useCallback((value: PlatformSettings) => {
     setCurrent(value)
     setDraft(draftOf(value.pricing.value))
     setSupport({ hours: String(value.support.value.firstResponseHours), email: value.support.value.notifyEmail ?? '' })
+    setDecor(toDecorMode(value.decor?.value.mode ?? 'auto'))
   }, [])
   useEffect(() => {
     if (settings.data) load(settings.data)
@@ -74,5 +78,13 @@ export function useAdminSettings() {
     if (ok && saved) load(saved)
   }
 
-  return { settings, current, draft, setPrice, save, reset, pricing: pricingAction, support, setSupport, saveSupport, supportState: supportAction }
+  const saveDecor = async () => {
+    let saved: PlatformSettings | null = null
+    if (await decorAction.run(async () => { saved = await saveDecorSettings({ mode: decor }) }, text.savedDecor) && saved) load(saved)
+  }
+
+  return {
+    settings, current, draft, setPrice, save, reset, pricing: pricingAction, support, setSupport, saveSupport, supportState: supportAction,
+    decor, setDecor, saveDecor, decorState: decorAction,
+  }
 }

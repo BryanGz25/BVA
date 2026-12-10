@@ -47,7 +47,7 @@ import { adminAgentLicenseRouter, tenantExtrasRouter } from './panelExtras.js'
 import { crmRouter } from './crm.js'
 import { adminMatrixRouter, createCompanyMatrixRouter, createPlatformRouter } from './matrix.js'
 import { getPublicLegal } from '../controllers/legalController.js'
-import { publicPricing } from '../controllers/adminSettingsController.js'
+import { publicDecor, publicPricing } from '../controllers/adminSettingsController.js'
 import { adminSupportRouter, createTenantSupportRouter } from './support.js'
 import { validateBody, validateIds, validateQuery } from '../middlewares/validateRequest.js'
 import { adminLoginSchema, loginSchema } from '../validators/auth.js'
@@ -85,6 +85,7 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   router.post('/requests/track', noStore, limiters.tracking, validateBody(trackSchema), trackRequest)
   router.get('/public/legal/:documento', getPublicLegal)
   router.get('/public/pricing', publicPricing)
+  router.get('/public/decor', publicDecor)
   router.post('/visits', validateBody(analyticsV.visitSchema), recordVisit)
 
   // ── Cuenta, equipo, registro y consentimientos (públicas y con sesión) ──

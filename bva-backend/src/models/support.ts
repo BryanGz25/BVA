@@ -46,7 +46,7 @@ export class SupportMessage extends Model<InferAttributes<SupportMessage>, Infer
 
 /* ───────────── Configuración de la plataforma editable desde el panel ───────────── */
 
-export const SETTING_KEYS = ['pricing', 'support'] as const
+export const SETTING_KEYS = ['pricing', 'support', 'decor'] as const
 export type SettingKey = (typeof SETTING_KEYS)[number]
 
 /** Un grupo de ajustes por fila. Lo que no está guardado usa los valores por defecto del código. */

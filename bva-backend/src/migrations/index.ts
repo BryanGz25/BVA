@@ -140,6 +140,13 @@ export const MIGRATIONS: readonly Migration[] = [
       await addColumn(q, 'super_admins', 'totp_last_step', { type: DataTypes.INTEGER, allowNull: true })
     },
   },
+  {
+    // Decoración de temporada de la página de cada empresa (apagada hasta que la elija).
+    id: '2026-12-10-01-decoracion',
+    up: async (q) => {
+      await addColumn(q, 'tenants', 'decor', { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'off' })
+    },
+  },
 ]
 
 class SchemaMigration extends Model {

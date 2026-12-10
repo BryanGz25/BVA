@@ -1,10 +1,11 @@
 import AdminCard from '../admin/AdminCard'
 import SubmitRow from '../ui/SubmitRow'
 import TextInput from '../ui/TextInput'
+import DecorPicker from '../ui/DecorPicker'
 import { useBranding } from '../../hooks/useBranding'
 import { HEX_COLOR } from '../../utils/branding'
 import type { TenantInfo } from '../../services/tenantPanelService'
-import { panel } from '../../content/es'
+import { decor as decorText, panel } from '../../content/es'
 
 const { branding: text } = panel
 
@@ -31,6 +32,14 @@ export default function PanelBranding({ tenant, onSaved }: { tenant: TenantInfo;
           <span aria-hidden="true" className="size-10 shrink-0 rounded-md" style={{ backgroundColor: preview }} />
           <span className="font-display text-lg font-semibold wrap-break-word">{tenant.name}</span>
         </div>
+        <section aria-label={text.decorTitle} className="grid gap-3 border-t border-edge pt-4">
+          <div>
+            <h3 className="m-0 text-base font-semibold">{text.decorTitle}</h3>
+            <p className="m-0 mt-1 text-sm text-dim">{text.decorLead}</p>
+          </div>
+          <DecorPicker name="tenant-decor" value={form.decor} onChange={form.setDecor} />
+          <p className="m-0 text-xs text-dim">{decorText.note}</p>
+        </section>
         <p className="text-sm text-dim">{text.note}</p>
         <SubmitRow state={form.state} label={text.save} sendingLabel={text.saving} />
       </form>

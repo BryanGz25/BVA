@@ -3,7 +3,8 @@ import type { FieldRule } from '../middlewares/validateRequest.js'
 import { MODULE_KEYS, type ModuleKey } from '../config/modules.js'
 import { BLANK_PLAN_KEYS, type PricingSettings } from '../services/platformSettings.js'
 import { HttpError } from '../utils/httpError.js'
-import { email, integer } from '../utils/validate.js'
+import { email, integer, oneOf } from '../utils/validate.js'
+import { DECOR_MODES, type DecorMode } from '../config/decor.js'
 import { objectValue } from './common.js'
 
 /** Un precio mensual sin IVA, en colones enteros. */
@@ -30,6 +31,11 @@ export const pricingOptions = {
   check: (values: PricingSettings) => {
     if (values.monthlyCap < values.modularBase) throw new HttpError(400, 'El tope mensual no puede ser menor que la base de la página modular')
   },
+}
+
+/** PUT /admin/settings/decor { mode } — decoración de temporada del sitio de BVA. */
+export const decorSettingsSchema = {
+  mode: ((value) => oneOf(value, DECOR_MODES, 'Decoración')) satisfies FieldRule<DecorMode>,
 }
 
 /** PUT /admin/settings/support { firstResponseHours, notifyEmail } */

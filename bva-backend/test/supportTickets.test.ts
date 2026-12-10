@@ -178,3 +178,23 @@ test('tickets: el plazo de respuesta solo corre mientras el ticket espera a BVA'
   assert.equal(ticketDue({ status: 'open', awaitingSince: since }, 4, new Date('2026-12-09T12:00:00Z')).overdue, true)
   assert.deepEqual(ticketDue({ status: 'pending', awaitingSince: null }, 4), { dueAt: null, overdue: false })
 })
+
+test('decoración: BVA elige la de su sitio y cada empresa la de su página', async () => {
+  assert.deepEqual((await api('GET', '/public/decor')).body.decor, { mode: 'auto' })
+  assert.equal((await api('PUT', '/admin/settings/decor', auth.support, { mode: 'navidad' })).status, 403)
+  assert.equal((await api('PUT', '/admin/settings/decor', auth.owner, { mode: 'carnaval' })).status, 400)
+  const saved = await api('PUT', '/admin/settings/decor', auth.owner, { mode: 'patrias' })
+  assert.equal(saved.status, 200)
+  assert.equal(saved.body.settings.decor.value.mode, 'patrias')
+  assert.deepEqual((await api('GET', '/public/decor')).body.decor, { mode: 'patrias' })
+
+  // La empresa empieza sin decoración y la elige desde su panel.
+  assert.equal((await api('GET', '/tenants/clinica/site')).body.decor, 'off')
+  assert.equal((await api('PATCH', '/tenant/branding', auth.dueña, { decor: 'fiesta' })).status, 400)
+  assert.equal((await api('PATCH', '/tenant/branding', auth.colab, { decor: 'navidad' })).status, 403)
+  const mine = await api('PATCH', '/tenant/branding', auth.dueña, { decor: 'navidad' })
+  assert.equal(mine.status, 200)
+  assert.equal(mine.body.branding.decor, 'navidad')
+  assert.equal((await api('GET', '/tenants/clinica/site')).body.decor, 'navidad')
+  assert.equal((await api('GET', '/tenants/hotel/site')).body.decor, 'off')
+})

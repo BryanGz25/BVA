@@ -10,6 +10,8 @@ export type PublicSite = {
   industry: 'services' | 'health' | 'tourism' | 'ecommerce' | 'other'
   primaryColor: string
   logoUrl: string | null
+  /** Decoración de temporada que la empresa eligió en su panel (off, auto o una festividad). */
+  decor?: string
   modules: string[]
   promotions: { id: string | number; title: string; description: string | null }[]
 }

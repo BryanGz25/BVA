@@ -5,6 +5,7 @@
 import type { Transaction } from 'sequelize'
 import { BLANK_PLAN_NET_PRICES, MODULAR_BASE_NET, MODULE_NET_PRICES, MONTHLY_CAP_NET } from '../config/pricing.js'
 import type { ModuleKey } from '../config/modules.js'
+import type { DecorMode } from '../config/decor.js'
 import { PlatformSetting, type SettingKey } from '../models/support.js'
 import { SuperAdmin } from '../models/SuperAdmin.js'
 import type { Id } from '../models/shared.js'
@@ -26,7 +27,10 @@ export type SupportSettings = {
   notifyEmail: string | null
 }
 
-export type Settings = { pricing: PricingSettings; support: SupportSettings }
+/** Decoración de temporada del sitio de BVA. */
+export type DecorSettings = { mode: DecorMode }
+
+export type Settings = { pricing: PricingSettings; support: SupportSettings; decor: DecorSettings }
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   pricing: {
@@ -36,6 +40,8 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
     modules: { ...MODULE_NET_PRICES },
   },
   support: { firstResponseHours: 24, notifyEmail: null },
+  // El sitio de BVA se decora solo según el calendario, salvo que el equipo elija otra cosa.
+  decor: { mode: 'auto' },
 })
 
 /** Lo guardado encima de los valores por defecto (un módulo nuevo del catálogo toma su precio base). */
@@ -83,7 +89,7 @@ export async function settingsView(): Promise<{ [K in SettingKey]: SettingView<K
       updatedBy: row?.updatedBy ? (names.get(String(row.updatedBy)) ?? null) : null,
     }
   }
-  return { pricing: view('pricing'), support: view('support') }
+  return { pricing: view('pricing'), support: view('support'), decor: view('decor') }
 }
 
 export async function saveSetting<K extends SettingKey>(key: K, value: Settings[K], adminId: Id, transaction: Transaction): Promise<Settings[K]> {

@@ -8,6 +8,7 @@ import {
   type Sequelize,
 } from 'sequelize'
 import { primaryKey, CURRENCY, type Id } from './shared.js'
+import { DECOR_MODES, type DecorMode } from '../config/decor.js'
 
 export const TENANT_INDUSTRIES = ['services', 'health', 'tourism', 'ecommerce', 'other'] as const
 export const TENANT_STATUSES = ['trial', 'active', 'suspended', 'cancelled'] as const
@@ -42,6 +43,8 @@ export class Tenant extends Model<InferAttributes<Tenant>, InferCreationAttribut
   declare address: CreationOptional<string | null>
   /** Por qué se suspendió o canceló (lo ve BVA). */
   declare statusReason: CreationOptional<string | null>
+  /** Decoración de temporada de su página pública (`config/decor.ts`). */
+  declare decor: CreationOptional<DecorMode>
   declare createdAt: CreationOptional<Date>
   declare updatedAt: CreationOptional<Date>
 
@@ -83,6 +86,7 @@ export function initTenant(sequelize: Sequelize): void {
       billingEmail: { type: DataTypes.STRING(254), allowNull: true },
       address: { type: DataTypes.STRING(300), allowNull: true },
       statusReason: { type: DataTypes.STRING(300), allowNull: true },
+      decor: { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'off', validate: { isIn: [[...DECOR_MODES]] } },
       createdAt: DataTypes.DATE(3),
       updatedAt: DataTypes.DATE(3),
     },

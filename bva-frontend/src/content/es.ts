@@ -606,6 +606,8 @@ export const panel = {
     saved: 'Marca actualizada.',
     badColor: 'Escriba el color con el formato #RRGGBB.',
     badLogo: 'La dirección del logo debe empezar con https://',
+    decorTitle: 'Decoración de temporada',
+    decorLead: 'Adorne su página en las festividades: banderines el 15 de septiembre, luces en Navidad y más. Elija «Según el calendario» y se pone y se quita sola.',
   },
   agents: {
     title: 'Agentes de inteligencia artificial',
@@ -1016,6 +1018,34 @@ export type LegalDoc = {
 }
 
 const owner = `${LEGAL.brand} (${LEGAL.company}, cédula ${LEGAL.idNumber}, con domicilio en ${LEGAL.address})`
+
+/** Decoración de temporada de las páginas públicas (web de BVA y páginas de las empresas). */
+export const decor = {
+  legend: 'Decoración de temporada',
+  modes: {
+    off: 'Sin decoración',
+    auto: 'Según el calendario',
+    patrias: 'Fiestas patrias',
+    navidad: 'Navidad',
+    anio_nuevo: 'Año nuevo',
+    san_valentin: 'San Valentín',
+    dia_madre: 'Día de la Madre',
+    halloween: 'Halloween',
+  },
+  hints: {
+    off: 'La página se ve como siempre.',
+    auto: 'Se pone sola en cada festividad y se quita al terminar.',
+    patrias: 'Banderines azul, blanco y rojo. Del 1 al 15 de septiembre.',
+    navidad: 'Luces que titilan y copos de nieve. Del 1 al 26 de diciembre.',
+    anio_nuevo: 'Estrellas doradas y confeti. Del 27 de diciembre al 6 de enero.',
+    san_valentin: 'Corazones. Del 7 al 14 de febrero.',
+    dia_madre: 'Flores. Del 8 al 15 de agosto.',
+    halloween: 'Calabazas. Del 24 al 31 de octubre.',
+  },
+  previewTitle: 'Así se vería hoy',
+  previewNone: 'Hoy no se ve ninguna decoración (fuera de fecha o apagada).',
+  note: 'Es solo adorno: no tapa botones ni textos, se adapta al celular y se queda quieta si la persona pidió menos movimiento.',
+}
 
 export const legal = {
   updatedAt: `Vigente desde el ${LEGAL.updatedAt}`,
@@ -4055,6 +4085,10 @@ export const adminLive = {
   },
   settings: {
     title: 'Configuración',
+    decorTitle: 'Decoración del sitio de BVA',
+    decorLead: 'Festividades en la web de BVA (solo las páginas públicas, nunca los paneles). Cada empresa elige la suya desde su panel, en «Marca».',
+    saveDecor: 'Guardar decoración',
+    savedDecor: 'Decoración guardada. El sitio la muestra en unos minutos.',
     pricingTitle: 'Precios del sitio',
     pricingLead: 'Montos mensuales en colones, sin IVA. El sitio les suma el 13 % de IVA y los muestra en las páginas de precios. Las suscripciones que ya existen no cambian.',
     blank: 'Página blanca',

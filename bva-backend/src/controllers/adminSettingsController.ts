@@ -2,7 +2,7 @@ import type { Request, Response } from 'express'
 import { validated } from '../middlewares/validateRequest.js'
 import { clearSetting, readSetting, saveSetting, settingsView } from '../services/platformSettings.js'
 import { audited } from '../utils/audit.js'
-import type { pricingSchema, supportSettingsSchema } from '../validators/settings.js'
+import type { decorSettingsSchema, pricingSchema, supportSettingsSchema } from '../validators/settings.js'
 
 /** GET /api/admin/settings — precios y soporte, con sus valores por defecto. */
 export async function getSettings(_req: Request, res: Response): Promise<void> {
@@ -39,6 +39,23 @@ export async function saveSupportSettings(req: Request, res: Response): Promise<
     return { result: saved, entry: { action: 'settings.support', entityType: 'platform_setting', entityId: null, metadata: { before, after: saved } } }
   })
   res.json({ settings: await settingsView() })
+}
+
+/** PUT /api/admin/settings/decor — decoración de temporada del sitio de BVA. */
+export async function saveDecorSettings(req: Request, res: Response): Promise<void> {
+  const decor = validated<typeof decorSettingsSchema>(res)
+  await audited(req, async (transaction) => {
+    const before = await readSetting('decor', transaction)
+    const saved = await saveSetting('decor', decor, req.user!.id, transaction)
+    return { result: saved, entry: { action: 'settings.decor', entityType: 'platform_setting', entityId: null, metadata: { before, after: saved } } }
+  })
+  res.json({ settings: await settingsView() })
+}
+
+/** GET /api/public/decor — la decoración de temporada que eligió BVA para su sitio. */
+export async function publicDecor(_req: Request, res: Response): Promise<void> {
+  res.set('Cache-Control', 'public, max-age=300')
+  res.json({ decor: await readSetting('decor') })
 }
 
 /** GET /api/public/pricing — los precios vigentes para el sitio (sin IVA). Sin datos privados. */

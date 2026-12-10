@@ -67,6 +67,43 @@
   --animate-ignite: ignite 760ms linear both;
   --animate-bar-rise: bar-rise 900ms var(--ease-brand) both;
   --animate-sweep: sweep 1.2s ease-in-out infinite;
+  /* Decoración de temporada: figuras que caen, guirnalda que se mece y luces que titilan. */
+  --animate-decor-fall: decor-fall 15s linear infinite;
+  --animate-decor-sway: decor-sway 6s ease-in-out infinite;
+  --animate-decor-twinkle: decor-twinkle 1.6s ease-in-out infinite;
+
+  @keyframes decor-fall {
+    0% {
+      opacity: 0;
+      transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+    10%,
+    85% {
+      opacity: 0.85;
+    }
+    100% {
+      opacity: 0;
+      transform: translate3d(4vw, 105vh, 0) rotate(320deg);
+    }
+  }
+  @keyframes decor-sway {
+    0%,
+    100% {
+      transform: rotate(-0.4deg);
+    }
+    50% {
+      transform: rotate(0.4deg);
+    }
+  }
+  @keyframes decor-twinkle {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
 
   @keyframes ignite {
     0% {
