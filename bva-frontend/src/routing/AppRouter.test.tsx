@@ -47,5 +47,8 @@ describe('rutas del sitio', () => {
     await screen.findByRole('heading', { level: 1 })
     expect(screen.getByRole('navigation', { name: 'Principal' })).toBeInTheDocument()
     expect(screen.getByRole('contentinfo')).toBeInTheDocument()
+    const facebook = screen.getByRole('link', { name: /BVA en Facebook/ })
+    expect(facebook).toHaveAttribute('href', 'https://www.facebook.com/profile.php?id=61597379402927')
+    expect(facebook).toHaveAttribute('rel', 'noopener noreferrer')
   })
 })

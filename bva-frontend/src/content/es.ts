@@ -736,6 +736,8 @@ export const footer = {
   privacy: 'Política de privacidad',
   lead: 'Páginas web, automatización e inteligencia artificial para pymes de Costa Rica.',
   whatsapp: 'WhatsApp',
+  facebook: 'Facebook',
+  facebookLabel: 'BVA en Facebook (se abre en otra pestaña)',
   contactNav: 'Contacto directo',
 }
 

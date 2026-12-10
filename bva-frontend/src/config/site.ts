@@ -23,6 +23,8 @@ export const SITE = Object.freeze({
    */
   whatsapp: (read('VITE_CONTACT_WHATSAPP') || (isDev ? DEV_WHATSAPP : '')).replace(/\D/g, ''),
   url: read('VITE_SITE_URL').replace(/\/+$/, ''),
+  /** Página de Facebook de BVA (se puede cambiar con VITE_FACEBOOK_URL). */
+  facebook: /^https:\/\//.test(read('VITE_FACEBOOK_URL')) ? read('VITE_FACEBOOK_URL') : 'https://www.facebook.com/profile.php?id=61597379402927',
   /** Enlace para agendar una llamada (Calendly, Cal.com, Google Calendar…). Vacío = sin botón. */
   bookingUrl: /^https:\/\//.test(read('VITE_BOOKING_URL')) ? read('VITE_BOOKING_URL') : '',
 })

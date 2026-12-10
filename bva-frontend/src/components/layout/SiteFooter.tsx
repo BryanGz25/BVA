@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Mail } from 'lucide-react'
+import { Facebook, Mail } from 'lucide-react'
 import WhatsAppIcon from '../ui/WhatsAppIcon'
 import BrandLink from '../brand/BrandLink'
 import { FOOTER_GROUPS, LEGAL_LINKS } from '../../config/navigation'
@@ -35,6 +35,10 @@ export default function SiteFooter() {
                 {footer.whatsapp}
               </a>
             )}
+            <a href={SITE.facebook} target="_blank" rel="noopener noreferrer" aria-label={footer.facebookLabel} className={PILL}>
+              <Facebook aria-hidden="true" className="size-4 shrink-0 text-blue-soft" />
+              {footer.facebook}
+            </a>
           </nav>
         </div>
 
