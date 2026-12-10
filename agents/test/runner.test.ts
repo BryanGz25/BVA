@@ -103,7 +103,7 @@ test('ejecuta herramientas con los datos de la empresa y las cifras salen de la 
   const { llm, requests } = scriptedLlm([novemberSales(), final({ ...accountingOk, ingresos: 999999, impuestos: 1, pedidos: 50 })])
   const outcome = await runAgent(contable, contable.parseInput(contable.inputExample), ctx, llm)
   assert.equal(outcome.result, 'ok')
-  assert.ok(calls.includes('salesSummary:2026-11-01T00:00:00.000Z:2026-12-01T00:00:00.000Z'))
+  assert.ok(calls.includes('salesSummary:2026-11-01T06:00:00.000Z:2026-12-01T06:00:00.000Z'))
   const toolMessage = requests[1].messages.at(-1)
   assert.equal(toolMessage?.role, 'tool')
   assert.match(String(toolMessage?.content), /113\.00/)

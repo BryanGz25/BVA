@@ -134,6 +134,44 @@ export function dateRange(rawFrom: unknown, rawTo: unknown): { from: Date; to: D
   return { from, to }
 }
 
+/** Minutos que la zona está adelantada respecto de UTC en ese instante (Costa Rica: −360). */
+function zoneOffsetMinutes(instant: Date, timezone: string): number {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: timezone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+    })
+      .formatToParts(instant)
+      .map((p) => [p.type, p.value]),
+  )
+  const asUtc = Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour), Number(parts.minute), Number(parts.second))
+  return Math.round((asUtc - Math.floor(instant.getTime() / 1000) * 1000) / 60_000)
+}
+
+/** Instante UTC de la medianoche de `day` (AAAA-MM-DD) en la zona de la empresa. */
+export function zonedMidnight(day: string, timezone: string): Date {
+  const guess = new Date(`${day}T00:00:00.000Z`)
+  // Dos pasadas: la segunda corrige si la zona cambia de horario (verano) cerca de esa medianoche.
+  const first = new Date(guess.getTime() - zoneOffsetMinutes(guess, timezone) * 60_000)
+  return new Date(guess.getTime() - zoneOffsetMinutes(first, timezone) * 60_000)
+}
+
+/**
+ * Rango [desde, hasta] inclusivo de días LOCALES de la empresa → [from, to) en instantes UTC.
+ * "El 25" en Costa Rica va del 25 a las 00:00 al 26 a las 00:00 hora de Costa Rica (06:00 UTC).
+ */
+export function localRange(rawFrom: unknown, rawTo: unknown, timezone: string): { from: Date; to: Date } {
+  const { from, to } = dateRange(rawFrom, rawTo)
+  return { from: zonedMidnight(from.toISOString().slice(0, 10), timezone), to: zonedMidnight(to.toISOString().slice(0, 10), timezone) }
+}
+
+/** Fecha y hora locales de un instante: `{ fecha: '2026-11-25', hora: '09:00' }` (24 horas). */
+export function localClock(iso: string, timezone: string): { fecha: string; hora: string } {
+  const instant = new Date(iso)
+  const fecha = instant.toLocaleDateString('en-CA', { timeZone: timezone })
+  const hora = instant.toLocaleTimeString('en-GB', { timeZone: timezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  return { fecha, hora }
+}
+
 /** Fecha local AAAA-MM-DD en la zona de la empresa, desplazada `offsetDays` días. */
 export function localDate(now: Date, timezone: string, offsetDays = 0): string {
   const today = now.toLocaleDateString('en-CA', { timeZone: timezone })

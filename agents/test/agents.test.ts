@@ -133,11 +133,35 @@ test('citas: cubre cada cita pendiente una vez y el teléfono sale de la base', 
   const { outcome } = await run('citas', {}, [
     [call('citas_del_dia', { fecha: '2026-11-25' })],
     { mensajes: [{ citaId: '1', cliente: 'L', telefono: '+50600000000', mensaje: 'Hola' }, { citaId: '3', cliente: 'Eva', telefono: '1', mensaje: 'x' }], sinContacto: [], resumen: '' },
-    { mensajes: [{ citaId: '1', cliente: 'L', telefono: '+50600000000', mensaje: 'Hola Laura' }], sinContacto: [{ citaId: '2', cliente: 'P' }], resumen: '2 citas' },
+    { mensajes: [{ citaId: '1', cliente: 'L', telefono: '+50600000000', mensaje: 'Hola Laura, su cita es a las 9:00 a. m.' }], sinContacto: [{ citaId: '2', cliente: 'P' }], resumen: '2 citas' },
   ])
   assert.equal(outcome.result, 'revisar') // Pedro no tiene teléfono
   const [message] = outcome.output?.mensajes as Array<{ cliente: string; telefono: string }>
   assert.deepEqual([message.cliente, message.telefono], ['Laura Mora', '+50688881234'])
+})
+
+test('citas: la hora del mensaje es la local (15:00 UTC = 9:00 en Costa Rica), no la UTC', async () => {
+  const msg = (mensaje: string) => ({ mensajes: [{ citaId: '1', cliente: 'L', telefono: 'x', mensaje }], sinContacto: [{ citaId: '2', cliente: 'P' }], resumen: '' })
+  const { outcome, requests } = await run('citas', {}, [
+    [call('citas_del_dia', { fecha: '2026-11-25' })],
+    msg('Hola Laura, la esperamos a las 15:00'),
+    msg('Hola Laura, la esperamos mañana a las 09:00'),
+  ])
+  assert.match(String(requests[1].messages.at(-1)?.content), /"horaLocal":"09:00"/)
+  assert.match(String(requests[2].messages.at(-1)?.content), /no dicen la hora local correcta.*1 \(09:00\)/)
+  assert.equal(outcome.result, 'revisar')
+  assert.equal(outcome.reviewReason, 'Hay citas sin teléfono: alguien debe confirmarlas por otro medio')
+})
+
+test('citas: el día se corta a la medianoche de Costa Rica, no a la de UTC', async () => {
+  const seen: Array<[string, string]> = []
+  const agent = findAgent('citas')!
+  const llm = scriptedLlm([reply([call('citas_del_dia', { fecha: '2026-11-25' })]), final({ mensajes: [], sinContacto: [], resumen: '' })])
+  await runAgent(agent, agent.parseInput({}, clock), {
+    ...ctx,
+    data: { ...ctx.data, appointmentsBetween: async (from: Date, to: Date) => (seen.push([from.toISOString(), to.toISOString()]), []) },
+  }, llm.llm)
+  assert.deepEqual(seen, [['2026-11-25T06:00:00.000Z', '2026-11-26T06:00:00.000Z']])
 })
 
 test('ventas: incluye todos los prospectos, sin inventar, ordenados por prioridad', async () => {
@@ -194,7 +218,8 @@ test('logística: rechaza camiones en taller, sobrecarga y licencias vencidas; r
 })
 
 test('cobros: tono y canal según los datos, dólares convertidos y total calculado en código', async () => {
-  const r = (cuentaId: string, canal: string, tono: string) => ({ cuentaId, cliente: 'x', canal, tono, mensaje: 'Recordatorio' })
+  const balances: Record<string, string> = { '21': '₡150 000', '22': '₡40.000,00', '23': '$100.00', '24': '₡10 000' }
+  const r = (cuentaId: string, canal: string, tono: string) => ({ cuentaId, cliente: 'x', canal, tono, mensaje: `Su saldo es ${balances[cuentaId]}` })
   const all = [r('21', 'whatsapp', 'firme'), r('22', 'correo', 'amable'), r('23', 'llamada', 'amable'), r('24', 'whatsapp', 'amable')]
   const { outcome, requests } = await run('cobros', {}, [
     [call('cuentas_por_cobrar', { diasPorVencer: 5, limite: 20 })],
@@ -210,6 +235,36 @@ test('cobros: tono y canal según los datos, dólares convertidos y total calcul
   assert.equal(outcome.result, 'revisar') // hay tono firme
   // 150 000 + 40 000 + 100 USD × 445,20 (la de -3 días aún no vence).
   assert.equal(outcome.output?.totalVencidoCRC, 234520)
+})
+
+test('cobros: el total incluye las cuentas que no caben en la lista, exige el saldo exacto y avisa monedas sin convertir', async () => {
+  const agent = findAgent('cobros')!
+  const all = await ctx.data.receivables(ctx.now, 5, 50)
+  const data = {
+    ...ctx.data,
+    receivables: async () => all.slice(0, 1),
+    overdueTotals: async () => [
+      { currency: 'CRC', balance: '900000.00', accounts: 7 },
+      { currency: 'EUR', balance: '50.00', accounts: 1 },
+    ],
+  }
+  const reminder = (mensaje: string) => ({ recordatorios: [{ cuentaId: '21', cliente: 'x', canal: 'whatsapp', tono: 'firme', mensaje }], totalVencidoCRC: 0, resumen: '' })
+  const llm = scriptedLlm([
+    reply([call('cuentas_por_cobrar', { diasPorVencer: 5, limite: 1 })]),
+    final(reminder('Su saldo es ₡15 000')),
+    final(reminder('Su saldo pendiente es ₡150 000,00')),
+  ])
+  const outcome = await runAgent(agent, agent.parseInput({ limite: 1 }, clock), { ...ctx, data }, llm.llm)
+  assert.match(String(llm.requests[2].messages.at(-1)?.content), /saldo exacto: 150000.00 CRC/)
+  assert.equal(outcome.output?.totalVencidoCRC, 900000)
+  assert.deepEqual(outcome.output?.totalesPorMoneda, [
+    { moneda: 'CRC', saldo: 900000, cuentas: 7 },
+    { moneda: 'EUR', saldo: 50, cuentas: 1 },
+  ])
+  const avisos = outcome.output?.avisos as string[]
+  assert.match(avisos.join('|'), /50.00 EUR vencidos no están sumados/)
+  assert.match(avisos.join('|'), /8 cuentas vencidas y se prepararon recordatorios para 1/)
+  assert.equal(outcome.result, 'revisar')
 })
 
 test('seguimiento: todas las empresas, sin inventar; suscripción vencida siempre es riesgo alto', async () => {

@@ -143,6 +143,9 @@ export type ReceivableInfo = {
   hasEmail: boolean
 }
 
+/** Total vencido de UNA moneda, sobre todas las cuentas abiertas (no solo las que se listan). */
+export type OverdueTotal = { currency: string; balance: string; accounts: number }
+
 export type ExchangeRate = { date: string; buy: number; sell: number; source: string }
 
 export type WeatherDay = { date: string; summary: string; tempMax: number; tempMin: number; rainProbability: number | null }
@@ -186,6 +189,8 @@ export interface AgentDataPort {
   fleet(): Promise<FleetInfo>
   /** Cuentas abiertas vencidas o que vencen dentro de `dueWithinDays`. */
   receivables(asOf: Date, dueWithinDays: number, limit: number): Promise<ReceivableInfo[]>
+  /** Saldo vencido por moneda de TODAS las cuentas abiertas a la fecha (sin el límite de la lista). */
+  overdueTotals(asOf: Date): Promise<OverdueTotal[]>
   /** Tipo de cambio de referencia del dólar (BCCR). Fuente externa, sin datos de la empresa. */
   exchangeRate(): Promise<ExchangeRate>
   /** Pronóstico por lugar de Costa Rica. Fuente externa, solo recibe el nombre del lugar. */

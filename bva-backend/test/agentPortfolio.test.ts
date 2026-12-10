@@ -189,6 +189,8 @@ test('citas, prospectos, inventario y cobros solo ven la empresa propia', async 
   assert.equal(receivables[0].balance, '30000.00')
   assert.ok(receivables[0].daysOverdue >= 9 && receivables[0].daysOverdue <= 11)
   assert.deepEqual([receivables[0].hasPhone, receivables[0].hasEmail], [true, true])
+  // Total vencido: todas las cuentas vencidas de la empresa, sin las de otras empresas ni las que aún no vencen.
+  assert.deepEqual(await port.overdueTotals(today), [{ currency: 'CRC', balance: '30000.00', accounts: 1 }])
 })
 
 test('cuentas por cobrar valida montos y fechas', async () => {

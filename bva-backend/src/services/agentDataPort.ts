@@ -326,6 +326,26 @@ export function createAgentDataPort(
       })
     },
 
+    async overdueTotals(asOf) {
+      // Todas las cuentas vencidas (no solo las que entran en la lista del agente), sumadas en centavos.
+      const today = asOf.toLocaleDateString('en-CA', { timeZone: timezone })
+      const rows = await Receivable.findAll({
+        where: { tenantId, status: { [Op.in]: ['open', 'partial'] }, dueDate: { [Op.lt]: today } },
+        attributes: ['amount', 'paidAmount', 'currency'],
+        limit: MAX_ROWS,
+      })
+      const byCurrency = new Map<string, { cents: number; accounts: number }>()
+      for (const r of rows) {
+        const entry = byCurrency.get(r.currency) ?? { cents: 0, accounts: 0 }
+        entry.cents += cents(r.amount) - cents(r.paidAmount)
+        entry.accounts += 1
+        byCurrency.set(r.currency, entry)
+      }
+      return [...byCurrency.entries()]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([currency, { cents: total, accounts }]) => ({ currency, balance: money(total), accounts }))
+    },
+
     exchangeRate: () => getExchangeRate(),
 
     weather: (place, days) => getWeather(place, days),

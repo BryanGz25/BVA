@@ -42,5 +42,23 @@ export function cleanHashtags(tags: unknown, max = 10): string[] {
   return [...new Set(clean)].slice(0, max)
 }
 
+/**
+ * ¿El texto menciona la hora `HH:mm` (24 horas)? Acepta 15:00, 3:00 p. m., 3:00 pm y 09:00 / 9:00 a. m.
+ * Un "3:00" sin a. m. o p. m. solo vale para las horas de la mañana (no se confunde con las 15:00).
+ */
+export function mentionsTime(text: string, hhmm: string): boolean {
+  const [hours, minutes] = hhmm.split(':').map(Number)
+  const mm = String(minutes).padStart(2, '0')
+  const clean = text.toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ')
+  const at = (h: string) => new RegExp(`(^|[^\\d])${h}:${mm}(?!\\d)`)
+  // 24 horas con dos dígitos: 15:00, 09:00.
+  if (at(String(hours).padStart(2, '0')).test(clean)) return true
+  const h12 = hours % 12 === 0 ? 12 : hours % 12
+  const suffix = hours < 12 ? 'a ?m' : 'p ?m'
+  if (new RegExp(`(^|[^\\d])0?${h12}:${mm} ?${suffix}`).test(clean)) return true
+  // 24 horas sin cero (9:00) solo para la mañana, que no se confunde con la tarde.
+  return hours < 12 && at(String(hours)).test(clean) && !new RegExp(`(^|[^\\d])${hours}:${mm} ?p ?m`).test(clean)
+}
+
 export const cents = (value: unknown) => Math.round(Number(value ?? 0) * 100)
 export const round2 = (value: number) => Math.round(value * 100) / 100

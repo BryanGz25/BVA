@@ -115,6 +115,12 @@ export const data: AgentDataPort = {
       { id: '24', customer: 'Pulpería Mena', number: 'F-24', issuedAt: '2026-11-20', dueDate: '2026-11-27', balance: '10000.00', currency: 'CRC', daysOverdue: -3, hasPhone: true, hasEmail: false },
     ]
   },
+  async overdueTotals() {
+    return [
+      { currency: 'CRC', balance: '190000.00', accounts: 2 },
+      { currency: 'USD', balance: '100.00', accounts: 1 },
+    ]
+  },
   async exchangeRate() {
     calls.push('exchangeRate')
     return { date: '2026-11-24', buy: 440.9, sell: 445.2, source: 'BCCR' }

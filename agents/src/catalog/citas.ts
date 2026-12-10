@@ -1,4 +1,4 @@
-import { callWith, duplicates, listOf, unknownIds } from '../core/checks.js'
+import { callWith, duplicates, listOf, mentionsTime, unknownIds } from '../core/checks.js'
 import { asObject, clip, dateOrDefault, oneOf, s } from '../core/schema.js'
 import type { AgentDefinition, AppointmentDetail } from '../core/types.js'
 import { citasDelDia } from './tools.js'
@@ -7,9 +7,11 @@ const CHANNELS = ['whatsapp', 'correo'] as const
 
 type Message = { citaId: string; cliente: string; telefono: string; mensaje: string }
 type NoContact = { citaId: string; cliente: string }
+/** Cita como la entrega citas_del_dia: con la fecha y la hora de la empresa. */
+type LocalAppointment = AppointmentDetail & { fechaLocal?: string; horaLocal?: string }
 
 const dayAppointments = (memory: Parameters<NonNullable<AgentDefinition['verify']>>[1]) =>
-  callWith<AppointmentDetail[]>(memory, 'citas_del_dia', (a) => a.fecha === memory.input.fecha)
+  callWith<LocalAppointment[]>(memory, 'citas_del_dia', (a) => a.fecha === memory.input.fecha)
 
 /**
  * Confirmación de citas: prepara el mensaje para cada cita del día (por defecto, mañana).
@@ -30,7 +32,7 @@ export const citas: AgentDefinition = {
   summarize: (input) => clip(`Citas del ${input.fecha} por ${input.canal}`),
   instructions: [
     'Tu tarea: consultar citas_del_dia con la fecha de la entrada y preparar un mensaje de confirmación por cada cita en estado scheduled.',
-    'Cada mensaje: saludo con el nombre, servicio, día y hora (hora de Costa Rica), profesional si lo hay, y pedir que responda SÍ para confirmar o escriba para reprogramar. Máximo 3 líneas.',
+    'Cada mensaje: saludo con el nombre, servicio, día y la hora de horaLocal (hora de la empresa; startsAt está en UTC, no lo uses para la hora), profesional si lo hay, y pedir que responda SÍ para confirmar o escriba para reprogramar. Máximo 3 líneas.',
     'Las citas scheduled sin teléfono van en sinContacto. Las canceladas, confirmadas o completadas no llevan mensaje.',
   ].join('\n'),
   tools: [citasDelDia],
@@ -56,6 +58,13 @@ export const citas: AgentDefinition = {
     if (missing.length) problems.push(`Faltan estas citas: ${listOf(missing)}`)
     const withoutPhone = messages.filter((m) => !pending.find((a) => a.id === m.citaId)?.phone).map((m) => m.citaId)
     if (withoutPhone.length) problems.push(`Estas citas no tienen teléfono, van en sinContacto: ${listOf(withoutPhone)}`)
+    const wrongTime = messages
+      .filter((m) => {
+        const appointment = pending.find((a) => a.id === m.citaId)
+        return appointment?.horaLocal !== undefined && !mentionsTime(m.mensaje, appointment.horaLocal)
+      })
+      .map((m) => `${m.citaId} (${pending.find((a) => a.id === m.citaId)?.horaLocal})`)
+    if (wrongTime.length) problems.push(`Estos mensajes no dicen la hora local correcta (use horaLocal): ${listOf(wrongTime)}`)
     return problems
   },
   finalize(output, memory) {

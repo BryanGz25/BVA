@@ -1,4 +1,4 @@
-import { AgentInputError, dateRange, integer, oneOf, optionalText, s, text } from '../core/schema.js'
+import { AgentInputError, dateRange, integer, localClock, localRange, oneOf, optionalText, s, text } from '../core/schema.js'
 import type { AgentContext, CustomerInfo, ToolDefinition } from '../core/types.js'
 
 /**
@@ -70,7 +70,7 @@ export function verifiedCustomerTools(contact: VerifiedContact): ToolDefinition[
         }
         const ids = requested !== null ? [requested] : own.map((c) => String(c.id))
         const lists = await Promise.all(ids.map((id) => ctx.data.customerAppointments(id, ctx.now, days)))
-        return lists.flat()
+        return withLocalTime(lists.flat(), 'startsAt', ctx.timezone)
       },
     },
   ]
@@ -108,7 +108,7 @@ export const resumenVentas: ToolDefinition = {
   description: 'Totales de pedidos de la empresa en un rango de fechas: ingresos, impuestos, pedidos por estado y por método de pago.',
   parameters: range,
   execute: (args, ctx) => {
-    const { from, to } = dateRange(args.desde, args.hasta)
+    const { from, to } = localRange(args.desde, args.hasta, ctx.timezone)
     return ctx.data.salesSummary(from, to)
   },
 }
@@ -118,7 +118,7 @@ export const embudoProspectos: ToolDefinition = {
   description: 'Cantidad de prospectos creados en el rango, por estado (new, contacted, qualified, won, lost).',
   parameters: range,
   execute: (args, ctx) => {
-    const { from, to } = dateRange(args.desde, args.hasta)
+    const { from, to } = localRange(args.desde, args.hasta, ctx.timezone)
     return ctx.data.leadFunnel(from, to)
   },
 }
@@ -128,7 +128,7 @@ export const resumenCitas: ToolDefinition = {
   description: 'Cantidad de citas en el rango, por estado (scheduled, confirmed, completed, cancelled, no_show).',
   parameters: range,
   execute: (args, ctx) => {
-    const { from, to } = dateRange(args.desde, args.hasta)
+    const { from, to } = localRange(args.desde, args.hasta, ctx.timezone)
     return ctx.data.appointmentStats(from, to)
   },
 }
@@ -171,21 +171,34 @@ export const resumenBitacora: ToolDefinition = {
   description: 'Resumen de las ejecuciones de agentes de IA de la empresa en un rango: total, por resultado y por agente.',
   parameters: range,
   execute: (args, ctx) => {
-    const { from, to } = dateRange(args.desde, args.hasta)
+    const { from, to } = localRange(args.desde, args.hasta, ctx.timezone)
     return ctx.data.agentRunStats(from, to)
   },
 }
 
 const day = s.object({ fecha: s.string('Fecha AAAA-MM-DD') })
-const oneDay = (raw: unknown) => dateRange(raw, raw)
+const oneDay = (raw: unknown, timezone: string) => localRange(raw, raw, timezone)
+
+/**
+ * Agrega `fechaLocal` y `horaLocal` (zona de la empresa) a cada fila. Las horas de la base están en
+ * UTC: así la IA no tiene que restar horas (y equivocarse) al escribir un mensaje.
+ */
+export const withLocalTime = <T extends Record<string, unknown>>(rows: T[], field: keyof T & string, timezone: string) =>
+  rows.map((row) => {
+    const value = row[field]
+    if (typeof value !== 'string') return row
+    const { fecha, hora } = localClock(value, timezone)
+    return { ...row, fechaLocal: fecha, horaLocal: hora }
+  })
 
 export const citasDelDia: ToolDefinition = {
   name: 'citas_del_dia',
-  description: 'Citas de un día con el nombre y teléfono del cliente, el servicio, el profesional y el estado.',
+  description:
+    'Citas de un día con el nombre y teléfono del cliente, el servicio, el profesional y el estado. horaLocal es la hora de la empresa: úsala en los mensajes (startsAt está en UTC).',
   parameters: day,
-  execute: (args, ctx) => {
-    const { from, to } = oneDay(args.fecha)
-    return ctx.data.appointmentsBetween(from, to)
+  execute: async (args, ctx) => {
+    const { from, to } = oneDay(args.fecha, ctx.timezone)
+    return withLocalTime(await ctx.data.appointmentsBetween(from, to), 'startsAt', ctx.timezone)
   },
 }
 
@@ -204,7 +217,7 @@ export const movimientoInventario: ToolDefinition = {
   description: 'Productos activos con existencias, unidades vendidas en el rango y fecha de la última venta.',
   parameters: range,
   execute: (args, ctx) => {
-    const { from, to } = dateRange(args.desde, args.hasta)
+    const { from, to } = localRange(args.desde, args.hasta, ctx.timezone)
     return ctx.data.productMovement(from, to)
   },
 }
@@ -214,6 +227,7 @@ export const ocupacion: ToolDefinition = {
   description: 'Ocupación por propiedad en el rango: noches reservadas, disponibles, porcentaje, reservas e ingresos.',
   parameters: range,
   execute: (args, ctx) => {
+    // Las reservas son días sin hora (entrada y salida): el rango va en días, no en instantes.
     const { from, to } = dateRange(args.desde, args.hasta)
     return ctx.data.occupancy(from, to)
   },
@@ -221,11 +235,15 @@ export const ocupacion: ToolDefinition = {
 
 export const despachosDelDia: ToolDefinition = {
   name: 'despachos_del_dia',
-  description: 'Despachos programados para un día: destino, zona, peso, ventana horaria, estado, camión y conductor asignados.',
+  description:
+    'Despachos programados para un día: destino, zona, peso, ventana horaria, estado, camión y conductor asignados. horaLocal y finVentanaLocal están en hora de la empresa.',
   parameters: day,
-  execute: (args, ctx) => {
-    const { from, to } = oneDay(args.fecha)
-    return ctx.data.dispatchesBetween(from, to)
+  execute: async (args, ctx) => {
+    const { from, to } = oneDay(args.fecha, ctx.timezone)
+    return withLocalTime(await ctx.data.dispatchesBetween(from, to), 'scheduledFor', ctx.timezone).map((d) => ({
+      ...d,
+      finVentanaLocal: d.windowEnd ? localClock(d.windowEnd, ctx.timezone).hora : null,
+    }))
   },
 }
 
@@ -238,10 +256,16 @@ export const flota: ToolDefinition = {
 
 export const cuentasPorCobrar: ToolDefinition = {
   name: 'cuentas_por_cobrar',
-  description: 'Cuentas por cobrar abiertas: vencidas y las que vencen en los próximos N días, con saldo y días de atraso.',
+  description:
+    'Cuentas por cobrar abiertas: vencidas y las que vencen en los próximos N días, con saldo y días de atraso (en "cuentas"). "vencidoTotal" trae el saldo vencido por moneda de TODAS las cuentas, aunque la lista se recorte.',
   parameters: s.object({ diasPorVencer: s.integer('Incluir las que vencen en los próximos N días (0 a 30)'), limite: s.integer('Cuántas (1 a 50)') }),
-  execute: (args, ctx) =>
-    ctx.data.receivables(ctx.now, integer(args.diasPorVencer, 'diasPorVencer', 0, 30), integer(args.limite, 'limite', 1, 50)),
+  execute: async (args, ctx) => {
+    const [cuentas, vencidoTotal] = await Promise.all([
+      ctx.data.receivables(ctx.now, integer(args.diasPorVencer, 'diasPorVencer', 0, 30), integer(args.limite, 'limite', 1, 50)),
+      ctx.data.overdueTotals(ctx.now),
+    ])
+    return { cuentas, vencidoTotal }
+  },
 }
 
 export const tipoCambio: ToolDefinition = {
@@ -263,7 +287,7 @@ export const estadoClientes: ToolDefinition = {
   description: 'Empresas clientes de BVA con suscripción, renovación, usuarios, licencias y uso de agentes en el rango. Solo cifras agregadas.',
   parameters: range,
   execute: (args, ctx) => {
-    const { from, to } = dateRange(args.desde, args.hasta)
+    const { from, to } = localRange(args.desde, args.hasta, ctx.timezone)
     return ctx.data.clientsHealth(from, to)
   },
 }
