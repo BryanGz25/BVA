@@ -61,7 +61,7 @@ set_var() {
 
 secret() { openssl rand -hex 32; }
 
-for key in JWT_SECRET TRACKING_SECRET MFA_ENCRYPTION_KEY N8N_WEBHOOK_SECRET N8N_ENCRYPTION_KEY DB_PASSWORD MYSQL_ROOT_PASSWORD WAHA_WEBHOOK_SECRET WAHA_API_KEY; do
+for key in JWT_SECRET TRACKING_SECRET MFA_ENCRYPTION_KEY N8N_WEBHOOK_SECRET N8N_ENCRYPTION_KEY DB_PASSWORD MYSQL_ROOT_PASSWORD WAHA_WEBHOOK_SECRET WAHA_API_KEY BACKUP_PASSPHRASE; do
   set_var "$key" "$(secret)"
 done
 
@@ -70,7 +70,7 @@ set_var APP_URL "https://${DOMAIN}"
 if [[ -n "$TEAM_EMAIL" ]]; then set_var BVA_TEAM_EMAIL "$TEAM_EMAIL"; fi
 
 # Comprobación: los secretos quedaron distintos entre sí.
-dups="$(grep -E '^(JWT_SECRET|TRACKING_SECRET|MFA_ENCRYPTION_KEY|N8N_WEBHOOK_SECRET|N8N_ENCRYPTION_KEY|DB_PASSWORD|MYSQL_ROOT_PASSWORD|WAHA_WEBHOOK_SECRET|WAHA_API_KEY)=' "$TMP" \
+dups="$(grep -E '^(JWT_SECRET|TRACKING_SECRET|MFA_ENCRYPTION_KEY|N8N_WEBHOOK_SECRET|N8N_ENCRYPTION_KEY|DB_PASSWORD|MYSQL_ROOT_PASSWORD|WAHA_WEBHOOK_SECRET|WAHA_API_KEY|BACKUP_PASSPHRASE)=' "$TMP" \
   | cut -d= -f2- | sort | uniq -d)"
 [[ -z "$dups" ]] || die "Se generaron secretos repetidos (no debería pasar). Vuelva a correr el script."
 
@@ -81,7 +81,7 @@ chmod 600 "$TARGET"
 if [[ -n "${SUDO_USER:-}" ]]; then chown "$SUDO_USER:" "$TARGET"; fi
 
 echo "Creado $TARGET (permisos 600) para el dominio ${DOMAIN}."
-echo "Secretos generados: JWT_SECRET, TRACKING_SECRET, MFA_ENCRYPTION_KEY, N8N_WEBHOOK_SECRET, N8N_ENCRYPTION_KEY, DB_PASSWORD, MYSQL_ROOT_PASSWORD, WAHA_WEBHOOK_SECRET, WAHA_API_KEY."
+echo "Secretos generados: JWT_SECRET, TRACKING_SECRET, MFA_ENCRYPTION_KEY, N8N_WEBHOOK_SECRET, N8N_ENCRYPTION_KEY, DB_PASSWORD, MYSQL_ROOT_PASSWORD, WAHA_WEBHOOK_SECRET, WAHA_API_KEY, BACKUP_PASSPHRASE."
 echo "Guarde una copia de deploy/.env en un gestor de contraseñas: sin N8N_ENCRYPTION_KEY no se recuperan las credenciales de n8n,"
 echo "y sin MFA_ENCRYPTION_KEY los super administradores tendrían que configurar de nuevo su app autenticadora (admin mfa-reset)."
 echo

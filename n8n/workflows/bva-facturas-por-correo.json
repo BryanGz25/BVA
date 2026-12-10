@@ -144,7 +144,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const crypto = require('crypto');\nconst secret = $env.BVA_WEBHOOK_SECRET;\nif (!secret) throw new Error('Falta BVA_WEBHOOK_SECRET');\nreturn $input.all().map((item, i) => {\n  const timestamp = String(Math.floor(Date.now() / 1000));\n  const body = JSON.stringify({ id: crypto.randomUUID(), event: 'invoice.received', at: new Date().toISOString(), data: item.json });\n  const signature = 'sha256=' + crypto.createHmac('sha256', secret).update(timestamp + '.' + body).digest('hex');\n  return { json: { body, timestamp, signature }, pairedItem: { item: i } };\n});"
+        "jsCode": "const crypto = require('crypto');\nconst secret = $env.BVA_WEBHOOK_SECRET;\nif (!secret) throw new Error('Falta BVA_WEBHOOK_SECRET');\n// Id estable: la misma factura da el mismo id. Si el correo se reprocesa (se marcó como no leído\n// tras una falla) o llega dos veces, la API la reconoce como repetida y no crea otra fila.\n// XML: cédula del emisor + consecutivo de Hacienda (únicos por factura). PDF: el texto extraído.\nfunction stableId(data) {\n  const key = data.format === 'xml' ? ['xml', data.taxId, data.number].join('|') : 'pdf|' + data.text;\n  return data.format + '-' + crypto.createHash('sha256').update(key).digest('hex').slice(0, 56);\n}\nreturn $input.all().map((item, i) => {\n  const timestamp = String(Math.floor(Date.now() / 1000));\n  const body = JSON.stringify({ id: stableId(item.json), event: 'invoice.received', at: new Date().toISOString(), data: item.json });\n  const signature = 'sha256=' + crypto.createHmac('sha256', secret).update(timestamp + '.' + body).digest('hex');\n  return { json: { body, timestamp, signature }, pairedItem: { item: i } };\n});"
       },
       "id": "7325a93d-e29a-4858-a92a-05995ef22075",
       "name": "Firmar evento",
@@ -187,7 +187,12 @@
       "position": [
         1980,
         0
-      ]
+      ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "notes": "Reintenta 5 veces. Si falla del todo: corregir la causa y marcar el correo como no leído en el buzón; el flujo lo vuelve a leer y la API descarta repetidas (id estable).",
+      "notesInFlow": true
     }
   ],
   "connections": {

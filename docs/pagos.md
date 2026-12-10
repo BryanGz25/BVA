@@ -132,6 +132,26 @@ Respuestas:
    - Completar la afiliación de ONVO y usar llaves `onvo_live_`, con un webhook aparte y su propio `whsec_`.
    - La API se niega a arrancar con llaves de prueba en producción, salvo `PAYMENTS_ALLOW_TEST_IN_PRODUCTION=true` en un entorno de ensayo.
 
+### Validación en producción
+
+Llene una fila por comprobación al validar. **Entorno** dice dónde se probó: `pruebas` (llaves `onvo_test_`),
+`ensayo` (producción con `PAYMENTS_ALLOW_TEST_IN_PRODUCTION=true`) o `real` (llaves `onvo_live_`, cobro de
+monto mínimo a una tarjeta del equipo, reembolsado después). Solo una fila `real` cuenta para salir a vender.
+
+| Comprobación | Qué mirar | Entorno | Fecha | Resultado / evidencia |
+| --- | --- | --- | --- | --- |
+| Checkout | La página de ONVO abre con el precio y el IVA correctos y vuelve a `/panel` | | | |
+| Aviso firmado | `payment-intent.succeeded` llega con 200; uno con firma alterada da 401 | | | |
+| Activación | La licencia queda activa al instante y aparece en la bitácora | | | |
+| Cargo recurrente | Tras el aviso, BVA crea `POST /v1/subscriptions` con `trialPeriodDays` hasta el fin del mes pagado | | | |
+| Renovación | Con un precio diario temporal: el cargo cobra y la licencia se extiende sin cobro doble | | | |
+| Pago rechazado | Tarjeta `4000 0000 0000 0002`: no activa nada y el usuario ve el error | | | |
+| Cancelación | Cancelar desde el panel: sigue activa hasta el fin del periodo y el barrido horario la cierra | | | |
+| Reembolso | Reembolsar desde ONVO: `refund.succeeded` desactiva la licencia | | | |
+
+Pendiente de código antes de cobrar en volumen: reactivar a un cliente moroso (`POST /v1/subscriptions/{id}/confirm`,
+ver «Por confirmar»). Mientras tanto, un moroso vuelve comprando de nuevo.
+
 ## Antes de cobrar de verdad
 
 - [ ] `AGENTS_LLM_API_KEY` configurada. Sin ella los agentes responden 503: no cobre antes.

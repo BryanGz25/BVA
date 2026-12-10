@@ -146,7 +146,7 @@ Un agente nuevo debe agregarse a `tiers.ts`; una prueba lo exige.
 
 **Plan gratuito de Google:** no sirve para producción. En las pruebas del 08/12 los agentes recibieron "saturado" (429) y se pasaron del tiempo con todos los modelos; además Google usa esos datos para mejorar sus productos. Hay que agregar créditos antes de vender agentes.
 
-**Margen con Gemini (cuota llena, `gemini-3.6-flash`):** atención usa el 75 % del precio de la licencia y rag el 63 %, contra la meta de 15 %. Con `gemini-3.5-flash-lite` bajan a 19,5 % y 17,2 %. Falta decidir entre bajarlos de nivel, subir el precio o reducir las ejecuciones incluidas.
+**Margen con Gemini (cuota llena, `gemini-3.6-flash`):** atención usa el 75 % del precio de la licencia y rag el 63 %, contra la meta de 15 %. Con `gemini-3.5-flash-lite` bajan a 19,5 % y 17,2 %. Falta decidir entre bajarlos de nivel, subir el precio o reducir las ejecuciones incluidas. Para decidir con cifras medidas y no estimadas, corra `npm run bench -- atencion rag --runs 20` con la llave de Gemini (una vez con el modelo de su nivel y otra con `--model gemini-3.5-flash-lite`) y compare la tasa de fallos y el % del precio.
 
 Límites a tener en cuenta con DeepSeek: no lee ni genera imágenes (el lector de facturas trabaja con texto o XML y el agente multimedia entrega `promptImagen` para otro generador; si la entrada trae una imagen, ambos la rechazan con un error claro en vez de inventar su contenido), y procesa los datos fuera de Costa Rica (revisar la política de privacidad y los consentimientos).
 
@@ -159,6 +159,7 @@ npm install
 npm run typecheck
 npm test        # IA simulada: no gasta saldo
 npm run build   # genera dist/, que es lo que importa el backend
+npm run bench -- atencion rag --runs 10   # medición REAL (gasta saldo): latencia, fallos, costo y margen
 ```
 
 ## Agregar un agente

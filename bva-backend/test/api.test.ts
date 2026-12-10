@@ -437,7 +437,21 @@ test('baja de cuenta: confirma contraseña, el único dueño no puede y el super
   const pending = (await call('GET', '/admin/deletion-requests?status=pending', { cookie: admin })).body.items as any[]
   const id = pending.find((p) => p.id === made.body.request.id)?.id
   assert.ok(id)
-  assert.equal((await call('PATCH', `/admin/deletion-requests/${id}`, { cookie: admin, body: { status: 'completed' } })).status, 200)
+  const { userId, tenantId } = (await m.DeletionRequest.findByPk(id))!
+  const bajaAgent = await m.Agent.create({ code: 'bajac', name: 'Baja C' })
+  const run = await m.AgentRun.create({ tenantId, agentId: bajaAgent.id, userId, trigger: 'user', inputSummary: 'Cliente Ana Pérez 8888-0000', result: 'ok', output: { total: 3 }, steps: 1, promptTokens: 1, completionTokens: 1, durationMs: 1 })
+  const done = await call('PATCH', `/admin/deletion-requests/${id}`, { cookie: admin, body: { status: 'completed' } })
+  assert.equal(done.status, 200)
+  assert.ok((done.body.retained as string[]).some((r) => r.includes('WhatsApp')))
+  // Datos personales borrados: motivo, IP de sesiones e intentos, correo del intento y entrada del agente.
+  assert.equal((await m.DeletionRequest.findByPk(id))!.reason, null)
+  const sessions = await m.Session.findAll({ where: { kind: 'user', subjectId: userId } })
+  assert.ok(sessions.length > 0 && sessions.every((s) => s.ip === '0.0.0.0' && s.userAgent === null))
+  const attempts = await m.LoginAttempt.findAll({ where: { kind: 'user', subjectId: userId } })
+  assert.ok(attempts.length > 0 && attempts.every((a) => !a.identifier.includes('@') && a.ip === '0.0.0.0'))
+  await run.reload()
+  assert.equal(run.inputSummary.includes('Ana'), false)
+  assert.deepEqual(run.output, { total: 3 })
   assert.equal((await call('PATCH', `/admin/deletion-requests/${id}`, { cookie: admin, body: { status: 'rejected' } })).status, 409)
   assert.equal((await call('GET', '/auth/me', { cookie: agentCookie })).status, 401) // sesiones cerradas
   const relogin = await call('POST', '/auth/login', { body: { tenantSlug: t.slug, email: agent.email, password: agent.password }, ip: '10.7.2.3' })

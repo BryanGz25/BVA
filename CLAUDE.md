@@ -4,7 +4,7 @@ Dos proyectos independientes en esta carpeta. Textos en español.
 
 - `bva-frontend/`: sitio web. Angular 22 (componentes standalone, signals, OnPush, sin zone.js) + TypeScript + Angular Router + Three.js + Tailwind CSS v4.
 - `bva-backend/`: API Node + Express + MySQL (JWT, bcrypt), arquitectura MVC en TypeScript.
-- `agents/`: paquete `bva-agents` con los 16 agentes de IA (DeepSeek por defecto) que usa el backend. No accede a la base de datos: recibe un puerto de datos filtrado por tenant. Ver `agents/README.md`.
+- `agents/`: paquete `bva-agents` con los 16 agentes de IA que usa el backend (en producción, Gemini por su modo compatible con OpenAI; el código trae DeepSeek como valor por defecto). No accede a la base de datos: recibe un puerto de datos filtrado por tenant. Ver `agents/README.md`.
 
 Todo el código es TypeScript (frontend con Angular, backend sin JS) y los estilos son solo Tailwind. No se añade JavaScript ni CSS propio.
 

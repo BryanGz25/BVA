@@ -78,7 +78,18 @@ El HTTP POST usa `/api/webhooks/n8n/facturas`, con el cuerpo crudo JSON `{ id, e
 
 `data` contiene `format`, `issuer`, `taxId`, `number`, `date`, `total` y `currency`. El XML se convierte con el nodo XML de n8n, admite prefijos de espacio de nombres y toma los campos de FacturaElectronica, TiqueteElectronico, FacturaElectronicaCompra o FacturaElectronicaExportacion. El límite de XML es 1 MB; se rechazan DTD y entidades. El PDF se extrae como `text` (hasta 50 000 caracteres) y sus campos estructurados quedan en `null` para revisión posterior; el texto completo se guarda con la factura. No hay OCR: un PDF escaneado sin texto falla y requiere procesamiento previo.
 
-La API guarda cada factura en la tabla `received_invoices` (estado `pending`) y registra en `AuditLog` solo el evento (id del aviso y formato), no su contenido. Es el buzón de BVA: las facturas no pertenecen a una empresa cliente y las revisa el super administrador con `GET /api/platform/invoices?status=pending`, `GET /api/platform/invoices/:id` (incluye el texto del PDF) y `PATCH /api/platform/invoices/:id` con `{ status: "reviewed" | "discarded" | "pending" }`. No crea una factura contable ni un StoredFile, porque el buzón no aporta el archivo original. **Deduplicación:** el `id` del aviso es único; si n8n repite el envío, la API responde 202 con `duplicate: true` sin crear otra fila. Si falla una ejecución, revise también los correos leídos: el marcado ocurre antes del POST, así que conserve el original en el buzón antes de reprocesar.
+La API guarda cada factura en la tabla `received_invoices` (estado `pending`) y registra en `AuditLog` solo el evento (id del aviso y formato), no su contenido. Es el buzón de BVA: las facturas no pertenecen a una empresa cliente y las revisa el super administrador con `GET /api/platform/invoices?status=pending`, `GET /api/platform/invoices/:id` (incluye el texto del PDF) y `PATCH /api/platform/invoices/:id` con `{ status: "reviewed" | "discarded" | "pending" }`. No crea una factura contable ni un StoredFile, porque el buzón no aporta el archivo original. **Deduplicación:** el `id` del aviso sale del contenido de la factura (`xml-` + SHA-256 de cédula del emisor y consecutivo de Hacienda; `pdf-` + SHA-256 del texto), no de la ejecución. La misma factura siempre da el mismo `id`: si n8n repite el envío, si el proveedor manda el correo dos veces o si se reprocesa, la API responde 202 con `duplicate: true` sin crear otra fila.
+
+**Reintentos:** «Enviar a BVA» reintenta 5 veces cada 5 s (cubre un despliegue o un reinicio de la API). Los reintentos reusan la firma, que vale 300 s. Si todos fallan, la ejecución falla y avisa el flujo de errores.
+
+**Recuperar una factura que no llegó.** El disparador marca el correo como leído al recibirlo, antes del POST, y el flujo no guarda los datos de ejecuciones fallidas. Por eso se reprocesa desde el buzón:
+
+1. El flujo de errores avisa con el nombre del flujo y la hora. Busque en el buzón los correos de esa hora.
+2. Corrija la causa (API caída, secreto distinto, XML incompleto).
+3. Marque esos correos como **no leídos**. En la siguiente consulta el disparador los vuelve a leer.
+4. Revise en `/admin` → facturas recibidas que estén las facturas. Las que ya habían entrado responden `duplicate: true` y no se duplican.
+
+Esto se prueba en el paso 6 de abajo.
 
 Prueba en una instalación de n8n:
 
@@ -87,6 +98,7 @@ Prueba en una instalación de n8n:
 3. Envíe un PDF con texto: compruebe `format: pdf`, el texto y los campos pendientes en `null`. Pruebe varios adjuntos y un correo sin PDF/XML.
 4. Pruebe XML incompleto, PDF escaneado y API inaccesible en una ejecución de producción: debe activarse el flujo de errores. n8n no activa Error Workflow en ejecuciones manuales.
 5. Cambie temporalmente el secreto de prueba: la API debe responder 401 sin guardar. Restaure el secreto. Envíe un cuerpo mal formado firmado: debe responder 400.
+6. Entrega fallida y recuperación: detenga la API (`docker compose stop api`) y envíe un XML. Tras los 5 reintentos debe llegar el aviso de error. Levante la API, marque el correo como no leído y compruebe que la factura aparece una sola vez. Repita el marcado: debe responder `duplicate: true`.
 
 El flujo no conserva datos de ejecuciones exitosas, fallidas ni manuales en su configuración exportada; revise también las políticas de retención del buzón y de la bitácora. La validación automatizada del JSON, sus conexiones, extracción y firma está en `bva-backend/test/invoiceWorkflow.test.ts` y `bva-backend/test/invoiceWebhook.test.ts`. La importación y conexión real a IMAP/PDF requieren la instancia de n8n y sus credenciales.
 

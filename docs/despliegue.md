@@ -26,8 +26,10 @@ La cookie de sesión funciona porque el sitio y `api.<dominio>` son el mismo sit
    sobrescribe uno existente) y lista lo que falta llenar a mano.
 3. `deploy/Caddyfile.example` → `/etc/caddy/Caddyfile`, con `BVA_DOMAIN` (instrucciones dentro del archivo).
    En Cloudflare, SSL/TLS en modo "Full (strict)".
-4. `bash deploy/desplegar.sh` (en `/opt/bva`, también para cada actualización): `git pull`, build, migraciones,
-   `up -d` y comprobación de `/api/health/ready`. Los pasos manuales de abajo hacen lo mismo.
+4. `bash deploy/desplegar.sh [revisión]` (en `/opt/bva`, también para cada actualización): fija el código en
+   una revisión exacta, build, migraciones, `up -d`, comprobación de `/api/health/ready` y, si la API respondió,
+   publica el sitio. Ver «Actualizar y revertir» abajo.
+5. `bash deploy/respaldar.sh` con cron diario: respaldo completo, cifrado y fuera del VPS. Ver «Respaldos y recuperación».
 
 **1. Sitio en Cloudflare Pages.** Conecte el repositorio de GitHub. Carpeta raíz `bva-frontend`, comando
 `npm run build`, salida `dist`. Variables: `NODE_VERSION=24`, `VITE_SITE_URL=https://bva.cr`,
@@ -59,7 +61,103 @@ n8n.bva.cr {
 **3. DNS en Cloudflare:** `api` y `n8n` como registros A hacia la IP del VPS. Compruebe
 `https://api.bva.cr/api/health/ready`.
 
-**4. Respaldos fuera del VPS:** copie a otro lado el volumen `mysql-backups` y también `files-data`.
+**4. Respaldos fuera del VPS:** `deploy/respaldar.sh` con cron (ver «Respaldos y recuperación» abajo).
+
+## Actualizar y revertir
+
+El sitio (Cloudflare Pages) y la API (VPS) se publican por separado. Si el sitio sale antes que la API, pide
+rutas que la API aún no tiene: así ocurrió la caída de ingreso documentada. Para evitarlo, el sitio se publica
+**después** de que la API nueva responde:
+
+1. En Cloudflare Pages → Settings → Builds: **desactive los despliegues automáticos de la rama de producción**
+   y cree un **Deploy hook**. Copie su URL en `deploy/.env` como `PAGES_DEPLOY_HOOK`.
+2. Para publicar, en el VPS:
+   ```bash
+   cd /opt/bva
+   bash deploy/desplegar.sh            # punta de origin/main
+   bash deploy/desplegar.sh v1.4.0     # o un tag/commit exacto
+   ```
+   El script deja el código en esa revisión (HEAD separado, no "lo último de la rama"), construye, migra,
+   arranca y espera `/api/health/ready`. Solo entonces llama al hook de Pages, y solo si la revisión es la
+   punta de la rama, porque el hook construye la rama, no un commit. Si la API no responde, **no** publica el
+   sitio e indica cómo volver a la revisión anterior.
+3. Cada despliegue correcto queda en `deploy/.despliegues` (`bash deploy/desplegar.sh --historial`).
+
+**Revertir:**
+
+```bash
+bash deploy/desplegar.sh --revertir   # vuelve a la revisión anterior del historial (repetible: retrocede otro paso)
+```
+
+Revierta también el sitio: Cloudflare Pages → Deployments → el despliegue anterior → **Rollback**. No hay
+migraciones hacia atrás: por regla, una migración solo agrega (tablas, columnas, valores de enum), así el código
+anterior funciona con el esquema nuevo. Una migración que borre o renombre se divide en dos versiones: primero el
+código deja de usar la columna y después, en otra versión, se borra.
+
+Ensayo (antes de salir a vender, y registre el resultado): despliegue una revisión, revierta con `--revertir`,
+compruebe `/api/health/ready` y el ingreso, y vuelva con `bash deploy/desplegar.sh`.
+
+> Revisiones anteriores al 10/12/2026 traen la versión vieja de `desplegar.sh` (`git pull`). Si revierte a una
+> de ellas, para volver a avanzar corra antes `git checkout main`.
+
+## Respaldos y recuperación
+
+El servicio `backup` del compose guarda un volcado diario de MySQL **dentro del mismo VPS**: si el servidor se
+pierde, se pierde con él. `deploy/respaldar.sh` hace el respaldo completo y lo saca del VPS:
+
+- Qué guarda: MySQL (`mysqldump` consistente), archivos subidos (`files-data`), n8n (`n8n-data`: flujos y
+  credenciales), sesiones de WhatsApp (`waha-sessions`), `deploy/.env` y la revisión desplegada.
+- Cifrado AES-256 con `BACKUP_PASSPHRASE` (el paquete lleva todos los secretos). **Guarde esa clave también en el
+  gestor de contraseñas del equipo**: sin ella el respaldo no sirve, y está dentro del VPS que se quiere proteger.
+- Copia fuera del VPS con rclone (`BACKUP_REMOTE`, p. ej. Cloudflare R2: 10 GB gratis). Guarda 7 días en el VPS
+  y 30 en el remoto.
+- Alerta externa: con `BACKUP_PING_URL` (healthchecks.io, plan gratuito) el monitor recibe una señal al terminar
+  bien y `/fail` si algo falla. Si no llega señal en 25 horas, avisa por correo: también detecta que el cron
+  dejó de correr o que el VPS se cayó.
+
+Instalación (una vez, en el VPS):
+
+```bash
+sudo apt install -y rclone && rclone config        # remoto "r2" tipo S3/Cloudflare, con un bucket bva-respaldos
+nano deploy/.env                                    # BACKUP_PASSPHRASE (openssl rand -base64 32), BACKUP_REMOTE, BACKUP_PING_URL
+bash deploy/respaldar.sh                            # primera corrida a mano
+crontab -e                                          # y agregue:
+30 3 * * * cd /opt/bva && bash deploy/respaldar.sh >> /opt/bva-respaldos/respaldo.log 2>&1
+```
+
+En healthchecks.io cree un check con período de 1 día y gracia de 1 hora, y ponga su URL en `BACKUP_PING_URL`.
+
+**Prueba de restauración (mensual y antes de salir a vender).** Restaura en un MySQL temporal aislado, sin
+tocar producción, revisa datos y volúmenes, y mide el tiempo:
+
+```bash
+bash deploy/probar-restauracion.sh r2:bva-respaldos/bva-2026-12-10-0330.tar.enc
+```
+
+Deja la evidencia en `deploy/.restauraciones` (fecha, paquete, segundos, tablas, empresas, usuarios, archivos).
+Lo ideal es correrla desde otro equipo con Docker, para probar también que el paquete se descifra fuera del VPS.
+
+**Recuperar BVA en otro servidor** (pérdida del VPS):
+
+1. Nuevo VPS con `deploy/setup-vps.sh` (paso 1 de arriba). No corra `generar-env.sh`.
+2. Baje y descifre el último paquete:
+   ```bash
+   cd ~ && rclone copy r2:bva-respaldos/<paquete>.tar.enc . && mkdir r && \
+   openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in <paquete>.tar.enc | tar -C r -xf -
+   cp r/env /opt/bva/deploy/.env && cd /opt/bva && git checkout --detach "$(cat ~/r/REVISION)"
+   ```
+3. Cree los volúmenes vacíos y cargue los datos:
+   ```bash
+   docker compose --env-file deploy/.env up -d mysql
+   gzip -dc ~/r/bva.sql.gz | docker compose --env-file deploy/.env exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD"'
+   for v in files-data:files n8n-data:n8n-data waha-sessions:waha; do
+     docker run --rm -v "bva_${v%%:*}:/v" -v ~/r:/r:ro alpine:3 tar -xzf "/r/${v##*:}.tar.gz" -C /v
+   done
+   ```
+4. `bash deploy/desplegar.sh "$(cat ~/r/REVISION)"`, apunte el DNS de `api` y `n8n` a la IP nueva y compruebe
+   `/api/health/ready`, el ingreso y los flujos de n8n.
+
+Tiempo de recuperación esperado: el de la prueba de restauración más el aprovisionamiento del VPS (unos 30 min).
 
 Las secciones siguientes describen las dos opciones generales.
 
@@ -81,7 +179,7 @@ Sirve cualquier VPS con 2 GB de RAM (Hetzner, DigitalOcean, Contabo) y un domini
    - La API.
    - El sitio con Nginx en `:8080`, que reenvía `/api` a la API.
    - n8n, solo en `127.0.0.1:5678`.
-   - El respaldo diario de MySQL, con 14 días de retención. Los archivos subidos viven en el volumen `files-data`, que ese respaldo **no** incluye: cópielo aparte.
+   - El respaldo diario de MySQL, con 14 días de retención. Los archivos subidos viven en el volumen `files-data`, que ese respaldo **no** incluye: `deploy/respaldar.sh` los respalda todos fuera del VPS.
 4. Aplique las migraciones y cree el superadmin:
    - `docker compose --env-file deploy/.env run --rm api node dist/scripts/migrate.js` (la API no arranca si faltan migraciones).
    - `docker compose --env-file deploy/.env exec -e ADMIN_PASSWORD='…' api node dist/scripts/admin.js create correo@bva.cr "Nombre"`
@@ -160,5 +258,8 @@ Protecciones: `state` aleatorio atado al navegador por una cookie, PKCE, `nonce`
 - [x] Superadmin creado.
 - [ ] Usuarios de prueba por rol (`npm run seed` con `SEED_PASSWORD`), anotados para el evaluador fuera del repositorio.
 - [ ] Capturas de: login por rol, panel, admin, agentes, flujos de n8n en ejecución y pruebas (`npm test`).
-- [ ] Respaldo del volumen `files-data` (archivos de las empresas).
-- [ ] Probar el respaldo: restaurar un `.sql.gz` en una base de pruebas.
+- [ ] `deploy/respaldar.sh` en cron con `BACKUP_REMOTE` y `BACKUP_PING_URL`; clave del respaldo en el gestor de contraseñas.
+- [ ] Prueba de restauración aislada (`deploy/probar-restauracion.sh`) registrada en `deploy/.restauraciones`.
+- [ ] Despliegue con `PAGES_DEPLOY_HOOK` y ensayo de `desplegar.sh --revertir` registrados.
+- [ ] Medición de IA (`npm run bench` en `agents/`) y decisión de modelo, cuota o precio para atención y RAG.
+- [ ] ONVO en producción validado (ver «Validación en producción» en [`pagos.md`](pagos.md)).
