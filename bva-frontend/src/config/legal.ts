@@ -40,10 +40,10 @@ export const LEGAL = Object.freeze({
   /** Correo para derechos de datos personales y reclamos. */
   privacyEmail: SITE.email,
   /** Fecha en que entran a regir los documentos (texto visible). */
-  updatedAt: '30 de noviembre de 2026',
+  updatedAt: '10 de diciembre de 2026',
   /** Versiones aceptadas por las personas (se guardan con cada solicitud). */
   privacyVersion: '2026-11-30',
-  termsVersion: '2026-11-30',
+  termsVersion: '2026-12-10',
   /** Dónde se alojan los datos (servidor de la API y base de datos). */
   hosting: legalValue('hosting'),
   /** Cuánto tiempo se guarda una solicitud que no terminó en contrato. */

@@ -4,6 +4,11 @@ import { CURRENCY, foreignKey, money, primaryKey, type Id } from './shared.js'
 /* ───────────── Pagos de las suscripciones ───────────── */
 
 export const PAYMENT_METHODS = ['sinpe', 'card', 'transfer', 'cash', 'other'] as const
+/**
+ * Cómo se le puede pagar a BVA hoy: SINPE Móvil o transferencia bancaria. Los demás valores quedan
+ * en la columna solo para leer pagos viejos; un pago nuevo no los acepta.
+ */
+export const ACCEPTED_PAYMENT_METHODS = ['sinpe', 'transfer'] as const
 export const PAYMENT_STATUSES = ['pending', 'paid', 'rejected'] as const
 
 /**

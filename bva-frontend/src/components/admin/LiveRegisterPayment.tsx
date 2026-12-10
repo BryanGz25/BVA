@@ -24,7 +24,7 @@ export default function LiveRegisterPayment({ subscription, onSaved, onClose }: 
         className="grid items-end gap-3 sm:grid-cols-3"
       >
         <InputField label={text.amount(subscription.currency)} type="number" value={form.amount} onChange={(v) => change('amount', v)} />
-        <SelectField label={text.method} value={form.method} onChange={(v) => change('method', v)}>{options(text.methods)}</SelectField>
+        <SelectField label={text.method} value={form.method} onChange={(v) => change('method', v)}>{options(text.acceptedMethods)}</SelectField>
         <SelectField label={text.status} value={form.status} onChange={(v) => change('status', v)}>{options(text.paymentStatuses)}</SelectField>
         <InputField label={text.date} type="date" value={form.paidOn} onChange={(v) => change('paidOn', v)} />
         <InputField label={text.reference} value={form.reference} onChange={(v) => change('reference', v)} />
