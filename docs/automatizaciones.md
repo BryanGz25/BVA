@@ -93,3 +93,21 @@ El flujo no conserva datos de ejecuciones exitosas, fallidas ni manuales en su c
 Este circuito atiende el buzón global de BVA y termina en **Facturas recibidas** de `/admin`. El agente Facturas se ejecuta desde el panel de una empresa con su propio texto o XML. Para comprobar los dos recorridos, use el [guion de entrega](agentes/Guion_de_demo_FWD.md).
 
 Referencia del disparador: [documentación oficial de IMAP de n8n](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.emailimap/).
+
+## Agentes programados
+
+Seis flujos ejecutan agentes sin que nadie entre al panel. Todos llaman a `POST /api/agents/:slug/run` por la red interna (`BVA_API_URL`) con un **token de agente** de la empresa (`Authorization: Bearer bva_agt_…`) y mandan el resultado por correo en texto legible. Cada ejecución queda en la bitácora del panel con origen «Automatización» y cuenta en el cupo mensual de la empresa; por eso el nodo HTTP no reintenta.
+
+| Flujo | Cuándo | Agente | Qué recibe la empresa |
+| --- | --- | --- | --- |
+| Confirmación de citas | Todos los días 17:00 | `appointments` (citas de mañana) | Mensajes listos para copiar a WhatsApp, con la hora de Costa Rica |
+| Cobros semanal | Lunes 8:00 | `collections` | Recordatorios redactados y el total vencido por moneda |
+| Alertas de inventario | Lunes a sábado 7:00 | `inventory` | Productos por reponer y sin movimiento (solo si hay) |
+| Seguimiento de prospectos | Martes 9:00 | `sales` | Prospectos dormidos con siguiente paso y mensaje sugerido |
+| Facturas de la empresa | Cada correo nuevo (IMAP) | `invoices` | Datos de la factura (XML de Hacienda o texto del correo) y si cuadran |
+| Salud de clientes (interno) | Lunes 9:00 | `clients`, con token de la empresa de BVA | Al equipo de BVA: riesgo por empresa cliente y acción sugerida |
+
+Los flujos **nunca escriben a los clientes finales**: entregan los borradores a la empresa, y lo que el agente marca «para revisión» (por ejemplo, un cobro en tono firme) se aprueba en el panel. Si el resultado no trae nada que avisar, no se envía correo.
+
+Para activar uno por empresa: duplicar el flujo, poner su correo en «Configuración», crear su credencial Header Auth «Token de agente BVA» con el token que la empresa genera en Panel → Agentes → Tokens (solo con ese agente) y activarlo. Se importan apagados.
+

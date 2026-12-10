@@ -1,0 +1,164 @@
+{
+  "name": "[BVA] agentes - salud de clientes (interno)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Salud de clientes (interno de BVA)\nLos lunes a las 9:00 ejecuta el agente de seguimiento de clientes con el token de la EMPRESA DE BVA (agente interno) y envía al equipo el riesgo de cada empresa cliente y la acción sugerida. Solo cifras agregadas: no lee datos operativos de las empresas.\n\nAl importar: cree la credencial «Token de agente BVA (interno)» con un token de la empresa de BVA para el agente «seguimiento». Se importa apagado.",
+        "width": 560,
+        "height": 300
+      },
+      "id": "12a1ffb5-19b5-4743-a787-b907c53f739a",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -120,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * 1"
+            }
+          ]
+        }
+      },
+      "id": "4a8b91a7-28d8-4174-a2bf-ec0cbebf4a78",
+      "name": "Lunes 9:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.BVA_API_URL + '/api/agents/clients/run' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"dias\": 30 }",
+        "options": {
+          "timeout": 100000
+        }
+      },
+      "id": "7dfbcba5-29e9-4060-96c6-f63287fa212f",
+      "name": "Ejecutar agente",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "CAMBIAR",
+          "name": "Token de agente BVA (interno)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst LABELS = { respuesta: 'Respuesta', resumen: 'Resumen', mensajes: 'Mensajes', sinContacto: 'Sin teléfono', recordatorios: 'Recordatorios',\n  totalVencidoCRC: 'Total vencido en colones', totalesPorMoneda: 'Vencido por moneda', avisos: 'Avisos', alertas: 'Alertas',\n  recomendaciones: 'Recomendaciones', seguimientos: 'Seguimientos', reponer: 'Reponer', sinMovimiento: 'Sin movimiento',\n  clientes: 'Clientes', mensaje: 'Mensaje', cliente: 'Cliente', telefono: 'Teléfono', canal: 'Canal', tono: 'Tono',\n  prioridad: 'Prioridad', siguientePaso: 'Siguiente paso', proveedor: 'Proveedor', numero: 'Número', clave: 'Clave',\n  fecha: 'Fecha', moneda: 'Moneda', total: 'Total', subtotal: 'Subtotal', impuesto: 'Impuesto', observaciones: 'Observaciones' };\nconst label = (k) => LABELS[k] || k.replace(/([a-z])([A-Z])/g, '$1 $2');\nconst line = (v) => v === null || v === undefined ? '—' : typeof v === 'object'\n  ? (Array.isArray(v) ? v.map(line).join(', ') : Object.entries(v).filter(([, x]) => x !== null).map(([k, x]) => label(k) + ': ' + line(x)).join(' · '))\n  : typeof v === 'boolean' ? (v ? 'Sí' : 'No') : String(v);\nfunction format(run) {\n  const parts = [];\n  if (run.result === 'revisar') parts.push('PARA REVISIÓN: ' + (run.reviewReason || 'una persona debe aprobarlo en el panel') + '\\n');\n  if (run.result === 'error') parts.push('ERROR: ' + (run.error || 'el agente no terminó') + '\\n');\n  for (const [k, v] of Object.entries(run.output || {})) {\n    if (v === null || v === undefined) continue;\n    if (Array.isArray(v)) {\n      parts.push(label(k).toUpperCase() + (v.length ? '' : ': ninguno'));\n      v.forEach((item, i) => parts.push((i + 1) + '. ' + line(item)));\n      parts.push('');\n    } else parts.push(label(k) + ': ' + line(v));\n  }\n  parts.push('\\nTambién queda en la bitácora de agentes del panel de BVA.');\n  return parts.join('\\n');\n}\n\nconst run = $input.first().json.run;\nif (!run) throw new Error('La API no devolvió la ejecución del agente');\nreturn [{ json: { texto: format(run) } }];\n"
+      },
+      "id": "b4386010-6a36-4c94-923f-9d9f87dde946",
+      "name": "Armar resumen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.BVA_MAIL_FROM }}",
+        "toEmail": "={{ $env.BVA_TEAM_EMAIL }}",
+        "subject": "=Salud de clientes BVA: riesgos de la semana",
+        "emailFormat": "text",
+        "text": "={{ $json.texto }}",
+        "options": {}
+      },
+      "id": "5c75a749-68cf-4f46-964d-134c22321d42",
+      "name": "Enviar correo",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        0
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "CAMBIAR",
+          "name": "SMTP BVA"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Lunes 9:00": {
+      "main": [
+        [
+          {
+            "node": "Ejecutar agente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ejecutar agente": {
+      "main": [
+        [
+          {
+            "node": "Armar resumen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar resumen": {
+      "main": [
+        [
+          {
+            "node": "Enviar correo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "CAMBIAR_ID_DEL_FLUJO_DE_ERRORES",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": false,
+    "timezone": "America/Costa_Rica"
+  },
+  "pinData": {},
+  "tags": [
+    {
+      "name": "BVA"
+    },
+    {
+      "name": "agentes"
+    },
+    {
+      "name": "interno"
+    }
+  ],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

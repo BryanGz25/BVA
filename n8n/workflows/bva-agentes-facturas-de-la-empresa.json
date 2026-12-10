@@ -1,0 +1,226 @@
+{
+  "name": "[BVA] agentes - facturas de la empresa",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Facturas recibidas de la empresa\nLee el buzón de facturas de la empresa (IMAP). De cada correo toma el XML de la factura electrónica (o el texto del correo), ejecuta el agente lector de facturas y envía a la empresa los datos extraídos: proveedor, número, clave, montos y si cuadran.\n\nAl importar: credencial IMAP del buzón de la empresa, «Token de agente BVA» (agente facturas), SMTP y el correo en «Configuración». Se importa apagado.",
+        "width": 560,
+        "height": 300
+      },
+      "id": "fc2c1eb9-bebd-47f7-b727-edc02b0b57ef",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -120,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "mailbox": "INBOX",
+        "postProcessAction": "read",
+        "downloadAttachments": true,
+        "format": "simple",
+        "options": {}
+      },
+      "id": "732d6e8b-6aa3-4baf-9ee1-2e3f5c2e2685",
+      "name": "Correo nuevo en el buzón",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "imap": {
+          "id": "CAMBIAR",
+          "name": "IMAP facturas de la empresa"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// De cada correo: el XML de la factura electrónica si viene adjunto; si no, el texto del correo.\n// La firma digital del XML se quita (no aporta datos y ocupa espacio); el agente admite hasta 20 000 caracteres.\nconst out = [];\nfor (const [i, item] of $input.all().entries()) {\n  let correo = '';\n  for (const [key, file] of Object.entries(item.binary || {})) {\n    if (!String(file.fileName || '').toLowerCase().endsWith('.xml')) continue;\n    const xml = (await this.helpers.getBinaryDataBuffer(i, key)).toString('utf8');\n    if (/<!DOCTYPE|<!ENTITY/i.test(xml)) throw new Error('XML con entidades no permitido');\n    correo = xml.replace(/<(ds:)?Signature[\\s\\S]*?<\\/(ds:)?Signature>/g, '').replace(/>\\s+</g, '><');\n    break;\n  }\n  if (!correo) correo = String(item.json.textPlain || item.json.text || '').trim();\n  if (correo.length < 20) continue;\n  const from = String(item.json.from || '');\n  const remitente = (from.match(/<([^>]+)>/) || [null, from])[1] || null;\n  out.push({ json: { correo: correo.slice(0, 20000), remitente: remitente && remitente.includes('@') ? remitente : null, asunto: item.json.subject || '' }, pairedItem: { item: i } });\n}\nreturn out;"
+      },
+      "id": "97c61b99-fee0-4fea-954d-7a0f91f6c6ce",
+      "name": "Preparar factura",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0f111216-e04b-4f90-9bec-b0625602b600",
+              "name": "correoDestino",
+              "value": "CAMBIAR@empresa.cr",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b56498c5-e6b3-4dfc-b5f2-7c6fd74b6add",
+      "name": "Configuración",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.BVA_API_URL + '/api/agents/invoices/run' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ correo: $('Preparar factura').item.json.correo, remitente: $('Preparar factura').item.json.remitente }) }}",
+        "options": {
+          "timeout": 100000
+        }
+      },
+      "id": "73bb842c-5fbb-47f1-bfd7-08c4cc5da0c0",
+      "name": "Ejecutar agente",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "CAMBIAR",
+          "name": "Token de agente BVA"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst LABELS = { respuesta: 'Respuesta', resumen: 'Resumen', mensajes: 'Mensajes', sinContacto: 'Sin teléfono', recordatorios: 'Recordatorios',\n  totalVencidoCRC: 'Total vencido en colones', totalesPorMoneda: 'Vencido por moneda', avisos: 'Avisos', alertas: 'Alertas',\n  recomendaciones: 'Recomendaciones', seguimientos: 'Seguimientos', reponer: 'Reponer', sinMovimiento: 'Sin movimiento',\n  clientes: 'Clientes', mensaje: 'Mensaje', cliente: 'Cliente', telefono: 'Teléfono', canal: 'Canal', tono: 'Tono',\n  prioridad: 'Prioridad', siguientePaso: 'Siguiente paso', proveedor: 'Proveedor', numero: 'Número', clave: 'Clave',\n  fecha: 'Fecha', moneda: 'Moneda', total: 'Total', subtotal: 'Subtotal', impuesto: 'Impuesto', observaciones: 'Observaciones' };\nconst label = (k) => LABELS[k] || k.replace(/([a-z])([A-Z])/g, '$1 $2');\nconst line = (v) => v === null || v === undefined ? '—' : typeof v === 'object'\n  ? (Array.isArray(v) ? v.map(line).join(', ') : Object.entries(v).filter(([, x]) => x !== null).map(([k, x]) => label(k) + ': ' + line(x)).join(' · '))\n  : typeof v === 'boolean' ? (v ? 'Sí' : 'No') : String(v);\nfunction format(run) {\n  const parts = [];\n  if (run.result === 'revisar') parts.push('PARA REVISIÓN: ' + (run.reviewReason || 'una persona debe aprobarlo en el panel') + '\\n');\n  if (run.result === 'error') parts.push('ERROR: ' + (run.error || 'el agente no terminó') + '\\n');\n  for (const [k, v] of Object.entries(run.output || {})) {\n    if (v === null || v === undefined) continue;\n    if (Array.isArray(v)) {\n      parts.push(label(k).toUpperCase() + (v.length ? '' : ': ninguno'));\n      v.forEach((item, i) => parts.push((i + 1) + '. ' + line(item)));\n      parts.push('');\n    } else parts.push(label(k) + ': ' + line(v));\n  }\n  parts.push('\\nTambién queda en la bitácora de agentes del panel de BVA.');\n  return parts.join('\\n');\n}\n\nreturn $input.all().map((item, i) => {\n  const run = item.json.run;\n  if (!run) throw new Error('La API no devolvió la ejecución del agente');\n  const asunto = $('Preparar factura').all()[i]?.json.asunto || '';\n  return { json: { texto: 'Correo: ' + asunto + '\\n\\n' + format(run), resultado: run.result } };\n});\n"
+      },
+      "id": "c8dce279-397a-46d2-b23e-d48a947d81ef",
+      "name": "Armar resumen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.BVA_MAIL_FROM }}",
+        "toEmail": "={{ $('Configuración').first().json.correoDestino }}",
+        "subject": "=Factura recibida: {{ $json.resultado === 'ok' ? 'datos listos' : 'revisar' }}",
+        "emailFormat": "text",
+        "text": "={{ $json.texto }}",
+        "options": {}
+      },
+      "id": "deecafe9-2d7f-4657-9769-78760b978b09",
+      "name": "Enviar correo",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1200,
+        0
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "CAMBIAR",
+          "name": "SMTP BVA"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Correo nuevo en el buzón": {
+      "main": [
+        [
+          {
+            "node": "Preparar factura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar factura": {
+      "main": [
+        [
+          {
+            "node": "Configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configuración": {
+      "main": [
+        [
+          {
+            "node": "Ejecutar agente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ejecutar agente": {
+      "main": [
+        [
+          {
+            "node": "Armar resumen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar resumen": {
+      "main": [
+        [
+          {
+            "node": "Enviar correo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "CAMBIAR_ID_DEL_FLUJO_DE_ERRORES",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": false,
+    "timezone": "America/Costa_Rica"
+  },
+  "pinData": {},
+  "tags": [
+    {
+      "name": "BVA"
+    },
+    {
+      "name": "agentes"
+    },
+    {
+      "name": "facturas"
+    }
+  ],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
