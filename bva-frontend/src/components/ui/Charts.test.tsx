@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import LineChart from './LineChart'
 import ShareBar from './ShareBar'
+import DonutChart from './DonutChart'
 import { tenantCharts } from '../../hooks/useTenantStats'
 import type { TenantStats } from '../../services/crmService'
 
@@ -69,5 +70,36 @@ describe('tenantCharts', () => {
     expect(charts.lines[1]!.money).toBe(true)
     expect(charts.lines[0]!.series[0]!.values).toEqual([4, 6])
     expect(charts.shares[0]!.items.map((i) => i.tone)).toEqual([undefined, 'good', 'bad'])
+  })
+})
+
+describe('DonutChart', () => {
+  const items = [
+    { id: 'a', label: 'Activas', value: 6, tone: 'good' as const },
+    { id: 'b', label: 'En prueba', value: 2 },
+    { id: 'c', label: 'Canceladas', value: 0, tone: 'bad' as const },
+  ]
+
+  it('muestra el total en el centro y cifra y porcentaje de cada parte', () => {
+    render(<DonutChart title="Empresas por estado" unit="empresas" items={items} empty="—" />)
+    const plot = screen.getByRole('img', { name: /Empresas por estado: Activas 6 \(75 %\)/ })
+    expect(plot.textContent).toContain('8')
+    expect(plot.textContent).toContain('empresas')
+    const list = within(screen.getByRole('region', { name: 'Empresas por estado' })).getByRole('list')
+    expect(list.textContent).toContain('25 %')
+    // Las partes vacías no se dibujan.
+    expect(plot.querySelectorAll('circle')).toHaveLength(3)
+  })
+
+  it('con las flechas el centro dice la parte elegida', () => {
+    render(<DonutChart title="Empresas por estado" unit="empresas" items={items} empty="—" />)
+    const plot = screen.getByRole('img', { name: /Empresas por estado/ })
+    fireEvent.keyDown(plot, { key: 'Home' })
+    expect(plot.textContent).toContain('Activas · 75 %')
+  })
+
+  it('con total 0 muestra el aviso', () => {
+    render(<DonutChart title="X" unit="u" items={[{ id: 'a', label: 'A', value: 0 }]} empty="Sin datos" />)
+    expect(screen.getByText('Sin datos')).toBeInTheDocument()
   })
 })

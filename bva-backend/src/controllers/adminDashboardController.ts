@@ -53,7 +53,8 @@ export async function dashboard(_req: Request, res: Response): Promise<void> {
   const ownRequests = await bvaRequestsWhere()
   const [tenants, newRequests, openRequests, activeCampaigns, activeAgents, activeBlocks, openSessions, failedLogins24h, logins24h, recent] =
     await Promise.all([
-      Tenant.findAll({ attributes: ['status'] }),
+      // Solo clientes: BVA (la empresa de plataforma) no se cuenta como una empresa más.
+      Tenant.findAll({ attributes: ['status'], where: { isPlatform: false } }),
       ClientRequest.count({ where: { ...ownRequests, status: 'new' } }),
       ClientRequest.count({ where: { ...ownRequests, status: { [Op.in]: ['new', 'in_progress'] } } }),
       Campaign.count({ where: { status: 'active', startsAt: { [Op.lte]: now }, endsAt: { [Op.gte]: now } } }),

@@ -23,6 +23,7 @@ const tenantView = (tenant: Tenant) => ({
   logoUrl: tenant.logoUrl,
   country: tenant.country,
   status: tenant.status,
+  isPlatform: tenant.isPlatform === true,
   legalName: tenant.legalName ?? null,
   legalId: tenant.legalId ?? null,
   phone: tenant.phone ?? null,
@@ -47,6 +48,8 @@ export async function listTenants(_req: Request, res: Response): Promise<void> {
   const { limit, offset, page, q, status, industry, plan, billing: due, sort } = validatedQuery<typeof tenantListSchema>(res)
   const { include, exclude } = await tenantFilter(plan, due)
   const where = {
+    // La lista es de clientes: BVA va aparte, como «nuestra empresa», con sus socios.
+    isPlatform: false,
     ...(status ? { status } : {}),
     ...(industry ? { industry } : {}),
     ...(include || exclude.length
@@ -57,7 +60,27 @@ export async function listTenants(_req: Request, res: Response): Promise<void> {
   const { rows, count } = await Tenant.findAndCountAll({ where, limit, offset, order: [SORT_ORDER[sort ?? 'recent'], ['id', 'DESC']] })
   const ids = rows.map((t) => t.id)
   const [billing, usage] = await Promise.all([billingSummaries(ids), usageSummaries(ids)])
-  res.json({ items: rows.map((t) => ({ ...tenantView(t), ...billing(t.id), ...usage(t.id) })), total: count, page, limit })
+  res.json({ items: rows.map((t) => ({ ...tenantView(t), ...billing(t.id), ...usage(t.id) })), total: count, page, limit, platform: await platformCompany() })
+}
+
+/** BVA como una sola empresa: sus datos y sus socios (los dueños de la empresa de plataforma). */
+async function platformCompany() {
+  const platform = await Tenant.findOne({ where: { isPlatform: true } })
+  if (!platform) return null
+  const partners = await User.findAll({
+    where: { tenantId: platform.id, role: 'owner', status: { [Op.ne]: 'disabled' } },
+    attributes: ['id', 'fullName', 'email', 'status', 'lastLoginAt'],
+    order: [['createdAt', 'ASC']],
+    limit: 10,
+  })
+  return {
+    id: platform.id,
+    name: platform.name,
+    slug: platform.slug,
+    status: platform.status,
+    primaryColor: platform.primaryColor,
+    partners: partners.map((u) => ({ id: u.id, fullName: u.fullName, email: u.email, status: u.status, lastLoginAt: u.lastLoginAt ?? null })),
+  }
 }
 
 /** GET /api/admin/tenants/:id/overview — personas, sesiones, visitas, IA, módulos y cobros de la empresa. */

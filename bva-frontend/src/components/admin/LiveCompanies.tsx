@@ -5,6 +5,8 @@ import PanelState from '../panel/PanelState'
 import ExportButton from './ExportButton'
 import CompanyFilters from './CompanyFilters'
 import CompanyBulkBar from './CompanyBulkBar'
+import OurCompanyCard from './OurCompanyCard'
+import { initials } from '../../utils/blankPreview'
 import { mailFilterFor, useCompanyBulk } from '../../hooks/useCompanyBulk'
 import { BTN_LINE, BTN_MAIN, Pager, formatDay } from './LiveUi'
 import { useAdminTenants } from '../../hooks/useAdminTenants'
@@ -34,6 +36,7 @@ export default function LiveCompanies() {
   const allChecked = items.length > 0 && pageIds.every(bulk.isSelected)
   return (
     <AdminCard title={text.title} lead={text.lead} actions={<><ExportButton kind="empresas" /><ExportButton kind="usuarios" label={adminLive.export.users} /></>}>
+      <OurCompanyCard company={t.data?.platform} onOpen={() => t.data?.platform && setSelected(t.data.platform.id)} />
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <CompanyFilters list={t} />
         <button type="button" onClick={() => route.openItem('tenants', NEW)} className={BTN_MAIN}>+ {text.add}</button>
@@ -52,9 +55,14 @@ export default function LiveCompanies() {
               const billing = tenantBillingView(c)
               return [
               <input key="c" type="checkbox" checked={bulk.isSelected(c.id)} onChange={() => bulk.toggle(c.id)} aria-label={text.bulk.select(c.name)} className="size-4 cursor-pointer accent-blue" />,
-              <div key="n" className="flex flex-col">
-                <span className="font-semibold">{c.name}</span>
-                <span className="text-xs text-dim">{c.slug}</span>
+              <div key="n" className="flex min-w-44 items-center gap-3">
+                <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-lg text-xs font-bold text-white" style={{ background: c.primaryColor }}>
+                  {initials(c.name)}
+                </span>
+                <span className="flex min-w-0 flex-col">
+                  <span className="font-semibold">{c.name}</span>
+                  <span className="text-xs text-dim">{c.slug}</span>
+                </span>
               </div>,
               industries[c.industry],
               <Badge key="s">{tenantStatus[c.status]}</Badge>,

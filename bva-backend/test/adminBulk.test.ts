@@ -79,3 +79,17 @@ test('resumen: «Por atender» cuenta los tickets por responder y los atrasados'
   assert.equal(dashboard.body.attention.openTickets, 2)
   assert.equal(dashboard.body.attention.overdueTickets, 1)
 })
+
+test('empresas: BVA no sale como cliente; va aparte, como una sola empresa con sus socios', async () => {
+  for (const [email, fullName] of [['angel@bva.cr', 'Angel'], ['bryan@bva.cr', 'Bryan'], ['victor@bva.cr', 'Víctor']]) {
+    await m.User.createUser({ tenantId: ids.bva, email, password: 'ClaveSegura2026', fullName, role: 'owner' }, { rounds: 4 })
+  }
+  const list = await api('GET', '/admin/tenants', 'readonly')
+  assert.equal(list.status, 200)
+  assert.ok(list.body.items.every((t: { slug: string; isPlatform: boolean }) => t.slug !== 'bva' && t.isPlatform === false))
+  assert.equal(list.body.total, 3)
+  assert.equal(list.body.platform.slug, 'bva')
+  assert.deepEqual(list.body.platform.partners.map((p: { fullName: string }) => p.fullName), ['Angel', 'Bryan', 'Víctor'])
+  // Los socios no se cuentan como tres empresas en el resumen.
+  assert.equal((await api('GET', '/admin/dashboard', 'readonly')).body.tenants.total, 3)
+})

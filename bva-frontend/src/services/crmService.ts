@@ -44,9 +44,9 @@ export type TenantStats = {
   visits?: { byDay: DayPoint[] }
   crm?: { customers: number; openLeads: number; newRequests: number; leadsByStatus?: Record<string, number> }
   /** `byDay`: citas de hoy y los próximos 13 días. */
-  appointments?: { today: number; nextWeek: number; byDay?: DayPoint[] }
+  appointments?: { today: number; nextWeek: number; byDay?: DayPoint[]; byStatus?: Record<string, number> }
   tourism?: { occupancyRate: number; arrivalsToday: number }
-  commerce?: { monthSales: string; monthOrders: number; lowStock: number; salesByDay?: DayPoint[] }
+  commerce?: { monthSales: string; monthOrders: number; lowStock: number; salesByDay?: DayPoint[]; ordersByStatus?: Record<string, number> }
   receivables?: { overdue: number; overdueBalance: string }
   logistics?: { dispatchesToday: number }
   /** Con agentes de IA: mensajes de WhatsApp que el bot no respondió y nadie atendió. */

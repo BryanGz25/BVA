@@ -1,6 +1,7 @@
 import { StatTiles } from './AdminCard'
 import RankList from './RankList'
 import ShareBar from '../ui/ShareBar'
+import DonutChart from '../ui/DonutChart'
 import { count, share } from '../../utils/adminMetrics'
 import type { AdminMetrics } from '../../services/adminInsightsService'
 import { adminLive } from '../../content/es'
@@ -29,11 +30,16 @@ export function MetricsSubscriptions({ subscriptions: s }: Pick<Props, 'subscrip
     <div className="grid gap-4">
       <StatTiles items={tiles} />
       <div className={PANEL}>
-        <ShareBar title={text.business.byStatus} items={statuses} empty={text.business.none} />
-        <ShareBar title={text.business.byPlan} items={plans} empty={text.business.none} />
+        <DonutChart title={text.business.byStatus} unit={text.business.subscriptions} items={statuses} empty={text.business.none} />
+        <DonutChart
+          title={text.business.byIndustry}
+          unit={text.business.companies}
+          items={sectors.map((s, i) => ({ id: String(i), ...s }))}
+          empty={text.business.none}
+        />
       </div>
       <div className="rounded-xl border border-edge bg-surface p-5 shadow-sm transition-colors duration-300">
-        <RankList title={text.business.byIndustry} empty="" items={sectors.sort((a, b) => b.value - a.value)} />
+        <ShareBar title={text.business.byPlan} items={plans} empty={text.business.none} />
       </div>
     </div>
   )
@@ -51,8 +57,9 @@ export function MetricsAi({ ai, people }: Pick<Props, 'ai' | 'people'>) {
     <div className="grid gap-4">
       <StatTiles items={tiles} />
       <div className={PANEL}>
-        <ShareBar
+        <DonutChart
           title={text.ai.byResult}
+          unit={text.ai.runsUnit}
           empty={text.ai.none}
           items={[
             { id: 'ok', label: text.ai.okRate, value: ok, tone: 'good' },

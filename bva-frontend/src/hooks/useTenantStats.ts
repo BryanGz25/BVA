@@ -33,10 +33,13 @@ const SHORT_DAY = new Intl.DateTimeFormat('es-CR', { day: 'numeric', month: 'sho
 export const shortDay = (key: string) => SHORT_DAY.format(new Date(`${key}T00:00:00Z`))
 
 export type DayChart = { id: string; title: string; empty: string; labels: string[]; series: LineSeries[]; money?: boolean }
-export type StatusChart = { id: string; title: string; empty: string; items: ShareItem[] }
+export type StatusChart = { id: string; title: string; unit: string; empty: string; items: ShareItem[] }
 
 /** Estados con su color de estado (ganado = bien, perdido = mal); el resto va con los colores de serie. */
-const TONE: Partial<Record<string, ShareItem['tone']>> = { won: 'good', lost: 'bad' }
+const TONE: Partial<Record<string, ShareItem['tone']>> = {
+  won: 'good', completed: 'good', delivered: 'good',
+  lost: 'bad', cancelled: 'bad', no_show: 'bad', refunded: 'warn',
+}
 const toItems = (counts: Record<string, number>, labels: Record<string, string>): ShareItem[] =>
   Object.entries(counts).map(([id, value]) => ({ id, label: labels[id] ?? id, value, tone: TONE[id] }))
 
@@ -52,8 +55,13 @@ export function tenantCharts(stats: TenantStats): { lines: DayChart[]; shares: S
     stats.appointments?.byDay && dayChart('agenda', text.agenda, text.agendaName, text.noAgenda, stats.appointments.byDay),
   ].filter((c): c is DayChart => Boolean(c))
   const shares = [
-    stats.requests.byStatus && { id: 'requests', title: text.requestsByStatus, empty: text.noRequests, items: toItems(stats.requests.byStatus, panel.requests.statuses) },
-    stats.crm?.leadsByStatus && { id: 'leads', title: text.leadsByStatus, empty: text.noLeads, items: toItems(stats.crm.leadsByStatus, crm.values) },
+    stats.requests.byStatus && { id: 'requests', title: text.requestsByStatus, unit: text.requestsUnit, empty: text.noRequests, items: toItems(stats.requests.byStatus, panel.requests.statuses) },
+    stats.crm?.leadsByStatus && { id: 'leads', title: text.leadsByStatus, unit: text.leadsUnit, empty: text.noLeads, items: toItems(stats.crm.leadsByStatus, crm.values) },
+    stats.commerce?.ordersByStatus && { id: 'orders', title: text.ordersByStatus, unit: text.ordersUnit, empty: text.noOrders, items: toItems(stats.commerce.ordersByStatus, crm.values) },
+    stats.appointments?.byStatus && {
+      id: 'appointments', title: text.appointmentsByStatus, unit: text.appointmentsUnit, empty: text.noAppointments,
+      items: toItems(stats.appointments.byStatus, { ...crm.values, ...crm.feminineValues }),
+    },
   ].filter((c): c is StatusChart => Boolean(c))
   return { lines, shares }
 }

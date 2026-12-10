@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { areaPath, linePath, niceMax, shares, ticks, xPercent, yPercent } from './charts'
+import { DONUT_CIRCUMFERENCE, donutArcs, areaPath, linePath, niceMax, shares, ticks, xPercent, yPercent } from './charts'
 
 describe('charts', () => {
   it('niceMax redondea hacia arriba a una cifra legible', () => {
@@ -30,5 +30,20 @@ describe('charts', () => {
     expect(shares([0, 0])).toEqual([0, 0])
     expect(shares([3, 0, 1])).toEqual([75, 0, 25])
     expect(shares([2, 1, 1, 1, 1, 1]).reduce((a, b) => a + b, 0)).toBe(100)
+  })
+})
+
+describe('donutArcs', () => {
+  it('reparte el anillo con huecos y salta las partes vacías', () => {
+    const arcs = donutArcs([1, 0, 1])
+    expect(arcs[1]).toBeNull()
+    const half = DONUT_CIRCUMFERENCE / 2
+    expect(arcs[0]!.offset).toBe(0)
+    expect(arcs[2]!.offset).toBeCloseTo(-half, 1)
+    expect(Number(arcs[0]!.dash.split(' ')[0])).toBeCloseTo(half - 1.6, 1)
+  })
+  it('una sola parte va completa y sin datos no hay trazos', () => {
+    expect(Number(donutArcs([5])[0]!.dash.split(' ')[0])).toBeCloseTo(DONUT_CIRCUMFERENCE, 1)
+    expect(donutArcs([0, 0])).toEqual([null, null])
   })
 })

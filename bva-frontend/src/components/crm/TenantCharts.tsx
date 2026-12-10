@@ -1,6 +1,6 @@
 import AdminCard from '../admin/AdminCard'
 import LineChart from '../ui/LineChart'
-import ShareBar from '../ui/ShareBar'
+import DonutChart from '../ui/DonutChart'
 import { shortDay, tenantCharts } from '../../hooks/useTenantStats'
 import type { TenantStats } from '../../services/crmService'
 import { crm } from '../../content/es'
@@ -33,7 +33,7 @@ export default function TenantCharts({ stats }: { stats: TenantStats }) {
         )}
         {shares.length > 0 && (
           <div className="grid gap-8 md:grid-cols-2">
-            {shares.map((chart) => <ShareBar key={chart.id} title={chart.title} items={chart.items} empty={chart.empty} />)}
+            {shares.map((chart) => <DonutChart key={chart.id} title={chart.title} unit={chart.unit} items={chart.items} empty={chart.empty} />)}
           </div>
         )}
       </div>

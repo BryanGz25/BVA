@@ -61,6 +61,16 @@ export type TenantOverview = {
   billing: { paidTotal: number; pendingPayments: number }
 }
 
+/** BVA como empresa: sus socios son los dueños de la empresa de plataforma. */
+export type PlatformCompany = {
+  id: Id
+  name: string
+  slug: string
+  status: ApiTenantStatus
+  primaryColor: string
+  partners: { id: Id; fullName: string; email: string; status: string; lastLoginAt: string | null }[]
+}
+
 export type TenantListFilters = { q: string; status: string; industry: string; plan: string; billing: string; sort: string; page: number }
 
 export type AdminActivity = {
@@ -122,7 +132,7 @@ export const fetchModuleCatalog = (signal?: AbortSignal) =>
 export function fetchTenants({ page, ...filters }: TenantListFilters, signal?: AbortSignal) {
   const query = new URLSearchParams({ page: String(page), limit: '25' })
   for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value)
-  return getJson<{ items: ApiTenant[]; total: number; page: number }>(`${base}/tenants?${query}`, { ...withCookie, signal })
+  return getJson<{ items: ApiTenant[]; total: number; page: number; platform?: PlatformCompany | null }>(`${base}/tenants?${query}`, { ...withCookie, signal })
 }
 
 export const fetchTenantDetail = (id: Id, signal?: AbortSignal) =>

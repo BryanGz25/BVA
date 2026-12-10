@@ -45,3 +45,27 @@ export function shares(values: readonly number[]): number[] {
   }
   return floors
 }
+
+/** Circunferencia del anillo de la dona (radio 40 en una caja de 100 × 100). */
+export const DONUT_CIRCUMFERENCE = 2 * Math.PI * 40
+/** Espacio entre partes de la dona, en unidades del anillo (≈ 2 px a tamaño normal). */
+const DONUT_GAP = 1.6
+
+/**
+ * Trazo de cada parte de la dona (`stroke-dasharray` y `stroke-dashoffset`), empezando arriba.
+ * Las partes vacías quedan en null. Con una sola parte el anillo va completo, sin hueco.
+ */
+export function donutArcs(values: readonly number[]): ({ dash: string; offset: number } | null)[] {
+  const total = values.reduce((sum, v) => sum + Math.max(0, v), 0)
+  if (total === 0) return values.map(() => null)
+  const filled = values.filter((v) => v > 0).length
+  const gap = filled > 1 ? DONUT_GAP : 0
+  let start = 0
+  return values.map((v) => {
+    if (!(v > 0)) return null
+    const length = (v / total) * DONUT_CIRCUMFERENCE
+    const arc = { dash: `${Math.max(0.01, length - gap).toFixed(2)} ${DONUT_CIRCUMFERENCE.toFixed(2)}`, offset: Number((-start).toFixed(2)) }
+    start += length
+    return arc
+  })
+}

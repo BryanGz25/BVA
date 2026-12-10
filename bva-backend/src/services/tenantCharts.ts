@@ -13,6 +13,8 @@ export const CHART_NEXT_DAYS = 14
 const ROW_CAP = 20_000
 
 const LEAD_STATUSES = ['new', 'contacted', 'qualified', 'won', 'lost'] as const
+const SALE_STATUSES = ['pending', 'paid', 'shipped', 'delivered', 'cancelled', 'refunded'] as const
+const APPOINTMENT_STATUSES = ['scheduled', 'confirmed', 'completed', 'cancelled', 'no_show'] as const
 
 export type DayPoint = { day: string; value: number }
 
@@ -48,6 +50,23 @@ export async function requestsByStatus(tenantId: string) {
 export async function leadsByStatus(tenantId: string) {
   const rows = (await Lead.count({ where: { tenantId }, group: ['status'] })) as unknown as { status: string; count: number }[]
   return byStatus(LEAD_STATUSES, rows)
+}
+
+type GroupRow = { status: string; count: number }
+
+/** Pedidos creados en los últimos 30 días, por estado. */
+export async function ordersByStatus(tenantId: string, today: string, timezone: string) {
+  const start = dayBounds(addDays(today, -(CHART_PAST_DAYS - 1)), timezone).start
+  const rows = (await Order.count({ where: { tenantId, createdAt: { [Op.gte]: start } }, group: ['status'] })) as unknown as GroupRow[]
+  return byStatus(SALE_STATUSES, rows)
+}
+
+/** Citas de los últimos 30 días (ya pasadas o de hoy), por cómo terminaron. */
+export async function appointmentsByStatus(tenantId: string, today: string, timezone: string) {
+  const start = dayBounds(addDays(today, -(CHART_PAST_DAYS - 1)), timezone).start
+  const end = dayBounds(today, timezone).end
+  const rows = (await Appointment.count({ where: { tenantId, startsAt: { [Op.gte]: start, [Op.lt]: end } }, group: ['status'] })) as unknown as GroupRow[]
+  return byStatus(APPOINTMENT_STATUSES, rows)
 }
 
 /** Ventas cobradas por día (en la zona horaria de la empresa) de los últimos 30 días. */
