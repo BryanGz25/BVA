@@ -16,7 +16,7 @@ const { initModels } = await import('../src/models/index.js')
 const { createApp } = await import('../src/app.js')
 const { parseWaha } = await import('../src/config/waha.js')
 const { setLlmClientForTests, syncAgentCatalog } = await import('../src/services/agentService.js')
-const { recoverWahaMessages, processWahaMessage, pruneWahaMessages, WAHA_MESSAGE_DAYS } = await import('../src/services/wahaService.js')
+const { recoverWahaMessages, processWahaMessage, pruneWahaMessages, takeTenantSlot, WAHA_CHAT_LIMITS, WAHA_MAX_AGE_MS, WAHA_MESSAGE_DAYS, WAHA_RUNS_PER_MINUTE } = await import('../src/services/wahaService.js')
 
 const sequelize = new Sequelize({ dialect: 'sqlite', storage: ':memory:', logging: false })
 const m = initModels(sequelize)
@@ -160,7 +160,8 @@ test('WAHA: los mensajes viejos se borran', async () => {
   assert.equal(await m.WahaMessage.count(), total - 1)
 })
 
-const incoming = (tenantId: string, messageId: string) => ({ tenantId, messageId, session: 'clinica', chatId: '50688881234@c.us', text: 'Consulta privada del cliente' })
+let chatSeq = 0
+const incoming = (tenantId: string, messageId: string, chatId = `5068800${String(++chatSeq).padStart(4, '0')}@c.us`) => ({ tenantId, messageId, session: 'clinica', chatId, text: 'Consulta privada del cliente' })
 
 test('C8: al arrancar retoma los pendientes una vez; los que quedaron procesando no se reenvían', async () => {
   const tenant = await m.Tenant.findOne({ where: { slug: 'clinica-waha' } })
@@ -178,7 +179,7 @@ test('C8: al arrancar retoma los pendientes una vez; los que quedaron procesando
   assert.equal(await statusOf('recover-old'), 'uncertain')
   assert.equal(await statusOf('recover-recent'), 'uncertain')
   const run = await m.AgentRun.findOne({ where: { tenantId: tenant!.id }, order: [['id', 'DESC']] })
-  assert.equal(run!.trigger, 'token')
+  assert.equal(run!.trigger, 'whatsapp')
   assert.equal(run!.promptTokens, 1)
   assert.equal(run!.inputSummary, 'Consulta recibida por WhatsApp')
   assert.equal(run!.output, null)
@@ -216,4 +217,57 @@ test('C8: cupo agotado pasa a review; regla fija funciona sin IA ni cupo; fallo 
   await quota!.reload()
   assert.equal(quota!.usedRuns, 0)
   setLlmClientForTests(llm)
+})
+
+test('WhatsApp: un chat que pasa su tope no gasta cupo; lo siguiente lo atiende una persona', async () => {
+  const tenant = await m.Tenant.findOne({ where: { slug: 'clinica-waha' } })
+  const tenantId = String(tenant!.id)
+  const quota = await m.AgentQuota.findOne({ where: { tenantId, agentCode: 'atencion' } })
+  await quota!.update({ usedRuns: 0, includedRuns: 1000 })
+  const chatId = '50677776666@c.us'
+  const sender = { sendText: async (msg: typeof sent[number]) => void sent.push(msg) }
+  const messages = Array.from({ length: WAHA_CHAT_LIMITS.perTenMinutes + 2 }, (_, i) => incoming(tenantId, `spam-${i}`, chatId))
+  for (const message of messages) await m.WahaMessage.create(message)
+  // Todos llegan seguidos, como en una ráfaga (el tope por empresa se prueba aparte, en memoria).
+  for (const message of messages) await processWahaMessage(waha, message, sender)
+  const statuses = await Promise.all(messages.map((message) => statusOf(message.messageId)))
+  assert.deepEqual(statuses, [...Array(WAHA_CHAT_LIMITS.perTenMinutes).fill('sent'), 'review', 'review'])
+  await quota!.reload()
+  assert.equal(quota!.usedRuns, WAHA_CHAT_LIMITS.perTenMinutes)
+  const run = await m.AgentRun.findOne({ where: { tenantId }, order: [['id', 'DESC']] })
+  assert.equal(run!.trigger, 'whatsapp')
+})
+
+test('WhatsApp: el cupo por minuto de la empresa no se pasa aunque lleguen muchos a la vez', () => {
+  const now = Date.now()
+  const results = Array.from({ length: WAHA_RUNS_PER_MINUTE + 5 }, () => takeTenantSlot('empresa-rafaga', now))
+  assert.equal(results.filter(Boolean).length, WAHA_RUNS_PER_MINUTE)
+  // Al minuto siguiente vuelve a haber cupo.
+  assert.equal(takeTenantSlot('empresa-rafaga', now + 61_000), true)
+})
+
+test('WhatsApp: un mensaje viejo (reconexión o reinicio) no se responde solo', async () => {
+  const tenant = await m.Tenant.findOne({ where: { slug: 'clinica-waha' } })
+  const before = sent.length
+  const sender = { sendText: async (msg: typeof sent[number]) => void sent.push(msg) }
+  const stale = { ...incoming(String(tenant!.id), 'stale-1'), receivedAt: new Date(Date.now() - WAHA_MAX_AGE_MS - 60_000) }
+  await m.WahaMessage.create(stale)
+  await processWahaMessage(waha, stale, sender)
+  assert.equal(await statusOf('stale-1'), 'review')
+
+  // Al arrancar: un pendiente que llegó antes de la caída tampoco se responde.
+  const old = await m.WahaMessage.create(incoming(String(tenant!.id), 'stale-2'))
+  await m.WahaMessage.update({ createdAt: new Date(Date.now() - 3_600_000) }, { where: { id: old.id }, silent: true })
+  await recoverWahaMessages(waha, sender)
+  assert.equal(await statusOf('stale-2'), 'review')
+  assert.equal(sent.length, before)
+})
+
+test('WhatsApp: sin API de envío el mensaje queda para una persona, no pendiente', async () => {
+  const tenant = await m.Tenant.findOne({ where: { slug: 'clinica-waha' } })
+  const noApi = parseWaha({ secret: SECRET, sessions: 'clinica:clinica-waha' }, false)!
+  const message = incoming(String(tenant!.id), 'no-api')
+  await m.WahaMessage.create(message)
+  await processWahaMessage(noApi, message)
+  assert.equal(await statusOf('no-api'), 'review')
 })

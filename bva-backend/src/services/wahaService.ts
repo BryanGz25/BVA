@@ -14,6 +14,45 @@ import { isBotPaused, isKnownOutgoing, recordOutgoing } from './wahaOutbox.js'
 
 /** Respuestas con IA por empresa y por minuto: un chat insistente no dispara el gasto. */
 export const WAHA_RUNS_PER_MINUTE = 20
+/**
+ * Mensajes por chat que el bot atiende con IA: así una sola persona (o alguien que quiera gastar el
+ * cupo de la empresa) no consume las ejecuciones pagadas. Lo que pasa del tope lo atiende una persona.
+ */
+export const WAHA_CHAT_LIMITS = Object.freeze({ perTenMinutes: 5, perDay: 20 })
+/** Un mensaje más viejo que esto no se responde solo (reconexiones, reinicios): lo ve una persona. */
+export const WAHA_MAX_AGE_MS = 15 * 60_000
+
+/**
+ * Cupo por minuto de cada empresa, en memoria. Revisar y anotar ocurre sin esperas (síncrono), así que
+ * una ráfaga de mensajes simultáneos no lo puede pasar. Supone un solo proceso de API, como en el VPS.
+ */
+const tenantSlots = new Map<string, number[]>()
+export function takeTenantSlot(tenantId: string, now = Date.now()): boolean {
+  const recent = (tenantSlots.get(tenantId) ?? []).filter((at) => at > now - 60_000)
+  const allowed = recent.length < WAHA_RUNS_PER_MINUTE
+  if (allowed) recent.push(now)
+  tenantSlots.set(tenantId, recent)
+  return allowed
+}
+
+/**
+ * ¿Este chat pasó su tope? Cuenta los mensajes entrantes del chat hasta este (por id, en el orden en
+ * que llegaron), así que en una ráfaga pasan los primeros y no depende de qué proceso termine antes.
+ */
+export async function chatOverLimit(message: WahaIncomingMessage, now = Date.now()): Promise<boolean> {
+  const row = await WahaMessage.findOne({ where: keyOf(message), attributes: ['id'] })
+  if (!row) return true
+  const upToThis = { tenantId: message.tenantId, chatId: message.chatId, direction: 'in' as const, id: { [Op.lte]: row.id } }
+  const [lastTenMinutes, lastDay] = await Promise.all([
+    WahaMessage.count({ where: { ...upToThis, createdAt: { [Op.gt]: new Date(now - 10 * 60_000) } } }),
+    WahaMessage.count({ where: { ...upToThis, createdAt: { [Op.gt]: new Date(now - 86_400_000) } } }),
+  ])
+  return lastTenMinutes > WAHA_CHAT_LIMITS.perTenMinutes || lastDay > WAHA_CHAT_LIMITS.perDay
+}
+
+/** Deja un mensaje pendiente para que lo atienda una persona (sin responderlo ni gastar cupo). */
+const leaveForPerson = (message: WahaIncomingMessage) =>
+  WahaMessage.update({ status: 'review' }, { where: { ...keyOf(message), status: 'pending' } })
 /** Los mensajes traen datos personales: no se guardan para siempre. */
 export const WAHA_MESSAGE_DAYS = 90
 /** Agente cuya licencia habilita las respuestas por WhatsApp. */
@@ -61,7 +100,7 @@ export function createWahaInbox(config: WahaConfig, onStored: (message: WahaInco
         logger.warn('mensaje de WhatsApp descartado por identificador demasiado largo', { tenantId: message.tenantId })
         return 'duplicate'
       }
-      const { fromMe = false, media = false, contactName = null, ...base } = message
+      const { fromMe = false, media = false, contactName = null, receivedAt = new Date(), ...base } = message
       if (fromMe && (await isKnownOutgoing({ ...base, tenantId: base.tenantId }))) return 'duplicate'
       try {
         await WahaMessage.create({
@@ -76,7 +115,7 @@ export function createWahaInbox(config: WahaConfig, onStored: (message: WahaInco
         if (error instanceof UniqueConstraintError) return 'duplicate'
         throw error
       }
-      if (!fromMe && !media) onStored(base)
+      if (!fromMe && !media) onStored({ ...base, receivedAt })
       return 'stored'
     },
   }
@@ -136,8 +175,12 @@ export function createWahaStore(config: WahaConfig): WahaAutomationStore {
     authorize: (tenantId, session) => authorize(config, tenantId, session),
     listRules: async (tenantId) => (await WahaRule.findAll({ where: { tenantId }, order: [['id', 'ASC']] })).map((r) => ({ id: String(r.id), contains: r.contains, reply: r.reply })),
     async beginRun(message) {
-      const recent = await AgentRun.count({ where: { tenantId: message.tenantId, trigger: 'token', executedAt: { [Op.gt]: new Date(Date.now() - 60_000) } } })
-      if (recent >= WAHA_RUNS_PER_MINUTE) return false
+      // Tope por chat (de la base) y después el de la empresa (en memoria, sin esperas en medio).
+      if (await chatOverLimit(message)) {
+        logger.info('chat de WhatsApp sobre su tope: lo atiende una persona', { tenantId: message.tenantId })
+        return false
+      }
+      if (!takeTenantSlot(message.tenantId)) return false
       const tenant = await Tenant.findByPk(message.tenantId)
       if (tenant && isPlatformTenant(tenant)) {
         reservation = null
@@ -156,7 +199,7 @@ export function createWahaStore(config: WahaConfig): WahaAutomationStore {
     async recordRun(message, result, durationMs) {
       try {
         const agent = await Agent.findOne({ where: { code: AGENT_CODE } })
-        await AgentRun.create({ tenantId: message.tenantId, agentId: agent!.id, trigger: 'token',
+        await AgentRun.create({ tenantId: message.tenantId, agentId: agent!.id, trigger: 'whatsapp',
           inputSummary: 'Consulta recibida por WhatsApp', result: result?.result ?? 'error',
           steps: result?.steps ?? 0, promptTokens: result?.usage.promptTokens ?? 0,
           completionTokens: result?.usage.completionTokens ?? 0, cacheHitTokens: result?.usage.cacheHitTokens ?? 0, durationMs,
@@ -180,13 +223,24 @@ export function createWahaStore(config: WahaConfig): WahaAutomationStore {
 }
 
 /**
- * Sin API de WAHA queda pendiente. Las reglas no necesitan IA; sin proveedor o cupo,
+ * Sin API de WAHA, mensaje viejo o chat sobre su tope: queda para una persona. Las reglas no necesitan IA; sin proveedor o cupo,
  * la consulta que necesita IA queda en review para una persona.
  */
 export async function processWahaMessage(config: WahaConfig, message: WahaIncomingMessage, sender?: WahaSender): Promise<void> {
   const client = sender ?? (config.api ? createWahaClient(config.api) : null)
   const llm = getLlmClient()
-  if (!client) return
+  // Sin API de WAHA no se puede responder: queda para una persona (así no se dispara días después,
+  // cuando se configure el envío).
+  if (!client) {
+    await leaveForPerson(message)
+    return
+  }
+  // Mensaje viejo (reconexión de WAHA o reinicio): responderlo ahora confundiría al cliente.
+  if (Date.now() - (message.receivedAt ?? new Date()).getTime() > WAHA_MAX_AGE_MS) {
+    await leaveForPerson(message)
+    logger.info('mensaje de WhatsApp viejo: lo atiende una persona', { tenantId: message.tenantId })
+    return
+  }
   // Una persona tomó la conversación: el mensaje queda para ella y el bot no responde.
   if (await isBotPaused(message.tenantId, message.chatId)) {
     await WahaMessage.update({ status: 'disabled' }, { where: { ...keyOf(message), status: 'pending' } })
@@ -221,5 +275,11 @@ export async function pruneWahaMessages(days = WAHA_MESSAGE_DAYS): Promise<numbe
 export async function recoverWahaMessages(config: WahaConfig, sender?: WahaSender): Promise<void> {
   await WahaMessage.update({ status: 'uncertain' }, { where: { status: 'processing' } })
   const messages = await WahaMessage.findAll({ where: { status: 'pending', direction: 'in' }, order: [['id', 'ASC']] })
-  for (const message of messages) await processWahaMessage(config, { tenantId: String(message.tenantId), session: message.session, messageId: message.messageId, chatId: message.chatId, text: message.text }, sender)
+  for (const message of messages) {
+    await processWahaMessage(config, {
+      tenantId: String(message.tenantId), session: message.session, messageId: message.messageId, chatId: message.chatId, text: message.text,
+      // Cuándo llegó a BVA: si el servidor estuvo caído más de WAHA_MAX_AGE_MS, ya no se responde solo.
+      receivedAt: message.createdAt,
+    }, sender)
+  }
 }

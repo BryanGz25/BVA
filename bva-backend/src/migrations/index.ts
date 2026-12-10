@@ -3,7 +3,7 @@ import { DeletionRequest, ReceivedInvoice, SecurityBlock } from '../models/index
 import { USER_AREAS } from '../models/User.js'
 import { WAHA_SENDERS, WahaRule } from '../models/waha.js'
 import { DispatchStop } from '../models/logistics.js'
-import { LICENSE_SOURCES } from '../models/agents.js'
+import { AGENT_RUN_TRIGGERS, LICENSE_SOURCES } from '../models/agents.js'
 
 /**
  * Migraciones versionadas. `sequelize.sync()` crea tablas que faltan pero nunca altera las que ya
@@ -135,6 +135,18 @@ export const MIGRATIONS: readonly Migration[] = [
       await addColumn(q, 'super_admins', 'totp_last_step', { type: DataTypes.BIGINT, allowNull: true })
       await addColumn(q, 'users', 'google_sub', { type: DataTypes.STRING(64), allowNull: true, defaultValue: null })
       await addIndex(q, 'users', 'ix_users_google_sub', ['google_sub'])
+    },
+  },
+  {
+    id: '2026-12-10-01-origen-whatsapp',
+    up: async (q) => {
+      // Las respuestas del bot de WhatsApp dejan de anotarse como «token»: amplía la lista de orígenes.
+      if (!(await hasTable(q, 'agent_runs'))) return
+      const column = (await q.describeTable('agent_runs')).trigger
+      // Solo MySQL guarda la lista en la columna (ENUM); en otras bases el tipo es texto y no hace falta.
+      if (column && column.type.toLowerCase().startsWith('enum(') && !column.type.includes('whatsapp')) {
+        await q.changeColumn('agent_runs', 'trigger', { type: DataTypes.ENUM(...AGENT_RUN_TRIGGERS), allowNull: false })
+      }
     },
   },
 ]

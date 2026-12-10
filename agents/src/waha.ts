@@ -12,6 +12,8 @@ export interface WahaIncomingMessage {
   media?: boolean
   /** Nombre del contacto según WhatsApp, si viene. */
   contactName?: string | null
+  /** Cuándo lo recibió WhatsApp (marca de WAHA) o, si no viene, cuándo llegó a BVA. Sirve para no responder mensajes viejos. */
+  receivedAt?: Date
 }
 
 export interface WahaReceiveOptions {
@@ -59,7 +61,7 @@ export async function receiveWahaWebhook(
   if (event.event !== 'message' && !(all && event.event === 'message.any')) return 'ignored'
   if (!hasText(event.session) || !isRecord(event.payload)) return 'invalid'
 
-  const { id, from, to, fromMe, body, hasMedia } = event.payload
+  const { id, from, to, fromMe, body, hasMedia, timestamp } = event.payload
   if (typeof fromMe !== 'boolean') return 'invalid'
   if (fromMe && !all) return 'ignored'
   const media = all && !hasText(body) && hasMedia === true
@@ -76,6 +78,7 @@ export async function receiveWahaWebhook(
     messageId: id,
     chatId,
     text: media ? WAHA_MEDIA_TEXT : (body as string),
+    receivedAt: receivedAtOf(timestamp),
     ...(all ? { fromMe, media, contactName: fromMe ? null : contactNameOf(event.payload) } : {}),
   })
 }
@@ -119,4 +122,12 @@ function hasText(value: unknown): value is string {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/** Marca de tiempo de WhatsApp (segundos desde 1970). Una marca ausente o absurda se toma como ahora. */
+function receivedAtOf(timestamp: unknown): Date {
+  const now = Date.now()
+  const ms = typeof timestamp === 'number' && Number.isFinite(timestamp) ? timestamp * 1000 : NaN
+  // Una marca del futuro (reloj desfasado) no puede hacer que un mensaje viejo parezca nuevo ni al revés.
+  return Number.isNaN(ms) || ms > now + 60_000 || ms < 0 ? new Date(now) : new Date(ms)
 }
