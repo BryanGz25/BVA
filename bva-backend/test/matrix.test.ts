@@ -143,6 +143,9 @@ test('suscripciones: una vigente por empresa, pagos que renuevan una sola vez e 
   const id = created.body.subscription.id
   const pay = (body: object) => api('POST', `/admin/subscriptions/${id}/payments`, 'sa', body)
   assert.equal((await pay({ amount: 0, method: 'sinpe' })).status, 400)
+  // Solo SINPE Móvil o transferencia bancaria.
+  assert.equal((await pay({ amount: 30000, method: 'card' })).status, 400)
+  assert.equal((await pay({ amount: 30000, method: 'cash' })).status, 400)
   assert.equal((await pay({ amount: 30000, method: 'sinpe', status: 'pending', renew: true })).status, 400)
   const pending = await pay({ amount: 30000, method: 'sinpe', status: 'pending', reference: 'C-1', paidOn: today })
   assert.equal(pending.status, 201)
@@ -167,7 +170,7 @@ test('suscripciones: una vigente por empresa, pagos que renuevan una sola vez e 
 
   const cancelled = await api('PATCH', `/admin/subscriptions/${id}`, 'sa', { status: 'cancelled' })
   assert.ok(cancelled.body.subscription.cancelledAt)
-  assert.equal((await pay({ amount: 1, method: 'cash', renew: true })).status, 409)
+  assert.equal((await pay({ amount: 1, method: 'transfer', renew: true })).status, 409)
   assert.equal((await api('POST', '/admin/subscriptions', 'sa', input)).status, 201)
   assert.equal((await api('PATCH', `/admin/subscriptions/${id}`, 'sa', { status: 'active' })).status, 409)
   assert.equal(addCycle('2026-01-31', 'monthly'), '2026-02-28')

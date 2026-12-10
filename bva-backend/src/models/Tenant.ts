@@ -8,6 +8,7 @@ import {
   type Sequelize,
 } from 'sequelize'
 import { primaryKey, CURRENCY, type Id } from './shared.js'
+import { DECOR_MODES, type DecorMode } from '../config/decor.js'
 
 export const TENANT_INDUSTRIES = ['services', 'health', 'tourism', 'ecommerce', 'other'] as const
 export const TENANT_STATUSES = ['trial', 'active', 'suspended', 'cancelled'] as const
@@ -34,6 +35,16 @@ export class Tenant extends Model<InferAttributes<Tenant>, InferCreationAttribut
    * (`BVA_PLATFORM_TENANT_SLUG`), ver `services/platformTenant.ts`.
    */
   declare isPlatform: CreationOptional<boolean>
+  /** Datos legales y de cobro (factura electrónica): razón social, cédula jurídica o física. */
+  declare legalName: CreationOptional<string | null>
+  declare legalId: CreationOptional<string | null>
+  declare phone: CreationOptional<string | null>
+  declare billingEmail: CreationOptional<string | null>
+  declare address: CreationOptional<string | null>
+  /** Por qué se suspendió o canceló (lo ve BVA). */
+  declare statusReason: CreationOptional<string | null>
+  /** Decoración de temporada de su página pública (`config/decor.ts`). */
+  declare decor: CreationOptional<DecorMode>
   declare createdAt: CreationOptional<Date>
   declare updatedAt: CreationOptional<Date>
 
@@ -69,6 +80,13 @@ export function initTenant(sequelize: Sequelize): void {
       currency: CURRENCY,
       status: { type: DataTypes.ENUM(...TENANT_STATUSES), allowNull: false, defaultValue: 'trial' },
       isPlatform: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+      legalName: { type: DataTypes.STRING(150), allowNull: true },
+      legalId: { type: DataTypes.STRING(30), allowNull: true },
+      phone: { type: DataTypes.STRING(30), allowNull: true },
+      billingEmail: { type: DataTypes.STRING(254), allowNull: true },
+      address: { type: DataTypes.STRING(300), allowNull: true },
+      statusReason: { type: DataTypes.STRING(300), allowNull: true },
+      decor: { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'off', validate: { isIn: [[...DECOR_MODES]] } },
       createdAt: DataTypes.DATE(3),
       updatedAt: DataTypes.DATE(3),
     },

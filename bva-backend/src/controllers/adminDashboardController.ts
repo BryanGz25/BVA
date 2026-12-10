@@ -1,23 +1,28 @@
 import type { Request, Response } from 'express'
 import { Op } from 'sequelize'
-import { AgentOrder, AgentSubscription, DeletionRequest, Subscription, SubscriptionPayment, Tenant } from '../models/index.js'
+import { AgentOrder, AgentSubscription, DeletionRequest, Subscription, SubscriptionPayment, SupportTicket, Tenant } from '../models/index.js'
 import { AiAgent, Campaign, ClientRequest } from '../models/platform.js'
 import { AuditLog, LoginAttempt, SecurityBlock, Session } from '../models/security.js'
 import { config } from '../config/env.js'
 import { dueWhere } from '../services/billingService.js'
+import { readSetting } from '../services/platformSettings.js'
 import { withTenantNames } from '../utils/names.js'
 import { todayIn } from '../utils/tenantData.js'
+import { bvaRequestsWhere } from './adminRequestController.js'
 
 /** Lo que espera una acción del super administrador, además de solicitudes y bloqueos. */
 async function attention() {
-  const [pendingPayments, graceSubscriptions, expiredSubscriptions, pendingDeletions, agentOrdersInReview] = await Promise.all([
+  const { firstResponseHours } = await readSetting('support')
+  const [pendingPayments, graceSubscriptions, expiredSubscriptions, pendingDeletions, agentOrdersInReview, openTickets, overdueTickets] = await Promise.all([
     SubscriptionPayment.count({ where: { status: 'pending' } }),
     Subscription.count({ where: dueWhere('grace') }),
     Subscription.count({ where: dueWhere('expired') }),
     DeletionRequest.count({ where: { status: 'pending' } }),
     AgentOrder.count({ where: { status: 'review' } }),
+    SupportTicket.count({ where: { status: 'open' } }),
+    SupportTicket.count({ where: { status: 'open', awaitingSince: { [Op.lte]: new Date(Date.now() - firstResponseHours * 3_600_000) } } }),
   ])
-  return { pendingPayments, graceSubscriptions, expiredSubscriptions, pendingDeletions, agentOrdersInReview }
+  return { pendingPayments, graceSubscriptions, expiredSubscriptions, pendingDeletions, agentOrdersInReview, openTickets, overdueTickets }
 }
 
 /**
@@ -45,11 +50,13 @@ export async function dashboard(_req: Request, res: Response): Promise<void> {
   const dayAgo = new Date(now.getTime() - 86_400_000)
   const idleCutoff = new Date(now.getTime() - config.session.idleMs)
 
+  const ownRequests = await bvaRequestsWhere()
   const [tenants, newRequests, openRequests, activeCampaigns, activeAgents, activeBlocks, openSessions, failedLogins24h, logins24h, recent] =
     await Promise.all([
-      Tenant.findAll({ attributes: ['status'] }),
-      ClientRequest.count({ where: { status: 'new' } }),
-      ClientRequest.count({ where: { status: { [Op.in]: ['new', 'in_progress'] } } }),
+      // Solo clientes: BVA (la empresa de plataforma) no se cuenta como una empresa más.
+      Tenant.findAll({ attributes: ['status'], where: { isPlatform: false } }),
+      ClientRequest.count({ where: { ...ownRequests, status: 'new' } }),
+      ClientRequest.count({ where: { ...ownRequests, status: { [Op.in]: ['new', 'in_progress'] } } }),
       Campaign.count({ where: { status: 'active', startsAt: { [Op.lte]: now }, endsAt: { [Op.gte]: now } } }),
       AiAgent.count({ where: { status: 'active' } }),
       SecurityBlock.count({ where: { releasedAt: null } }),

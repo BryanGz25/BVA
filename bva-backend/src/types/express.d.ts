@@ -8,6 +8,8 @@ export type AuthUser = {
   sessionId: string
   /** Correo, para la bitácora. */
   label: string
+  /** Solo super administrador: su rol dentro del equipo de BVA (se relee en cada petición). */
+  adminRole?: 'owner' | 'support' | 'finance' | 'readonly'
 }
 
 /**

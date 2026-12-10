@@ -354,6 +354,22 @@ test('solicitudes: el formulario público alimenta el CRM y el super administrad
   assert.equal(detail.notes.length, 1)
 })
 
+test('solicitudes: lo que le piden a una empresa desde su página no lo ve BVA', async () => {
+  const admin = await adminCookie()
+  const t = await makeTenant(admin, 'confidencial')
+  const body = { name: 'Marta Solís', email: 'marta@correo.cr', message: 'Cita para el lunes', consent: true, tenantSlug: t.slug }
+  assert.equal((await call('POST', '/requests', { body, ip: '10.9.3.1' })).status, 201)
+  const list = (await call('GET', '/admin/requests?q=marta', { cookie: admin })).body
+  assert.equal(list.items.length, 0)
+  // Ni filtrando por la empresa ni abriéndola por id.
+  const filtered = (await call('GET', `/admin/requests?tenantId=${t.id}`, { cookie: admin })).body.items as Array<{ tenantId: unknown }>
+  assert.ok(filtered.every((i) => i.tenantId === null))
+  const owner = (await tenantLogin(t, t.ownerPassword, '10.9.3.2')).cookie
+  const own = (await call('GET', '/tenant/requests', { cookie: owner })).body.items as Array<{ id: number; email: string }>
+  assert.equal(own[0]?.email, 'marta@correo.cr')
+  assert.equal((await call('GET', `/admin/requests/${own[0].id}`, { cookie: admin })).status, 404)
+})
+
 test('seguimiento: la compra exige términos, entrega un código y solo se consulta con código y correo', async () => {
   const admin = await adminCookie()
   const body = { name: 'Luis Mora', email: 'luis@correo.cr', message: 'Plan modular: citas e inventario', offering: 'modular', consent: true, intent: 'purchase', privacyVersion: '2026-11-30', termsVersion: '2026-11-30' }

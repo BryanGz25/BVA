@@ -31,6 +31,7 @@ export async function getSite(req: Request, res: Response): Promise<void> {
     industry: tenant.industry,
     primaryColor: tenant.primaryColor,
     logoUrl: tenant.logoUrl,
+    decor: tenant.decor,
     modules,
     promotions: campaigns.map((item) => ({
       id: item.id,

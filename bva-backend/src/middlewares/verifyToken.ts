@@ -16,10 +16,10 @@ const unauthorized = (res: Response, message = 'La sesión no es válida o expir
 }
 
 /** Cuenta dueña de la sesión, si sigue activa (y su empresa también). */
-async function loadAccount(session: Session): Promise<Pick<AuthUser, 'role' | 'label'> | null> {
+async function loadAccount(session: Session): Promise<Pick<AuthUser, 'role' | 'label' | 'adminRole'> | null> {
   if (session.kind === 'super_admin') {
     const admin = await SuperAdmin.findByPk(session.subjectId)
-    return admin && admin.status === 'active' ? { role: 'super_admin', label: admin.email } : null
+    return admin && admin.status === 'active' ? { role: 'super_admin', label: admin.email, adminRole: admin.adminRole ?? 'owner' } : null
   }
   if (session.tenantId == null) return null
   const user = await User.findOne({ where: { id: session.subjectId, tenantId: session.tenantId } })

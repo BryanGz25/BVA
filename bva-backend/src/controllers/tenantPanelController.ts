@@ -29,6 +29,7 @@ export async function getMyTenant(req: Request, res: Response): Promise<void> {
       industry: tenant.industry,
       primaryColor: tenant.primaryColor,
       logoUrl: tenant.logoUrl,
+      decor: tenant.decor,
       createdAt: tenant.createdAt,
     },
     modules: await TenantModule.enabledKeys(tenantId),

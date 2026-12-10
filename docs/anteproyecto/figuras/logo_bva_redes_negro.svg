@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <title>BVA Business Solutions · avatar de redes (versión negra)</title>
+  <rect width="1080" height="1080" fill="#0A0A0B"/>
+  <g transform="translate(83.22 85.57) scale(14.2009)">
+    <rect x="12" y="10" width="9" height="44" rx="3" fill="#FFFFFF"/>
+    <path d="M21 10 L44 21 L21 32 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M21 32 L49 43 L21 54 Z" fill="#2F5BFF" stroke="#2F5BFF" stroke-width="3" stroke-linejoin="round"/>
+  </g>
+</svg>

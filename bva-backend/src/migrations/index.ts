@@ -149,6 +149,36 @@ export const MIGRATIONS: readonly Migration[] = [
       }
     },
   },
+  {
+    // Ficha de la empresa en el panel de BVA: datos legales y de cobro, y el motivo de su estado.
+    id: '2026-12-09-01-empresa-datos-legales',
+    up: async (q) => {
+      await addColumn(q, 'tenants', 'legal_name', { type: DataTypes.STRING(150), allowNull: true })
+      await addColumn(q, 'tenants', 'legal_id', { type: DataTypes.STRING(30), allowNull: true })
+      await addColumn(q, 'tenants', 'phone', { type: DataTypes.STRING(30), allowNull: true })
+      await addColumn(q, 'tenants', 'billing_email', { type: DataTypes.STRING(254), allowNull: true })
+      await addColumn(q, 'tenants', 'address', { type: DataTypes.STRING(300), allowNull: true })
+      await addColumn(q, 'tenants', 'status_reason', { type: DataTypes.STRING(300), allowNull: true })
+    },
+  },
+  {
+    // Equipo de BVA: rol de cada administrador (el segundo factor es el de 2026-12-09-01-mfa-y-google).
+    id: '2026-12-09-02-equipo-roles-2fa',
+    up: async (q) => {
+      await addColumn(q, 'super_admins', 'admin_role', {
+        type: DataTypes.ENUM('owner', 'support', 'finance', 'readonly'),
+        allowNull: false,
+        defaultValue: 'owner',
+      })
+    },
+  },
+  {
+    // Decoración de temporada de la página de cada empresa (apagada hasta que la elija).
+    id: '2026-12-10-01-decoracion',
+    up: async (q) => {
+      await addColumn(q, 'tenants', 'decor', { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'off' })
+    },
+  },
 ]
 
 class SchemaMigration extends Model {

@@ -3,14 +3,13 @@ import { partial, type FieldRule } from '../middlewares/validateRequest.js'
 import { REQUEST_STATUSES, REQUEST_TYPES } from '../models/platform.js'
 import { optionalRefId } from '../utils/tenantData.js'
 import { oneOf, text } from '../utils/validate.js'
-import { pageSchema, queryId, queryOneOf, queryString, someChange } from './common.js'
+import { pageSchema, queryOneOf, queryString, someChange } from './common.js'
 
-/** GET /admin/requests?type=&status=&tenantId=&q=&page= */
+/** GET /admin/requests?type=&status=&q=&page= (solo las hechas a BVA) */
 export const requestListSchema = {
   ...pageSchema,
   type: queryOneOf(REQUEST_TYPES, 'Tipo'),
   status: queryOneOf(REQUEST_STATUSES, 'Estado'),
-  tenantId: queryId('Empresa'),
   q: queryString(),
 }
 

@@ -22,6 +22,8 @@ import { SubscriptionPayment, initBilling } from './billing.js'
 import { LegalDocument, PlatformNote, ReceivedInvoice, initPlatformContent } from './platformContent.js'
 import { SocialPost, initSocial } from './social.js'
 import { StoredFile, initFiles } from './files.js'
+import { EmailBroadcast, PageVisit, initAnalytics } from './analytics.js'
+import { PlatformSetting, SupportMessage, SupportTicket, initSupport } from './support.js'
 import {
   AgentOrder, AgentPayment, AgentProduct, AgentQuota, AgentSubscription, AgentTrial, PaymentCustomer, PaymentEvent, initAgentCommerce,
 } from './agentCommerce.js'
@@ -39,6 +41,8 @@ export { RequestAssignment, TenantRequestNote }
 export { WahaChat, WahaMessage, WahaRule, WahaSession }
 export { SubscriptionPayment, PlatformNote, LegalDocument, ReceivedInvoice, SocialPost, StoredFile }
 export { AgentOrder, AgentPayment, AgentProduct, AgentQuota, AgentSubscription, AgentTrial, PaymentCustomer, PaymentEvent }
+export { EmailBroadcast, PageVisit }
+export { PlatformSetting, SupportMessage, SupportTicket }
 export { ValidationError } from './User.js'
 
 /**
@@ -72,6 +76,8 @@ export function initModels(connection: Sequelize) {
   initLoginChallenges(connection)
   initOauthFlows(connection)
   initMfaRecoveryCodes(connection)
+  initAnalytics(connection)
+  initSupport(connection)
 
   const restrict = { onDelete: 'RESTRICT', onUpdate: 'CASCADE' } as const
 
@@ -93,6 +99,7 @@ export function initModels(connection: Sequelize) {
   ownedByTenant(Order)
   ownedByTenant(OrderItem)
   ownedByTenant(InventoryLog)
+  PageVisit.belongsTo(Tenant, { foreignKey: 'tenantId', ...restrict })
 
   Lead.belongsTo(Customer, { foreignKey: 'customerId', ...restrict })
   Lead.belongsTo(User, { as: 'assignee', foreignKey: 'assignedTo', ...restrict })
@@ -215,6 +222,13 @@ export function initModels(connection: Sequelize) {
   SocialPost.belongsTo(User, { as: 'approver', foreignKey: 'approvedBy', ...restrict })
   ownedByTenant(StoredFile)
   StoredFile.belongsTo(User, { as: 'uploader', foreignKey: 'uploadedBy', ...restrict })
+  // Soporte: tickets de las empresas a BVA con su hilo de mensajes.
+  ownedByTenant(SupportTicket)
+  SupportTicket.belongsTo(User, { as: 'requester', foreignKey: 'createdBy', ...restrict })
+  SupportTicket.belongsTo(SuperAdmin, { as: 'assignee', foreignKey: 'assignedTo', ...restrict })
+  SupportTicket.hasMany(SupportMessage, { as: 'messages', foreignKey: 'ticketId', ...restrict })
+  SupportMessage.belongsTo(SupportTicket, { foreignKey: 'ticketId', ...restrict })
+  PlatformSetting.belongsTo(SuperAdmin, { as: 'editor', foreignKey: 'updatedBy', ...restrict })
 
   return {
     Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment, Property, Booking, Product, Order, OrderItem, InventoryLog,
@@ -223,6 +237,7 @@ export function initModels(connection: Sequelize) {
     Consent, PasswordResetToken, LoginChallenge, OauthFlow, MfaRecoveryCode, RequestAssignment, TenantRequestNote,
     WahaRule, WahaMessage, WahaSession, WahaChat, SubscriptionPayment, PlatformNote, LegalDocument, ReceivedInvoice, SocialPost, StoredFile,
     AgentProduct, AgentOrder, AgentSubscription, AgentPayment, PaymentEvent, AgentQuota, AgentTrial, PaymentCustomer,
+    PageVisit, EmailBroadcast, SupportTicket, SupportMessage, PlatformSetting,
   }
 }
 
