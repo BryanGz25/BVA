@@ -69,7 +69,9 @@
   --animate-sweep: sweep 1.2s ease-in-out infinite;
   /* Decoración de temporada: figuras que caen, guirnalda que se mece y luces que titilan. */
   --animate-decor-fall: decor-fall 15s linear infinite;
-  --animate-decor-sway: decor-sway 6s ease-in-out infinite;
+  --animate-decor-flag: decor-flag 4s ease-in-out infinite;
+  --animate-decor-glow: decor-glow 2.6s ease-in-out infinite;
+  --animate-decor-flip: decor-flip 3.2s linear infinite;
   --animate-decor-twinkle: decor-twinkle 1.6s ease-in-out infinite;
 
   @keyframes decor-fall {
@@ -86,13 +88,29 @@
       transform: translate3d(4vw, 105vh, 0) rotate(320deg);
     }
   }
-  @keyframes decor-sway {
+  /* Vaivén de péndulo: cada adorno gira apenas alrededor del punto del que cuelga. */
+  @keyframes decor-flag {
     0%,
     100% {
-      transform: rotate(-0.4deg);
+      transform: rotate(-4deg);
     }
     50% {
-      transform: rotate(0.4deg);
+      transform: rotate(4deg);
+    }
+  }
+  @keyframes decor-glow {
+    0%,
+    100% {
+      opacity: 0.35;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  /* Confeti, pétalos y hojas: dan vueltas en 3D mientras caen. */
+  @keyframes decor-flip {
+    to {
+      transform: rotate3d(1, 0.4, 0.2, 360deg);
     }
   }
   @keyframes decor-twinkle {

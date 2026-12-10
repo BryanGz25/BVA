@@ -1,78 +1,60 @@
-import { useId, type ReactNode } from 'react'
+import { useId, type ComponentType } from 'react'
+import DecorDefs, { decorIds } from './DecorDefs'
+import { Flower, Heart, Light, Pennant, Pumpkin, Star, type OrnamentProps } from './DecorOrnaments'
+import { GARLAND_LENGTH, spots, wireAngle, wirePath, wireY } from '../../utils/decorGeometry'
 import type { GarlandShape, SeasonStyle } from '../../config/seasonalDecor'
 
-/** Ancho y alto de un tramo de guirnalda; el patrón lo repite a todo el ancho de la pantalla. */
-const W = 360
-const H = 44
-/** Largo de cada curva del hilo: el tramo tiene tres. */
-const SAG = 120
-/** 12 adornos por tramo: así 3 o 4 colores se alternan sin repetir dos iguales seguidos. */
-const SPOTS = Array.from({ length: 12 }, (_, i) => 15 + 30 * i)
-const hangY = (x: number) => 4 + Math.sin(((x % SAG) / SAG) * Math.PI) * 6
-
-/** Un adorno de la guirnalda en (x, y), con su color. */
-function Ornament({ shape, x, y, color }: { shape: GarlandShape; x: number; y: number; color: string }) {
-  const edge = '#9CA3AF'
-  switch (shape) {
-    case 'pennants':
-      return <polygon points={`${x - 10},${y} ${x + 10},${y} ${x},${y + 24}`} fill={color} stroke={edge} strokeWidth="0.6" />
-    case 'lights':
-      return (
-        <g>
-          <rect x={x - 2.5} y={y} width="5" height="4" rx="1" fill="#374151" />
-          <ellipse cx={x} cy={y + 11} rx="5" ry="7.5" fill={color} />
-          <ellipse cx={x - 1.6} cy={y + 8.5} rx="1.4" ry="2.4" fill="#FFFFFF" opacity="0.55" />
-        </g>
-      )
-    case 'hearts':
-      return <path transform={`translate(${x - 8} ${y + 2}) scale(1.15)`} d="M0 4C0-1 7-1 7 4C7-1 14-1 14 4C14 9 7 12 7 15C7 12 0 9 0 4Z" fill={color} />
-    case 'flowers':
-      return (
-        <g transform={`translate(${x} ${y + 12})`}>
-          {[0, 72, 144, 216, 288].map((a) => <circle key={a} cx={Math.cos((a * Math.PI) / 180) * 5} cy={Math.sin((a * Math.PI) / 180) * 5} r="4" fill={color} />)}
-          <circle r="3" fill="#FACC15" />
-        </g>
-      )
-    case 'stars':
-      return <polygon transform={`translate(${x} ${y + 12})`} points="0,-10 2.9,-3.1 10,-3.1 4.3,1.6 6.5,9 0,4.6 -6.5,9 -4.3,1.6 -10,-3.1 -2.9,-3.1" fill={color} />
-    case 'pumpkins':
-      return (
-        <g transform={`translate(${x} ${y + 13})`}>
-          <rect x="-1" y="-11" width="2.5" height="4" rx="1" fill="#15803D" />
-          <ellipse rx="9" ry="7.5" fill={color} />
-          <path d="M-3-7Q-5 0-3 7M3-7Q5 0 3 7" stroke="#00000033" strokeWidth="1" fill="none" />
-        </g>
-      )
-  }
-}
-
-/** Un patrón SVG con el hilo y los adornos de un tramo; `shift` corre los colores (para titilar). */
-function Pattern({ id, style, shift, children }: { id: string; style: SeasonStyle; shift: number; children?: ReactNode }) {
-  return (
-    <pattern id={id} width={W} height={H} patternUnits="userSpaceOnUse">
-      <path d={`M0 4 Q${SAG / 2} 16 ${SAG} 4 T${SAG * 2} 4 T${W} 4`} stroke={style.string} strokeWidth="1.2" fill="none" />
-      {SPOTS.map((x, i) => (
-        <Ornament key={x} shape={style.shape} x={x} y={hangY(x)} color={style.colors[(i + shift) % style.colors.length]!} />
-      ))}
-      {children}
-    </pattern>
-  )
+/**
+ * Cómo se arma cada guirnalda: separación entre adornos, largo y caída de cada curva del hilo,
+ * grosor del hilo, si lleva torsión (cordón) y si el adorno sigue la inclinación del hilo.
+ */
+const LAYOUT: Record<GarlandShape, { spacing: number; period: number; sag: number; width: number; twist: boolean; tilt: boolean; Ornament: ComponentType<OrnamentProps> }> = {
+  lights: { spacing: 42, period: 168, sag: 7, width: 1.7, twist: true, tilt: false, Ornament: Light },
+  pennants: { spacing: 40, period: 240, sag: 9, width: 2.4, twist: true, tilt: true, Ornament: Pennant },
+  stars: { spacing: 56, period: 280, sag: 5, width: 1, twist: false, tilt: false, Ornament: Star },
+  hearts: { spacing: 46, period: 230, sag: 6, width: 1, twist: false, tilt: false, Ornament: Heart },
+  flowers: { spacing: 40, period: 200, sag: 6, width: 2.6, twist: true, tilt: false, Ornament: Flower },
+  pumpkins: { spacing: 62, period: 248, sag: 7, width: 1.3, twist: false, tilt: false, Ornament: Pumpkin },
 }
 
 /**
- * Guirnalda que cruza todo el ancho (se adapta sola: el patrón se repite). En Navidad hay una
- * segunda capa con los colores corridos que aparece y desaparece, y así las luces titilan.
+ * Guirnalda que cruza todo el ancho: un hilo que cuelga en curvas y adornos dibujados con luz,
+ * sombra y brillo (vidrio, tela o metal). Se dibuja un tramo y se repite hasta 3000 px; la
+ * pantalla recorta lo que sobra, así se adapta a cualquier ancho sin estirarse. Cada adorno se mueve a su propio ritmo.
  */
 export default function Garland({ style }: { style: SeasonStyle }) {
-  const id = useId().replace(/:/g, '')
+  const gid = useId().replace(/:/g, '')
+  const ids = decorIds(gid)
+  const { spacing, period, sag, width, twist, tilt, Ornament } = LAYOUT[style.shape]
+  /** Un tramo (una curva del hilo con sus adornos); se repite con <use> a lo ancho. */
+  const wire = wirePath(period, period, sag)
+  const cord = (
+    <g>
+      <path d={wire} stroke={style.wire.main} strokeWidth={width} fill="none" strokeLinecap="round" />
+      {twist && <path d={wire} stroke={style.wire.twist} strokeWidth={width * 0.55} strokeDasharray="2.4 2.6" fill="none" />}
+    </g>
+  )
   return (
-    <svg aria-hidden="true" width="100%" height={H} className="block origin-top animate-decor-sway motion-reduce:animate-none">
+    <svg aria-hidden="true" width="100%" height={style.height} className="block overflow-hidden drop-shadow-[0_3px_3px_rgb(0_0_0/0.28)]">
+      <DecorDefs gid={gid} style={style} />
       <defs>
-        <Pattern id={`${id}-a`} style={style} shift={0} />
-        {style.shape === 'lights' && <Pattern id={`${id}-b`} style={style} shift={1} />}
+        <g id={`${gid}-tramo`}>
+          {!tilt && cord}
+          {spots(period, spacing).map((x, i) => {
+            const k = i % style.tones.length
+            const angle = tilt ? wireAngle(x, period, sag) : 0
+            return (
+              <g key={x} transform={`translate(${x} ${wireY(x, period, sag).toFixed(2)}) rotate(${angle.toFixed(2)})`}>
+                <Ornament i={i} k={k} tone={style.tones[k]!} style={style} ids={ids} />
+              </g>
+            )
+          })}
+          {tilt && cord}
+        </g>
       </defs>
-      <rect width="100%" height={H} fill={`url(#${id}-a)`} />
-      {style.shape === 'lights' && <rect width="100%" height={H} fill={`url(#${id}-b)`} className="animate-decor-twinkle motion-reduce:hidden" />}
+      {Array.from({ length: Math.ceil(GARLAND_LENGTH / period) }, (_, n) => (
+        <use key={n} href={`#${gid}-tramo`} x={n * period} />
+      ))}
     </svg>
   )
 }

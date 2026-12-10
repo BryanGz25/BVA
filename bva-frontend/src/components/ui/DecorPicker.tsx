@@ -29,7 +29,7 @@ export default function DecorPicker({ value, onChange, name }: Props) {
               <span className="text-xs text-dim">{text.hints[mode]}</span>
               {style && (
                 <span aria-hidden="true" className="flex gap-1 pt-1">
-                  {style.colors.map((c, i) => <span key={`${c}-${i}`} className="size-3 rounded-full border border-edge" style={{ background: c }} />)}
+                  {style.tones.map((t, i) => <span key={`${t.main}-${i}`} className="size-3 rounded-full border border-edge" style={{ background: `radial-gradient(circle at 35% 30%, ${t.light}, ${t.main} 55%, ${t.dark})` }} />)}
                 </span>
               )}
             </label>
@@ -38,8 +38,8 @@ export default function DecorPicker({ value, onChange, name }: Props) {
       </div>
       <div className="grid gap-1">
         <p className="m-0 text-xs font-semibold text-dim">{text.previewTitle}</p>
-        <div className="overflow-hidden rounded-lg border border-edge bg-white">
-          {today ? <Garland style={SEASON_STYLES[today]} /> : <p className="m-0 p-3 text-sm text-dim">{text.previewNone}</p>}
+        <div className="overflow-hidden rounded-lg border border-edge bg-linear-to-b from-[#0A0A0B] to-[#15151A] pb-3">
+          {today ? <Garland style={SEASON_STYLES[today]} /> : <p className="m-0 p-3 text-sm text-zinc-400">{text.previewNone}</p>}
         </div>
       </div>
     </fieldset>

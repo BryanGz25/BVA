@@ -1,3 +1,4 @@
+import DecorParticle from './DecorParticle'
 import Garland from './Garland'
 import { PARTICLES, SEASON_STYLES } from '../../config/seasonalDecor'
 import type { Season } from '../../utils/seasons'
@@ -11,33 +12,37 @@ type Props = {
   placement: 'below-header' | 'strip'
 }
 
+/** Lo que gira mientras cae: el confeti, los pétalos y las hojas dan vueltas; la nieve no. */
+const SPINS = new Set(['confetti', 'petal', 'leaf'])
+
 /**
- * Decoración de temporada: una guirnalda a todo el ancho y algunas figuras que caen despacio.
- * Es solo adorno: no se puede tocar (no tapa botones), los lectores de pantalla la ignoran, en
- * celular caen menos figuras y con «reducir movimiento» no se mueve nada.
+ * Decoración de temporada: una guirnalda a todo el ancho y figuras que caen despacio, unas
+ * cerca y otras lejos (más pequeñas y desenfocadas). Es solo adorno: no se puede tocar (no tapa
+ * botones), los lectores de pantalla la ignoran, en celular caen menos figuras y con «reducir
+ * movimiento» no se mueve nada.
  */
 export default function SeasonalDecor({ season, placement }: Props) {
   if (!season) return null
   const style = SEASON_STYLES[season]
+  const spin = SPINS.has(style.particle)
   return (
     <div aria-hidden="true" data-season={season} className="pointer-events-none select-none print:hidden">
-      <div className={placement === 'below-header' ? 'fixed inset-x-0 top-header z-40' : 'relative z-10 h-11'}>
+      <div className={placement === 'below-header' ? 'fixed inset-x-0 top-header z-40' : 'relative z-10'}>
         <Garland style={style} />
       </div>
       <div className="fixed inset-0 z-40 overflow-hidden motion-reduce:hidden">
         {PARTICLES.map((p, i) => (
           <span
             key={p.left}
-            className={`absolute -top-8 animate-decor-fall leading-none opacity-0 ${i % 2 ? 'max-sm:hidden' : ''}`}
-            style={{
-              left: `${p.left}%`,
-              fontSize: p.size,
-              color: style.particleColors[i % style.particleColors.length],
-              animationDelay: `${p.delay}s`,
-              animationDuration: `${p.duration}s`,
-            }}
+            className={`absolute -top-8 animate-decor-fall opacity-0 ${i % 2 ? 'max-sm:hidden' : ''}`}
+            style={{ left: `${p.left}%`, fontSize: p.size, animationDelay: `${p.delay}s`, animationDuration: `${p.duration}s` }}
           >
-            {style.particle}
+            <span
+              className={`block ${p.far ? 'opacity-60 blur-[1.2px]' : 'drop-shadow-[0_1px_1px_rgb(0_0_0/0.25)]'} ${spin ? 'animate-decor-flip' : ''}`}
+              style={spin ? { animationDelay: `-${(i * 0.6).toFixed(1)}s` } : undefined}
+            >
+              <DecorParticle shape={style.particle} color={style.particleColors[i % style.particleColors.length]!} />
+            </span>
           </span>
         ))}
       </div>
