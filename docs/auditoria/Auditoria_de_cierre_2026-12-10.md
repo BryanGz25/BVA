@@ -70,3 +70,21 @@ Quedaron fuera de la verificación dinámica los recorridos autenticados, la res
 | Capacidad y costo de IA | Herramienta lista; falta medir | `npm run bench` en `agents/` mide latencia, fallos, costo y margen con datos sintéticos y el proveedor real |
 | ONVO en producción | Pendiente (cuenta) | Tabla de validación con entorno por comprobación en [pagos](../pagos.md#validación-en-producción) |
 | Documentación de IA | Corregido | `CLAUDE.md` indica Gemini en producción |
+
+## Evidencia en producción (10 de diciembre, tarde)
+
+| Comprobación | Resultado |
+| --- | --- |
+| Despliegue por revisión | `2fe3f86` y luego `a29aee3` con `deploy/desplegar.sh`. API arriba al segundo intento. `/api/health/ready` externo: 200 |
+| Ensayo de reversión | `--revertir` `a29aee3` → `2fe3f86` en 6 s y vuelta a `main` en 9 s, con 200 externo en cada paso. Las dos revisiones tienen el mismo código de API (sin reconstrucción). Con cambios de código, el build tarda alrededor de 1 min |
+| Respaldo completo | Paquete cifrado de 5 MB (MySQL, archivos, n8n, WhatsApp y `.env`) en `/home/bva/bva-respaldos`. Cron diario a las 3:30 (hora de Costa Rica) |
+| Restauración aislada | 26 s; 60 tablas, 2 empresas, 2 usuarios, 11 migraciones y base de n8n presente. Registro en `deploy/.restauraciones` |
+| Errores encontrados en la corrida real | El respaldo dejaba en `/tmp` la copia sin cifrar (con `.env`) y la prueba no detectaba la base de n8n. Corregidos en el PR #38. La copia del VPS se borró |
+| Medición de Gemini | **Sin resultado.** La corrida (40 ejecuciones de atención y RAG) llevaba más de 20 min cuando se cortó la conexión y se perdió la salida. La duración ya sugiere latencias altas o tiempos agotados. Hay que repetirla |
+
+### Bloqueos para la salida comercial
+
+1. **ONVO no está configurado en producción** (no hay `PAYMENTS_PROVIDER` ni llaves en el VPS): hoy no se puede cobrar. Falta la afiliación y la validación con un cobro real ([pagos](../pagos.md#validación-en-producción)).
+2. **El respaldo no sale del VPS** ni tiene alerta externa: faltan el bucket de Cloudflare R2 (rclone) y el check de healthchecks.io.
+3. **Capacidad y margen de IA sin medir:** repetir `npm run bench` y decidir modelo, cuota o precio para atención y RAG.
+4. **Publicación coordinada del sitio:** falta `PAGES_DEPLOY_HOOK` y apagar los despliegues automáticos de Pages.
