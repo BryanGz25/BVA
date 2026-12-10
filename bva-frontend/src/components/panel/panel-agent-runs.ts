@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core'
 import { AdminCard } from '../admin/admin-card'
+import { AgentOutput } from './agent-output'
 import { BTN_LINE, BTN_MAIN, formatMoment } from '../admin/live-ui'
 import type { PanelAgentsState } from '../../hooks/usePanelAgents'
 import type { TenantRole } from '../../services/tenantPanelService'
@@ -15,7 +16,7 @@ const RESULT_TONE: Record<string, string> = {
 /** Bitácora de ejecuciones: ver el resultado (no el rol de solo lectura) y aprobar lo pendiente. */
 @Component({
   selector: 'bva-panel-agent-runs',
-  imports: [AdminCard],
+  imports: [AdminCard, AgentOutput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
@@ -35,6 +36,7 @@ const RESULT_TONE: Record<string, string> = {
             <span class="text-xs text-dim">{{ moment(r.executedAt) }}</span>
             <span class="min-w-0 wrap-break-word">
               <span class="font-semibold">{{ nameOf(r.agent) }}</span> · {{ r.inputSummary }}
+              <span class="ml-1 rounded-full bg-subtle px-2 py-0.5 text-xs text-dim">{{ text.triggers[r.trigger] }}</span>
               @if (r.reviewReason) {
                 <span class="block text-xs text-[#92400e]">{{ r.reviewReason }}</span>
               }
@@ -52,7 +54,7 @@ const RESULT_TONE: Record<string, string> = {
               }
             </span>
             @if (canSee(r) && shown() === r.id) {
-              <pre class="m-0 max-h-72 overflow-auto rounded-md bg-subtle p-3 text-xs wrap-break-word whitespace-pre-wrap sm:col-span-3">{{ json(r.output) }}</pre>
+              <bva-agent-output class="sm:col-span-3" [output]="r.output" [reviewReason]="r.reviewReason" />
             }
           </li>
         }
@@ -74,7 +76,6 @@ export class PanelAgentRuns {
   protected readonly pending = computed(() => this.agents().runs().filter((r) => r.result === 'revisar' && !r.approvedAt).length)
   protected readonly nameOf = (code: string | null) => this.agents().agents().find((x) => x.code === code)?.name ?? code ?? ''
   protected readonly canSee = (r: { output?: unknown }) => this.rights().seeOutput && r.output !== undefined && r.output !== null
-  protected readonly json = (v: unknown) => JSON.stringify(v, null, 2)
   protected toggle(id: string) {
     this.shown.update((current) => (current === id ? null : id))
   }

@@ -43,7 +43,9 @@ describe('agentes en el panel de la empresa', () => {
   it('el dueño ve el resultado y aprueba lo pendiente', async () => {
     const calls = await renderAgents('owner')
     await click(await findByRole('button', { name: 'Ver resultado' }))
-    expect(screen.getByText(/"total": 100/)).toBeInTheDocument()
+    // El resultado se ve legible (no como JSON): la etiqueta y la cifra con formato.
+    expect(screen.getByText("Total")).toBeInTheDocument()
+    expect(screen.getByText("Revise el total", { selector: "p" })).toBeInTheDocument()
     await click(screen.getByRole('button', { name: 'Aprobar' }))
     expect(await findByText(/✓ Aprobada/)).toBeInTheDocument()
     expect(calls).toContain('POST /agent-runs/5/approve')

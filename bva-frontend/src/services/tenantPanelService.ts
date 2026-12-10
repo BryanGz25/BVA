@@ -1,5 +1,6 @@
 import { getJson, patchJson, postJson } from './httpClient'
 import { API_URL } from './apiBase'
+import type { AgentFormField } from '../utils/agentForm'
 
 /** Toda llamada del panel de empresas: la sesión viaja en la cookie HttpOnly. */
 const withCookie = { credentials: 'include' as const }
@@ -87,6 +88,8 @@ export type PanelAgent = {
   area: string
   description: string
   inputExample: unknown
+  /** Campos del formulario del agente (los describe la API): el panel no pide JSON. */
+  form?: AgentFormField[]
   licensed: boolean
   canRun: boolean
 }
@@ -95,7 +98,7 @@ export type PanelAgent = {
 export type AgentRunView = {
   id: string
   agent: string | null
-  trigger: 'user' | 'token'
+  trigger: 'user' | 'token' | 'whatsapp'
   inputSummary: string
   result: 'ok' | 'revisar' | 'error'
   /** El servidor no lo envía al rol de solo lectura. */
@@ -116,7 +119,7 @@ export const fetchAgentRuns = async (signal?: AbortSignal) =>
 
 /** Ejecuta un agente con su entrada (JSON). La API revisa permiso, licencia y entrada, y lo registra. */
 export async function runAgent(slug: string, input: unknown): Promise<AgentRunView | null> {
-  const reply = (await postJson(`${API_URL}/agents/${encodeURIComponent(slug)}/run`, input, { ...withCookie, timeoutMs: 60000 })) as { run?: AgentRunView } | null
+  const reply = (await postJson(`${API_URL}/agents/${encodeURIComponent(slug)}/run`, input, { ...withCookie, timeoutMs: 100_000 })) as { run?: AgentRunView } | null
   return reply?.run ?? null
 }
 

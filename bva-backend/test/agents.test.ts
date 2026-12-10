@@ -148,6 +148,9 @@ test('el catálogo se crea al arrancar y exige credencial', async () => {
   assert.ok(!body.agents.some((a: { code: string }) => a.code === 'seguimiento'))
   const facturas = body.agents.find((a: { code: string }) => a.code === 'facturas')
   assert.deepEqual([facturas.licensed, facturas.canRun], [true, true])
+  // El panel arma el formulario con esto: nadie escribe JSON.
+  assert.equal(facturas.form[0].name, 'correo')
+  assert.equal(facturas.form[0].kind, 'textarea')
   const rag = body.agents.find((a: { code: string }) => a.code === 'rag')
   assert.deepEqual([rag.licensed, rag.canRun], [false, false])
 })

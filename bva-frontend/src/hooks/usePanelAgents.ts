@@ -10,10 +10,11 @@ import {
 import { approveRun } from '../services/panelExtrasService'
 import { reportUnauthorized } from '../utils/sessionStore'
 import { panel, panelExtras } from '../content/es'
+import { buildBody, initialValues, missingRequired, type FormValue, type FormValues } from '../utils/agentForm'
 
 /**
  * Agentes de IA de la empresa (datos reales): catálogo con licencias, bitácora de ejecuciones y
- * la prueba de un agente con su entrada de ejemplo. La entrada se valida como JSON antes de enviarla.
+ * la ejecución de un agente con su formulario (o, en modo avanzado, con JSON) y su último resultado.
  */
 export function usePanelAgents() {
   const agents = signal<PanelAgent[]>([])
@@ -25,6 +26,12 @@ export function usePanelAgents() {
   const tick = signal(0)
   const open = signal<string | null>(null)
   const input = signal('')
+  /** Valores del formulario del agente abierto. */
+  const values = signal<FormValues>({})
+  /** Modo avanzado: la entrada se escribe como JSON (para quien integra o depura). */
+  const advanced = signal(false)
+  /** Última ejecución de esta sesión, para mostrar su resultado debajo del formulario. */
+  const lastRun = signal<AgentRunView | null>(null)
   const state = signal<{ status: 'idle' | 'sending' | 'ok' | 'error'; message: string }>({ status: 'idle', message: '' })
 
   effect((onCleanup) => {
@@ -47,26 +54,53 @@ export function usePanelAgents() {
   })
 
   const reload = () => tick.update((n) => n + 1)
+  const openAgent = computed(() => agents().find((agent) => agent.slug === open()) ?? null)
+  const fields = computed(() => openAgent()?.form ?? [])
+
   const openTry = (agent: PanelAgent) => {
     open.update((current) => (current === agent.slug ? null : agent.slug))
     input.set(JSON.stringify(agent.inputExample ?? {}, null, 2))
+    values.set(initialValues(agent.form ?? []))
+    // Sin formulario (API anterior) se usa el JSON de ejemplo.
+    advanced.set(!(agent.form ?? []).length)
+    lastRun.set(null)
     state.set({ status: 'idle', message: '' })
+  }
+
+  const setValue = (name: string, value: FormValue) => values.update((current) => ({ ...current, [name]: value }))
+  const toggleAdvanced = () => {
+    // Al pasar a JSON se parte de lo que ya se llenó en el formulario.
+    if (!advanced()) input.set(JSON.stringify(buildBody(fields(), values()), null, 2))
+    advanced.update((on) => !on)
+  }
+
+  /** Entrada a enviar, o el mensaje de por qué todavía no se puede. */
+  const bodyToSend = (): { body: unknown } | { problem: string } => {
+    if (!advanced()) {
+      const missing = missingRequired(fields(), values())
+      return missing.length ? { problem: panel.agents.missing(missing) } : { body: buildBody(fields(), values()) }
+    }
+    try {
+      return { body: JSON.parse(input()) as unknown }
+    } catch {
+      return { problem: panel.agents.badJson }
+    }
   }
 
   const run = async () => {
     const slug = open()
     if (!slug) return
-    let body: unknown
-    try {
-      body = JSON.parse(input())
-    } catch {
-      state.set({ status: 'error', message: panel.agents.badJson })
+    const prepared = bodyToSend()
+    if ('problem' in prepared) {
+      state.set({ status: 'error', message: prepared.problem })
       return
     }
     quotaExhausted.set(false)
+    lastRun.set(null)
     state.set({ status: 'sending', message: '' })
     try {
-      const result = await runAgent(slug, body)
+      const result = await runAgent(slug, prepared.body)
+      lastRun.set(result)
       state.set({ status: 'ok', message: result ? panel.agents.results[result.result] : panel.agents.done })
       reload()
     } catch (e) {
@@ -108,6 +142,12 @@ export function usePanelAgents() {
     open: open.asReadonly(),
     openTry,
     input,
+    fields,
+    values: values.asReadonly(),
+    setValue,
+    advanced: advanced.asReadonly(),
+    toggleAdvanced,
+    lastRun: lastRun.asReadonly(),
     run,
     state: state.asReadonly(),
     approve,

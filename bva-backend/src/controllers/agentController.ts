@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express'
 import { Op, type WhereOptions } from 'sequelize'
-import { findAgent, type AgentDefinition } from 'bva-agents'
+import { findAgent, formOf, type AgentDefinition } from 'bva-agents'
 import { Agent, AgentLicense, AgentRun, Tenant, User } from '../models/index.js'
 import type { UserArea } from '../models/User.js'
 import { areaAllowsAgent } from '../services/agentAreas.js'
@@ -57,6 +57,7 @@ export async function listAgents(req: Request, res: Response): Promise<void> {
     area: agent.area,
     description: agent.description,
     inputExample: agent.inputExample,
+    form: formOf(agent.code),
     licensed: licensed.has(agent.code),
     canRun: licensed.has(agent.code) && callerCanRun(caller, agent),
   }))

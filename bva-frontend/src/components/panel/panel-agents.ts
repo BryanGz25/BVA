@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core'
 import { AdminCard } from '../admin/admin-card'
 import { Button } from '../ui/button'
-import { StatusMessage } from '../ui/status-message'
 import { PanelState } from './panel-state'
+import { PanelAgentForm } from './panel-agent-form'
 import { PanelAgentNotice } from './panel-agent-notice'
 import { PanelAgentRuns } from './panel-agent-runs'
 import { PanelAgentStore } from './panel-agent-store'
@@ -16,11 +16,11 @@ import { agentStore, panel } from '../../content/es'
 /**
  * Agentes de IA de la empresa con datos reales: cuáles tiene con licencia, la bitácora (con la
  * aprobación de lo que quedó en revisión), los tokens para automatizaciones (owner o admin) y,
- * si BVA configuró la IA, probar un agente.
+ * si BVA configuró la IA, ejecutar un agente con su formulario.
  */
 @Component({
   selector: 'bva-panel-agents',
-  imports: [AdminCard, Button, StatusMessage, PanelState, PanelAgentNotice, PanelAgentRuns, PanelAgentStore, PanelAgentTokens],
+  imports: [AdminCard, Button, PanelState, PanelAgentForm, PanelAgentNotice, PanelAgentRuns, PanelAgentStore, PanelAgentTokens],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'grid gap-6' },
   template: `
@@ -46,14 +46,7 @@ import { agentStore, panel } from '../../content/es'
                 <button type="button" (click)="a.openTry(agent)" [attr.aria-expanded]="a.open() === agent.slug" class="cursor-pointer self-start text-sm font-semibold text-blue-strong hover:underline dark:text-blue-soft">{{ a.open() === agent.slug ? text.close : text.try }}</button>
               }
               @if (a.open() === agent.slug) {
-                <form novalidate (submit)="$event.preventDefault(); a.run()" class="flex flex-col gap-2 border-t border-edge pt-3">
-                  <label [attr.for]="'run-' + agent.slug" class="text-xs font-semibold">{{ text.input }}</label>
-                  <textarea [id]="'run-' + agent.slug" [value]="a.input()" (input)="a.input.set($any($event.target).value)" rows="6" spellcheck="false" class="rounded-sm border border-muted-on-dark bg-surface p-2 font-mono text-xs"></textarea>
-                  <div class="flex flex-wrap items-center gap-2">
-                    <bva-button type="submit" [disabled]="a.state().status === 'sending'">{{ a.state().status === 'sending' ? text.running : text.run }}</bva-button>
-                    <bva-status-message [tone]="a.state().status === 'error' ? 'error' : a.state().status === 'ok' ? 'ok' : 'neutral'">{{ a.state().message }}</bva-status-message>
-                  </div>
-                </form>
+                <bva-panel-agent-form [a]="a" [slug]="agent.slug" />
               }
             </li>
           }

@@ -8,6 +8,8 @@ export {
 export type { RunOptions, RunOutcome, ToolTrace } from './core/runner.js'
 export { AGENTS, findAgent } from './catalog/index.js'
 export { AGENT_TIERS, MODEL_TIERS, tierOf } from './catalog/tiers.js'
+export { AGENT_FORMS, formOf } from './catalog/forms.js'
+export type { FormField, FormFieldKind } from './catalog/forms.js'
 export type { ModelTier } from './catalog/tiers.js'
 export { estimateCosts, costUsd, hasPrice, baseTokens, PROVIDER_PRICES, USAGE_PROFILES, LICENSE_PROPOSAL } from './pricing.js'
 export type { AgentCostEstimate, PricedModel, TokenUsage, UsageProfile } from './pricing.js'
