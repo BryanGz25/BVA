@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { createHmac } from 'node:crypto'
+import { createHash, createHmac } from 'node:crypto'
 process.env.JWT_SECRET ??= 'secreto-de-prueba-con-mas-de-32-caracteres'
 const { signAutomationPayload } = await import('../src/utils/automation.js')
 
@@ -22,10 +22,27 @@ test('JSON del flujo válido, conexiones existentes y firma compatible con la AP
   }
   for (const node of nodes) if (node.parameters.jsCode) new (Object.getPrototypeOf(async function () {}).constructor)(node.parameters.jsCode)
   const run = new Function('$input', '$env', 'require', script('Firmar evento'))
-  const [result] = run({ all: () => [{ json: data }] }, { BVA_WEBHOOK_SECRET: secret }, () => ({ createHmac, randomUUID: () => 'id-prueba' }))
+  const [result] = run({ all: () => [{ json: data }] }, { BVA_WEBHOOK_SECRET: secret }, () => ({ createHash, createHmac }))
   assert.equal(result.json.signature, signAutomationPayload(secret, result.json.timestamp, result.json.body))
   assert.deepEqual(JSON.parse(result.json.body).data, data)
   assert.equal(workflow.settings.errorWorkflow, 'CAMBIAR_ID_DEL_FLUJO_DE_ERRORES')
+})
+
+test('id estable: reprocesar el mismo correo no duplica la factura y la API recibe reintentos', () => {
+  const run = new Function('$input', '$env', 'require', script('Firmar evento'))
+  const sign = (json: unknown) => JSON.parse(run({ all: () => [{ json }] }, { BVA_WEBHOOK_SECRET: secret }, () => ({ createHash, createHmac }))[0].json.body).id as string
+  const first = sign(data)
+  assert.equal(sign({ ...data }), first)
+  assert.match(first, /^xml-[0-9a-f]{56}$/)
+  assert.ok(first.length <= 64) // el validador de la API acepta hasta 64
+  assert.notEqual(sign({ ...data, number: '00100001010000000002' }), first)
+  const pdf = { format: 'pdf', issuer: null, taxId: null, number: null, date: null, total: null, currency: null, text: 'Factura 1' }
+  assert.equal(sign(pdf), sign({ ...pdf }))
+  assert.notEqual(sign(pdf), sign({ ...pdf, text: 'Factura 2' }))
+  const send = workflow.nodes.find((node: { name: string }) => node.name === 'Enviar a BVA')
+  assert.equal(send.retryOnFail, true)
+  // Todos los intentos caben en los 300 s de vigencia de la firma (middlewares/signedWebhook.ts).
+  assert.ok(send.maxTries * send.waitBetweenTries <= 300_000)
 })
 test('extrae campos de Hacienda con prefijos y conserva texto PDF', () => {
   const runXml = new Function('$input', script('Datos de Hacienda'))

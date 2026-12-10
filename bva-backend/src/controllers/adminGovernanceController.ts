@@ -2,6 +2,7 @@ import type { Request, Response } from 'express'
 import { randomBytes } from 'node:crypto'
 import { Tenant, User } from '../models/index.js'
 import { revokeUserAccess } from '../services/userAccess.js'
+import { erasePersonalData, type ErasedCounts } from '../services/accountErasure.js'
 import { DeletionRequest } from '../models/governance.js'
 import { DELETION_NOTICE_SUBJECT, RETAINED_AFTER_DELETION, deletionNoticeText } from '../services/dataRetention.js'
 import { sendMail } from '../services/mailer.js'
@@ -24,8 +25,9 @@ export async function listDeletionRequests(_req: Request, res: Response): Promis
 
 /**
  * PATCH /api/admin/deletion-requests/:id { status: 'completed' | 'rejected' }
- * Completar anonimiza la cuenta: correo y nombre se reemplazan, la contraseña deja de servir, la
- * cuenta se desactiva y se cierran sus sesiones. La fila se conserva para que la bitácora siga
+ * Completar anonimiza la cuenta: correo, nombre y Google se reemplazan, la contraseña deja de servir,
+ * la cuenta se desactiva, se cierran sus sesiones y se borran IP, motivo y entradas de agentes
+ * (services/accountErasure.ts). La fila se conserva para que la bitácora siga
  * siendo coherente. Todo en una transacción con su registro.
  */
 export async function resolveDeletionRequest(req: Request, res: Response): Promise<void> {
@@ -53,13 +55,11 @@ export async function resolveDeletionRequest(req: Request, res: Response): Promi
     )
     if (!affected) throw new HttpError(409, 'La solicitud ya fue resuelta')
     let revoked: Awaited<ReturnType<typeof revokeUserAccess>> | null = null
+    let erased: ErasedCounts | null = null
     if (status === 'completed' && unusable) {
-      await User.update(
-        { email: `eliminado-${request.userId}@anonimo.invalid`, fullName: 'Usuario eliminado', status: 'disabled', passwordHash: unusable },
-        { where: { id: request.userId, tenantId: request.tenantId }, transaction },
-      )
-      // Sesiones y tokens de agente del usuario se cortan en la misma transacción.
+      // Sesiones y tokens de agente se cortan primero; después se borran los datos personales.
       revoked = await revokeUserAccess(request.userId, { transaction, reason: 'account_deleted' })
+      erased = await erasePersonalData(request.userId, request.tenantId, unusable, transaction)
     }
     await request.reload({ transaction })
     return {
@@ -69,7 +69,7 @@ export async function resolveDeletionRequest(req: Request, res: Response): Promi
         tenantId: request.tenantId,
         entityType: 'deletion_request',
         entityId: request.id,
-        ...(revoked ? { metadata: { revokedSessions: revoked.sessions, revokedAgentTokens: revoked.agentTokens } } : {}),
+        ...(revoked && erased ? { metadata: { revokedSessions: revoked.sessions, revokedAgentTokens: revoked.agentTokens, erased } } : {}),
       },
     }
   })

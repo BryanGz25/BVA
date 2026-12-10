@@ -22,7 +22,8 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test \"test/**/*.test.ts\"",
-    "costs": "node --import tsx scripts/costs.ts"
+    "costs": "node --import tsx scripts/costs.ts",
+    "bench": "node --import tsx scripts/bench.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

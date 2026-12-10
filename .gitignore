@@ -8,3 +8,7 @@ coverage
 *.log
 
 .playwright-mcp/
+
+# Registros locales de deploy/desplegar.sh y deploy/probar-restauracion.sh
+deploy/.despliegues
+deploy/.restauraciones
