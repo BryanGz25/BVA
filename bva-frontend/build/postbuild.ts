@@ -16,12 +16,14 @@ import {
   DEFAULT_DESCRIPTION,
   OG_IMAGE_PATH,
   absoluteUrl,
+  pageUrl,
   applyHtmlMeta,
   buildRobots,
   buildSitemap,
   fullTitle,
   inlineJson,
   organizationJsonLd,
+  websiteJsonLd,
 } from '../src/utils/seo'
 import { cspSources, inlineScripts, withCspSources, withScriptHashes } from './csp'
 
@@ -36,7 +38,7 @@ const site = (env.VITE_SITE_URL ?? '').trim().replace(/\/+$/, '')
 const pageMeta = (page: { path: string; title: string | null; description: string }) => ({
   title: fullTitle(page.title),
   description: page.description || DEFAULT_DESCRIPTION,
-  url: site ? absoluteUrl(site, page.path) : page.path,
+  url: site ? pageUrl(site, page.path) : page.path,
   image: site ? absoluteUrl(site, OG_IMAGE_PATH) : OG_IMAGE_PATH,
 })
 
@@ -51,7 +53,7 @@ const businessTag = () =>
       taxId: env[LEGAL_ENV.idNumber.name] ?? '',
       address: env[LEGAL_ENV.address.name] ?? '',
     }),
-  )}</script>`
+  )}</script><script type="application/ld+json" id="ld-sitio">${inlineJson(websiteJsonLd(site))}</script>`
 
 const withBusiness = (html: string) =>
   html.includes('id="ld-empresa"') ? html : html.replace('</head>', `${businessTag()}</head>`)

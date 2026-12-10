@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common'
 import { effect, inject } from '@angular/core'
 import { SITE } from '../config/site'
-import { DEFAULT_DESCRIPTION, OG_IMAGE_PATH, absoluteUrl, fullTitle } from '../utils/seo'
+import { DEFAULT_DESCRIPTION, OG_IMAGE_PATH, absoluteUrl, fullTitle, pageUrl } from '../utils/seo'
 import { useLocation } from './useRouter'
 import { IS_BROWSER } from '../utils/browser'
 
@@ -54,7 +54,7 @@ export function usePageMeta(source: PageMeta | (() => PageMeta) = {}) {
     const { title, description = DEFAULT_DESCRIPTION, noindex = false } = typeof source === 'function' ? source() : source
     const text = fullTitle(title)
     const origin = SITE.url || (IS_BROWSER ? window.location.origin : '')
-    const url = absoluteUrl(origin, pathname())
+    const url = pageUrl(origin, pathname())
     const image = absoluteUrl(origin, OG_IMAGE_PATH)
     document.title = text
     meta(document, 'description', description)

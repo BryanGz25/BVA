@@ -52,7 +52,7 @@ describe('política de contenido', () => {
 describe('archivos para buscadores', () => {
   it('genera sitemap y robots con la URL del sitio', () => {
     const map = buildSitemap('https://bva.example/', [{ path: '/servicios', priority: 0.9 }], '2026-12-01')
-    expect(map).toContain('<loc>https://bva.example/servicios</loc>')
+    expect(map).toContain('<loc>https://bva.example/servicios/</loc>')
     expect(buildRobots('https://bva.example', ['/panel'])).toContain('Sitemap: https://bva.example/sitemap.xml')
     expect(buildRobots('', ['/panel'])).not.toContain('Sitemap')
   })

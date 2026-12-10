@@ -11,9 +11,8 @@ export const OG_IMAGE_PATH = '/og-image.jpg'
 /** Descripción por defecto del sitio. */
 export const DEFAULT_DESCRIPTION = seo.defaultDescription
 
-/** Título completo de una página: «Servicios · BVA» o el título por defecto del sitio. */
-export const fullTitle = (title?: string | null) =>
-  title ? `${title} · ${SITE.shortName}` : `${SITE.name} · ${SITE.tagline.replace(/\.$/, '')}`
+/** Título completo de una página: «Servicios · BVA» o el de la portada (con las palabras que se buscan). */
+export const fullTitle = (title?: string | null) => (title ? `${title} · ${SITE.shortName}` : seo.homeTitle)
 
 /** Une la URL del sitio con una ruta, sin barras de más. Sin URL de sitio, deja la ruta sola. */
 export const absoluteUrl = (siteUrl: string, path: string) => {
@@ -26,6 +25,16 @@ export const absoluteUrl = (siteUrl: string, path: string) => {
 export const escapeHtml = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
+/**
+ * URL pública de una página, tal como la sirve el hosting: Cloudflare Pages redirige «/servicios» a
+ * «/servicios/» (308). La canónica, og:url y el sitemap deben apuntar a la URL final, no a una
+ * redirección, o Google recibe señales contradictorias y puede no indexar la página.
+ */
+export const pageUrl = (siteUrl: string, path: string) => {
+  const clean = path.split(/[?#]/)[0]!.replace(/\/+$/, '')
+  return absoluteUrl(siteUrl, `${clean}/`)
+}
+
 export type SitemapEntry = { path: string; priority: number }
 
 /** sitemap.xml con las rutas públicas. Necesita la URL absoluta del sitio. */
@@ -33,7 +42,7 @@ export function buildSitemap(siteUrl: string, entries: readonly SitemapEntry[], 
   const urls = entries
     .map(
       (e) =>
-        `  <url>\n    <loc>${escapeHtml(absoluteUrl(siteUrl, e.path))}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <priority>${e.priority.toFixed(1)}</priority>\n  </url>`,
+        `  <url>\n    <loc>${escapeHtml(pageUrl(siteUrl, e.path))}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <priority>${e.priority.toFixed(1)}</priority>\n  </url>`,
     )
     .join('\n')
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`
@@ -125,6 +134,19 @@ export function organizationJsonLd(info: BusinessInfo) {
   }
   return JSON.parse(JSON.stringify(data)) as Record<string, unknown>
 }
+
+/** Datos estructurados WebSite: ayudan a Google a mostrar «BVA Business Solutions» como nombre del sitio. */
+export const websiteJsonLd = (url: string) =>
+  JSON.parse(
+    JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: SITE.name,
+      alternateName: SITE.shortName,
+      url: url ? pageUrl(url, '/') : undefined,
+      inLanguage: 'es-CR',
+    }),
+  ) as Record<string, unknown>
 
 /** JSON seguro para incrustar en una etiqueta <script> (no puede cerrar la etiqueta). */
 export const inlineJson = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c')

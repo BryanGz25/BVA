@@ -848,28 +848,29 @@ export const pages = {
   home: {
     title: null,
     description:
-      'Páginas web, automatización e inteligencia artificial para pymes y empresarios de Costa Rica.',
+      'Diseño de páginas web, automatización y agentes de inteligencia artificial para pymes de Costa Rica. Pago mensual en colones, SINPE Móvil y respuesta en 1 día hábil.',
   },
   services: {
-    title: 'Servicios',
+    title: 'Páginas web, automatización e IA para pymes',
     description:
-      'Páginas web, automatización, asistentes con inteligencia artificial y CRM a la medida para pymes de Costa Rica.',
+      'Servicios para pymes de Costa Rica: páginas web listas o con módulos, automatización de tareas, asistentes con inteligencia artificial y CRM a la medida.',
     heroTitle: 'Servicios que trabajan por usted',
     heroLead:
       'Una página blanca lista para personalizar, una página modular con su panel o una solución hecha desde cero para su idea.',
   },
   platform: {
-    title: 'Plataforma',
+    title: 'CRM sencillo para pymes en Costa Rica',
     description:
-      'Plataforma BVA: un CRM sencillo para pymes con clientes, ventas, citas y reportes.',
+      'Plataforma BVA: un CRM sencillo para pymes de Costa Rica con clientes, ventas, citas, inventario y reportes en un solo panel.',
   },
   login: {
     title: 'Iniciar sesión',
     description: 'Acceso de clientes y administradores de BVA Business Solutions.',
   },
   contact: {
-    title: 'Contacto',
-    description: 'Cuéntenos qué quiere automatizar y le respondemos con una propuesta clara.',
+    title: 'Contacto: cotice su página web o automatización',
+    description:
+      'Cotice su página web, automatización o agente de IA en Costa Rica. Cuéntenos qué necesita y le respondemos en 1 día hábil con una propuesta clara.',
   },
   privacy: {
     title: 'Política de privacidad',
@@ -886,31 +887,31 @@ export const pages = {
     description: 'Qué guarda este sitio en su navegador, para qué y cómo borrarlo.',
   },
   agents: {
-    title: 'Agentes de inteligencia artificial',
+    title: 'Agentes de IA y chatbots de WhatsApp para pymes',
     description:
       'Agentes de IA para pymes de Costa Rica: atención por WhatsApp, citas, cobros, inventario, reservas y reportes. Membresía mensual por agente o en paquetes por sector.',
   },
   gallery: {
-    title: 'Galería de ejemplos',
+    title: 'Ejemplos de páginas web para negocios',
     description:
       'Vea en vivo páginas blancas y modulares para cafeterías, salones, clínicas, talleres, turismo y profesionales, y empiece desde la que más le guste.',
   },
   customIdea: {
-    title: 'Construyamos su idea',
+    title: 'Software y aplicaciones a la medida',
     description:
-      'Cuéntenos en cinco pasos qué quiere resolver: un sistema, una aplicación, una automatización o un asistente con IA. Le enviamos una propuesta sin compromiso.',
+      'Desarrollo de software, aplicaciones y automatizaciones a la medida en Costa Rica. Cuéntenos en cinco pasos qué quiere resolver: un sistema, una aplicación, una automatización o un asistente con IA. Le enviamos una propuesta sin compromiso.',
   },
   tracking: {
     title: 'Seguimiento de su solicitud',
     description: 'Consulte en qué va su solicitud con el código que le dimos al enviarla.',
   },
   blankPreview: {
-    title: 'Pruebe su página blanca',
+    title: 'Página web para su negocio: pruebe la vista previa',
     description:
-      'Arme en dos minutos una vista previa de su página blanca: elija su negocio, su marca, sus colores y sus productos.',
+      'Arme en dos minutos la vista previa de la página web de su negocio: elija su negocio, su marca, sus colores y sus productos.',
   },
   modularPlan: {
-    title: 'Arme su página modular',
+    title: 'Página web con citas, inventario y facturación',
     description:
       'Active solo los módulos que su negocio necesita (citas, inventario, facturación, agentes de IA) y vea su mensualidad al instante.',
   },
@@ -927,8 +928,10 @@ export const pages = {
 
 /** Textos de SEO que no son de una página en particular. */
 export const seo = {
+  /** Título de la portada: marca + lo que se busca en Google (menos de ~65 caracteres). */
+  homeTitle: 'BVA Business Solutions · Páginas web e IA para pymes en Costa Rica',
   defaultDescription:
-    'Páginas web, automatización e inteligencia artificial para pymes y empresarios de Costa Rica.',
+    'Diseño de páginas web, automatización y agentes de inteligencia artificial para pymes de Costa Rica. Pago mensual en colones, SINPE Móvil y respuesta en 1 día hábil.',
 }
 
 /** Encabezado, menú, pie de página y botón de WhatsApp. */
