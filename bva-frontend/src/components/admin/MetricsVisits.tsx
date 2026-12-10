@@ -1,13 +1,13 @@
 import { StatTiles } from './AdminCard'
-import MetricBars from './MetricBars'
+import LineChart from '../ui/LineChart'
 import RankList from './RankList'
-import { count, trendPercent } from '../../utils/adminMetrics'
+import { count, shortDay, trendPercent } from '../../utils/adminMetrics'
 import type { AdminMetrics } from '../../services/adminInsightsService'
 import { adminLive } from '../../content/es'
 
 const { visits: text } = adminLive.metrics
 
-/** Visitas: cifras clave, barras por día y las páginas más vistas de BVA y de los clientes. */
+/** Visitas: cifras clave, línea de visitas por día y las páginas más vistas de BVA y de los clientes. */
 export default function MetricsVisits({ visits }: { visits: AdminMetrics['visits'] }) {
   const trend = trendPercent(visits.last30, visits.previous30)
   const tiles = [
@@ -20,7 +20,14 @@ export default function MetricsVisits({ visits }: { visits: AdminMetrics['visits
     <div className="grid gap-4">
       <StatTiles items={tiles} />
       <div className="grid gap-6 rounded-xl border border-edge bg-surface p-5 shadow-sm transition-colors duration-300 lg:grid-cols-[2fr_1fr_1fr]">
-        <MetricBars title={text.chartTitle} items={visits.byDay} />
+        <LineChart
+          title={text.chartTitle}
+          labels={visits.byDay.map((d) => d.day)}
+          series={[{ id: 'visits', name: text.tableViews, values: visits.byDay.map((d) => d.views) }]}
+          xLabel={text.tableDay}
+          formatLabel={shortDay}
+          empty={text.none}
+        />
         <RankList title={text.topPages} empty={text.none} items={visits.topPages.map((p) => ({ label: p.path, value: p.views }))} />
         <RankList title={text.topSites} empty={text.none} items={visits.topSites.map((s) => ({ label: s.name, value: s.views }))} />
       </div>

@@ -1,6 +1,7 @@
 import { auditActionLabel } from '../../utils/auditActions'
 import AdminCard, { StatTiles, Table } from './AdminCard'
 import OverviewAttention from './OverviewAttention'
+import OverviewWelcome from './OverviewWelcome'
 import OverviewMoney from './OverviewMoney'
 import OverviewMetrics, { OverviewGroup } from './OverviewMetrics'
 import PanelState from '../panel/PanelState'
@@ -41,6 +42,7 @@ export default function LiveOverview({ onOpen }: { onOpen: (tab: string, filter?
   ] as const
   return (
     <div className="grid gap-6">
+      <OverviewWelcome onOpen={onOpen} />
       <OverviewAttention data={data} onOpen={onOpen} />
       <OverviewGroup title={text.groups.money}>
         <OverviewMoney agentsMonthly={agents?.monthlyRecurring ?? 0} />

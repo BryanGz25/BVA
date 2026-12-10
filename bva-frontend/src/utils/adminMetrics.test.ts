@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { barHeights, count, share, shortDay, trendPercent } from './adminMetrics'
+import { barHeights, count, dayPart, longToday, share, shortDay, trendPercent } from './adminMetrics'
 
 describe('métricas del panel', () => {
   it('compara con el periodo anterior y no inventa una tendencia sin datos', () => {
@@ -29,5 +29,17 @@ describe('finanzas', () => {
     expect(monthLabel('raro')).toBe('raro')
     expect(formatMoney('30000.00')).toMatch(/30\s?000/)
     expect(formatMoney('12.5', 'USD')).toMatch(/12,50/)
+  })
+})
+
+describe('saludo del resumen', () => {
+  it('usa la hora de Costa Rica (UTC-6)', () => {
+    expect(dayPart(new Date('2026-12-10T14:00:00Z'))).toBe('morning') // 8:00
+    expect(dayPart(new Date('2026-12-10T20:00:00Z'))).toBe('afternoon') // 14:00
+    expect(dayPart(new Date('2026-12-11T03:00:00Z'))).toBe('evening') // 21:00
+    expect(dayPart(new Date('2026-12-10T08:00:00Z'))).toBe('evening') // 2:00
+  })
+  it('da la fecha larga en español', () => {
+    expect(longToday(new Date('2026-12-10T18:00:00Z'))).toMatch(/jueves.*10 de diciembre/)
   })
 })

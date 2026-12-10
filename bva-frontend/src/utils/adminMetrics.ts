@@ -37,3 +37,18 @@ export function formatMoney(value: string | number, currency = 'CRC'): string {
   const amount = Number(value) || 0
   return new Intl.NumberFormat('es-CR', { style: 'currency', currency, maximumFractionDigits: Number.isInteger(amount) ? 0 : 2 }).format(amount)
 }
+
+export type DayPart = 'morning' | 'afternoon' | 'evening'
+
+/** Parte del día en Costa Rica, para saludar («buenos días» hasta las 12, «buenas tardes» hasta las 19). */
+export function dayPart(date: Date = new Date()): DayPart {
+  const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Costa_Rica', hour: 'numeric', hourCycle: 'h23' }).format(date))
+  if (hour >= 5 && hour < 12) return 'morning'
+  if (hour >= 12 && hour < 19) return 'afternoon'
+  return 'evening'
+}
+
+/** Fecha larga de hoy en Costa Rica: «miércoles, 10 de diciembre». */
+export function longToday(date: Date = new Date()): string {
+  return date.toLocaleDateString('es-CR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Costa_Rica' })
+}

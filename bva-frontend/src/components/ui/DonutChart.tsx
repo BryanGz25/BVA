@@ -38,7 +38,18 @@ export default function DonutChart({ title, items, unit, formatValue = plain, em
     <section aria-label={title} className="grid content-start gap-4">
       <h3 className="m-0 text-sm font-semibold">{title}</h3>
       {total === 0 ? (
-        <p className="m-0 text-sm text-dim">{empty}</p>
+        <div className="grid items-center gap-5 sm:grid-cols-[auto_minmax(0,1fr)]">
+          <div aria-hidden="true" className="relative mx-auto size-32">
+            <svg viewBox="0 0 100 100" className="size-full">
+              <circle cx="50" cy="50" r="40" className="fill-none stroke-subtle" strokeWidth="14" strokeDasharray="4 3" />
+            </svg>
+            <div className="absolute inset-0 grid place-content-center text-center">
+              <span className="font-display text-xl font-semibold text-dim tabular-nums">0</span>
+              <span className="text-xs leading-tight text-dim">{unit}</span>
+            </div>
+          </div>
+          <p className="m-0 text-sm text-dim">{empty}</p>
+        </div>
       ) : (
         <div className="grid items-center gap-5 sm:grid-cols-[auto_minmax(0,1fr)]">
           <div

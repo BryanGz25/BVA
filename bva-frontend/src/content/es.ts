@@ -3897,6 +3897,12 @@ export const account = {
 
 /* ------------------------------------------------------------------ Panel de super administrador con la API real */
 
+/** Menú de secciones de los paneles (BVA y empresas). */
+export const sidebar = {
+  sections: 'Secciones',
+  group: (name: string, n: number) => `Grupo ${name}, ${n} ${n === 1 ? 'sección' : 'secciones'}`,
+}
+
 /** Textos de /admin cuando hay servidor y sesión (datos reales). La demostración usa `admin`. */
 export const adminLive = {
   nav: 'Secciones del panel',
@@ -3967,6 +3973,7 @@ export const adminLive = {
   },
   tabs: [
     { id: 'overview', label: 'Resumen', group: 'Inicio' },
+    { id: 'decor', label: 'Decoración de temporada', group: 'Inicio' },
     { id: 'tenants', label: 'Empresas', group: 'Clientes' },
     { id: 'requests', label: 'Solicitudes', group: 'Clientes' },
     { id: 'support', label: 'Soporte', group: 'Clientes' },
@@ -4410,6 +4417,18 @@ export const adminLive = {
     recent: 'Movimientos recientes',
     money: 'Dinero',
     groups: { money: 'Ingresos del mes', standing: 'Cobro de las empresas', clients: 'Clientes y actividad' },
+    welcome: {
+      greeting: { morning: 'Buenos días', afternoon: 'Buenas tardes', evening: 'Buenas noches' },
+      lead: 'Esto es lo que pasa hoy en BVA. Empiece por «Por atender» y use los accesos para lo de siempre.',
+      quickTitle: 'Accesos rápidos',
+      quick: [
+        { tab: 'tenants', label: 'Empresas', hint: 'Altas, módulos y estado' },
+        { tab: 'requests', label: 'Solicitudes', hint: 'Responder en 24 a 48 horas' },
+        { tab: 'payments', label: 'Registrar pago', hint: 'SINPE Móvil o transferencia' },
+        { tab: 'support', label: 'Soporte', hint: 'Tickets de las empresas' },
+        { tab: 'decor', label: 'Decoración', hint: 'Banderas, Navidad y más' },
+      ],
+    },
     donuts: {
       byStatus: 'Empresas por estado',
       standing: 'Cómo van los cobros',

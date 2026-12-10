@@ -70,6 +70,7 @@ export const ADMIN_SECTIONS = Object.freeze({
   team: 'equipo',
   system: 'sistema',
   settings: 'configuracion',
+  decor: 'decoracion',
   support: 'soporte',
 } as const)
 export type AdminSection = keyof typeof ADMIN_SECTIONS
