@@ -17,9 +17,9 @@ const SPINS = new Set(['confetti', 'petal', 'leaf'])
 
 /**
  * Decoración de temporada: una guirnalda a todo el ancho y figuras que caen despacio, unas
- * cerca y otras lejos (más pequeñas y desenfocadas). Es solo adorno: no se puede tocar (no tapa
- * botones), los lectores de pantalla la ignoran, en celular caen menos figuras y con «reducir
- * movimiento» no se mueve nada.
+ * cerca y otras lejos (más pequeñas y desenfocadas). Todo va traslúcido para no tapar textos ni
+ * botones y no se puede tocar; los lectores de pantalla la ignoran, en celular caen menos
+ * figuras y con «reducir movimiento» no se mueve nada.
  */
 export default function SeasonalDecor({ season, placement }: Props) {
   if (!season) return null
@@ -27,7 +27,7 @@ export default function SeasonalDecor({ season, placement }: Props) {
   const spin = SPINS.has(style.particle)
   return (
     <div aria-hidden="true" data-season={season} className="pointer-events-none select-none print:hidden">
-      <div className={placement === 'below-header' ? 'fixed inset-x-0 top-header z-40' : 'relative z-10'}>
+      <div className={`opacity-70 ${placement === 'below-header' ? 'fixed inset-x-0 top-header z-40' : 'relative z-10'}`}>
         <Garland style={style} />
       </div>
       <div className="fixed inset-0 z-40 overflow-hidden motion-reduce:hidden">
@@ -38,7 +38,7 @@ export default function SeasonalDecor({ season, placement }: Props) {
             style={{ left: `${p.left}%`, fontSize: p.size, animationDelay: `${p.delay}s`, animationDuration: `${p.duration}s` }}
           >
             <span
-              className={`block ${p.far ? 'opacity-60 blur-[1.2px]' : 'drop-shadow-[0_1px_1px_rgb(0_0_0/0.25)]'} ${spin ? 'animate-decor-flip' : ''}`}
+              className={`block ${p.far ? 'opacity-25 blur-[1.2px]' : 'opacity-45'} ${spin ? 'animate-decor-flip' : ''}`}
               style={spin ? { animationDelay: `-${(i * 0.6).toFixed(1)}s` } : undefined}
             >
               <DecorParticle shape={style.particle} color={style.particleColors[i % style.particleColors.length]!} />
