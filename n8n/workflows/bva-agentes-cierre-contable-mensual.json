@@ -1,0 +1,199 @@
+{
+  "name": "[BVA] agentes - cierre contable mensual",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## cierre contable mensual\nEl día 1 de cada mes a las 8:00 ejecuta el agente contable con el mes anterior y envía a la empresa ingresos, impuestos, inconsistencias detectadas y acciones sugeridas para el cierre.\n\nAl importar: en «Configuración» ponga el correo de la empresa; cree la credencial «Token de agente BVA» (Header Auth: nombre Authorization, valor «Bearer bva_agt_…», el token que la empresa crea en su panel con este agente) y la de SMTP. Se importa apagado.",
+        "width": 560,
+        "height": 300
+      },
+      "id": "ca43ae6a-19e3-48a0-9a5b-29417f424694",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -120,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 1 * *"
+            }
+          ]
+        }
+      },
+      "id": "2c6c8a80-5c7c-4da3-9e5a-63c7d97da1cf",
+      "name": "Día 1 de cada mes 8:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f5f8ee1c-6ba0-49e1-abe4-4360c3cdd03b",
+              "name": "correoDestino",
+              "value": "CAMBIAR@empresa.cr",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3a8ecc86-a3d6-4a50-8e18-28f4db9c897c",
+      "name": "Configuración",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.BVA_API_URL + '/api/agents/accounting/run' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ desde: $now.setZone('America/Costa_Rica').minus({ months: 1 }).startOf('month').toFormat('yyyy-MM-dd'), hasta: $now.setZone('America/Costa_Rica').minus({ months: 1 }).endOf('month').toFormat('yyyy-MM-dd'), pregunta: '¿Cómo cerramos el mes y qué hay que revisar antes de declarar?' }) }}",
+        "options": {
+          "timeout": 100000
+        }
+      },
+      "id": "ead04e91-c9b1-47f8-9d28-20df03124c63",
+      "name": "Ejecutar agente",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "CAMBIAR",
+          "name": "Token de agente BVA"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst LABELS = { respuesta: 'Respuesta', resumen: 'Resumen', mensajes: 'Mensajes', sinContacto: 'Sin teléfono', recordatorios: 'Recordatorios',\n  totalVencidoCRC: 'Total vencido en colones', totalesPorMoneda: 'Vencido por moneda', avisos: 'Avisos', alertas: 'Alertas',\n  recomendaciones: 'Recomendaciones', seguimientos: 'Seguimientos', reponer: 'Reponer', sinMovimiento: 'Sin movimiento',\n  clientes: 'Clientes', mensaje: 'Mensaje', cliente: 'Cliente', telefono: 'Teléfono', canal: 'Canal', tono: 'Tono',\n  prioridad: 'Prioridad', siguientePaso: 'Siguiente paso', proveedor: 'Proveedor', numero: 'Número', clave: 'Clave',\n  fecha: 'Fecha', moneda: 'Moneda', total: 'Total', subtotal: 'Subtotal', impuesto: 'Impuesto', observaciones: 'Observaciones' };\nconst label = (k) => LABELS[k] || k.replace(/([a-z])([A-Z])/g, '$1 $2');\nconst line = (v) => v === null || v === undefined ? '—' : typeof v === 'object'\n  ? (Array.isArray(v) ? v.map(line).join(', ') : Object.entries(v).filter(([, x]) => x !== null).map(([k, x]) => label(k) + ': ' + line(x)).join(' · '))\n  : typeof v === 'boolean' ? (v ? 'Sí' : 'No') : String(v);\nfunction format(run) {\n  const parts = [];\n  if (run.result === 'revisar') parts.push('PARA REVISIÓN: ' + (run.reviewReason || 'una persona debe aprobarlo en el panel') + '\\n');\n  if (run.result === 'error') parts.push('ERROR: ' + (run.error || 'el agente no terminó') + '\\n');\n  for (const [k, v] of Object.entries(run.output || {})) {\n    if (v === null || v === undefined) continue;\n    if (Array.isArray(v)) {\n      parts.push(label(k).toUpperCase() + (v.length ? '' : ': ninguno'));\n      v.forEach((item, i) => parts.push((i + 1) + '. ' + line(item)));\n      parts.push('');\n    } else parts.push(label(k) + ': ' + line(v));\n  }\n  parts.push('\\nTambién queda en la bitácora de agentes del panel de BVA.');\n  return parts.join('\\n');\n}\n\nconst run = $input.first().json.run;\nif (!run) throw new Error('La API no devolvió la ejecución del agente');\nreturn [{ json: { texto: format(run), resultado: run.result } }];\n"
+      },
+      "id": "bb559e5b-46ab-4c76-83b3-0c86c7a15c57",
+      "name": "Armar resumen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.BVA_MAIL_FROM }}",
+        "toEmail": "={{ $('Configuración').first().json.correoDestino }}",
+        "subject": "=Cierre contable del mes anterior",
+        "emailFormat": "text",
+        "text": "={{ $json.texto }}",
+        "options": {}
+      },
+      "id": "998c339b-412d-4ff1-a336-eeff6d6eaced",
+      "name": "Enviar correo",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        960,
+        0
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "CAMBIAR",
+          "name": "SMTP BVA"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Día 1 de cada mes 8:00": {
+      "main": [
+        [
+          {
+            "node": "Configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configuración": {
+      "main": [
+        [
+          {
+            "node": "Ejecutar agente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ejecutar agente": {
+      "main": [
+        [
+          {
+            "node": "Armar resumen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar resumen": {
+      "main": [
+        [
+          {
+            "node": "Enviar correo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "CAMBIAR_ID_DEL_FLUJO_DE_ERRORES",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": false,
+    "timezone": "America/Costa_Rica"
+  },
+  "pinData": {},
+  "tags": [
+    {
+      "name": "BVA"
+    },
+    {
+      "name": "agentes"
+    },
+    {
+      "name": "contabilidad"
+    }
+  ],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

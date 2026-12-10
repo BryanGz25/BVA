@@ -96,7 +96,7 @@ Referencia del disparador: [documentación oficial de IMAP de n8n](https://docs.
 
 ## Agentes programados
 
-Seis flujos ejecutan agentes sin que nadie entre al panel. Todos llaman a `POST /api/agents/:slug/run` por la red interna (`BVA_API_URL`) con un **token de agente** de la empresa (`Authorization: Bearer bva_agt_…`) y mandan el resultado por correo en texto legible. Cada ejecución queda en la bitácora del panel con origen «Automatización» y cuenta en el cupo mensual de la empresa; por eso el nodo HTTP no reintenta.
+Once flujos ejecutan agentes sin que nadie entre al panel. Todos llaman a `POST /api/agents/:slug/run` por la red interna (`BVA_API_URL`) con un **token de agente** de la empresa (`Authorization: Bearer bva_agt_…`) y mandan el resultado por correo en texto legible. Cada ejecución queda en la bitácora del panel con origen «Automatización» y cuenta en el cupo mensual de la empresa; por eso el nodo HTTP no reintenta.
 
 | Flujo | Cuándo | Agente | Qué recibe la empresa |
 | --- | --- | --- | --- |
@@ -106,6 +106,13 @@ Seis flujos ejecutan agentes sin que nadie entre al panel. Todos llaman a `POST 
 | Seguimiento de prospectos | Martes 9:00 | `sales` | Prospectos dormidos con siguiente paso y mensaje sugerido |
 | Facturas de la empresa | Cada correo nuevo (IMAP) | `invoices` | Datos de la factura (XML de Hacienda o texto del correo) y si cuadran |
 | Salud de clientes (interno) | Lunes 9:00 | `clients`, con token de la empresa de BVA | Al equipo de BVA: riesgo por empresa cliente y acción sugerida |
+| Informe semanal del negocio | Lunes 7:00 | `analytics` (últimas 2 semanas) | La semana pasada frente a la anterior: ventas, prospectos y citas |
+| Cierre contable mensual | Día 1, 8:00 | `accounting` (mes anterior) | Ingresos, impuestos, inconsistencias y acciones para el cierre |
+| Rutas del día | Lunes a sábado 6:00 | `logistics` | Rutas por camión y conductor; lo sin asignar (solo si hay despachos) |
+| Ocupación de la semana | Lunes 8:00 | `bookings` (próximos 7 días) | Ocupación, huecos y promociones sugeridas |
+| Publicaciones de la semana | Viernes 14:00 | `social` (tema en «Configuración») | Publicaciones propuestas; no publica nada |
+
+Los agentes de consulta (atención, documentos, cumplimiento, recursos humanos y multimedia) no tienen flujo programado: responden cuando alguien les pregunta, y atención ya contesta sola por WhatsApp.
 
 Los flujos **nunca escriben a los clientes finales**: entregan los borradores a la empresa, y lo que el agente marca «para revisión» (por ejemplo, un cobro en tono firme) se aprueba en el panel. Si el resultado no trae nada que avisar, no se envía correo.
 

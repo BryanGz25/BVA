@@ -1,0 +1,205 @@
+{
+  "name": "[BVA] agentes - ocupación de la semana",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## ocupación de la semana\nLos lunes a las 8:00 ejecuta el agente de reservas con los próximos 7 días y envía a la empresa la ocupación por propiedad, los huecos y promociones sugeridas para llenarlos (considera el clima del lugar).\n\nAl importar: en «Configuración» ponga el correo de la empresa; cree la credencial «Token de agente BVA» (Header Auth: nombre Authorization, valor «Bearer bva_agt_…», el token que la empresa crea en su panel con este agente) y la de SMTP. Se importa apagado.",
+        "width": 560,
+        "height": 300
+      },
+      "id": "c5d03d44-f5df-4adc-86f6-42f94121728e",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -120,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * 1"
+            }
+          ]
+        }
+      },
+      "id": "4801e734-8c90-47d8-878b-c30724d64eee",
+      "name": "Lunes 8:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "979508ec-101e-465c-b656-958a4c4acbe6",
+              "name": "correoDestino",
+              "value": "CAMBIAR@empresa.cr",
+              "type": "string"
+            },
+            {
+              "id": "7c66ce63-3730-4437-a7cc-02e9e181c25a",
+              "name": "lugar",
+              "value": "La Fortuna",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c3a033cb-e39d-418d-8d97-eca4f992a694",
+      "name": "Configuración",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.BVA_API_URL + '/api/agents/bookings/run' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ desde: $now.setZone('America/Costa_Rica').toFormat('yyyy-MM-dd'), hasta: $now.setZone('America/Costa_Rica').plus({ days: 6 }).toFormat('yyyy-MM-dd'), lugar: $('Configuración').first().json.lugar || undefined }) }}",
+        "options": {
+          "timeout": 100000
+        }
+      },
+      "id": "3b23aaec-c164-4c8c-8549-502d2c4b16b4",
+      "name": "Ejecutar agente",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "CAMBIAR",
+          "name": "Token de agente BVA"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst LABELS = { respuesta: 'Respuesta', resumen: 'Resumen', mensajes: 'Mensajes', sinContacto: 'Sin teléfono', recordatorios: 'Recordatorios',\n  totalVencidoCRC: 'Total vencido en colones', totalesPorMoneda: 'Vencido por moneda', avisos: 'Avisos', alertas: 'Alertas',\n  recomendaciones: 'Recomendaciones', seguimientos: 'Seguimientos', reponer: 'Reponer', sinMovimiento: 'Sin movimiento',\n  clientes: 'Clientes', mensaje: 'Mensaje', cliente: 'Cliente', telefono: 'Teléfono', canal: 'Canal', tono: 'Tono',\n  prioridad: 'Prioridad', siguientePaso: 'Siguiente paso', proveedor: 'Proveedor', numero: 'Número', clave: 'Clave',\n  fecha: 'Fecha', moneda: 'Moneda', total: 'Total', subtotal: 'Subtotal', impuesto: 'Impuesto', observaciones: 'Observaciones' };\nconst label = (k) => LABELS[k] || k.replace(/([a-z])([A-Z])/g, '$1 $2');\nconst line = (v) => v === null || v === undefined ? '—' : typeof v === 'object'\n  ? (Array.isArray(v) ? v.map(line).join(', ') : Object.entries(v).filter(([, x]) => x !== null).map(([k, x]) => label(k) + ': ' + line(x)).join(' · '))\n  : typeof v === 'boolean' ? (v ? 'Sí' : 'No') : String(v);\nfunction format(run) {\n  const parts = [];\n  if (run.result === 'revisar') parts.push('PARA REVISIÓN: ' + (run.reviewReason || 'una persona debe aprobarlo en el panel') + '\\n');\n  if (run.result === 'error') parts.push('ERROR: ' + (run.error || 'el agente no terminó') + '\\n');\n  for (const [k, v] of Object.entries(run.output || {})) {\n    if (v === null || v === undefined) continue;\n    if (Array.isArray(v)) {\n      parts.push(label(k).toUpperCase() + (v.length ? '' : ': ninguno'));\n      v.forEach((item, i) => parts.push((i + 1) + '. ' + line(item)));\n      parts.push('');\n    } else parts.push(label(k) + ': ' + line(v));\n  }\n  parts.push('\\nTambién queda en la bitácora de agentes del panel de BVA.');\n  return parts.join('\\n');\n}\n\nconst run = $input.first().json.run;\nif (!run) throw new Error('La API no devolvió la ejecución del agente');\nreturn [{ json: { texto: format(run), resultado: run.result } }];\n"
+      },
+      "id": "f73bf47a-ad9e-4a37-911f-66517d521539",
+      "name": "Armar resumen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.BVA_MAIL_FROM }}",
+        "toEmail": "={{ $('Configuración').first().json.correoDestino }}",
+        "subject": "=Ocupación de la semana y promociones sugeridas",
+        "emailFormat": "text",
+        "text": "={{ $json.texto }}",
+        "options": {}
+      },
+      "id": "32fee45b-5350-4733-a334-9aa5c0fc02fb",
+      "name": "Enviar correo",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        960,
+        0
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "CAMBIAR",
+          "name": "SMTP BVA"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Lunes 8:00": {
+      "main": [
+        [
+          {
+            "node": "Configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configuración": {
+      "main": [
+        [
+          {
+            "node": "Ejecutar agente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ejecutar agente": {
+      "main": [
+        [
+          {
+            "node": "Armar resumen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar resumen": {
+      "main": [
+        [
+          {
+            "node": "Enviar correo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "CAMBIAR_ID_DEL_FLUJO_DE_ERRORES",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": false,
+    "timezone": "America/Costa_Rica"
+  },
+  "pinData": {},
+  "tags": [
+    {
+      "name": "BVA"
+    },
+    {
+      "name": "agentes"
+    },
+    {
+      "name": "reservas"
+    }
+  ],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
