@@ -30,3 +30,10 @@ export const FLAG_STRIPES = [
   [29.2, 7.3, 1],
   [36.5, 8, 0],
 ] as const
+/** Margarita: pétalo largo y delgado, repetido en 12 ángulos. */
+export const DAISY_PETAL = 'M0 0C-2-3-2.2-10 0-12.5C2.2-10 2-3 0 0Z'
+export const DAISY_ANGLES = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330] as const
+/** Rosa vista de frente: pétalos externos y espiral del centro. */
+/** Rosa: pétalo ancho y redondo (5 alrededor) y el botón cerrado del centro. */
+export const ROSE_PETAL = 'M0 0C-7.5-1.5-9-10.5 0-12C9-10.5 7.5-1.5 0 0Z'
+export const ROSE_SWIRL = 'M0-1C1.6-1 2 1 0.8 2C-1 3.2-3.4 1.4-3-1C-2.6-3.6 1-4.6 3.2-3C5.4-1.4 5.2 2.4 2.8 4.2'

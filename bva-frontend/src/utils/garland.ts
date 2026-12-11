@@ -11,7 +11,7 @@ export const GARLAND_LAYOUT: Record<GarlandShape, { spacing: number; period: num
   pennants: { spacing: 40, period: 240, sag: 9, width: 2.4, twist: true, tilt: true },
   stars: { spacing: 56, period: 280, sag: 5, width: 1, twist: false, tilt: false },
   hearts: { spacing: 46, period: 230, sag: 6, width: 1, twist: false, tilt: false },
-  flowers: { spacing: 40, period: 200, sag: 6, width: 2.6, twist: true, tilt: false },
+  flowers: { spacing: 50, period: 200, sag: 14, width: 2.2, twist: true, tilt: false },
   pumpkins: { spacing: 62, period: 248, sag: 7, width: 1.3, twist: false, tilt: false },
 }
 
@@ -35,6 +35,8 @@ export type OrnamentView = {
   star: { r: number; y: number; facets: { light: string; dark: string }[]; rotate: string; sparkle: string | null }
   heart: string
   flower: string
+  /** Flor de la enredadera del Día de la Madre: de cinco pétalos, margarita o rosa. */
+  flowerKind: 'five' | 'daisy' | 'rose'
   pumpkin: string
 }
 
@@ -56,7 +58,8 @@ function ornament(style: SeasonStyle, x: number, i: number): OrnamentView {
     lightRotate: `rotate(${i % 2 ? 9 : -7}) scale(1.15)`,
     star: { r, y: drop + r, facets: starFacets(r), rotate: `translate(0 ${drop + r}) rotate(${i % 2 ? 8 : -6})`, sparkle: i % 3 === 0 ? `translate(${r + 4} ${drop})` : null },
     heart: `translate(0 ${drop + 2}) scale(${[1, 0.72, 0.86][i % 3]})`,
-    flower: `scale(${i % 2 ? 0.9 : 1.15}) rotate(${i * 17})`,
+    flower: `scale(${[1.2, 0.85, 1.05, 0.75][i % 4]}) rotate(${i * 23})`,
+    flowerKind: (['rose', 'daisy', 'five', 'rose'] as const)[i % 4]!,
     pumpkin: `translate(0 ${drop + 12}) scale(${i % 2 ? 0.85 : 1})`,
   }
 }

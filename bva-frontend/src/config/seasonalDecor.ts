@@ -65,9 +65,9 @@ export const SEASON_STYLES: Record<Season, SeasonStyle> = {
   },
   dia_madre: {
     shape: 'flowers',
-    tones: [tone('#FFD6EA', '#EC4899', '#9D174D'), tone('#EBD9FF', '#A855F7', '#5B21B6'), tone('#FFE2C7', '#FB923C', '#9A3412'), tone('#FFFFFF', '#FBE7F1', '#D9A5BF')],
+    tones: [tone('#FFD6EA', '#EC4899', '#9D174D'), tone('#EBD9FF', '#A855F7', '#5B21B6'), tone('#FFE2C7', '#FB923C', '#9A3412'), tone('#FFE4E6', '#FB7185', '#9F1239')],
     wire: { main: '#3F7D3A', twist: '#25521F' },
-    height: 46,
+    height: 62,
     particle: 'petal',
     particleColors: ['#F9A8D4', '#E9D5FF', '#FBCFE8', '#FED7AA'],
   },

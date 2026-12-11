@@ -26,8 +26,8 @@ let nextId = 0
             <stop offset="1" [attr.stop-color]="t.dark" />
           </radialGradient>
           <radialGradient [attr.id]="gid + '-halo-' + $index">
-            <stop offset="0" [attr.stop-color]="t.main" stop-opacity="0.75" />
-            <stop offset="0.45" [attr.stop-color]="t.main" stop-opacity="0.28" />
+            <stop offset="0" [attr.stop-color]="t.main" stop-opacity="0.45" />
+            <stop offset="0.45" [attr.stop-color]="t.main" stop-opacity="0.16" />
             <stop offset="1" [attr.stop-color]="t.main" stop-opacity="0" />
           </radialGradient>
         }

@@ -21,9 +21,10 @@ const ANIM = 'motion-reduce:animate-none'
       @case ('lights') {
         <svg:g [attr.transform]="o.lightRotate">
           <svg:circle cy="15" r="15" [attr.fill]="url('halo', o.k)" [class]="'animate-decor-glow ' + anim" [style.animation-delay]="o.glowDelay" />
-          <svg:rect x="-3.2" y="-1" width="6.4" height="7.5" rx="1.4" [attr.fill]="url('cap')" />
-          <svg:path [attr.d]="p.BULB_PATH" [attr.fill]="url('glass', o.k)" />
-          <svg:path [attr.d]="p.BULB_SHINE" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="1.3" stroke-linecap="round" fill="none" />
+          <svg:rect x="-3.2" y="-1" width="6.4" height="7.5" rx="1.4" [attr.fill]="url('cap')" opacity="0.85" />
+          <!-- Vidrio traslúcido: deja ver lo de atrás, con el borde un poco más marcado. -->
+          <svg:path [attr.d]="p.BULB_PATH" [attr.fill]="url('glass', o.k)" fill-opacity="0.55" [attr.stroke]="o.tone.main" stroke-opacity="0.5" stroke-width="0.6" />
+          <svg:path [attr.d]="p.BULB_SHINE" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="1.3" stroke-linecap="round" fill="none" />
         </svg:g>
       }
       @case ('pennants') {
@@ -70,11 +71,30 @@ const ANIM = 'motion-reduce:animate-none'
           <svg:path [attr.d]="p.LEAF_PATH" transform="translate(9 1) rotate(-28)" fill="#3F8F3A" />
           <svg:path [attr.d]="p.LEAF_PATH" transform="translate(9 1) rotate(32) scale(0.8)" fill="#2F6E2B" />
           <svg:g [attr.transform]="o.flower">
-            @for (a of p.PETAL_ANGLES; track a) {
-              <svg:path [attr.d]="p.PETAL_PATH" [attr.transform]="'rotate(' + a + ')'" [attr.fill]="url('glass', o.k)" stroke="#000000" stroke-opacity="0.08" stroke-width="0.4" />
+            @switch (o.flowerKind) {
+              @case ('daisy') {
+                @for (a of p.DAISY_ANGLES; track a) {
+                  <svg:path [attr.d]="p.DAISY_PETAL" [attr.transform]="'rotate(' + a + ')'" [attr.fill]="o.tone.light" [attr.stroke]="o.tone.main" stroke-opacity="0.55" stroke-width="0.5" />
+                }
+                <svg:circle r="4" fill="#F5B301" stroke="#B45309" stroke-opacity="0.5" stroke-width="0.6" />
+                <svg:circle cx="-1.1" cy="-1.2" r="1.2" fill="#FFF3B0" />
+              }
+              @case ('rose') {
+                @for (a of p.PETAL_ANGLES; track a) {
+                  <svg:path [attr.d]="p.ROSE_PETAL" [attr.transform]="'rotate(' + a + ')'" [attr.fill]="url('glass', o.k)" [attr.stroke]="o.tone.dark" stroke-opacity="0.25" stroke-width="0.5" />
+                }
+                <svg:circle r="5.6" [attr.fill]="o.tone.main" [attr.stroke]="o.tone.dark" stroke-opacity="0.35" stroke-width="0.5" />
+                <svg:path [attr.d]="p.ROSE_SWIRL" [attr.stroke]="o.tone.dark" stroke-opacity="0.55" stroke-width="0.9" stroke-linecap="round" fill="none" />
+                <svg:ellipse cx="-2.4" cy="-3" rx="1.8" ry="1" transform="rotate(-35 -2.4 -3)" fill="#FFFFFF" opacity="0.45" />
+              }
+              @default {
+                @for (a of p.PETAL_ANGLES; track a) {
+                  <svg:path [attr.d]="p.PETAL_PATH" [attr.transform]="'rotate(' + a + ')'" [attr.fill]="url('glass', o.k)" stroke="#000000" stroke-opacity="0.08" stroke-width="0.4" />
+                }
+                <svg:circle r="3.4" fill="#F5B301" stroke="#B45309" stroke-opacity="0.5" stroke-width="0.6" />
+                <svg:circle cx="-0.9" cy="-1" r="1" fill="#FFF3B0" />
+              }
             }
-            <svg:circle r="3.4" fill="#F5B301" stroke="#B45309" stroke-opacity="0.5" stroke-width="0.6" />
-            <svg:circle cx="-0.9" cy="-1" r="1" fill="#FFF3B0" />
           </svg:g>
         </svg:g>
       }
