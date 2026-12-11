@@ -11,6 +11,8 @@ export type ChatSummary = {
   last: { text: string; direction: 'in' | 'out'; sender: ChatSender; at: string }
   toAttend: number
   botPaused: boolean
+  /** Lo último que entendió la IA que quiere el cliente (compra, cita, queja…). */
+  intent?: string | null
 }
 
 /** Mensaje de un chat. `status` es lo que hizo el bot con un mensaje del cliente. */
@@ -22,6 +24,10 @@ export type ChatMessage = {
   status: BotStatus
   handled: boolean
   at: string
+  /** Solo en mensajes del cliente: qué entendió la IA, por qué lo dejó para una persona y su borrador. */
+  intent?: string | null
+  note?: string | null
+  suggestion?: string | null
 }
 
 export type ChatPage = { botPaused: boolean; messages: ChatMessage[]; more: boolean }

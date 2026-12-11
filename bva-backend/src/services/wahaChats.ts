@@ -24,6 +24,8 @@ export type ChatSummary = {
   last: { text: string; direction: 'in' | 'out'; sender: string; at: Date }
   toAttend: number
   botPaused: boolean
+  /** Lo último que entendió la IA que quiere el cliente (compra, cita, queja…), si lo sabe. */
+  intent: string | null
 }
 
 /** Conversaciones de la empresa, la más reciente primero. */
@@ -39,7 +41,7 @@ export async function listChats(tenantId: Id): Promise<ChatSummary[]> {
   })) as unknown as { chatId: string; lastId: Id }[]
   if (!groups.length) return []
   const chatIds = groups.map((g) => g.chatId)
-  const [lasts, pending, named, paused] = await Promise.all([
+  const [lasts, pending, named, paused, intents] = await Promise.all([
     WahaMessage.findAll({ where: { tenantId, id: groups.map((g) => g.lastId) } }),
     WahaMessage.findAll({
       attributes: ['chatId', [fn('COUNT', col('id')), 'count']],
@@ -54,12 +56,20 @@ export async function listChats(tenantId: Id): Promise<ChatSummary[]> {
       limit: 1000,
     }),
     WahaChat.findAll({ where: { tenantId, chatId: chatIds, botPaused: true } }),
+    WahaMessage.findAll({
+      attributes: ['chatId', 'intent'],
+      where: { tenantId, chatId: chatIds, direction: 'in', intent: { [Op.ne]: null } },
+      order: [['id', 'DESC']],
+      limit: 1000,
+    }),
   ])
   const lastOf = new Map(lasts.map((m) => [m.chatId, m]))
   const countOf = new Map(pending.map((p) => [p.chatId, Number(p.count)]))
   const nameOf = new Map<string, string>()
   for (const m of named) if (!nameOf.has(m.chatId) && m.contactName) nameOf.set(m.chatId, m.contactName)
   const pausedSet = new Set(paused.map((c) => c.chatId))
+  const intentOf = new Map<string, string>()
+  for (const m of intents) if (!intentOf.has(m.chatId) && m.intent) intentOf.set(m.chatId, m.intent)
   return groups.flatMap(({ chatId }) => {
     const last = lastOf.get(chatId)
     if (!last) return []
@@ -69,6 +79,7 @@ export async function listChats(tenantId: Id): Promise<ChatSummary[]> {
       last: { text: last.text.slice(0, 140), direction: last.direction, sender: last.sender, at: last.createdAt },
       toAttend: countOf.get(chatId) ?? 0,
       botPaused: pausedSet.has(chatId),
+      intent: intentOf.get(chatId) ?? null,
     }]
   })
 }
@@ -91,6 +102,8 @@ export async function chatMessages(tenantId: Id, chatId: string, before?: string
       status: m.status,
       handled: m.handledAt !== null,
       at: m.createdAt,
+      // Lo que entendió la IA de un mensaje del cliente: intención, motivo si lo dejó para una persona y su borrador.
+      ...(m.direction === 'in' ? { intent: m.intent, note: m.botNote, suggestion: m.suggestedReply } : {}),
     })),
     more: rows.length === CHAT_PAGE,
   }
