@@ -5,6 +5,9 @@
  *   deshabilitada con un mensaje claro; nunca se activa nada sin cobro.
  * - `PAYMENTS_PROVIDER=simulated`: pasarela de prueba para demostrar el flujo sin llaves. Solo se
  *   admite con NODE_ENV=development o test; con cualquier otro valor la API no arranca.
+ * - PayPal va aparte y se suma a la anterior: con `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET` y
+ *   `PAYPAL_WEBHOOK_ID` el cliente puede elegir pagar con PayPal (en dólares, al tipo de cambio
+ *   `AGENTS_CRC_PER_USD`). Sirve para los agentes y para el plan de la plataforma.
  */
 export type PaymentMode = 'test' | 'live'
 
@@ -12,9 +15,16 @@ export type PaymentGatewayConfig =
   | { provider: 'simulated'; mode: 'test' }
   | { provider: 'onvo'; mode: PaymentMode; secretKey: string; publicKey: string; webhookSecret: string; apiUrl: string }
 
+/** PayPal: `sandbox` (pruebas) o `live`. La API de cada uno vive en otro dominio. */
+export type PaypalConfig = { provider: 'paypal'; mode: PaymentMode; clientId: string; clientSecret: string; webhookId: string; apiUrl: string }
+
+export const PAYPAL_API = { test: 'https://api-m.sandbox.paypal.com', live: 'https://api-m.paypal.com' } as const
+
 export type PaymentsConfig = Readonly<{
   /** null = compra en línea deshabilitada. */
   gateway: PaymentGatewayConfig | null
+  /** null = sin PayPal. */
+  paypal: PaypalConfig | null
   /** IVA (%) que se suma a los precios publicados. */
   taxRate: number
   trialDays: number
@@ -23,7 +33,7 @@ export type PaymentsConfig = Readonly<{
   graceDays: number
   /** Horas que vive una compra sin pagar antes de darse por abandonada. */
   orderTtlHours: number
-  /** Tipo de cambio de referencia para estimar el costo de la IA en colones. */
+  /** Tipo de cambio de referencia: costo de la IA en colones y monto en dólares de los pagos con PayPal. */
   crcPerUsd: number
 }>
 
@@ -73,9 +83,30 @@ function gatewayFrom(env: PaymentsEnv): PaymentGatewayConfig | null {
   return onvoGateway(env, env.NODE_ENV === 'production')
 }
 
+/**
+ * PayPal se activa con sus tres datos (o queda apagado sin ninguno). Con uno o dos la API no arranca:
+ * casi seguro es un error al copiarlos. En producción exige `PAYPAL_MODE=live`, como ONVO.
+ */
+function paypalFrom(env: PaymentsEnv): PaypalConfig | null {
+  const clientId = env.PAYPAL_CLIENT_ID?.trim() ?? ''
+  const clientSecret = env.PAYPAL_CLIENT_SECRET?.trim() ?? ''
+  const webhookId = env.PAYPAL_WEBHOOK_ID?.trim() ?? ''
+  const given = [clientId, clientSecret, webhookId].filter(Boolean).length
+  if (given === 0) return null
+  if (given < 3) throw new Error('PayPal necesita PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET y PAYPAL_WEBHOOK_ID juntos')
+  const raw = env.PAYPAL_MODE?.trim() || 'sandbox'
+  if (raw !== 'sandbox' && raw !== 'live') throw new Error('PAYPAL_MODE debe ser sandbox o live')
+  const mode: PaymentMode = raw === 'live' ? 'live' : 'test'
+  if (env.NODE_ENV === 'production' && mode === 'test' && env.PAYMENTS_ALLOW_TEST_IN_PRODUCTION !== 'true') {
+    throw new Error('En producción use PAYPAL_MODE=live (o defina PAYMENTS_ALLOW_TEST_IN_PRODUCTION=true solo en un entorno de ensayo)')
+  }
+  return { provider: 'paypal', mode, clientId, clientSecret, webhookId, apiUrl: PAYPAL_API[mode] }
+}
+
 export const parsePayments = (env: PaymentsEnv): PaymentsConfig =>
   Object.freeze({
     gateway: gatewayFrom(env),
+    paypal: paypalFrom(env),
     taxRate: number(env, 'AGENTS_TAX_RATE', 13, 0, 50, false),
     trialDays: number(env, 'AGENTS_TRIAL_DAYS', 14, 1, 60),
     trialRuns: number(env, 'AGENTS_TRIAL_RUNS', 50, 1, 1000),

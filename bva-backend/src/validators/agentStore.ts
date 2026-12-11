@@ -1,6 +1,6 @@
 /** Esquemas de la tienda de agentes (empresa) y de su venta (super administrador). */
 import type { FieldRule } from '../middlewares/validateRequest.js'
-import { PRODUCT_KINDS, type ProductKind } from '../models/agentCommerce.js'
+import { GATEWAYS, PRODUCT_KINDS, type GatewayName, type ProductKind } from '../models/agentCommerce.js'
 import { HttpError } from '../utils/httpError.js'
 import { someChange } from './common.js'
 
@@ -37,6 +37,12 @@ export const newOrderSchema = {
   quantity: ((value) => (value === undefined ? undefined : Number(value))) satisfies FieldRule<number | undefined>,
   /** Qué versión de las condiciones está vigente lo revisa el servicio. */
   termsVersion: ((value) => String(value ?? '')) satisfies FieldRule<string>,
+  /** Forma de pago elegida; si está disponible lo revisa el servicio. */
+  provider: ((value) => {
+    if (value === undefined) return undefined
+    if (!(GATEWAYS as readonly unknown[]).includes(value)) throw bad('Forma de pago no válida')
+    return value as GatewayName
+  }) satisfies FieldRule<GatewayName | undefined>,
 }
 
 /** POST /agent-store/trial { agentCode } */

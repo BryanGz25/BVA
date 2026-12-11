@@ -1,6 +1,6 @@
 import { agentStore as text } from '../content/es'
 import { describe, expect, it } from 'vitest'
-import { alreadyOwned, packSavings, subscriptionLabel, usagePercent } from './agentStore'
+import { alreadyOwned, packSavings, subscriptionLabel, usagePercent, usd } from './agentStore'
 import type { Product } from '../services/agentStoreService'
 const product = (code: string, total: string): Product => ({
   id: code,
@@ -67,5 +67,12 @@ describe('alreadyOwned', () => {
     expect(alreadyOwned(agents('rrhh'), [sub('cancelled', ['rrhh'])])).toBe(false)
     expect(alreadyOwned(agents('rrhh', 'redes'), [sub('active', ['rrhh'])])).toBe(false)
     expect(alreadyOwned(agents(), [])).toBe(false)
+  })
+})
+describe('monto en dólares de PayPal', () => {
+  it('redondea igual que el servidor, con un centavo como mínimo', () => {
+    expect(usd('11300.00', 500)).toBe('22.60')
+    expect(usd(25000, 500)).toBe('50.00')
+    expect(usd('1', 500)).toBe('0.01')
   })
 })

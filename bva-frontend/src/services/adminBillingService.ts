@@ -10,7 +10,7 @@ const idUrl = (resource: string, id: Id) => `${base}/${resource}/${encodeURIComp
 export type PlanKey = 'starter' | 'growth' | 'pro'
 export type SubscriptionStatus = 'trialing' | 'active' | 'past_due' | 'cancelled'
 export type BillingCycle = 'monthly' | 'yearly'
-export type PaymentMethodKey = 'sinpe' | 'card' | 'transfer' | 'cash' | 'other'
+export type PaymentMethodKey = 'sinpe' | 'card' | 'transfer' | 'cash' | 'other' | 'paypal'
 export type PaymentStatusKey = 'pending' | 'paid' | 'rejected'
 
 export type ApiSubscription = {

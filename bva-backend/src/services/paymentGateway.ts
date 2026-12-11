@@ -1,6 +1,7 @@
 import { config } from '../config/env.js'
 import type { AgentOrder, AgentSubscription, GatewayMode, GatewayName } from '../models/agentCommerce.js'
 import { createOnvoGateway } from './onvo.js'
+import { createPaypalGateway } from './paypal.js'
 
 /**
  * Avisos de la pasarela, ya traducidos a un formato propio. Solo estos cambian el estado de una
@@ -14,6 +15,8 @@ export type GatewayEventType =
   | 'payment.refunded'
   | 'payment.disputed'
   | 'subscription.cancelled'
+  /** El cliente dejó de renovar desde la pasarela (PayPal): sigue hasta el fin del periodo pagado. */
+  | 'subscription.ending'
 
 export type GatewayEvent = {
   /** Id único del aviso en la pasarela: un aviso repetido no se procesa dos veces. */
@@ -30,7 +33,13 @@ export type GatewayEvent = {
   occurredAt: Date
 }
 
-export type Checkout = { providerRef: string; checkoutUrl: string; paymentRef?: string }
+export type Checkout = {
+  providerRef: string
+  checkoutUrl: string
+  paymentRef?: string
+  /** Lo que cobra la pasarela si no es el total en colones (PayPal: dólares). */
+  charge?: { amount: string; currency: string }
+}
 
 export interface PaymentGateway {
   readonly name: GatewayName
@@ -46,6 +55,12 @@ export interface PaymentGateway {
    * mes siguiente y devuelve su id. Sin este método, el aviso de pago ya trae la suscripción.
    */
   startRecurring?(sub: AgentSubscription): Promise<string>
+  /**
+   * Pasarelas a las que el servidor puede preguntar por el pago (PayPal): devuelve los avisos que
+   * corresponden a lo que la pasarela dice de la compra. Sirve cuando el cliente vuelve del pago, por
+   * si el aviso todavía no llegó; lo que activa sigue siendo la respuesta de la pasarela, no el navegador.
+   */
+  confirm?(order: AgentOrder): Promise<GatewayEvent[]>
 }
 
 /** Referencia provisional de una suscripción cuyo cobro recurrente todavía no existe en la pasarela. */
@@ -69,8 +84,9 @@ export const simulatedGateway: PaymentGateway = {
 }
 
 let override: PaymentGateway | null | undefined
+let paypalOverride: PaymentGateway | null | undefined
 
-/** Pasarela configurada; null = compra en línea deshabilitada. */
+/** Pasarela principal (ONVO o la simulada); null = sin ella. */
 export function paymentGateway(): PaymentGateway | null {
   if (override !== undefined) return override
   const settings = config.payments.gateway
@@ -78,7 +94,25 @@ export function paymentGateway(): PaymentGateway | null {
   return settings.provider === 'simulated' ? simulatedGateway : createOnvoGateway(settings)
 }
 
-/** Solo pruebas: fija la pasarela (undefined vuelve a la del entorno). */
+/** PayPal, si está configurado. */
+export function paypalGateway(): PaymentGateway | null {
+  if (paypalOverride !== undefined) return paypalOverride
+  const settings = config.payments.paypal
+  return settings ? createPaypalGateway(settings) : null
+}
+
+/** Las pasarelas con que el cliente puede pagar hoy, la principal primero. */
+export const availableGateways = (): PaymentGateway[] => [paymentGateway(), paypalGateway()].filter((g): g is PaymentGateway => g !== null)
+
+/** La pasarela con ese nombre, si está disponible. */
+export const gatewayNamed = (name: GatewayName): PaymentGateway | null => availableGateways().find((g) => g.name === name) ?? null
+
+/** Solo pruebas: fija la pasarela principal (undefined vuelve a la del entorno). */
 export function setPaymentGatewayForTests(gateway: PaymentGateway | null | undefined): void {
   override = gateway
+}
+
+/** Solo pruebas: fija PayPal (undefined vuelve a la del entorno). */
+export function setPaypalGatewayForTests(gateway: PaymentGateway | null | undefined): void {
+  paypalOverride = gateway
 }

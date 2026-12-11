@@ -2,6 +2,8 @@ import { agentStore } from '../content/es'
 import type { Product, Subscription } from '../services/agentStoreService'
 export const money = (value: string | number) =>
   new Intl.NumberFormat('es-CR', { style: 'currency', currency: 'CRC' }).format(Number(value))
+/** Colones → dólares como los cobra PayPal: el mismo redondeo que el servidor (mínimo un centavo). */
+export const usd = (crc: string | number, rate: number) => (Math.max(1, Math.round((Number(crc) / rate) * 100)) / 100).toFixed(2)
 export const date = (value: string | null) =>
   value ? new Date(value).toLocaleDateString('es-CR') : '—'
 export function packSavings(pack: Product, products: Product[]) {

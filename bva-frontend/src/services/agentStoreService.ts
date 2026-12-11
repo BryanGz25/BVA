@@ -1,6 +1,7 @@
 import { API_URL } from './apiBase'
 import { getJson, postJson } from './httpClient'
 export type Id = string | number
+export type GatewayName = 'simulated' | 'onvo' | 'paypal'
 export type Product = {
   id: Id
   kind: 'agent' | 'pack' | 'extra_runs'
@@ -45,6 +46,8 @@ export type Order = {
   currency: string
   status: 'pending' | 'paid' | 'failed' | 'expired' | 'cancelled' | 'refunded' | 'review'
   provider: string
+  /** Lo que cobra la pasarela si no es en colones (PayPal: dólares). */
+  charge: { amount: string; currency: string } | null
   checkoutUrl: string | null
   expiresAt: string | null
   paidAt: string | null
@@ -63,8 +66,12 @@ export type Quota = {
 export type Store = {
   purchase: {
     enabled: boolean
-    provider: 'simulated' | 'onvo' | null
+    provider: GatewayName | null
     mode: 'test' | 'live' | null
+    /** Formas de pago a elegir, la principal primero. */
+    providers: { name: GatewayName; mode: 'test' | 'live' }[]
+    /** Tipo de cambio con que PayPal cobra en dólares. */
+    crcPerUsd: number
   }
   taxRate: number
   termsVersion: string
@@ -98,6 +105,7 @@ export type OrderInput = {
   quantity?: number
   termsAccepted: true
   termsVersion: string
+  provider?: GatewayName
 }
 const base = `${API_URL}/agent-store`
 const cookie = { credentials: 'include' as const }
@@ -106,3 +114,6 @@ export const storeAction = (path: string, body: unknown = {}) =>
   postJson(`${base}/${path}`, body, cookie)
 export const createAgentOrder = async (body: OrderInput) =>
   ((await storeAction('orders', body)) as { order: Order }).order
+/** El cliente volvió de pagar: el servidor le pregunta a la pasarela (PayPal) por esa compra. */
+export const confirmAgentOrder = async (id: Id) =>
+  ((await storeAction(`orders/${id}/confirm`)) as { order: Order }).order

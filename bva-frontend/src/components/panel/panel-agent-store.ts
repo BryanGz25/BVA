@@ -18,7 +18,7 @@ import { money } from '../../utils/agentStore'
   template: `
     <bva-admin-card [title]="text.title">
       <bva-panel-state [loading]="a.loading()" [error]="a.error()" (retry)="a.reload()" />
-      <p role="status">{{ a.message() }}</p>
+      <p role="status">{{ a.confirming() ? text.confirming : a.message() }}</p>
       @if (ready(); as data) {
         @if ((!data.purchase.enabled || a.gatewayOff()) && manage()) {
           <bva-button (click)="a.ask()">{{ text.contact }}</bva-button>
@@ -31,6 +31,20 @@ import { money } from '../../utils/agentStore'
           @if (manage()) {
             <div id="agent-checkout" class="mt-4 grid gap-3 rounded-md border border-edge bg-subtle p-4">
               <p>{{ sel.product.name }}: {{ text.total }} <strong>{{ money(+sel.product.total * sel.quantity) }}</strong></p>
+              @if (a.methods().length > 1) {
+                <fieldset class="flex flex-wrap gap-2">
+                  <legend class="mb-1 text-sm font-semibold">{{ text.payWith }}</legend>
+                  @for (m of a.methods(); track m.name) {
+                    <label [class]="'flex min-h-10 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 ' + (a.method() === m.name ? 'border-fg bg-fg text-canvas' : 'border-edge bg-surface')">
+                      <input type="radio" name="agent-pay-with" class="sr-only" [value]="m.name" [checked]="a.method() === m.name" (change)="a.setMethod(m.name)" />
+                      {{ text.providers[m.name] }}
+                    </label>
+                  }
+                </fieldset>
+              }
+              @if (a.usdTotal(); as amount) {
+                <p class="text-sm text-dim">{{ text.usd(amount, data.purchase.crcPerUsd) }}</p>
+              }
               <label class="flex gap-2">
                 <input id="agent-checkout-terms" type="checkbox" [checked]="a.accepted()" (change)="a.accepted.set($any($event.target).checked)" />
                 {{ sel.product.kind === 'extra_runs' ? text.extraTerms : text.terms }}

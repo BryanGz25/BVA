@@ -137,7 +137,7 @@ test('la tienda muestra precios con IVA; el auditor la ve pero no compra', async
   const c = await company()
   const store = await api('GET', '/agent-store', { auth: c.viewer })
   assert.equal(store.status, 200)
-  assert.deepEqual(store.body.purchase, { enabled: true, provider: 'simulated', mode: 'test' })
+  assert.deepEqual(store.body.purchase, { enabled: true, provider: 'simulated', mode: 'test', providers: [{ name: 'simulated', mode: 'test' }], crcPerUsd: 510 })
   assert.equal(store.body.termsVersion, AGENT_TERMS_VERSION)
   const facturas = store.body.products.find((p: any) => p.kind === 'agent' && p.code === 'facturas')
   assert.equal(facturas.total, (Number(facturas.price) * 1.13).toFixed(2))

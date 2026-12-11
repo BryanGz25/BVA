@@ -5,7 +5,7 @@ import { consentSummary } from '../controllers/adminConsentController.js'
 import {
   createSubscription, listPayments, listSubscriptions, registerSubscriptionPayment, revenue, updatePayment, updateSubscription,
 } from '../controllers/adminSubscriptionController.js'
-import { myStatement, mySubscriptions } from '../controllers/billingController.js'
+import { myStatement, mySubscriptions, postPlanPaypal, postPlanPaypalConfirm } from '../controllers/billingController.js'
 import { updateBranding } from '../controllers/brandingController.js'
 import { deleteFile, downloadFile, listFiles, uploadFile } from '../controllers/fileController.js'
 import { listLegal, publishLegal } from '../controllers/legalController.js'
@@ -23,6 +23,7 @@ import { adminPolicy } from '../middlewares/adminPolicy.js'
 import { verifyToken } from '../middlewares/verifyToken.js'
 import { validateBody, validateIds, validateParams, validateQuery } from '../middlewares/validateRequest.js'
 import * as subsV from '../validators/subscriptions.js'
+import { confirmPlanSchema } from '../validators/planPayments.js'
 import * as legalV from '../validators/legal.js'
 import * as notesV from '../validators/platformNotes.js'
 import * as invoicesV from '../validators/invoices.js'
@@ -73,6 +74,10 @@ export function createCompanyMatrixRouter(store?: RateLimitStoreFactory) {
   router.get('/roles', governance, listRoles)
   router.get('/subscriptions', managers, mySubscriptions)
   router.get('/billing/statement', managers, myStatement)
+  // Pagar el plan con PayPal: sin requireActiveSubscription, porque sirve justamente para ponerse al día.
+  const planPayments = makeLimiter({ name: 'planPayments', windowMs: 60_000, limit: 10, keyGenerator: (req) => `tenant:${req.user?.tenantId ?? 'none'}` }, store)
+  router.post('/billing/plan/paypal', managers, planPayments, postPlanPaypal)
+  router.post('/billing/plan/paypal/confirm', managers, planPayments, validateBody(confirmPlanSchema), postPlanPaypalConfirm)
   router.patch('/tenant/branding', managers, validateBody(brandingSchema, brandingOptions), updateBranding)
   router.get('/consents', governance, validateQuery(pageSchema), tenantConsents)
 

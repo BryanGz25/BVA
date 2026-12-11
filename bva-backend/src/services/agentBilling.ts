@@ -153,6 +153,11 @@ async function onSubscriptionEvent(sub: AgentSubscription, event: GatewayEvent, 
       await closeSubscription(sub, transaction, now)
       await sub.update({ lastEventAt: now }, { transaction })
       return 'cancelada por la pasarela'
+    case 'subscription.ending':
+      // El periodo ya está pagado: el agente sigue hasta el final y el barrido la cierra ahí.
+      if (sub.status === 'cancelled' || sub.cancelAtPeriodEnd) return 'ya no renovaba'
+      await sub.update({ cancelAtPeriodEnd: true, lastEventAt: now }, { transaction })
+      return 'no renovará (cancelada en la pasarela)'
     default:
       return 'tipo no aplicable a una suscripción'
   }

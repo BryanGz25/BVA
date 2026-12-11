@@ -7,7 +7,7 @@ export const PRODUCT_KINDS = ['agent', 'pack', 'extra_runs'] as const
 export type ProductKind = (typeof PRODUCT_KINDS)[number]
 export const ORDER_STATUSES = ['pending', 'paid', 'failed', 'expired', 'cancelled', 'refunded', 'review'] as const
 export type OrderStatus = (typeof ORDER_STATUSES)[number]
-export const GATEWAYS = ['onvo', 'simulated'] as const
+export const GATEWAYS = ['onvo', 'simulated', 'paypal'] as const
 export type GatewayName = (typeof GATEWAYS)[number]
 export const GATEWAY_MODES = ['test', 'live'] as const
 export type GatewayMode = (typeof GATEWAY_MODES)[number]
@@ -69,6 +69,12 @@ export class AgentOrder extends Model<InferAttributes<AgentOrder>, InferCreation
   /** Id del intento de pago, si la pasarela lo informa al crear. */
   declare providerPaymentRef: CreationOptional<string | null>
   declare checkoutUrl: CreationOptional<string | null>
+  /**
+   * Lo que cobra la pasarela cuando no es en colones (PayPal cobra en dólares al tipo de cambio del
+   * día de la compra). null = se cobra el total en colones.
+   */
+  declare chargeAmount: CreationOptional<string | null>
+  declare chargeCurrency: CreationOptional<string | null>
   /** Solo mientras está pendiente: impide dos compras abiertas de lo mismo. */
   declare openKey: CreationOptional<string | null>
   declare termsVersion: string
@@ -218,6 +224,8 @@ export function initAgentCommerce(sequelize: Sequelize): void {
       providerRef: reference(),
       providerPaymentRef: reference(),
       checkoutUrl: { type: DataTypes.STRING(500), allowNull: true },
+      chargeAmount: { type: DataTypes.DECIMAL(12, 2), allowNull: true },
+      chargeCurrency: { type: DataTypes.CHAR(3), allowNull: true },
       openKey: { type: DataTypes.STRING(100), allowNull: true },
       termsVersion: { type: DataTypes.STRING(40), allowNull: false },
       expiresAt: date(),

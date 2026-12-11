@@ -3,16 +3,18 @@ import { CURRENCY, foreignKey, money, primaryKey, type Id } from './shared.js'
 
 /* ───────────── Pagos de las suscripciones ───────────── */
 
-export const PAYMENT_METHODS = ['sinpe', 'card', 'transfer', 'cash', 'other'] as const
+export const PAYMENT_METHODS = ['sinpe', 'card', 'transfer', 'cash', 'other', 'paypal'] as const
 /**
- * Cómo se le puede pagar a BVA hoy: SINPE Móvil o transferencia bancaria. Los demás valores quedan
- * en la columna solo para leer pagos viejos; un pago nuevo no los acepta.
+ * Cómo se le puede pagar a BVA hoy: SINPE Móvil, transferencia bancaria o PayPal. Los demás valores
+ * quedan en la columna solo para leer pagos viejos; un pago nuevo no los acepta. El pago con PayPal
+ * desde el panel se registra solo; BVA puede anotar a mano uno recibido por fuera.
  */
-export const ACCEPTED_PAYMENT_METHODS = ['sinpe', 'transfer'] as const
+export const ACCEPTED_PAYMENT_METHODS = ['sinpe', 'transfer', 'paypal'] as const
 export const PAYMENT_STATUSES = ['pending', 'paid', 'rejected'] as const
 
 /**
- * Pago que BVA registra a mano contra una suscripción (no hay pasarela conectada). Nunca guarda
+ * Pago de una suscripción: lo registra BVA a mano (SINPE o transferencia) o llega solo al pagar con
+ * PayPal desde el panel (`recordedBy` null y la referencia es la captura de PayPal). Nunca guarda
  * datos de tarjeta: solo la referencia del comprobante.
  */
 export class SubscriptionPayment extends Model<InferAttributes<SubscriptionPayment>, InferCreationAttributes<SubscriptionPayment>> {

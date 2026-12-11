@@ -15,7 +15,7 @@ const subscription: Subscription = {
   graceUntil: null, pausedReason: null, cancelAtPeriodEnd: false, cancelledAt: null, provider: 'simulated',
 }
 const store: Store = {
-  purchase: { enabled: true, provider: 'simulated', mode: 'test' },
+  purchase: { enabled: true, provider: 'simulated', mode: 'test', providers: [{ name: 'simulated', mode: 'test' }], crcPerUsd: 510 },
   taxRate: 13,
   termsVersion: 'v1',
   trial: { available: false, days: 7, runs: 10, used: null },
@@ -27,7 +27,7 @@ const store: Store = {
   orders: [
     {
       id: '9', kind: 'agent', productCode: 'facturas', agents: [], quantity: 1, extraRuns: 0, subtotal: '100', tax: '13', total: '113',
-      currency: 'CRC', status: 'pending', provider: 'simulated', checkoutUrl: '/panel?tab=agentes&pago=9', expiresAt: null,
+      currency: 'CRC', status: 'pending', provider: 'simulated', charge: null, checkoutUrl: '/panel?tab=agentes&pago=9', expiresAt: null,
       paidAt: null, createdAt: '2026-12-01',
     },
   ],
@@ -113,7 +113,7 @@ describe('flujos de la tienda', () => {
   })
 
   it('oculta simulación en ONVO y ofrece contacto sin pasarela', async () => {
-    server({ ...store, purchase: { enabled: false, provider: 'onvo', mode: 'test' } })
+    server({ ...store, purchase: { enabled: false, provider: 'onvo', mode: 'test', providers: [], crcPerUsd: 510 } })
     await show()
     await findByRole('button', { name: text.contact })
     expect(screen.queryByRole('button', { name: text.approve })).not.toBeInTheDocument()

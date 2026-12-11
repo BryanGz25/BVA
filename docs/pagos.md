@@ -1,6 +1,6 @@
 # Compra de agentes de IA
 
-Cómo funciona la venta de agentes, cómo probarla sin llaves y qué falta para cobrar de verdad con ONVO Pay.
+Cómo funciona la venta de agentes, cómo probarla sin llaves, qué falta para cobrar de verdad con ONVO Pay y cómo se paga con PayPal (agentes y plan de la plataforma).
 
 ## Resumen
 
@@ -151,6 +151,37 @@ monto mínimo a una tarjeta del equipo, reembolsado después). Solo una fila `re
 
 Pendiente de código antes de cobrar en volumen: reactivar a un cliente moroso (`POST /v1/subscriptions/{id}/confirm`,
 ver «Por confirmar»). Mientras tanto, un moroso vuelve comprando de nuevo.
+
+## PayPal
+
+PayPal se suma a ONVO: si los dos están configurados, el cliente elige en la tienda con cuál paga. Sirve para los agentes **y** para el plan de la plataforma.
+
+### Moneda
+
+PayPal no acepta colones. Se cobra en **dólares**: el total en colones con IVA se divide entre `AGENTS_CRC_PER_USD` (dos decimales, mínimo un centavo; el mismo cálculo en `services/paypal.ts` y en `utils/agentStore.ts` del frontend). El cliente ve el monto en dólares antes de pagar. BVA sigue llevando sus cuentas en colones: el pago se registra con el monto en colones y la compra guarda lo cobrado en `agent_orders.charge_amount` / `charge_currency`. Una suscripción mensual de PayPal queda con el monto en dólares del día en que se contrató, aunque luego cambie el tipo de cambio.
+
+### Cómo cobra
+
+| Compra | En PayPal |
+| --- | --- |
+| Agente o paquete (mensual) | Suscripción (`/v1/billing/subscriptions`) con un plan mensual en USD creado una vez por producto y monto (caché en `agent_products.provider_prices`, claves `paypal:<modo>:…`). PayPal cobra el primer mes al aprobarla y los siguientes solo |
+| Ejecuciones extra | Orden de pago único (`/v2/checkout/orders`), que el servidor captura |
+| Plan de la plataforma | Orden de pago único por el siguiente periodo, desde **Facturación** del panel (`POST /api/billing/plan/paypal`). Se puede pagar desde 7 días antes del fin del periodo, y también con la cuenta vencida |
+
+- **Nada se activa por el navegador.** Al volver, el panel llama a `POST /api/agent-store/orders/:id/confirm` o `POST /api/billing/plan/paypal/confirm`, y el servidor le pregunta a PayPal. Así funciona aunque el aviso tarde (o en desarrollo, donde no llega).
+- Cada cobro se identifica por su id en PayPal (`capture_…` o `sale_…` en `payment_events`): llegue por el aviso o por el regreso, se aplica una vez.
+- Plan pagado: queda en `subscription_payments` con el método `paypal` y la captura como referencia, y el plan pasa al siguiente periodo. Si el periodo pagado ya no es el vigente (pagó dos veces), queda «por confirmar» para que BVA lo resuelva.
+- Cancelar la renovación en la tienda **suspende** la suscripción en PayPal y «seguir renovando» la reactiva. Si el cliente la cancela desde su cuenta de PayPal, el agente sigue hasta el fin del mes pagado.
+- Reembolso o disputa: el agente se pausa (como con ONVO) y el pago del plan queda rechazado para que BVA lo revise.
+
+### Configurarlo
+
+1. En [developer.paypal.com](https://developer.paypal.com) → Apps & Credentials, cree una app (Sandbox para probar, Live para cobrar).
+2. En la app, agregue un webhook a `https://<api>/api/webhooks/payments/paypal` con los eventos `CHECKOUT.ORDER.APPROVED`, `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.REFUNDED`, `PAYMENT.SALE.COMPLETED`, `PAYMENT.SALE.REFUNDED`, `BILLING.SUBSCRIPTION.PAYMENT.FAILED`, `BILLING.SUBSCRIPTION.CANCELLED`, `BILLING.SUBSCRIPTION.EXPIRED` y `CUSTOMER.DISPUTE.CREATED`.
+3. En `bva-backend/.env`: `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_WEBHOOK_ID` (el id del webhook del paso 2) y `PAYPAL_MODE=sandbox` o `live`. Van las tres juntas; en producción se exige `live`.
+4. Pruebe con una cuenta personal de Sandbox (Testing Tools → Sandbox Accounts).
+
+El aviso se verifica con la API de PayPal (`/v1/notifications/verify-webhook-signature`) sobre el cuerpo original. Las pruebas automáticas, con una PayPal simulada, están en `bva-backend/test/paypal.test.ts`.
 
 ## Antes de cobrar de verdad
 

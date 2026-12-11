@@ -4167,9 +4167,9 @@ export const adminLive = {
     plans: { starter: 'Inicial', growth: 'Crecimiento', pro: 'Profesional' },
     cycles: { monthly: 'Mensual', yearly: 'Anual' },
     subscriptionStatuses: { trialing: 'En prueba', active: 'Activa', past_due: 'Pago atrasado', cancelled: 'Cancelada' },
-    methods: { sinpe: 'SINPE Móvil', card: 'Tarjeta', transfer: 'Transferencia', cash: 'Efectivo', other: 'Otro' } as Record<string, string>,
+    methods: { sinpe: 'SINPE Móvil', card: 'Tarjeta', transfer: 'Transferencia', cash: 'Efectivo', other: 'Otro', paypal: 'PayPal' } as Record<string, string>,
     /** Las únicas que se pueden registrar en un pago nuevo. */
-    acceptedMethods: { sinpe: 'SINPE Móvil', transfer: 'Transferencia bancaria' },
+    acceptedMethods: { sinpe: 'SINPE Móvil', transfer: 'Transferencia bancaria', paypal: 'PayPal' },
     paymentStatuses: { pending: 'Pendiente', paid: 'Pagado', rejected: 'Rechazado' },
     errors: {
       tenant: 'Elija una empresa.',
@@ -4493,6 +4493,11 @@ export const agentStore = {
     'Acepto el cobro mensual recurrente, que puedo cancelar cuando quiera; el agente sigue hasta el fin del periodo pagado',
   extraTerms: 'Acepto el cobro único de las ejecuciones extra seleccionadas.',
   total: 'Total con IVA',
+  payWith: 'Forma de pago',
+  providers: { onvo: 'Tarjeta (ONVO)', simulated: 'Pago de prueba', paypal: 'PayPal' } as Record<string, string>,
+  usd: (amount: string, rate: number) =>
+    `PayPal cobra en dólares: US$ ${amount} (tipo de cambio ₡${rate.toLocaleString('es-CR')}). Su banco puede aplicar su propio cambio.`,
+  confirming: 'Revisando su pago con PayPal…',
   base: ' + IVA',
   monthly: ' al mes',
   runs: (n: number) => `${n.toLocaleString('es-CR')} ejecuciones`,
@@ -4697,6 +4702,17 @@ export const billing = {
     modules: 'Sumar módulos',
     blocked: 'Póngase al día para contratar servicios nuevos.',
     pay: 'Coordinar el pago por WhatsApp',
+    paypal: (amount: string) => `Pagar con PayPal (US$ ${amount})`,
+    paypalNote: (rate: number, end: string) =>
+      `Paga el periodo que empieza el ${end}. PayPal cobra en dólares al tipo de cambio de ₡${rate.toLocaleString('es-CR')}; al confirmarse, su plan se renueva solo.`,
+    paypalLater: (day: string) => `Su plan está pagado. Podrá pagar el siguiente periodo con PayPal desde el ${day}.`,
+    paypalChecking: 'Revisando su pago con PayPal…',
+    paypalResult: {
+      paid: 'Pago recibido. Su plan quedó renovado.',
+      pending: 'PayPal recibió su pago y BVA lo está revisando.',
+      unpaid: 'El pago no se completó en PayPal. Puede intentarlo de nuevo.',
+    } as Record<string, string>,
+    paypalFailed: 'No se pudo iniciar el pago con PayPal. Inténtelo de nuevo o escríbanos.',
     payMessage: (company: string) => `Hola BVA, soy de ${company} y quiero ponerme al día con el pago.`,
   },
 }

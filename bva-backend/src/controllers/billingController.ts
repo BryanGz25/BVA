@@ -1,4 +1,10 @@
 import type { Request, Response } from 'express'
+import { config } from '../config/env.js'
+import { AuditLog } from '../models/index.js'
+import { validated } from '../middlewares/validateRequest.js'
+import { confirmPlanPayment, createPlanCheckout, planPaypalOffer } from '../services/planPayments.js'
+import { auditContext } from '../utils/audit.js'
+import type { confirmPlanSchema } from '../validators/planPayments.js'
 import { SubscriptionPayment } from '../models/billing.js'
 import { Subscription } from '../models/Subscription.js'
 import { paymentView, subscriptionView } from '../services/billingService.js'
@@ -34,5 +40,33 @@ export async function mySubscriptions(req: Request, res: Response): Promise<void
  * lo que se paga al mes, el próximo cobro, los pagos de ambos y si la cuenta está al día.
  */
 export async function myStatement(req: Request, res: Response): Promise<void> {
-  res.json(await companyStatement(tenantActor(req).tenantId))
+  const { tenantId } = tenantActor(req)
+  const [statement, paypal] = await Promise.all([companyStatement(tenantId), planPaypalOffer(tenantId)])
+  res.json({ ...statement, paypal })
+}
+
+/** Adónde vuelve el cliente después de pagar el plan: la pestaña Plan de su panel. */
+const planReturnUrl = () => `${config.corsOrigins[0]}/panel?tab=plan`
+
+/**
+ * POST /api/billing/plan/paypal — dueño o administrador: crea el pago del siguiente periodo del plan
+ * en PayPal (en dólares) y devuelve el enlace. Se puede aunque la cuenta esté vencida: es para pagar.
+ */
+export async function postPlanPaypal(req: Request, res: Response): Promise<void> {
+  const { tenantId } = tenantActor(req)
+  const checkout = await createPlanCheckout(tenantId, planReturnUrl())
+  await AuditLog.record(auditContext(req), { action: 'subscription.paypal.checkout', tenantId, entityType: 'subscription', metadata: { amount: checkout.amount, currency: checkout.currency } })
+  res.status(201).json(checkout)
+}
+
+/**
+ * POST /api/billing/plan/paypal/confirm { orderId } — el cliente volvió de PayPal. El servidor le
+ * pregunta a PayPal por esa orden y, si está pagada, registra el pago y renueva el plan.
+ */
+export async function postPlanPaypalConfirm(req: Request, res: Response): Promise<void> {
+  const { tenantId } = tenantActor(req)
+  const { orderId } = validated<typeof confirmPlanSchema>(res)
+  const status = await confirmPlanPayment(tenantId, orderId)
+  await AuditLog.record(auditContext(req), { action: 'subscription.paypal.confirm', tenantId, entityType: 'subscription', metadata: { status } })
+  res.json({ status })
 }
