@@ -34,6 +34,18 @@ describe('SeasonalDecor', () => {
     const particles = root.querySelectorAll('.animate-decor-fall')
     expect(particles).toHaveLength(12)
     expect([...particles].filter((p) => p.className.includes('max-sm:hidden'))).toHaveLength(6)
+    expect(container.querySelector('bva-santa-flight')).toBeNull()
+  })
+
+  it('en Navidad pasa Santa con los renos y suelta seis regalos (tres en el celular)', async () => {
+    const fixture = await render(DecorHost)
+    fixture.componentInstance.season.set('navidad')
+    fixture.detectChanges()
+    const container = fixture.nativeElement as HTMLElement
+    expect(container.querySelector('bva-santa-flight .animate-santa-fly')).not.toBeNull()
+    const gifts = container.querySelectorAll('.animate-gift-drop')
+    expect(gifts).toHaveLength(6)
+    expect([...gifts].filter((g) => g.className.includes('max-sm:hidden'))).toHaveLength(3)
   })
 })
 

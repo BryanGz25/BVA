@@ -73,6 +73,66 @@
   --animate-decor-glow: decor-glow 2.6s ease-in-out infinite;
   --animate-decor-flip: decor-flip 3.2s linear infinite;
   --animate-decor-twinkle: decor-twinkle 1.6s ease-in-out infinite;
+  /*
+   * Navidad: el trineo cruza la pantalla y los regalos caen. Los dos ciclos duran lo mismo (45 s, ver
+   * config/santaFlight.ts) para que cada regalo caiga justo cuando el trineo pasa por encima.
+   */
+  --animate-santa-fly: santa-fly 45s linear infinite both;
+  --animate-santa-bob: santa-bob 1.4s ease-in-out infinite alternate;
+  --animate-santa-gallop: santa-gallop 0.45s ease-in-out infinite alternate;
+  --animate-gift-drop: gift-drop 45s linear infinite both;
+
+  /* El 20 % del ciclo (9 s) cruza de izquierda a derecha subiendo un poco; el resto, fuera de la pantalla. */
+  @keyframes santa-fly {
+    0% {
+      opacity: 1;
+      transform: translate3d(-100%, 3vh, 0) rotate(-2deg);
+    }
+    20% {
+      opacity: 1;
+      transform: translate3d(100vw, -2vh, 0) rotate(-5deg);
+    }
+    20.01%,
+    100% {
+      opacity: 0;
+      transform: translate3d(100vw, -2vh, 0);
+    }
+  }
+  @keyframes santa-bob {
+    to {
+      transform: translateY(-7px);
+    }
+  }
+  @keyframes santa-gallop {
+    from {
+      transform: rotate(-22deg);
+    }
+    to {
+      transform: rotate(18deg);
+    }
+  }
+  /* El regalo sale del trineo, sigue un poco hacia adelante, gira y cae hasta el suelo (~5 s). */
+  @keyframes gift-drop {
+    0% {
+      opacity: 0;
+      transform: translate3d(0, 0, 0) rotate(0deg) scale(0.6);
+    }
+    0.6% {
+      opacity: 1;
+    }
+    10% {
+      opacity: 1;
+    }
+    12% {
+      opacity: 0;
+      transform: translate3d(7vw, 88vh, 0) rotate(300deg) scale(1);
+    }
+    12.01%,
+    100% {
+      opacity: 0;
+      transform: translate3d(7vw, 88vh, 0);
+    }
+  }
 
   @keyframes decor-fall {
     0% {

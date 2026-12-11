@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core'
 import { Garland } from './garland'
 import { DecorParticle } from './decor-particle'
+import { SantaFlight } from './santa-flight'
 import { PARTICLES, SEASON_STYLES } from '../../config/seasonalDecor'
 import type { Season } from '../../utils/seasons'
 
@@ -11,14 +12,14 @@ const SPINS = new Set(['confetti', 'petal', 'leaf'])
  * Decoración de temporada: una guirnalda a todo el ancho y figuras que caen despacio, unas cerca
  * y otras lejos (más pequeñas y desenfocadas). Todo va traslúcido para no tapar textos ni botones
  * y no se puede tocar; los lectores de pantalla la ignoran, en celular caen menos figuras y con
- * «reducir movimiento» no se mueve nada.
+ * «reducir movimiento» no se mueve nada. En Navidad, además, pasa Santa en su trineo soltando regalos.
  *
  * placement: «below-header» cuelga fija bajo el encabezado (web de BVA); «strip» va arriba de la
  * página de una empresa, en su propio espacio.
  */
 @Component({
   selector: 'bva-seasonal-decor',
-  imports: [Garland, DecorParticle],
+  imports: [Garland, DecorParticle, SantaFlight],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
@@ -28,6 +29,9 @@ const SPINS = new Set(['confetti', 'petal', 'leaf'])
           <bva-garland [decor]="d" />
         </div>
         <div class="fixed inset-0 z-40 overflow-hidden motion-reduce:hidden">
+          @if (season() === 'navidad') {
+            <bva-santa-flight />
+          }
           @for (p of particles; track p.left; let i = $index) {
             <span
               [class]="'absolute -top-8 animate-decor-fall opacity-0 ' + (i % 2 ? 'max-sm:hidden' : '')"
