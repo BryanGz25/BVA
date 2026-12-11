@@ -3,6 +3,7 @@ import { AdminForbidden } from '../components/admin/admin-forbidden'
 import { DemoAdmin } from '../components/admin/demo-admin'
 import { IdleWarning } from '../components/admin/idle-warning'
 import { LiveAdmin } from '../components/admin/live-admin'
+import { AdminSearch } from '../components/admin/admin-search'
 import { PanelShell } from '../components/admin/panel-shell'
 import { PanelTopBar } from '../components/admin/panel-top-bar'
 import { PageLoader } from '../components/ui/page-loader'
@@ -19,7 +20,7 @@ import { usePageMeta } from '../hooks/usePageMeta'
  */
 @Component({
   selector: 'bva-admin-page',
-  imports: [AdminForbidden, DemoAdmin, IdleWarning, LiveAdmin, PanelShell, PanelTopBar, PageLoader],
+  imports: [AdminForbidden, AdminSearch, DemoAdmin, IdleWarning, LiveAdmin, PanelShell, PanelTopBar, PageLoader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
@@ -49,7 +50,11 @@ import { usePageMeta } from '../hooks/usePageMeta'
             [logoutLabel]="text.logout"
             (themeToggled)="theme.toggle()"
             (logout)="session.logout()"
-          />
+          >
+            @if (live()) {
+              <bva-admin-search center />
+            }
+          </bva-panel-top-bar>
           <p class="mt-5 inline-flex items-center gap-2 rounded-full border border-edge bg-surface px-3 py-1 text-xs text-dim">
             <span aria-hidden="true" [class]="'size-1.5 rounded-full ' + (live() ? 'bg-emerald-500' : 'bg-amber-500')"></span>
             {{ live() ? liveText.liveNotice : text.offlineNotice }}

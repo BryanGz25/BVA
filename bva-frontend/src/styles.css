@@ -67,6 +67,121 @@
   --animate-ignite: ignite 760ms linear both;
   --animate-bar-rise: bar-rise 900ms var(--ease-brand) both;
   --animate-sweep: sweep 1.2s ease-in-out infinite;
+  /* Decoración de temporada: figuras que caen, guirnalda que se mece y luces que titilan. */
+  --animate-decor-fall: decor-fall 15s linear infinite;
+  --animate-decor-flag: decor-flag 4s ease-in-out infinite;
+  --animate-decor-glow: decor-glow 2.6s ease-in-out infinite;
+  --animate-decor-flip: decor-flip 3.2s linear infinite;
+  --animate-decor-twinkle: decor-twinkle 1.6s ease-in-out infinite;
+  /*
+   * Navidad: el trineo cruza la pantalla y los regalos caen. Los dos ciclos duran lo mismo (45 s, ver
+   * config/santaFlight.ts) para que cada regalo caiga justo cuando el trineo pasa por encima.
+   */
+  --animate-santa-fly: santa-fly 45s linear infinite both;
+  --animate-santa-bob: santa-bob 1.4s ease-in-out infinite alternate;
+  --animate-santa-gallop: santa-gallop 0.45s ease-in-out infinite alternate;
+  --animate-gift-drop: gift-drop 45s linear infinite both;
+
+  /* El 20 % del ciclo (9 s) cruza de izquierda a derecha subiendo un poco; el resto, fuera de la pantalla. */
+  @keyframes santa-fly {
+    0% {
+      opacity: 1;
+      transform: translate3d(-100%, 3vh, 0) rotate(-2deg);
+    }
+    20% {
+      opacity: 1;
+      transform: translate3d(100vw, -2vh, 0) rotate(-5deg);
+    }
+    20.01%,
+    100% {
+      opacity: 0;
+      transform: translate3d(100vw, -2vh, 0);
+    }
+  }
+  @keyframes santa-bob {
+    to {
+      transform: translateY(-7px);
+    }
+  }
+  @keyframes santa-gallop {
+    from {
+      transform: rotate(-22deg);
+    }
+    to {
+      transform: rotate(18deg);
+    }
+  }
+  /* El regalo sale del trineo, sigue un poco hacia adelante, gira y cae hasta el suelo (~5 s). */
+  @keyframes gift-drop {
+    0% {
+      opacity: 0;
+      transform: translate3d(0, 0, 0) rotate(0deg) scale(0.6);
+    }
+    0.6% {
+      opacity: 1;
+    }
+    10% {
+      opacity: 1;
+    }
+    12% {
+      opacity: 0;
+      transform: translate3d(7vw, 88vh, 0) rotate(300deg) scale(1);
+    }
+    12.01%,
+    100% {
+      opacity: 0;
+      transform: translate3d(7vw, 88vh, 0);
+    }
+  }
+
+  @keyframes decor-fall {
+    0% {
+      opacity: 0;
+      transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+    10%,
+    85% {
+      opacity: 0.85;
+    }
+    100% {
+      opacity: 0;
+      transform: translate3d(4vw, 105vh, 0) rotate(320deg);
+    }
+  }
+  /* Vaivén de péndulo: cada adorno gira apenas alrededor del punto del que cuelga. */
+  @keyframes decor-flag {
+    0%,
+    100% {
+      transform: rotate(-4deg);
+    }
+    50% {
+      transform: rotate(4deg);
+    }
+  }
+  @keyframes decor-glow {
+    0%,
+    100% {
+      opacity: 0.35;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  /* Confeti, pétalos y hojas: dan vueltas en 3D mientras caen. */
+  @keyframes decor-flip {
+    to {
+      transform: rotate3d(1, 0.4, 0.2, 360deg);
+    }
+  }
+  @keyframes decor-twinkle {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
 
   @keyframes ignite {
     0% {
@@ -294,6 +409,18 @@
   --color-fg: var(--panel-fg);
   --color-dim: var(--panel-dim);
   --color-edge: var(--panel-edge);
+
+  /* Gráficos de los paneles: series en orden fijo (validadas para daltonismo en claro y oscuro)
+     y estados reservados (bien, aviso, mal), que nunca se usan como serie. */
+  --color-series-1: var(--chart-1);
+  --color-series-2: var(--chart-2);
+  --color-series-3: var(--chart-3);
+  --color-series-4: var(--chart-4);
+  --color-series-5: var(--chart-5);
+  --color-chart-good: var(--chart-good);
+  --color-chart-warn: var(--chart-warn);
+  --color-chart-bad: var(--chart-bad);
+  --color-chart-grid: var(--chart-grid);
 }
 
 /* Variables de acento por defecto (la marca de cada cliente las sobrescribe en <html>). */
@@ -312,6 +439,16 @@
     --panel-fg: #0a0a0b;
     --panel-dim: #52525b;
     --panel-edge: #e4e4e7;
+
+    --chart-1: #257de0;
+    --chart-2: #f47230;
+    --chart-3: #00b894;
+    --chart-4: #f2a600;
+    --chart-5: #ee7fac;
+    --chart-good: #0aac23;
+    --chart-warn: #fbb315;
+    --chart-bad: #dc3c3d;
+    --chart-grid: #e7e7e7;
   }
 
   /* Panel en modo oscuro. */
@@ -322,6 +459,12 @@
     --panel-fg: #f4f4f5;
     --panel-dim: #a1a1aa;
     --panel-edge: #2a2a2f;
+    --chart-1: #338ced;
+    --chart-2: #e76624;
+    --chart-3: #00a888;
+    --chart-4: #d28e05;
+    --chart-5: #e24d8b;
+    --chart-grid: #303030;
     color-scheme: dark;
   }
 

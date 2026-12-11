@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core'
 import { AdminCard } from './admin-card'
 import { LiveCompanyData } from './live-company-data'
+import { LiveCompanyLegal } from './live-company-legal'
 import { BTN_LINE } from './live-ui'
 import type { useAdminTenant } from '../../hooks/useAdminTenants'
 import type { ApiTenant } from '../../services/adminTenantService'
@@ -9,13 +10,16 @@ import { adminLive } from '../../content/es'
 /** Datos de la empresa y módulos encendidos. */
 @Component({
   selector: 'bva-live-company-general',
-  imports: [AdminCard, LiveCompanyData],
+  imports: [AdminCard, LiveCompanyData, LiveCompanyLegal],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
     <div class="grid gap-6">
       <bva-admin-card [title]="text.edit">
         <bva-live-company-data [tenant]="tenant()" [busy]="api().busy()" (saved)="api().saveData($event)" />
+      </bva-admin-card>
+      <bva-admin-card [title]="text.legal.title" [lead]="text.legal.lead">
+        <bva-live-company-legal [tenant]="tenant()" [busy]="api().busy()" (saved)="api().saveData($event)" />
       </bva-admin-card>
       <bva-admin-card [title]="text.modules" [lead]="text.modulesLead">
         <ul class="m-0 grid list-none gap-2 p-0 sm:grid-cols-2">

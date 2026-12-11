@@ -7,6 +7,7 @@ import { timingSafeEqual } from 'node:crypto'
 import type { RequestHandler } from 'express'
 import { config } from '../config/env.js'
 import { parseOnvoEvent, verifyOnvoSignature } from '../services/onvo.js'
+import { parsePaypalNotice, paypalRequest, verifyPaypalNotice } from '../services/paypal.js'
 import { signAutomationPayload } from '../utils/automation.js'
 import { HttpError } from '../utils/httpError.js'
 
@@ -47,7 +48,6 @@ export const verifyAutomationSignature =
  * Sin ONVO configurado responde 503 con Retry-After: ONVO reintenta y no se pierde el aviso.
  */
 export const verifyOnvoWebhook: RequestHandler = (req, res, next) => {
-  if (req.params.provider !== 'onvo') throw new HttpError(404, 'No encontrado')
   const gateway = config.payments.gateway
   if (gateway?.provider !== 'onvo') {
     res.set('Retry-After', '3600')
@@ -58,4 +58,30 @@ export const verifyOnvoWebhook: RequestHandler = (req, res, next) => {
   res.locals.paymentEvent = parseOnvoEvent(raw)
   res.locals.gatewayMode = gateway.mode
   next()
+}
+
+/**
+ * Aviso de PayPal: se comprueba con la API de PayPal (`verify-webhook-signature`) sobre el cuerpo
+ * original. Válido → el aviso traducido queda en `res.locals.paypalNotice` (null si BVA no lo usa).
+ * Sin PayPal configurado responde 503 con Retry-After: PayPal reintenta y no se pierde.
+ */
+export const verifyPaypalWebhook: RequestHandler = async (req, res, next) => {
+  const settings = config.payments.paypal
+  if (!settings) {
+    res.set('Retry-After', '3600')
+    throw new HttpError(503, 'Pagos con PayPal no configurados')
+  }
+  const raw = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0)
+  if (!raw.length || !(await verifyPaypalNotice(paypalRequest(settings), settings, (name) => req.get(name), raw))) {
+    throw new HttpError(401, 'Firma no válida')
+  }
+  res.locals.paypalNotice = parsePaypalNotice(raw, settings.mode)
+  next()
+}
+
+/** Cada pasarela con su verificación; otro nombre en la ruta no existe. */
+export const verifyPaymentWebhook: RequestHandler = (req, res, next) => {
+  if (req.params.provider === 'onvo') return verifyOnvoWebhook(req, res, next)
+  if (req.params.provider === 'paypal') return verifyPaypalWebhook(req, res, next)
+  throw new HttpError(404, 'No encontrado')
 }

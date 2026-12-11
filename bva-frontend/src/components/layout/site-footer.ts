@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core'
 import { RouterLink } from '@angular/router'
 import { LucideMail } from '@lucide/angular'
 import { WhatsappIcon } from '../ui/whatsapp-icon'
+import { FacebookIcon } from '../ui/facebook-icon'
 import { BrandLink } from '../brand/brand-link'
 import { FOOTER_GROUPS, LEGAL_LINKS } from '../../config/navigation'
 import { SITE, hasWhatsapp, whatsappUrl } from '../../config/site'
@@ -14,7 +15,7 @@ const PILL =
 
 @Component({
   selector: 'bva-site-footer',
-  imports: [RouterLink, LucideMail, WhatsappIcon, BrandLink],
+  imports: [RouterLink, LucideMail, WhatsappIcon, FacebookIcon, BrandLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
@@ -38,6 +39,10 @@ const PILL =
                 {{ text.whatsapp }}
               </a>
             }
+            <a [href]="site.facebook" target="_blank" rel="noopener noreferrer" [attr.aria-label]="text.facebookLabel" [class]="pill">
+              <bva-facebook-icon className="size-4 text-blue-soft" />
+              {{ text.facebook }}
+            </a>
           </nav>
         </div>
 

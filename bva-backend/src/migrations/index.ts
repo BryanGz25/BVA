@@ -4,6 +4,8 @@ import { USER_AREAS } from '../models/User.js'
 import { WAHA_SENDERS, WahaRule } from '../models/waha.js'
 import { DispatchStop } from '../models/logistics.js'
 import { AGENT_RUN_TRIGGERS, LICENSE_SOURCES } from '../models/agents.js'
+import { GATEWAYS } from '../models/agentCommerce.js'
+import { PAYMENT_METHODS } from '../models/billing.js'
 
 /**
  * Migraciones versionadas. `sequelize.sync()` crea tablas que faltan pero nunca altera las que ya
@@ -22,6 +24,18 @@ async function hasTable(q: QueryInterface, table: string): Promise<boolean> {
 async function addColumn(q: QueryInterface, table: string, column: string, spec: Parameters<QueryInterface['addColumn']>[2]): Promise<void> {
   if (!(await hasTable(q, table))) return
   if (!(column in (await q.describeTable(table)))) await q.addColumn(table, column, spec)
+}
+
+/**
+ * Agrega valores a una columna ENUM. Solo MySQL guarda la lista en la columna; en otras bases el tipo
+ * es texto y no hace falta. No hace nada si la columna ya admite `required`.
+ */
+async function widenEnum(q: QueryInterface, table: string, column: string, values: readonly string[], required: string, allowNull = false): Promise<void> {
+  if (!(await hasTable(q, table))) return
+  const current = (await q.describeTable(table))[column]
+  if (current && current.type.toLowerCase().startsWith('enum(') && !current.type.includes(`'${required}'`)) {
+    await q.changeColumn(table, column, { type: DataTypes.ENUM(...values), allowNull })
+  }
 }
 
 async function addIndex(q: QueryInterface, table: string, name: string, fields: string[], unique = false): Promise<void> {
@@ -147,6 +161,57 @@ export const MIGRATIONS: readonly Migration[] = [
       if (column && column.type.toLowerCase().startsWith('enum(') && !column.type.includes('whatsapp')) {
         await q.changeColumn('agent_runs', 'trigger', { type: DataTypes.ENUM(...AGENT_RUN_TRIGGERS), allowNull: false })
       }
+    },
+  },
+  {
+    // Ficha de la empresa en el panel de BVA: datos legales y de cobro, y el motivo de su estado.
+    id: '2026-12-09-01-empresa-datos-legales',
+    up: async (q) => {
+      await addColumn(q, 'tenants', 'legal_name', { type: DataTypes.STRING(150), allowNull: true })
+      await addColumn(q, 'tenants', 'legal_id', { type: DataTypes.STRING(30), allowNull: true })
+      await addColumn(q, 'tenants', 'phone', { type: DataTypes.STRING(30), allowNull: true })
+      await addColumn(q, 'tenants', 'billing_email', { type: DataTypes.STRING(254), allowNull: true })
+      await addColumn(q, 'tenants', 'address', { type: DataTypes.STRING(300), allowNull: true })
+      await addColumn(q, 'tenants', 'status_reason', { type: DataTypes.STRING(300), allowNull: true })
+    },
+  },
+  {
+    // Equipo de BVA: rol de cada administrador (el segundo factor es el de 2026-12-09-01-mfa-y-google).
+    id: '2026-12-09-02-equipo-roles-2fa',
+    up: async (q) => {
+      await addColumn(q, 'super_admins', 'admin_role', {
+        type: DataTypes.ENUM('owner', 'support', 'finance', 'readonly'),
+        allowNull: false,
+        defaultValue: 'owner',
+      })
+    },
+  },
+  {
+    // Decoración de temporada de la página de cada empresa (apagada hasta que la elija).
+    id: '2026-12-10-01-decoracion',
+    up: async (q) => {
+      await addColumn(q, 'tenants', 'decor', { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'off' })
+    },
+  },
+  {
+    // Lo que entendió la IA de cada mensaje de WhatsApp: intención, motivo si quedó para una persona y su borrador.
+    id: '2026-12-11-01-whatsapp-detalle-ia',
+    up: async (q) => {
+      await addColumn(q, 'waha_messages', 'intent', { type: DataTypes.STRING(20), allowNull: true })
+      await addColumn(q, 'waha_messages', 'bot_note', { type: DataTypes.STRING(300), allowNull: true })
+      await addColumn(q, 'waha_messages', 'suggested_reply', { type: DataTypes.TEXT, allowNull: true })
+    },
+  },
+  {
+    // PayPal como segunda pasarela (agentes y plan): nuevo valor en las listas y el monto en dólares.
+    id: '2026-12-11-02-paypal',
+    up: async (q) => {
+      for (const table of ['agent_orders', 'agent_subscriptions', 'agent_payments', 'payment_events', 'payment_customers']) {
+        await widenEnum(q, table, 'provider', GATEWAYS, 'paypal')
+      }
+      await widenEnum(q, 'subscription_payments', 'method', PAYMENT_METHODS, 'paypal')
+      await addColumn(q, 'agent_orders', 'charge_amount', { type: DataTypes.DECIMAL(12, 2), allowNull: true })
+      await addColumn(q, 'agent_orders', 'charge_currency', { type: DataTypes.CHAR(3), allowNull: true })
     },
   },
 ]

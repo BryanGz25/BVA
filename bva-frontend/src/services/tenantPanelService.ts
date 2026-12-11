@@ -28,6 +28,8 @@ export type TenantInfo = {
   industry: string
   primaryColor: string
   logoUrl: string | null
+  /** Decoración de temporada de su página (off, auto o una festividad). */
+  decor?: string
   createdAt: string
 }
 
@@ -58,8 +60,8 @@ export const fetchTenant = (signal?: AbortSignal) =>
   getJson<{ tenant: TenantInfo; modules: string[] }>(`${API_URL}/tenant`, { ...withCookie, signal })
 
 /** Marca de la propia empresa (dueño o administrador). */
-export async function updateBranding(input: { primaryColor: string; logoUrl: string | null }) {
-  const reply = (await patchJson(`${API_URL}/tenant/branding`, input, withCookie)) as { branding: Pick<TenantInfo, 'primaryColor' | 'logoUrl'> }
+export async function updateBranding(input: { primaryColor: string; logoUrl: string | null; decor?: string }) {
+  const reply = (await patchJson(`${API_URL}/tenant/branding`, input, withCookie)) as { branding: Pick<TenantInfo, 'primaryColor' | 'logoUrl' | 'decor'> }
   return reply.branding
 }
 

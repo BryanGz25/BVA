@@ -13,6 +13,7 @@ const statement: Statement = {
   totals: { plan: 22500, agents: 28000, monthly: 50500 },
   nextCharge: '2026-12-20',
   payments: [],
+  paypal: null,
 }
 
 describe('factura del panel', () => {

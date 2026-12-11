@@ -8,8 +8,25 @@ import { createUser } from '../controllers/userController.js'
 import { getTheme } from '../controllers/tenantController.js'
 import { addTrackedMessage, createRequest, getSite, trackRequest } from '../controllers/publicController.js'
 import { adminLogin, adminLogout, adminMe } from '../controllers/adminAuthController.js'
+import {
+  changeAdminPassword,
+  createTeamMember,
+  listTeam,
+  resetTeamMemberTwoFactor,
+  updateTeamMember,
+} from '../controllers/adminTeamController.js'
+import { adminPolicy } from '../middlewares/adminPolicy.js'
+import { finance, smtpTest, system } from '../controllers/adminFinanceController.js'
+import * as teamV from '../validators/adminTeam.js'
 import { dashboard } from '../controllers/adminDashboardController.js'
-import { createTenant, getTenant, listTenants, moduleCatalog, setTenantModules, updateTenant } from '../controllers/adminTenantController.js'
+import { metrics } from '../controllers/adminMetricsController.js'
+import { listBroadcasts, previewBroadcast, sendBroadcast } from '../controllers/adminEmailController.js'
+import { recordVisit } from '../controllers/visitController.js'
+import { search } from '../controllers/adminSearchController.js'
+import { exportTable } from '../controllers/adminExportController.js'
+import * as adminToolsV from '../validators/adminTools.js'
+import * as analyticsV from '../validators/analytics.js'
+import { bulkTenantStatus, createTenant, getTenant, getTenantOverview, listTenants, moduleCatalog, setTenantModules, updateTenant } from '../controllers/adminTenantController.js'
 import { listAuditLogs, listLogins } from '../controllers/adminAuditController.js'
 import { createBlock, listBlocks, listSessions, releaseBlock, revokeSession } from '../controllers/adminSecurityController.js'
 import { createCampaign, listCampaigns, pauseCampaign, updateCampaign } from '../controllers/adminCampaignController.js'
@@ -29,6 +46,8 @@ import { adminAgentLicenseRouter, tenantExtrasRouter } from './panelExtras.js'
 import { crmRouter } from './crm.js'
 import { adminMatrixRouter, createCompanyMatrixRouter, createPlatformRouter } from './matrix.js'
 import { getPublicLegal } from '../controllers/legalController.js'
+import { publicDecor, publicPricing } from '../controllers/adminSettingsController.js'
+import { adminSupportRouter, createTenantSupportRouter } from './support.js'
 import { validateBody, validateIds, validateQuery } from '../middlewares/validateRequest.js'
 import { adminLoginSchema, emailCodeSchema, googleCallbackSchema, googleChooseSchema, loginSchema, mfaCodeSchema, recoveryRegenerationSchema } from '../validators/auth.js'
 import { pageSchema } from '../validators/common.js'
@@ -65,6 +84,9 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   router.post('/requests/track', noStore, limiters.tracking, validateBody(trackSchema), trackRequest)
   router.post('/requests/track/messages', noStore, limiters.tracking, limiters.publicForm, validateBody(trackMessageSchema), addTrackedMessage)
   router.get('/public/legal/:documento', getPublicLegal)
+  router.get('/public/pricing', publicPricing)
+  router.get('/public/decor', publicDecor)
+  router.post('/visits', validateBody(analyticsV.visitSchema), recordVisit)
 
   // ── Cuenta, equipo, registro y consentimientos (públicas y con sesión) ──
   router.use(createAccountRouter(limiters))
@@ -94,11 +116,25 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   admin.post('/auth/mfa/setup', limiters.login, adminMfaSetup)
   admin.post('/auth/mfa/confirm', limiters.login, validateBody(mfaCodeSchema), adminMfaConfirm)
   // De aquí en adelante: sesión válida de super administrador y límite por cuenta.
-  admin.use(verifyToken, requireSuperAdmin, limiters.admin)
+  admin.use(verifyToken, requireSuperAdmin, limiters.admin, adminPolicy('admin'))
   admin.post('/auth/logout', adminLogout)
   admin.post('/auth/mfa/recovery-codes', validateBody(recoveryRegenerationSchema), adminRecoveryCodes)
   admin.get('/auth/me', adminMe)
+  admin.post('/auth/password', limiters.login, validateBody(teamV.adminPasswordSchema, teamV.adminPasswordOptions), changeAdminPassword)
+  admin.get('/finance', finance)
+  admin.get('/system', system)
+  admin.post('/system/smtp-test', limiters.publicForm, smtpTest)
+  admin.get('/team', listTeam)
+  admin.post('/team', validateBody(teamV.newTeamMemberSchema), createTeamMember)
+  admin.patch('/team/:id', validateBody(teamV.teamMemberChangesSchema, teamV.teamMemberChangesOptions), updateTeamMember)
+  admin.delete('/team/:id/2fa', resetTeamMemberTwoFactor)
   admin.get('/dashboard', dashboard)
+  admin.get('/metrics', metrics)
+  admin.get('/search', validateQuery(adminToolsV.searchSchema), search)
+  admin.get('/export', validateQuery(adminToolsV.exportSchema), exportTable)
+  admin.get('/emails', validateQuery(pageSchema), listBroadcasts)
+  admin.post('/emails/preview', validateBody(analyticsV.broadcastPreviewSchema), previewBroadcast)
+  admin.post('/emails', validateBody(analyticsV.broadcastSchema), sendBroadcast)
   admin.get('/agent-runs', validateQuery(adminRunListSchema), listAdminRuns)
   admin.get('/tenants/:id/users', listTenantUsers)
   admin.patch('/tenants/:id/users/:userId', validateBody(governanceV.tenantUserStatusSchema, governanceV.tenantUserStatusOptions), updateTenantUser)
@@ -106,7 +142,9 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   admin.get('/modules', moduleCatalog)
   admin.get('/tenants', validateQuery(tenantsV.tenantListSchema), listTenants)
   admin.post('/tenants', validateBody(tenantsV.newTenantSchema), createTenant)
+  admin.post('/tenants/bulk-status', validateBody(tenantsV.bulkStatusSchema), bulkTenantStatus)
   admin.get('/tenants/:id', getTenant)
+  admin.get('/tenants/:id/overview', getTenantOverview)
   admin.patch('/tenants/:id', validateBody(tenantsV.tenantChangesSchema, tenantsV.tenantChangesOptions), updateTenant)
   admin.put('/tenants/:id/modules', validateBody(tenantsV.tenantModulesSchema), setTenantModules)
   admin.get('/audit-logs', validateQuery(auditV.auditListSchema), listAuditLogs)
@@ -136,6 +174,7 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   admin.use(adminWahaRouter)
   admin.use(adminAgentSalesRouter)
   admin.use(adminMatrixRouter)
+  admin.use(adminSupportRouter)
   router.use('/admin', admin)
 
   // ── Herramientas internas de BVA (super administrador) ──
@@ -158,6 +197,7 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   router.use(tenantExtrasRouter)
   router.use(wahaRouter)
   router.use(crmRouter)
+  router.use(createTenantSupportRouter(limiters.publicForm))
   router.use(createCompanyMatrixRouter(store))
 
   return router

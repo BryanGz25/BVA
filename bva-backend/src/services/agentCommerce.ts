@@ -2,12 +2,12 @@ import { Op, UniqueConstraintError, type Transaction } from 'sequelize'
 import { AGENT_TERMS_VERSION } from '../config/agentCatalog.js'
 import { config } from '../config/env.js'
 import { Agent, AgentLicense, AgentOrder, AgentPayment, AgentProduct, AgentQuota, AgentSubscription, AgentTrial } from '../models/index.js'
-import type { ProductKind } from '../models/agentCommerce.js'
+import type { GatewayName, ProductKind } from '../models/agentCommerce.js'
 import type { Id } from '../models/shared.js'
 import { HttpError } from '../utils/httpError.js'
 import { agentName, amounts, productView, sellableAgentCodes } from './agentCatalog.js'
 import { addMonth, monthlyRuns, setQuota } from './agentQuota.js'
-import { paymentGateway } from './paymentGateway.js'
+import { availableGateways, gatewayNamed } from './paymentGateway.js'
 
 const MAX_EXTRA_BLOCKS = 10
 
@@ -46,6 +46,8 @@ export type OrderRequest = {
   quantity?: number
   termsVersion: string
   returnUrl: string
+  /** Con qué pasarela paga (ONVO o PayPal). Sin indicar: la principal. */
+  provider?: GatewayName
 }
 
 /**
@@ -53,8 +55,10 @@ export type OrderRequest = {
  * pasarela el cobro. Si ya hay una compra abierta de lo mismo, la devuelve en vez de duplicarla.
  */
 export async function createOrder(request: OrderRequest, now = new Date()): Promise<AgentOrder> {
-  const gateway = paymentGateway()
-  if (!gateway) throw new HttpError(503, 'La compra en línea no está disponible. Escríbanos y la activamos a mano.', { code: 'gateway_disabled' })
+  const gateways = availableGateways()
+  if (!gateways.length) throw new HttpError(503, 'La compra en línea no está disponible. Escríbanos y la activamos a mano.', { code: 'gateway_disabled' })
+  const gateway = request.provider ? gatewayNamed(request.provider) : gateways[0]!
+  if (!gateway) throw new HttpError(409, 'Esa forma de pago no está disponible. Elija otra.', { code: 'gateway_unavailable' })
   if (request.termsVersion !== AGENT_TERMS_VERSION) {
     throw new HttpError(409, 'Los términos de contratación cambiaron. Recargue la página y acéptelos de nuevo.', { code: 'terms_outdated' })
   }
@@ -79,7 +83,7 @@ export async function createOrder(request: OrderRequest, now = new Date()): Prom
     if (agentCodes.every((c) => covered.has(c))) throw new HttpError(409, 'Ya tiene contratado todo lo que incluye este producto')
   }
 
-  const openKey = `${request.tenantId}:${request.kind}:${request.code}:${agentCodes.join(',')}`.slice(0, 100)
+  const openKey = `${request.tenantId}:${gateway.name}:${request.kind}:${request.code}:${agentCodes.join(',')}`.slice(0, 100)
   const open = await AgentOrder.findOne({ where: { openKey, status: 'pending', expiresAt: { [Op.gt]: now } } })
   if (open) return withCheckout(open)
   // Una compra abierta ya vencida libera su llave. Va aparte de la creación: hacer ambas en la misma
@@ -113,7 +117,13 @@ export async function createOrder(request: OrderRequest, now = new Date()): Prom
 
   try {
     const checkout = await gateway.createCheckout(order, request.returnUrl)
-    return await order.update({ providerRef: checkout.providerRef, providerPaymentRef: checkout.paymentRef ?? null, checkoutUrl: checkout.checkoutUrl })
+    return await order.update({
+      providerRef: checkout.providerRef,
+      providerPaymentRef: checkout.paymentRef ?? null,
+      checkoutUrl: checkout.checkoutUrl,
+      chargeAmount: checkout.charge?.amount ?? null,
+      chargeCurrency: checkout.charge?.currency ?? null,
+    })
   } catch (error) {
     await order.update({ status: 'failed', openKey: null })
     throw error
@@ -164,8 +174,8 @@ export async function setCancelAtPeriodEnd(tenantId: Id, subscriptionId: string,
   if (!sub || sub.status === 'cancelled') throw new HttpError(404, 'Suscripción no encontrada')
   // La pasarela primero: si falla, no se guarda un cambio que el cobro real no tiene.
   if (cancel !== sub.cancelAtPeriodEnd) {
-    const gateway = paymentGateway()
-    if (gateway && gateway.name === sub.provider) {
+    const gateway = gatewayNamed(sub.provider)
+    if (gateway) {
       await (cancel ? gateway.cancelRecurring(sub.providerRef) : gateway.resumeRecurring(sub.providerRef))
     }
   }
@@ -219,6 +229,8 @@ export const orderView = (o: AgentOrder) => ({
   currency: o.currency,
   status: o.status,
   provider: o.provider,
+  /** Lo que cobra la pasarela si no es en colones (PayPal: dólares). */
+  charge: o.chargeAmount && o.chargeCurrency ? { amount: o.chargeAmount, currency: o.chargeCurrency } : null,
   checkoutUrl: o.status === 'pending' ? (o.checkoutUrl ?? null) : null,
   expiresAt: o.expiresAt,
   paidAt: o.paidAt ?? null,
@@ -250,7 +262,7 @@ export const paymentView = (p: AgentPayment) => ({
 
 /** Todo lo que necesita la tienda del panel de una empresa. */
 export async function storeView(tenantId: Id, now = new Date()) {
-  const gateway = paymentGateway()
+  const gateways = availableGateways()
   const [products, subscriptions, orders, payments, quotas, trial, sources] = await Promise.all([
     AgentProduct.findAll({ where: { isActive: true }, order: [['kind', 'ASC'], ['price', 'ASC']] }),
     AgentSubscription.findAll({ where: { tenantId }, order: [['id', 'DESC']], limit: 50 }),
@@ -261,7 +273,14 @@ export async function storeView(tenantId: Id, now = new Date()) {
     activeLicenseSources(tenantId, now),
   ])
   return {
-    purchase: { enabled: Boolean(gateway), provider: gateway?.name ?? null, mode: gateway?.mode ?? null },
+    purchase: {
+      enabled: gateways.length > 0,
+      provider: gateways[0]?.name ?? null,
+      mode: gateways[0]?.mode ?? null,
+      /** Formas de pago a elegir. PayPal cobra en dólares: `crcPerUsd` para mostrar el monto antes de pagar. */
+      providers: gateways.map((g) => ({ name: g.name, mode: g.mode })),
+      crcPerUsd: config.payments.crcPerUsd,
+    },
     taxRate: config.payments.taxRate,
     termsVersion: AGENT_TERMS_VERSION,
     trial: {

@@ -95,15 +95,15 @@ function frame(title: string, body: string, footer: string): string {
   return `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title></head>
 <body style="margin:0;padding:0;background:${BRAND.paper};font-family:${FONT};color:${BRAND.ink}">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${BRAND.paper};padding:24px 12px">
-    <tr><td align="center">
-      <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;background:${BRAND.white};border-radius:12px;overflow:hidden">
-        <tr><td style="background:${BRAND.ink};padding:20px 28px;font-family:${TITLE_FONT};font-size:20px;font-weight:bold;color:${BRAND.white}">BVA<span style="color:${BRAND.blue}">.</span> <span style="font-size:13px;font-weight:normal;color:#A1A1AA">Business Solutions</span></td></tr>
-        <tr><td style="padding:28px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${BRAND.paper}">
+    <tr><td align="center" style="padding:24px 12px">
+      <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;background:${BRAND.white};border-radius:12px;border-collapse:separate">
+        <tr><td style="background:${BRAND.ink};border-radius:12px 12px 0 0;padding:20px 28px;font-family:${TITLE_FONT};font-size:20px;font-weight:bold;color:${BRAND.white}">BVA<span style="color:${BRAND.blue}">.</span> <span style="font-size:13px;font-weight:normal;color:#A1A1AA">Business Solutions</span></td></tr>
+        <tr><td style="padding:28px;word-break:break-word;overflow-wrap:anywhere">
           <h1 style="margin:0 0 16px;font-family:${TITLE_FONT};font-size:21px;line-height:1.3">${escapeHtml(title)}</h1>
           ${body}
         </td></tr>
-        <tr><td style="padding:16px 28px;background:#FAFAFA;border-top:1px solid ${BRAND.line};color:${BRAND.muted};font-size:12px;line-height:1.5">${escapeHtml(footer)}</td></tr>
+        <tr><td style="padding:16px 28px;background:#FAFAFA;border-top:1px solid ${BRAND.line};border-radius:0 0 12px 12px;word-break:break-word;overflow-wrap:anywhere;color:${BRAND.muted};font-size:12px;line-height:1.5">${escapeHtml(footer)}</td></tr>
       </table>
     </td></tr>
   </table>

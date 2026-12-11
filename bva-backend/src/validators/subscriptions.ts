@@ -1,6 +1,6 @@
 /** Esquemas de suscripciones y pagos de las empresas (super administrador). */
 import { partial, type FieldRule } from '../middlewares/validateRequest.js'
-import { PAYMENT_METHODS, PAYMENT_STATUSES } from '../models/billing.js'
+import { ACCEPTED_PAYMENT_METHODS, PAYMENT_STATUSES } from '../models/billing.js'
 import { DUE_FILTERS } from '../services/billingService.js'
 import { HttpError } from '../utils/httpError.js'
 import { dayValue, moneyValue, refId, todayIn } from '../utils/tenantData.js'
@@ -57,7 +57,8 @@ export const subscriptionListSchema = {
 /** POST /admin/subscriptions/:id/payments { amount, method, status?, paidOn?, reference?, renew? } */
 export const newPaymentSchema = {
   amount: ((value) => moneyValue(value, 'Monto', { min: 0.01 })) satisfies FieldRule<string>,
-  method: ((value) => oneOf(value, PAYMENT_METHODS, 'Forma de pago')) satisfies FieldRule<(typeof PAYMENT_METHODS)[number]>,
+  // BVA solo recibe SINPE Móvil o transferencia bancaria.
+  method: ((value) => oneOf(value, ACCEPTED_PAYMENT_METHODS, 'Forma de pago')) satisfies FieldRule<(typeof ACCEPTED_PAYMENT_METHODS)[number]>,
   status: ((value) => (value === undefined ? 'paid' : oneOf(value, PAYMENT_STATUSES, 'Estado'))) satisfies FieldRule<(typeof PAYMENT_STATUSES)[number]>,
   paidOn: ((value) => (value === undefined ? todayIn('America/Costa_Rica') : dayValue(value, 'Fecha'))) satisfies FieldRule<string>,
   reference: ((value) => optionalText(value, 'Comprobante', 100) ?? null) satisfies FieldRule<string | null>,

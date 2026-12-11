@@ -1,7 +1,7 @@
 import { computed, effect, signal } from '@angular/core'
 import { useAction } from './useResource'
 import { fetchChat, fetchChats, sendChatMessage, updateChat, type ChatPage, type ChatSummary } from '../services/whatsappService'
-import { mergeMessages } from '../utils/whatsappChat'
+import { chatFilterCounts, filterChats, mergeMessages, type ChatFilter } from '../utils/whatsappChat'
 import { panel } from '../content/es'
 
 const text = panel.whatsapp.chats
@@ -19,6 +19,7 @@ export function useWhatsappChats() {
   const selected = signal<string | null>(null)
   const thread = signal<Thread | null>(null)
   const draft = signal('')
+  const filter = signal<ChatFilter>('all')
   const action = useAction(text.failed)
   /** Marca al final de la conversación: la vista la registra para que el hook baje hasta ella. */
   const endEl = signal<HTMLElement | null>(null)
@@ -80,6 +81,13 @@ export function useWhatsappChats() {
 
   return {
     chats: chats.asReadonly(),
+    filter: filter.asReadonly(),
+    setFilter: (value: ChatFilter) => filter.set(value),
+    /** Chats del filtro elegido (la lista), y cuántos hay en cada filtro. */
+    visible: computed(() => filterChats(chats() ?? [], filter())),
+    counts: computed(() => chatFilterCounts(chats() ?? [])),
+    /** Pone en la caja de respuesta el borrador de la IA, para revisarlo antes de enviarlo. */
+    useSuggestion: (suggestion: string) => draft.set(suggestion),
     listError: listError.asReadonly(),
     reload: () => refresh.update((n) => n + 1),
     selected: selected.asReadonly(),

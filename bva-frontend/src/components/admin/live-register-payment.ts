@@ -43,7 +43,7 @@ export class LiveRegisterPayment {
   readonly saved = output<void>()
   readonly closed = output<void>()
   protected readonly text = adminLive.billing
-  protected readonly methods = Object.entries(adminLive.billing.methods)
+  protected readonly methods = Object.entries(adminLive.billing.acceptedMethods)
   protected readonly statuses = Object.entries(adminLive.billing.paymentStatuses)
   protected readonly main = BTN_MAIN
   protected readonly line = BTN_LINE

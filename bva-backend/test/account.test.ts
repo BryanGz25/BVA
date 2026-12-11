@@ -50,7 +50,7 @@ const { createEnrolledAdmin, fullAdminLogin } = await import('./support/superAdm
 
 const ORIGIN = 'http://localhost:5173'
 const ADMIN = { email: 'root@bva.cr', password: 'ClaveMuyLarga2026!' }
-const LEGAL = { termsVersion: '2026-11-30', privacyVersion: '2026-11-30' }
+const LEGAL = { termsVersion: '2026-12-10', privacyVersion: '2026-11-30' }
 let server: Server
 let baseUrl = ''
 let ipSeq = 1
@@ -122,7 +122,8 @@ test('registro: exige términos y privacidad, reserva slugs y crea empresa en pr
   assert.equal(made.body.user.role, 'owner')
   assert.equal(made.body.cookie, undefined)
   const days = (new Date(made.body.tenant.trialEndsAt).getTime() - Date.now()) / 86_400_000
-  assert.ok(days > 2 && days <= 4)
+  // TRIAL_DAYS = 7 (registrationController).
+  assert.ok(days > 5 && days <= 7)
   const tenant = await m.Tenant.findOne({ where: { slug: 'panaderia-sol' } })
   assert.equal(await m.Subscription.count({ where: { tenantId: tenant!.id, status: 'trialing' } }), 1)
   assert.ok(devOutbox.some((mail) => mail.to === 'sofia@sol.cr'))
@@ -135,7 +136,7 @@ test('registro: exige términos y privacidad, reserva slugs y crea empresa en pr
   const owner = await login('panaderia-sol', 'sofia@sol.cr', 'ClaveSegura2026')
   const consents = (await call('GET', '/account/consents', { cookie: owner })).body.items as any[]
   assert.deepEqual(consents.map((c) => c.document).sort(), ['privacy', 'terms'])
-  assert.ok(consents.every((c) => c.version === '2026-11-30' && c.accepted === true))
+  assert.ok(consents.every((c) => c.version === (c.document === 'terms' ? '2026-12-10' : '2026-11-30') && c.accepted === true))
   const logs = await m.AuditLog.count({ where: { action: 'tenant.register' } })
   assert.equal(logs, 1)
 })

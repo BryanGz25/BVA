@@ -10,7 +10,7 @@ Los agentes viven en `agents/` (paquete aparte, no en `bva-backend/src/services/
 
 **En línea:** sitio https://bvabusinessolution.com · API https://api.bvabusinessolution.com/api (Cloudflare Pages + VPS Contabo; ver [guía de puesta en marcha](docs/guia-contabo-cloudflare.md)).
 
-Documentos: [roles y permisos](docs/roles_y_permisos.md) · [despliegue](docs/despliegue.md) · [automatizaciones](docs/automatizaciones.md) · [WhatsApp con WAHA](docs/whatsapp-waha.md) · [pendientes](docs/auditoria/Pendientes_revision_2026-11-30.md).
+Documentos: [roles y permisos](docs/roles_y_permisos.md) · [despliegue](docs/despliegue.md) · [automatizaciones](docs/automatizaciones.md) · [pagos (ONVO y PayPal)](docs/pagos.md) · [WhatsApp con WAHA](docs/whatsapp-waha.md) · [pendientes](docs/auditoria/Pendientes_revision_2026-11-30.md) · [pendientes fuera del código](docs/tareas/cierre-pendientes-externos.md).
 
 ## Arranque local
 
@@ -36,6 +36,8 @@ Datos de prueba (empresa de plataforma BVA, tres empresas, licencias y ejemplos 
 | `N8N_WEBHOOK_URL`, `N8N_WEBHOOK_SECRET` | Avisos firmados a n8n |
 | `WAHA_WEBHOOK_SECRET`, `WAHA_SESSIONS`, `WAHA_BASE_URL`, `WAHA_API_KEY` | WhatsApp; sin secreto queda apagado |
 | `FILES_DIR` | Carpeta de archivos subidos (persistente y fuera del sitio web) |
+| `PAYMENTS_PROVIDER`, `ONVO_*` | Cobro con tarjeta por ONVO Pay |
+| `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_WEBHOOK_ID`, `PAYPAL_MODE` | PayPal (opcional, se suma a ONVO): agentes y plan, en dólares al tipo de cambio `AGENTS_CRC_PER_USD`. Las tres llaves van juntas; `PAYPAL_MODE` es `sandbox` o `live` |
 
 El detalle de todas está en [`bva-backend/.env.example`](bva-backend/.env.example).
 
@@ -180,7 +182,7 @@ a `public/_redirects`.** `npm run preview` imita este comportamiento de Cloudfla
 | `/ingresar`   | Inicio de sesión: contraseña, «Continuar con Google» (código por correo) y, para el equipo de BVA, segundo factor con app autenticadora |
 | `/registro`   | Alta de una empresa en prueba, con aceptación de términos y privacidad |
 | `/recuperar` · `/restablecer` | Recuperación de contraseña                 |
-| `/admin`      | Panel de super administrador: empresas, suscripciones, pagos, ingresos, solicitudes, promociones, bitácora, bajas y seguridad |
+| `/admin`      | Panel de super administrador. Cada sección tiene su propia dirección (`/admin/empresas/7`, `/admin/pagos?filtro=pending`). Ver «Panel de administración» al final |
 | `/servicios/ejemplos` | Galería de páginas en vivo, con visor y «Usar este ejemplo» (`config/gallery.ts`) |
 | `/servicios/agentes` | Agentes de IA: membresía por agente o paquete por sector, uso responsable (`config/agents.ts`) |
 | `/servicios/a-la-medida` | «Construyamos su idea»: 5 preguntas, resumen en vivo y sugerencia del camino más simple |
@@ -188,7 +190,7 @@ a `public/_redirects`.** `npm run preview` imita este comportamiento de Cloudfla
 | `/servicios/pagina-modular` | Armado del plan modular, con recorrido y mensualidad en vivo |
 | `/contacto`   | Formulario. Si viene de un asistente es una contratación: pide aceptar los términos y entrega un código de seguimiento |
 | `/sitio/:slug` | Página pública real de una empresa cliente (datos de la API, sin el encabezado de BVA). Su formulario «¿Le ayudamos?» envía de verdad y la solicitud llega a su `/panel` |
-| `/panel` | Panel de la empresa cliente: inicio, solicitudes, módulos operativos (incluidas redes sociales), agentes, equipo, marca, perfil y «Mis datos y privacidad». Cada rol ve lo suyo. La pestaña va en la URL (`?tab=`) |
+| `/panel` | Panel de la empresa cliente: inicio (con «Primeros pasos» y gráficos del negocio), solicitudes, módulos operativos (incluidas redes sociales), agentes, soporte, equipo, marca, perfil y «Mis datos y privacidad». Cada rol ve lo suyo. La pestaña va en la URL (`?tab=`) |
 | `/seguimiento` | Estado de una solicitud con su código y correo            |
 | `/terminos`   | Términos y condiciones (Ley 7472, encargo de datos, IA)   |
 | `/privacidad` | Política de privacidad (Ley 8968)                         |
@@ -244,3 +246,35 @@ Reglas: los componentes solo muestran; la lógica vive en `hooks/`; toda llamada
 - [ ] Agregar casos de éxito reales y autorizados en `src/config/successStories.ts` (vacío = la sección no se muestra)
 - [ ] El formulario envía a la API (`/api/requests`). El aviso a n8n lo hace el backend, firmado (`N8N_WEBHOOK_URL` y `N8N_WEBHOOK_SECRET`)
 - [ ] Probar en un celular de gama media
+
+## Panel de administración
+
+El super administrador entra por `/ingresar`, siempre con la app autenticadora. El menú lateral agrupa las secciones y se puede plegar; en el celular se abre como un menú. `Ctrl K` abre la búsqueda general de empresas, personas, pagos y solicitudes.
+
+Cada sección tiene su propia dirección: se puede recargar, usar «atrás» y compartir el enlace. Los filtros van en `?filtro=` y una empresa abierta en `/admin/empresas/<id>`.
+
+| Grupo | Sección | Dirección | Qué hace |
+| --- | --- | --- | --- |
+| Inicio | Resumen | `/admin` | Bienvenida, lo que necesita atención, dinero del mes, métricas (visitas, suscripciones, uso de IA) y actividad reciente |
+| Clientes | Empresas | `/admin/empresas` | Filtros por estado, rubro, plan y cobro; orden por columna; acciones en grupo (suspender, reactivar, escribir); exportar a CSV. La ficha abre en «Resumen» con uso, usuarios, cobros y bitácora, y tiene sus datos legales |
+| Clientes | Solicitudes · Seguimiento · Bajas | `/admin/solicitudes` · `/admin/seguimiento` · `/admin/bajas` | Contactos y compras, conversación con el cliente y bajas de cuenta |
+| Clientes | Soporte | `/admin/soporte` | Tickets de las empresas: filtros, responsable, prioridad, respuesta o nota interna |
+| Clientes | Correos | `/admin/correos` | Correo a todas las empresas o a un filtro, con vista previa y confirmación |
+| Dinero | Suscripciones · Pagos · Ingresos · Finanzas · Facturas | `/admin/suscripciones` … `/admin/finanzas` | Cobros, pagos por revisar, ingresos por mes y por moneda, y facturas recibidas por n8n |
+| Agentes | Venta de agentes · Bitácora de agentes · Agente 16 | `/admin/venta-de-agentes` … | Licencias, pedidos, cuotas y ejecuciones de los agentes de IA |
+| Gestión | Promociones · Seguridad · Bitácora · Consentimientos · Textos legales | `/admin/promociones` … | Campañas, bloqueos y sesiones, movimientos, consentimientos y versiones legales |
+| Ajustes | Equipo · Sistema · Configuración · Decoración | `/admin/equipo` … | Cuentas del equipo de BVA y su rol, estado del servidor y prueba de correo, precios y datos de soporte, decoración de temporada |
+
+Las direcciones salen de `ADMIN_SECTIONS` en `bva-frontend/src/routing/paths.ts`. `public/_redirects` ya envía `/admin/*` a la app.
+
+### Soporte para las empresas
+
+Cada empresa abre tickets desde la pestaña **Soporte** de su panel (o con el botón del inicio). Los ve en una lista, conversa con BVA en el mismo ticket y recibe la respuesta por correo. Del lado de BVA llegan a `/admin/soporte`. Rutas: `/api/tenant/support/tickets` (empresa) y `/api/admin/support/tickets` (super administrador).
+
+### Pagos con PayPal
+
+Las empresas pueden pagar con PayPal los **agentes de IA** (tienda de agentes del panel) y el **plan de la plataforma**. Los precios están en colones y PayPal cobra en dólares, con el tipo de cambio de `AGENTS_CRC_PER_USD`. Se activa al poner las tres llaves `PAYPAL_*` en `bva-backend/.env` (nunca en `VITE_*`). El webhook apunta a `https://<api>/api/webhooks/payments/paypal`. Detalles y pruebas en [pagos](docs/pagos.md).
+
+### Primeros pasos del cliente
+
+El inicio del panel muestra una lista corta para una empresa nueva: logo y colores, módulos, invitar al equipo, completar el perfil y ver su página publicada. Lo que se puede comprobar con los datos se marca solo; lo demás, al abrirlo. La lista se puede ocultar y el navegador lo recuerda.

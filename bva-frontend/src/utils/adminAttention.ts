@@ -11,10 +11,12 @@ export type AttentionItem = {
 
 export function attentionItems({ attention, requests, security }: AdminDashboard): AttentionItem[] {
   const all: AttentionItem[] = [
+    { key: 'overdueTickets', count: attention.overdueTickets ?? 0, tab: 'support', filter: 'open' },
     { key: 'pendingPayments', count: attention.pendingPayments, tab: 'payments', filter: 'pending' },
     { key: 'expiredSubscriptions', count: attention.expiredSubscriptions, tab: 'subscriptions', filter: 'expired' },
     { key: 'graceSubscriptions', count: attention.graceSubscriptions, tab: 'subscriptions', filter: 'grace' },
     { key: 'newRequests', count: requests.new, tab: 'requests', filter: 'new' },
+    { key: 'openTickets', count: attention.openTickets ?? 0, tab: 'support', filter: 'open' },
     { key: 'pendingDeletions', count: attention.pendingDeletions, tab: 'deletions' },
     { key: 'agentOrdersInReview', count: attention.agentOrdersInReview, tab: 'agentSales', filter: 'review' },
     { key: 'activeBlocks', count: security.activeBlocks, tab: 'security' },

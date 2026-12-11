@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express'
 import { Op, type Transaction, type WhereOptions } from 'sequelize'
 import { Subscription, SubscriptionPayment, Tenant } from '../models/index.js'
-import { addCycle, dueWhere, lastMonths, paymentView, revenueReport, subscriptionView } from '../services/billingService.js'
+import { dueWhere, lastMonths, paymentView, renewSubscription, revenueReport, subscriptionView } from '../services/billingService.js'
 import { HttpError } from '../utils/httpError.js'
 import { auditedWrite, paged } from '../utils/tenantData.js'
 import { defined, validated, validatedQuery } from '../middlewares/validateRequest.js'
@@ -87,14 +87,9 @@ export async function updateSubscription(req: Request, res: Response): Promise<v
   res.json({ subscription: { ...subscriptionView(row), tenantId: row.tenantId } })
 }
 
-/** Avanza el periodo un ciclo y deja la suscripción al día. */
 async function renew(subscription: Subscription, transaction: Transaction): Promise<void> {
   if (subscription.status === 'cancelled') throw new HttpError(409, 'La suscripción está cancelada')
-  const start = subscription.currentPeriodEnd
-  await subscription.update(
-    { currentPeriodStart: start, currentPeriodEnd: addCycle(start, subscription.billingCycle), status: 'active' },
-    { transaction },
-  )
+  await renewSubscription(subscription, transaction)
 }
 
 /**

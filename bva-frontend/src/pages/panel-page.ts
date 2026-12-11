@@ -20,6 +20,7 @@ import { useAdminTheme } from '../hooks/useAdminTheme'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { useSubscriptionNotice } from '../hooks/useSubscriptionNotice'
 import { useTabParam } from '../hooks/useTabParam'
+import { PanelSupport } from '../components/panel/panel-support'
 import { useTenantSession } from '../hooks/useTenantSession'
 import { buildAccentPalette } from '../utils/accentColor'
 import { groupedTabs, tabsFor, type PanelTab } from '../utils/tenantPanel'
@@ -37,7 +38,7 @@ const TAB_LABELS: Record<string, string> = { ...panel.tabs, ...crm.tabs, perfil:
   selector: 'bva-panel-page',
   imports: [PanelState, 
     AdminSidebar, IdleWarning, PanelShell, PanelTopBar, PageLoader, PanelHome, PanelRequests, PanelModules,
-    PanelTeam, PanelAgents, PanelPrivacy, CrmPanel, PanelProfile, PanelBranding, PanelFiles, PanelWhatsapp,
+    PanelTeam, PanelAgents, PanelPrivacy, CrmPanel, PanelProfile, PanelBranding, PanelFiles, PanelWhatsapp, PanelSupport,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
@@ -92,6 +93,7 @@ const TAB_LABELS: Record<string, string> = { ...panel.tabs, ...crm.tabs, perfil:
                 @case ('archivos') { @defer (on immediate) { <bva-panel-files [role]="user.role" /> } @placeholder { <bva-panel-state [loading]="true" [error]="false" /> } }
                 @case ('modulos') { @defer (on immediate) { <bva-panel-modules [active]="session.modules()" [company]="tenant.name" /> } @placeholder { <bva-panel-state [loading]="true" [error]="false" /> } }
                 @case ('agentes') { @defer (on immediate) { <bva-panel-agents [role]="user.role" [modules]="session.modules()" [company]="tenant.name" /> } @placeholder { <bva-panel-state [loading]="true" [error]="false" /> } }
+                @case ('soporte') { @defer (on immediate) { <bva-panel-support /> } @placeholder { <bva-panel-state [loading]="true" [error]="false" /> } }
                 @case ('equipo') { @defer (on immediate) { <bva-panel-team [role]="user.role" [selfId]="user.id" /> } @placeholder { <bva-panel-state [loading]="true" [error]="false" /> } }
                 @case ('marca') { @defer (on immediate) { <bva-panel-branding [tenant]="tenant" (saved)="session.updateTenant($event)" /> } @placeholder { <bva-panel-state [loading]="true" [error]="false" /> } }
                 @case ('perfil') { @defer (on immediate) { <bva-panel-profile [user]="user" (userChange)="session.updateUser($event)" /> } @placeholder { <bva-panel-state [loading]="true" [error]="false" /> } }

@@ -1,10 +1,11 @@
-import { computed, signal } from '@angular/core'
+import { computed, effect, signal, untracked } from '@angular/core'
 import { useResource } from './useResource'
 import { useNavigate, useSearchParams } from './useRouter'
-import { createAgentOrder, fetchAgentStore, storeAction, type Product } from '../services/agentStoreService'
+import { confirmAgentOrder, createAgentOrder, fetchAgentStore, storeAction, type GatewayName, type Product } from '../services/agentStoreService'
 import { HttpError } from '../services/httpClient'
 import { agentStore as text } from '../content/es'
 import { PATHS } from '../routing/paths'
+import { usd } from '../utils/agentStore'
 
 type Selection = { product: Product; agentCode?: string; quantity: number }
 
@@ -17,6 +18,8 @@ export function useAgentStore(company: () => string, onChange: () => void) {
   const trialCode = signal('')
   const accepted = signal(false)
   const confirm = signal<string | null>(null)
+  const chosen = signal<GatewayName | null>(null)
+  const confirming = signal(false)
   const navigate = useNavigate()
   const search = useSearchParams()
 
@@ -40,6 +43,16 @@ export function useAgentStore(company: () => string, onChange: () => void) {
     const data = resource.data()
     if (!s || !data?.products.some((p) => p.code === s.product.code && p.isActive)) return null
     return { ...s, product: data.products.find((p) => p.code === s.product.code)! }
+  })
+
+  /** Formas de pago disponibles y la elegida (la principal si no eligió). */
+  const methods = computed(() => resource.data()?.purchase.providers ?? [])
+  const method = computed(() => methods().find((m) => m.name === chosen())?.name ?? methods()[0]?.name ?? null)
+  /** Lo que cobraría PayPal en dólares por la selección actual. */
+  const usdTotal = computed(() => {
+    const s = selection()
+    const rate = resource.data()?.purchase.crcPerUsd
+    return s && rate && method() === 'paypal' ? usd(Number(s.product.total) * s.quantity, rate) : null
   })
 
   const ask = () =>
@@ -94,13 +107,52 @@ export function useAgentStore(company: () => string, onChange: () => void) {
         quantity: s.quantity,
         termsAccepted: true,
         termsVersion: data.termsVersion,
+        provider: method() ?? undefined,
       })
       if (order.checkoutUrl) window.location.assign(order.checkoutUrl)
       else throw new Error(text.failed)
     })
 
+  const clearReturn = () => {
+    const next = new URLSearchParams(search.params())
+    next.delete('pago')
+    next.delete('token')
+    next.delete('PayerID')
+    next.delete('subscription_id')
+    next.delete('ba_token')
+    next.set('tab', 'agentes')
+    search.set(next, { replace: true })
+  }
+
+  // Volvió de PayPal (?pago=<compra>): el servidor le pregunta a PayPal, por si el aviso aún no llegó.
+  let checked = ''
+  effect(() => {
+    const data = resource.data()
+    const id = search.params().get('pago')
+    if (!data || !id || checked === id) return
+    const order = data.orders.find((o) => String(o.id) === id && o.provider === 'paypal' && o.status === 'pending')
+    if (!order) return
+    checked = id
+    untracked(() => {
+      confirming.set(true)
+      void act(async () => {
+        try {
+          await confirmAgentOrder(order.id)
+        } finally {
+          confirming.set(false)
+        }
+        clearReturn()
+      })
+    })
+  })
+
   return {
     ...resource,
+    methods,
+    method,
+    setMethod: (name: GatewayName) => chosen.set(name),
+    usdTotal,
+    confirming: confirming.asReadonly(),
     testOrder,
     trialProducts,
     trialAgent,

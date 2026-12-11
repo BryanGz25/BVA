@@ -96,7 +96,8 @@ export async function resendGoogleCode(): Promise<void> {
 }
 
 /** Super administrador con sesión abierta (lo que devuelve /admin/auth/me). */
-export type AdminProfile = { id: string; email: string; fullName: string; role: string; mfaEnabled?: boolean }
+export type AdminRole = 'owner' | 'support' | 'finance' | 'readonly'
+export type AdminProfile = { id: string; email: string; fullName: string; role: string; adminRole?: AdminRole; twoFactor?: boolean; mfaEnabled?: boolean }
 
 /** Pide la sesión del super administrador. Lanza HttpError 401 si no hay sesión válida. */
 export async function fetchAdminSession(signal?: AbortSignal): Promise<AdminProfile> {

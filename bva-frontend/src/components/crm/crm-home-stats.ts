@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed } from '@angular/core'
 import { AdminCard } from '../admin/admin-card'
 import { PanelState } from '../panel/panel-state'
+import { TenantCharts } from './tenant-charts'
 import { statTiles, useTenantStats, weekBars } from '../../hooks/useTenantStats'
 import { crm } from '../../content/es'
 
 /** Indicadores del inicio: una tarjeta por cifra y las solicitudes de las últimas semanas. */
 @Component({
   selector: 'bva-crm-home-stats',
-  imports: [AdminCard, PanelState],
+  imports: [AdminCard, PanelState, TenantCharts],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
@@ -38,6 +39,11 @@ import { crm } from '../../content/es'
         </div>
       }
     </bva-admin-card>
+    @if (s.data(); as data) {
+      @if (!s.error()) {
+        <bva-tenant-charts [stats]="data" />
+      }
+    }
   `,
 })
 export class CrmHomeStats {

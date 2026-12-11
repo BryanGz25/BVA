@@ -11,10 +11,13 @@ import { useLocation } from '../../hooks/useRouter'
 import { showsScene } from '../../config/routes'
 import { layout } from '../../content/es'
 import { isPrivatePath } from '../../routing/paths'
+import { usePageVisits } from '../../hooks/usePageVisits'
 import { ErrorBoundary } from '../../app/error-boundary'
 import { NavigationState } from '../../app/navigation-state'
 import { PageLoader } from '../ui/page-loader'
 import { Skeleton } from '../ui/skeleton'
+import { SeasonalDecor } from '../decor/seasonal-decor'
+import { useSiteDecor } from '../../hooks/useSiteDecor'
 
 /**
  * Encabezado, contenido de la ruta y pie de página. Si una página falla, el resto sigue visible.
@@ -22,7 +25,7 @@ import { Skeleton } from '../ui/skeleton'
  */
 @Component({
   selector: 'bva-public-layout',
-  imports: [RouterOutlet, SiteHeader, SiteFooter, ErrorScreen, CookieNotice, WhatsappButton, SiteBackground, PageLoader, Skeleton],
+  imports: [RouterOutlet, SiteHeader, SiteFooter, ErrorScreen, CookieNotice, WhatsappButton, SiteBackground, PageLoader, Skeleton, SeasonalDecor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex min-h-screen flex-col' },
   template: `
@@ -34,6 +37,9 @@ import { Skeleton } from '../ui/skeleton'
     >
     <bva-site-background [scene]="scene()" />
     <bva-site-header />
+    @if (!isPrivate()) {
+      <bva-seasonal-decor [season]="season()" placement="below-header" />
+    }
     <main id="contenido" tabindex="-1" class="flex-1 outline-none">
       @if (boundary.error()) {
         <bva-error-screen />
@@ -63,9 +69,12 @@ export class PublicLayout implements OnDestroy {
   private readonly location = useLocation()
   protected readonly scene = computed(() => showsScene(this.location.pathname()))
   protected readonly isPrivate = computed(() => isPrivatePath(this.location.pathname()))
+  /** Festividad de la web de BVA (nunca en los paneles). */
+  protected readonly season = useSiteDecor()
 
   constructor() {
     useHashScroll() // enlaces con ancla (/#proceso): desplazamiento al destino
+    usePageVisits() // cuenta las visitas para los gráficos del panel de BVA
     this.boundary.layoutHandles.set(true)
   }
 

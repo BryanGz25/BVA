@@ -11,12 +11,20 @@ import { hashPassword, SUPER_ADMIN_PASSWORD_MIN_LENGTH, type BcryptOptions } fro
 import { primaryKey, type Id } from './shared.js'
 
 export const ADMIN_STATUSES = ['active', 'disabled'] as const
+/**
+ * Rol dentro del equipo de BVA. owner: todo, incluido el equipo; support: empresas, solicitudes,
+ * correos y seguridad; finance: suscripciones, pagos y licencias; readonly: solo mirar.
+ */
+export const ADMIN_ROLES = ['owner', 'support', 'finance', 'readonly'] as const
+export type AdminRole = (typeof ADMIN_ROLES)[number]
 
 export type PublicSuperAdmin = {
   id: Id
   email: string
   fullName: string
   role: 'super_admin'
+  adminRole: AdminRole
+  twoFactor: boolean
   status: string
   lastLoginAt: Date | null
   createdAt: Date
@@ -37,6 +45,7 @@ export class SuperAdmin extends Model<InferAttributes<SuperAdmin>, InferCreation
   declare passwordHash: string
   declare fullName: string
   declare status: CreationOptional<(typeof ADMIN_STATUSES)[number]>
+  declare adminRole: CreationOptional<AdminRole>
   declare lastLoginAt: CreationOptional<Date | null>
   /** Secreto TOTP cifrado (utils/secretBox.ts). Nunca sale en claro ni en respuestas. */
   declare totpSecretSealed: CreationOptional<string | null>
@@ -52,6 +61,8 @@ export class SuperAdmin extends Model<InferAttributes<SuperAdmin>, InferCreation
       email: this.email,
       fullName: this.fullName,
       role: 'super_admin',
+      adminRole: this.adminRole ?? 'owner',
+      twoFactor: Boolean(this.totpEnabledAt),
       status: this.status,
       lastLoginAt: this.lastLoginAt ?? null,
       createdAt: this.createdAt,
@@ -64,7 +75,7 @@ export class SuperAdmin extends Model<InferAttributes<SuperAdmin>, InferCreation
   }
 
   static async createAdmin(
-    input: { email: string; password: string; fullName: string },
+    input: { email: string; password: string; fullName: string; adminRole?: AdminRole },
     options: BcryptOptions = {},
   ): Promise<PublicSuperAdmin> {
     const email = normalizeEmail(input.email)
@@ -72,7 +83,7 @@ export class SuperAdmin extends Model<InferAttributes<SuperAdmin>, InferCreation
     const fullName = String(input.fullName ?? '').trim()
     if (!fullName || fullName.length > 120) throw new ValidationError('Indique el nombre completo')
     const passwordHash = await hashPassword(input.password, options, SUPER_ADMIN_PASSWORD_MIN_LENGTH)
-    const admin = await SuperAdmin.create({ email, passwordHash, fullName, status: 'active' })
+    const admin = await SuperAdmin.create({ email, passwordHash, fullName, status: 'active', adminRole: input.adminRole ?? 'owner' })
     return admin.toPublic()
   }
 }
@@ -85,6 +96,8 @@ export function initSuperAdmin(sequelize: Sequelize): void {
       passwordHash: { type: DataTypes.CHAR(60), allowNull: false, validate: { is: /^\$2[aby]\$/ } },
       fullName: { type: DataTypes.STRING(120), allowNull: false },
       status: { type: DataTypes.ENUM(...ADMIN_STATUSES), allowNull: false, defaultValue: 'active' },
+      // Los administradores que ya existían conservan todo el acceso.
+      adminRole: { type: DataTypes.ENUM(...ADMIN_ROLES), allowNull: false, defaultValue: 'owner' },
       lastLoginAt: { type: DataTypes.DATE(3), allowNull: true },
       totpSecretSealed: { type: DataTypes.TEXT, allowNull: true },
       totpEnabledAt: { type: DataTypes.DATE(3), allowNull: true },

@@ -1,34 +1,103 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core'
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core'
+import { LucideChevronDown, LucideDynamicIcon } from '@lucide/angular'
+import { SidebarItem } from './sidebar-item'
+import { PANEL_ICONS } from '../../config/panelIcons'
+import { useSidebarMenu } from '../../hooks/useSidebarMenu'
+import { useUid } from '../../hooks/useUid'
+import { groupTabs } from '../../utils/sidebarGroups'
+import { sidebar as text } from '../../content/es'
 
 export type SidebarTab = { id: string; label: string; group?: string }
 
+const HEADING = 'px-3 pt-2 pb-1 text-xs font-semibold tracking-wide text-dim uppercase'
+
 /**
- * Menú de secciones de un panel (BVA o cliente). Queda fijo bajo la barra del panel mientras el
- * contenido se desplaza: columna lateral en pantallas grandes, fila deslizable en celular.
- * Con `group`, la columna lateral muestra un título antes de cada grupo (en celular se omiten).
+ * Menú de secciones de un panel (BVA o cliente), fijo bajo la barra del panel. En computadora los
+ * grupos arrancan abiertos y cada uno se puede cerrar (vuelve a abrirse al entrar a una de sus
+ * secciones); en celular un botón despliega la cuadrícula con todas las secciones, sin deslizar.
  * La sección activa usa el color de acento (azul de BVA o el color de marca del cliente).
  */
 @Component({
   selector: 'bva-admin-sidebar',
+  imports: [SidebarItem, LucideChevronDown, LucideDynamicIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
+    '(keydown.escape)': 'menu.closeMenu()',
     class:
       'sticky top-[calc(var(--spacing-header)+var(--spacing-panelbar))] z-20 -mx-gutter block bg-canvas/90 px-gutter py-2 backdrop-blur-md transition-colors duration-300 lg:top-[calc(var(--spacing-header)+var(--spacing-panelbar)+1.5rem)] lg:mx-0 lg:max-h-[calc(100dvh-var(--spacing-header)-var(--spacing-panelbar)-3rem)] lg:self-start lg:overflow-y-auto lg:bg-transparent lg:px-0 lg:py-0 lg:backdrop-blur-none',
   },
   template: `
     <nav [attr.aria-label]="label()">
-      <ul class="flex gap-1 overflow-x-auto rounded-lg border border-edge bg-surface p-2 shadow-sm transition-colors duration-300 lg:flex-col">
-        @for (t of tabs(); track t.id; let i = $index) {
-          <li class="shrink-0">
-            @if (t.group !== tabs()[i - 1]?.group && t.group) {
-              <p class="hidden px-3 pt-3 pb-1 text-xs font-semibold tracking-wide text-dim uppercase lg:block">{{ t.group }}</p>
+      <div class="lg:hidden">
+        <button
+          type="button"
+          [attr.aria-expanded]="menu.menuOpen()"
+          [attr.aria-controls]="panelId"
+          (click)="menu.toggleMenu()"
+          class="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-edge bg-surface/90 px-4 text-sm font-semibold shadow-sm transition-colors"
+        >
+          <span class="flex min-w-0 items-center gap-2.5">
+            @if (currentIcon(); as i) {
+              <svg [lucideIcon]="i" aria-hidden="true" class="size-4 shrink-0 text-accent"></svg>
             }
-            <button
-              type="button"
-              [attr.aria-current]="active() === t.id ? 'page' : null"
-              (click)="selected.emit(t.id)"
-              [class]="'relative flex min-h-10 w-full cursor-pointer items-center rounded-md px-3 text-left text-sm font-semibold transition-all duration-200 ' + (active() === t.id ? 'bg-accent text-accent-contrast shadow-sm' : 'text-dim hover:bg-subtle hover:text-fg')"
-            >{{ t.label }}</button>
+            <span class="truncate">{{ current()?.label }}</span>
+          </span>
+          <span class="flex shrink-0 items-center gap-1 text-xs text-dim">
+            {{ text.sections }}
+            <svg lucideChevronDown aria-hidden="true" [class]="'size-4 transition-transform duration-200 ' + (menu.menuOpen() ? 'rotate-180' : '')"></svg>
+          </span>
+        </button>
+        @if (menu.menuOpen()) {
+          <div [id]="panelId" class="mt-2 grid max-h-[calc(100dvh-var(--spacing-header)-var(--spacing-panelbar)-5rem)] gap-2 overflow-y-auto rounded-xl border border-edge bg-surface p-2 shadow-lg">
+            @for (g of groups(); track g.group ?? g.items[0]!.id) {
+              <div>
+                @if (g.group) {
+                  <p [class]="'m-0 ' + heading">{{ g.group }}</p>
+                }
+                <ul class="m-0 grid list-none grid-cols-2 gap-1 p-0 sm:grid-cols-3">
+                  @for (t of g.items; track t.id) {
+                    <li><bva-sidebar-item [id]="t.id" [label]="t.label" [on]="t.id === active()" (selected)="choose(t.id)" /></li>
+                  }
+                </ul>
+              </div>
+            }
+          </div>
+        }
+      </div>
+      <ul class="m-0 hidden list-none flex-col gap-0.5 rounded-xl border border-edge bg-surface/90 p-2 shadow-[0_1px_2px_rgb(0_0_0/0.04)] backdrop-blur transition-colors duration-300 lg:flex">
+        @for (g of groups(); track g.group ?? g.items[0]!.id) {
+          @let open = menu.isOpen(g.group);
+          @let hasActive = hasItem(g.items);
+          <li>
+            @if (g.group) {
+              <button
+                type="button"
+                [attr.aria-expanded]="open"
+                [attr.aria-label]="text.group(g.group, g.items.length)"
+                (click)="menu.toggleGroup(g.group)"
+                [class]="'flex w-full cursor-pointer items-center justify-between gap-2 rounded-md text-left hover:bg-subtle ' + heading + (hasActive && !open ? ' text-fg' : '')"
+              >
+                <span class="flex items-center gap-2">
+                  {{ g.group }}
+                  @if (hasActive && !open) {
+                    <span aria-hidden="true" class="size-1.5 rounded-full bg-accent"></span>
+                  }
+                </span>
+                <span class="flex items-center gap-1 font-normal tracking-normal normal-case">
+                  @if (!open) {
+                    <span aria-hidden="true">{{ g.items.length }}</span>
+                  }
+                  <svg lucideChevronDown aria-hidden="true" [class]="'size-3.5 transition-transform duration-200 ' + (open ? 'rotate-180' : '')"></svg>
+                </span>
+              </button>
+            }
+            @if (open) {
+              <ul class="m-0 grid list-none gap-0.5 p-0 pb-1">
+                @for (t of g.items; track t.id) {
+                  <li><bva-sidebar-item [id]="t.id" [label]="t.label" [on]="t.id === active()" [compact]="true" (selected)="choose(t.id)" /></li>
+                }
+              </ul>
+            }
           </li>
         }
       </ul>
@@ -40,4 +109,18 @@ export class AdminSidebar {
   readonly active = input.required<string>()
   readonly label = input.required<string>()
   readonly selected = output<string>()
+  protected readonly text = text
+  protected readonly heading = HEADING
+  protected readonly panelId = useUid('secciones')
+  protected readonly groups = computed(() => groupTabs(this.tabs()))
+  protected readonly current = computed(() => this.tabs().find((t) => t.id === this.active()))
+  protected readonly currentIcon = computed(() => PANEL_ICONS[this.current()?.id ?? ''])
+  protected readonly menu = useSidebarMenu(() => this.current()?.group)
+  protected hasItem(items: readonly SidebarTab[]) {
+    return items.some((t) => t.id === this.active())
+  }
+  protected choose(id: string) {
+    this.menu.closeMenu()
+    this.selected.emit(id)
+  }
 }

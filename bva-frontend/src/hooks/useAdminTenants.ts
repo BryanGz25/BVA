@@ -1,34 +1,53 @@
-import { computed, signal } from '@angular/core'
+import { computed, linkedSignal, signal } from '@angular/core'
 import { useAction, useResource } from './useResource'
 import {
   fetchLicenses,
   fetchModuleCatalog,
   fetchTenantDetail,
+  fetchTenantOverview,
   fetchTenants,
   saveLicenses,
   setTenantModules,
   updateTenant,
-  type ApiTenant,
   type ApiTenantStatus,
   type Id,
+  type TenantChanges,
+  type TenantListFilters,
 } from '../services/adminTenantService'
+import { fetchAuditLogs } from '../services/adminSecurityService'
 import { adminLive } from '../content/es'
 
-/** Lista de empresas del servidor con búsqueda, filtro por estado y páginas. */
-export function useAdminTenants() {
+export type TenantFilterKey = Exclude<keyof TenantListFilters, 'q' | 'page'>
+const NO_FILTERS: Record<TenantFilterKey, string> = { status: '', industry: '', plan: '', billing: '', sort: '' }
+
+/** Lista de empresas del servidor: búsqueda, filtros (estado, rubro, plan, cobro), orden y páginas. */
+export function useAdminTenants(initialStatus: () => string | undefined = () => '') {
   const q = signal('')
-  const status = signal('')
+  // El filtro de la URL solo se usa si es un estado conocido.
+  const filters = linkedSignal<Record<TenantFilterKey, string>>(() => {
+    const status = initialStatus() ?? ''
+    return { ...NO_FILTERS, status: status in adminLive.tenantStatus ? status : '' }
+  })
   const page = signal(1)
-  const list = useResource((abort) => fetchTenants({ q: q().trim(), status: status(), page: page() }, abort))
+  const list = useResource((abort) => fetchTenants({ ...filters(), q: q().trim(), page: page() }, abort))
   const search = (value: string) => {
     q.set(value)
     page.set(1)
   }
-  const filter = (value: string) => {
-    status.set(value)
+  const setFilter = (key: TenantFilterKey, value: string) => {
+    filters.update((current) => ({ ...current, [key]: value }))
     page.set(1)
   }
-  return { ...list, q, search, status, filter, page, setPage: (p: number) => page.set(p), pages: computed(() => Math.max(1, Math.ceil((list.data()?.total ?? 0) / 25))) }
+  const clear = () => {
+    filters.set(NO_FILTERS)
+    q.set('')
+    page.set(1)
+  }
+  const active = computed(() => Object.entries(filters()).some(([key, value]) => key !== 'sort' && value !== '') || q() !== '')
+  return {
+    ...list, q, search, filters: filters.asReadonly(), setFilter, clear, active, page, setPage: (p: number) => page.set(p),
+    pages: computed(() => Math.max(1, Math.ceil((list.data()?.total ?? 0) / 25))),
+  }
 }
 
 /** Detalle de una empresa: estado, datos y módulos. Cada cambio se guarda y se vuelve a leer. */
@@ -43,9 +62,13 @@ export function useAdminTenant(id: () => Id) {
     return ok
   }
 
-  const setStatus = (status: ApiTenantStatus) =>
-    save(() => updateTenant(id(), { status }), adminLive.detail.statusChanged(adminLive.tenantStatus[status]))
-  const saveData = (changes: Pick<ApiTenant, 'name' | 'industry' | 'primaryColor'>) => save(() => updateTenant(id(), changes))
+  // Al suspender o cancelar se guarda el motivo; al reactivar se limpia.
+  const setStatus = (status: ApiTenantStatus, reason = '') =>
+    save(
+      () => updateTenant(id(), { status, statusReason: status === 'suspended' || status === 'cancelled' ? reason.trim() || null : null }),
+      adminLive.detail.statusChanged(adminLive.tenantStatus[status]),
+    )
+  const saveData = (changes: TenantChanges) => save(() => updateTenant(id(), changes))
   const toggleModule = (key: string, enabled: boolean) => save(() => setTenantModules(id(), { [key]: enabled }))
 
   return { detail, catalog, state: action.state, busy: action.busy, setStatus, saveData, toggleModule }
@@ -67,4 +90,12 @@ export function useAdminLicenses(id: () => Id, modules: () => string) {
     if (await action.run(() => saveLicenses(id(), { [code]: on }, months()), adminLive.saved)) licenses.reload()
   }
   return { ...licenses, months, setMonths: (m: number | null) => months.set(m), set, state: action.state, busy: action.busy }
+}
+
+/** Resumen e historial (bitácora de esa empresa) para la pestaña «Resumen». */
+export function useTenantSummary(id: () => Id) {
+  const page = signal(1)
+  const overview = useResource((abort) => fetchTenantOverview(id(), abort))
+  const timeline = useResource((abort) => fetchAuditLogs({ action: '', tenantId: id(), page: page(), limit: 10 }, abort))
+  return { overview, timeline, page, pages: computed(() => Math.max(1, Math.ceil((timeline.data()?.total ?? 0) / 10))) }
 }

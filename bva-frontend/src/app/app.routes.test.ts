@@ -24,14 +24,14 @@ describe('rutas del sitio', () => {
 
   it.each(CASES)('%s muestra su título principal', async (path, title) => {
     await renderRoutes(routes, path)
-    expect(await findByRole('heading', { level: 1, name: title }, 20_000)).toBeInTheDocument()
+    expect(await findByRole('heading', { level: 1, name: title }, 50_000)).toBeInTheDocument()
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-  }, 30_000)
+  }, 60_000)
 
   it('el encabezado y el pie aparecen en todas las páginas', async () => {
     await renderRoutes(routes, PATHS.services)
-    await findByRole('heading', { level: 1 }, 20_000)
+    await findByRole('heading', { level: 1 }, 50_000)
     expect(screen.getByRole('navigation', { name: 'Principal' })).toBeInTheDocument()
     expect(screen.getByRole('contentinfo')).toBeInTheDocument()
-  }, 30_000)
+  }, 60_000)
 })

@@ -63,9 +63,10 @@ describe('panel de super administrador con la API', () => {
   it('muestra las cifras del servidor, sin datos de ejemplo', async () => {
     server()
     await show()
-    expect(await findByText('Ingresos fallidos (24 h)')).toBeInTheDocument()
+    // La primera carga del panel baja también los íconos del menú: en las pruebas puede tardar unos segundos.
+    expect(await screen.findByText('Ingresos fallidos (24 h)', {}, { timeout: 50_000 })).toBeInTheDocument()
     expect(screen.getByText(/Datos reales del servidor/)).toBeInTheDocument()
-  })
+  }, 60_000)
 
   it('desde «Por atender» abre los pagos ya filtrados por pendientes', async () => {
     const calls = server()
@@ -109,6 +110,7 @@ describe('panel de super administrador con la API', () => {
     await show()
     await click(await findByRole('button', { name: 'Empresas' }))
     await click(await findByRole('button', { name: 'Ver Clínica Sonría' }))
+    await click(await findByRole('button', { name: 'General' }))
     await click(await findByRole('checkbox', { name: 'Agentes de inteligencia artificial' }))
     await waitFor(() => expect(calls).toContainEqual({ method: 'PUT', path: '/admin/tenants/7/modules', body: { modules: { ai_agents: false } } }))
   })

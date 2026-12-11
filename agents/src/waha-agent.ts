@@ -1,8 +1,11 @@
 import type { WahaIncomingMessage } from './waha.js'
-import { atencion } from './catalog/atencion.js'
+import { atencion, type ChatTurn } from './catalog/atencion.js'
+import { registrarProspecto } from './catalog/tools.js'
 import { runAgent, sanitizeInline, type RunOutcome } from './core/runner.js'
 import type { LlmClient } from './core/llm.js'
-import type { AgentContext } from './core/types.js'
+import type { AgentContext, AgentDefinition, AgentInput, ToolDefinition } from './core/types.js'
+
+export type { ChatTurn } from './catalog/atencion.js'
 
 export interface WahaAutomationRule {
   id: string
@@ -10,15 +13,34 @@ export interface WahaAutomationRule {
   reply: string
 }
 
+/** Qué entendió la IA de un mensaje, para mostrarlo en el panel junto al chat. */
+export interface WahaAiDetail {
+  /** Intención del cliente según la IA (consulta, cita, compra, queja, otro). */
+  intent?: string | null
+  /** Por qué el mensaje quedó para una persona: el motivo de la IA o la falla. */
+  note?: string | null
+  /** Respuesta que redactó la IA cuando prefirió que la revise una persona. */
+  suggestion?: string | null
+}
+
 export type WahaAutomationOutcome =
-  | { status: 'disabled' | 'review' | 'failed' }
-  | { status: 'sent' | 'uncertain'; ruleId?: string }
+  | ({ status: 'disabled' | 'review' | 'failed'; holding?: boolean } & WahaAiDetail)
+  | ({ status: 'sent' | 'uncertain'; ruleId?: string } & WahaAiDetail)
+
+/**
+ * Aviso al cliente cuando su mensaje queda para una persona (la IA escaló o no pudo responder):
+ * así nunca queda en silencio sin saber si alguien lo leyó.
+ */
+export const WAHA_HOLDING_TEXT = 'Gracias por escribirnos. Una persona de nuestro equipo le responde en breve.'
 
 export interface WahaAgentAccess {
   context: AgentContext
   /** Customer-facing function, set by an authorized BVA administrator. */
   role: string
-  /** Only customer-facing read tools may be enabled on WhatsApp. */
+  /**
+   * Herramientas que la empresa tiene habilitadas en WhatsApp (por sus módulos). Las de clientes
+   * quedan atadas en código al número verificado del chat; sin número verificado no se dan.
+   */
   allowedTools: readonly string[]
 }
 
@@ -30,15 +52,23 @@ export interface WahaAutomationStore {
   /** Claim a persisted inbox message atomically by tenant, session and message ID. */
   claim(message: WahaIncomingMessage): Promise<boolean>
   beginRun?(message: WahaIncomingMessage): Promise<boolean>
+  /** Mensajes anteriores del chat (el más viejo primero), para que la IA entienda la conversación. */
+  history?(message: WahaIncomingMessage): Promise<readonly ChatTurn[]>
+  /** ¿Se puede enviar el aviso de espera? (false si ya se envió hace poco en ese chat). Sin él, no se avisa. */
+  holdingAllowed?(message: WahaIncomingMessage): Promise<boolean>
+  /** La IA pidió una persona: el bot queda en pausa en ese chat hasta que alguien lo reactive. */
+  handOff?(message: WahaIncomingMessage): Promise<void>
   recordRun?(message: WahaIncomingMessage, result: RunOutcome | null, durationMs: number): Promise<void>
   finish(message: WahaIncomingMessage, outcome: WahaAutomationOutcome): Promise<void>
 }
+
+type Sender = { sendText(message: { session: string; chatId: string; text: string }): Promise<unknown> }
 
 /** Execute one automation for a message loaded from the BVA inbox. */
 export async function runWahaAutomation(
   message: WahaIncomingMessage,
   store: WahaAutomationStore,
-  sender: { sendText(message: { session: string; chatId: string; text: string }): Promise<unknown> },
+  sender: Sender,
   llm: LlmClient | null,
 ): Promise<WahaAutomationOutcome | { status: 'already-claimed' }> {
   const access = await store.authorize(message.tenantId, message.session)
@@ -58,61 +88,124 @@ export async function runWahaAutomation(
 
   let outcome: WahaAutomationOutcome = { status: 'review' }
   let reply = rule?.reply
+  let detail: WahaAiDetail = {}
   if (!reply) {
     if (!llm || (store.beginRun && !await store.beginRun(message))) {
-      await store.finish(message, outcome)
-      return outcome
+      const waiting = { status: 'review', note: llm ? null : 'La IA no está configurada' } as const
+      return finishWaiting(message, store, sender, waiting)
     }
     const started = Date.now()
     let run: RunOutcome | null = null
     try {
-      const agent = {
-        ...atencion,
-        name: 'Agente WAHA',
-        instructions: [
-          `Función autorizada por la empresa: ${sanitizeInline(access.role, 120, 'atención al cliente')}`,
-          'Contesta en nombre de la empresa en un máximo de 1200 caracteres. Usa solo información pública y verificada.',
-          'Si la solicitud queda fuera de tu función, faltan datos o requiere acceso privado o una acción, marca escalar y explica el motivo.',
-          'Para precios y servicios usa el catálogo si está habilitado. Escala siempre quejas, temas de salud y pagos. Devuelve prospectoId como null.',
-        ].join('\n'),
-        // Solo el catálogo público. El motor cruza toolsFor con esta lista, así nunca se agregan las de clientes.
-        tools: atencion.tools.filter(({ name }) => name === 'buscar_catalogo' && access.allowedTools.includes(name)),
-      }
+      const history = (await store.history?.(message)) ?? []
+      const agent = whatsappAgent(access)
       const input = agent.parseInput({
         mensaje: message.text,
         canal: 'whatsapp',
         contactoVerificado: verifiedSender(message.chatId),
+        historial: history,
       })
       const result = await runAgent(agent, input, access.context, llm)
       run = result
-      const answer = result.output?.respuesta
-      if (result.result === 'error') outcome = { status: 'failed' }
-      if (result.result === 'ok' && result.output?.escalar === false &&
-          typeof answer === 'string' && answer.trim() && answer.length <= 1200) reply = answer
+      const output = result.output
+      const answer = typeof output?.respuesta === 'string' ? output.respuesta.trim() : ''
+      detail = { intent: typeof output?.intencion === 'string' ? output.intencion : null }
+      if (result.result === 'error') {
+        outcome = { status: 'failed' }
+        detail = { ...detail, note: result.error ?? 'La IA no pudo responder' }
+      } else if (output?.escalar === true) {
+        // La IA prefiere que lo vea una persona: su borrador queda como sugerencia en el panel.
+        detail = { ...detail, note: String(output.motivoEscalamiento ?? '') || 'La IA pidió que lo vea una persona', suggestion: answer || null }
+        await store.handOff?.(message)
+      } else if (result.result === 'ok' && answer && answer.length <= 1200) {
+        reply = answer
+      } else {
+        detail = { ...detail, note: result.reviewReason ?? 'La respuesta de la IA necesita revisión', suggestion: answer || null }
+      }
     } catch {
       outcome = { status: 'failed' }
+      detail = { ...detail, note: 'La IA no pudo responder' }
     } finally {
       await store.recordRun?.(message, run, Date.now() - started)
     }
+    if (!reply) return finishWaiting(message, store, sender, { ...(outcome as { status: 'review' | 'failed' }), ...detail })
   }
-  if (reply) {
-    const currentAccess = await store.authorize(message.tenantId, message.session)
-    if (!currentAccess || currentAccess.context.tenantId !== message.tenantId ||
-        currentAccess.role !== access.role ||
-        access.allowedTools.some((name) => !currentAccess.allowedTools.includes(name))) {
-      outcome = { status: 'disabled' }
-    } else {
-      const ruleId = rule ? { ruleId: rule.id } : {}
-      try {
-        await sender.sendText({ session: message.session, chatId: message.chatId, text: reply })
-        outcome = { status: 'sent', ...ruleId }
-      } catch {
-        outcome = { status: 'uncertain', ...ruleId }
-      }
+  const currentAccess = await store.authorize(message.tenantId, message.session)
+  if (!currentAccess || currentAccess.context.tenantId !== message.tenantId ||
+      currentAccess.role !== access.role ||
+      access.allowedTools.some((name) => !currentAccess.allowedTools.includes(name))) {
+    outcome = { status: 'disabled' }
+  } else {
+    const ruleId = rule ? { ruleId: rule.id } : {}
+    try {
+      await sender.sendText({ session: message.session, chatId: message.chatId, text: reply })
+      outcome = { status: 'sent', ...ruleId, ...detail }
+    } catch {
+      outcome = { status: 'uncertain', ...ruleId, ...detail }
     }
   }
   await store.finish(message, outcome)
   return outcome
+}
+
+/**
+ * El mensaje queda para una persona. Si el almacén lo permite, se avisa al cliente que lo atienden
+ * en breve (una vez por rato, para no repetirlo en cada mensaje). Un fallo al avisar no cambia nada.
+ */
+async function finishWaiting(
+  message: WahaIncomingMessage,
+  store: WahaAutomationStore,
+  sender: Sender,
+  waiting: { status: 'review' | 'failed' } & WahaAiDetail,
+): Promise<WahaAutomationOutcome> {
+  let holding = false
+  if (store.holdingAllowed && (await store.holdingAllowed(message))) {
+    try {
+      await sender.sendText({ session: message.session, chatId: message.chatId, text: WAHA_HOLDING_TEXT })
+      holding = true
+    } catch {
+      holding = false
+    }
+  }
+  const outcome = { ...waiting, holding }
+  await store.finish(message, outcome)
+  return outcome
+}
+
+/**
+ * El agente de atención en WhatsApp: la función que eligió la empresa, solo las herramientas que
+ * tiene habilitadas y, al registrar un prospecto, el número verificado del chat (no el que escriba la IA).
+ */
+function whatsappAgent(access: WahaAgentAccess): AgentDefinition {
+  const allowed = (tool: ToolDefinition) => access.allowedTools.includes(tool.name)
+  return {
+    ...atencion,
+    name: 'Agente WAHA',
+    instructions: [
+      `Función autorizada por la empresa: ${sanitizeInline(access.role, 120, 'atención al cliente')}`,
+      'Contesta en nombre de la empresa en un máximo de 1200 caracteres, en tono de WhatsApp: cálido, breve y sin listas largas.',
+      'Si la entrada trae historial, es la conversación previa con este cliente: úsala para entender a qué se refiere y no vuelvas a saludar.',
+      'Para precios y servicios usa buscar_catalogo. Si tienes buscar_clientes y citas_de_cliente, solo devuelven los datos de quien escribe (su número está verificado).',
+      'No confirmes, cambies ni canceles citas o reservas: ofrece que una persona lo haga.',
+      'Si es alguien nuevo con interés de compra y tienes registrar_prospecto, regístralo una sola vez con su nombre y lo que le interesa, y pon en prospectoId el id devuelto; si no, prospectoId es null.',
+      'Si la solicitud queda fuera de tu función, faltan datos o requiere una acción, marca escalar y explica el motivo en una frase. Escala siempre quejas, temas de salud y pagos.',
+      'Aunque escales, deja en respuesta el mensaje que le enviarías al cliente: una persona lo revisará antes de enviarlo.',
+    ].join('\n'),
+    // El motor cruza toolsFor con esta lista: una herramienta que la empresa no tiene nunca se agrega.
+    tools: atencion.tools.filter(allowed),
+    toolsFor: (input: AgentInput) => (atencion.toolsFor?.(input) ?? atencion.tools).map((tool) =>
+      tool.name === registrarProspecto.name ? leadFromChat(input) : tool,
+    ),
+  }
+}
+
+/** Registrar prospecto desde WhatsApp: origen WhatsApp y, si el chat lo trae, el número verificado. */
+function leadFromChat(input: AgentInput): ToolDefinition {
+  const verified = (input.contactoVerificado as { telefono: string | null } | null)?.telefono ?? null
+  return {
+    ...registrarProspecto,
+    execute: (args, ctx) => registrarProspecto.execute({ ...args, origen: 'whatsapp', telefono: verified ?? args.telefono ?? null }, ctx),
+  }
 }
 
 /**

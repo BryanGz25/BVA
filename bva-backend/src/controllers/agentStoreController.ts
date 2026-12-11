@@ -2,6 +2,7 @@ import type { Request, Response } from 'express'
 import { config } from '../config/env.js'
 import { AgentOrder, AuditLog, Tenant } from '../models/index.js'
 import { processGatewayEvent } from '../services/agentBilling.js'
+import { gatewayNamed } from '../services/paymentGateway.js'
 import { createOrder, orderView, setCancelAtPeriodEnd, startTrial, storeView, subscriptionView } from '../services/agentCommerce.js'
 import { assertPaidUp } from '../middlewares/requireActiveSubscription.js'
 import { auditContext } from '../utils/audit.js'
@@ -35,7 +36,7 @@ export async function getStore(req: Request, res: Response): Promise<void> {
  */
 export async function postOrder(req: Request, res: Response): Promise<void> {
   const user = companyUser(req)
-  const { kind, code, agentCode, quantity, termsVersion } = validated<typeof newOrderSchema>(res)
+  const { kind, code, agentCode, quantity, termsVersion, provider } = validated<typeof newOrderSchema>(res)
   await sellableTenant(user.tenantId)
 
   const order = await createOrder({
@@ -47,15 +48,32 @@ export async function postOrder(req: Request, res: Response): Promise<void> {
     quantity,
     termsVersion,
     returnUrl: returnUrl(),
+    provider,
   })
   await AuditLog.record(auditContext(req), {
     action: 'agents.order.create',
     tenantId: user.tenantId,
     entityType: 'agent_order',
     entityId: order.id,
-    metadata: { kind, code, agentCode: agentCode ?? null, total: order.total, termsVersion: order.termsVersion },
+    metadata: { kind, code, agentCode: agentCode ?? null, total: order.total, provider: order.provider, termsVersion: order.termsVersion },
   })
   res.status(201).json({ order: orderView(order) })
+}
+
+/**
+ * POST /api/agent-store/orders/:id/confirm — el cliente volvió de pagar (PayPal). El servidor le
+ * pregunta a la pasarela por el pago y aplica lo que ella responda, por si el aviso aún no llegó.
+ * Lo que diga el navegador no cuenta. Con una pasarela que no permite preguntar, solo devuelve la compra.
+ */
+export async function postConfirm(req: Request, res: Response): Promise<void> {
+  const user = companyUser(req)
+  const order = await AgentOrder.findOne({ where: { id: String(req.params.id), tenantId: user.tenantId } })
+  if (!order) throw new HttpError(404, 'Compra no encontrada')
+  const gateway = gatewayNamed(order.provider)
+  if (order.status === 'pending' && gateway?.confirm && gateway.mode === order.mode) {
+    for (const event of await gateway.confirm(order)) await processGatewayEvent(event, order.provider)
+  }
+  res.json({ order: orderView(await order.reload()) })
 }
 
 /** POST /api/agent-store/trial  { agentCode } — prueba gratuita (una por empresa). */

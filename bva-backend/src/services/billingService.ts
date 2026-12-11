@@ -1,4 +1,4 @@
-import { Op, type WhereOptions } from 'sequelize'
+import { Op, type Transaction, type WhereOptions } from 'sequelize'
 import { daysBefore, SUBSCRIPTION_GRACE_DAYS } from '../middlewares/requireActiveSubscription.js'
 import { SubscriptionPayment } from '../models/billing.js'
 import { Subscription } from '../models/Subscription.js'
@@ -50,6 +50,12 @@ export function addCycle(day: string, cycle: 'monthly' | 'yearly'): string {
   const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate()
   target.setUTCDate(Math.min(date, last))
   return target.toISOString().slice(0, 10)
+}
+
+/** Avanza el periodo un ciclo y deja la suscripción al día. */
+export async function renewSubscription(subscription: Subscription, transaction: Transaction): Promise<void> {
+  const start = subscription.currentPeriodEnd
+  await subscription.update({ currentPeriodStart: start, currentPeriodEnd: addCycle(start, subscription.billingCycle), status: 'active' }, { transaction })
 }
 
 /** Los últimos `count` meses (AAAA-MM), del más viejo al actual, en la hora de Costa Rica. */

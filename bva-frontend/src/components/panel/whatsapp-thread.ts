@@ -36,7 +36,7 @@ const text = panel.whatsapp.chats
       }
       <ul class="m-0 grid list-none gap-2 p-0">
         @for (m of c().page()?.messages ?? []; track m.id) {
-          <li class="contents"><bva-whatsapp-bubble [m]="m" /></li>
+          <li class="contents"><bva-whatsapp-bubble [m]="m" (use)="c().useSuggestion($event)" /></li>
         }
       </ul>
       <div #end></div>

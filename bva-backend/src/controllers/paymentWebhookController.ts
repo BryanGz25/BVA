@@ -1,6 +1,9 @@
 import type { Request, Response } from 'express'
 import type { GatewayMode } from '../models/agentCommerce.js'
+import { config } from '../config/env.js'
 import { linkPendingRecurring, processGatewayEvent } from '../services/agentBilling.js'
+import { paypalRequest, type PaypalNotice } from '../services/paypal.js'
+import { applyPaypalNotice } from '../services/paypalNotices.js'
 import type { GatewayEvent } from '../services/paymentGateway.js'
 import { logger } from '../utils/logger.js'
 
@@ -31,3 +34,19 @@ export async function onvoWebhook(_req: Request, res: Response): Promise<void> {
     void linkPendingRecurring().catch((error: unknown) => logger.error('no se pudo enlazar el cobro recurrente', { error }))
   }
 }
+
+/**
+ * POST /api/webhooks/payments/paypal — aplica un aviso de PayPal ya verificado por
+ * `verifyPaypalWebhook`. Igual que con ONVO: 200 aunque se ignore; un error 5xx hace que PayPal lo
+ * reintente. Un pago aprobado se captura aquí mismo.
+ */
+export async function paypalWebhook(_req: Request, res: Response): Promise<void> {
+  const notice = res.locals.paypalNotice as PaypalNotice | null
+  const settings = config.payments.paypal!
+  const result = notice ? await applyPaypalNotice(notice, paypalRequest(settings), settings.mode) : 'ignored'
+  res.json({ received: true, result })
+}
+
+/** Cada pasarela con su controlador (la ruta ya pasó por `verifyPaymentWebhook`). */
+export const paymentWebhook = (req: Request, res: Response): Promise<void> =>
+  req.params.provider === 'paypal' ? paypalWebhook(req, res) : onvoWebhook(req, res)

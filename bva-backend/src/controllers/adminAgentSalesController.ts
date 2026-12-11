@@ -70,6 +70,7 @@ export async function getAgentSales(_req: Request, res: Response): Promise<void>
   const withTenant = <T extends object>(tenantId: Id, view: T) => ({ ...view, tenantId: String(tenantId), tenantName: names.get(String(tenantId)) ?? '—' })
   res.json({
     purchaseProvider: config.payments.gateway?.provider ?? null,
+    paypal: config.payments.paypal ? config.payments.paypal.mode : null,
     summary: {
       activeSubscriptions: live.length,
       inGrace: subs.filter((s) => s.status === 'grace').length,

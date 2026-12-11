@@ -22,6 +22,8 @@ import { AdminThemeSwitch } from './admin-theme-switch'
         <p class="mt-0.5 truncate text-xs text-dim sm:text-sm">{{ subtitle() }}</p>
       </div>
     </div>
+    <!-- Ranura [center]: búsqueda general del panel de BVA. -->
+    <div class="hidden min-w-0 flex-1 justify-center empty:hidden md:flex"><ng-content select="[center]" /></div>
     <div class="flex shrink-0 items-center gap-3">
       <bva-admin-theme-switch [isDark]="isDark()" (toggled)="themeToggled.emit()" />
       @if (showLogout()) {
