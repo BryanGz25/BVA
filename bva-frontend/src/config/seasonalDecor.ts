@@ -1,12 +1,18 @@
 import type { Season } from '../utils/seasons'
 
 /** Qué cuelga del hilo de la guirnalda. */
-export type GarlandShape = 'pennants' | 'lights' | 'hearts' | 'flowers' | 'stars' | 'pumpkins'
+export type GarlandShape = 'pennants' | 'lights' | 'hearts' | 'flowers' | 'stars' | 'pumpkins' | 'ties' | 'tags'
 /** Qué cae despacio por la pantalla. */
 export type ParticleShape = 'snow' | 'confetti' | 'heart' | 'petal' | 'leaf'
 
 /** Un color con su brillo y su sombra: con los tres se dibuja el volumen (vidrio, tela, metal). */
 export type Tone = { light: string; main: string; dark: string }
+
+/**
+ * Diseño de un banderín: franjas horizontales [y, alto, tono] (el banderín mide 44 px de alto) y,
+ * si lleva, el triángulo del asta en un tono (bandera de Guanacaste).
+ */
+export type Pennant = { stripes: readonly (readonly [number, number, number])[]; triangle?: number }
 
 export type SeasonStyle = {
   shape: GarlandShape
@@ -18,6 +24,8 @@ export type SeasonStyle = {
   height: number
   particle: ParticleShape
   particleColors: readonly string[]
+  /** Banderines que se alternan a lo largo del cordón (solo forma «pennants»). */
+  pennants?: readonly Pennant[]
 }
 
 const tone = (light: string, main: string, dark: string): Tone => ({ light, main, dark })
@@ -25,6 +33,13 @@ const tone = (light: string, main: string, dark: string): Tone => ({ light, main
 /** Oro y plata metálicos, para las estrellas de Año nuevo. */
 const GOLD = tone('#FFF4C2', '#E7B422', '#8A5A00')
 const SILVER = tone('#FFFFFF', '#C4C7CF', '#5B606B')
+
+/** Banderín liso de un solo tono. */
+const solid = (k: number): Pennant => ({ stripes: [[0, 44, k]] })
+/** Bandera de Costa Rica (azul, blanco, rojo doble, blanco, azul) vista en el banderín. */
+const CR_FLAG: Pennant = { stripes: [[0, 7.3, 0], [7.3, 7.3, 1], [14.6, 14.6, 2], [29.2, 7.3, 1], [36.5, 7.5, 0]] }
+/** Bandera de Guanacaste: azul, blanco y verde, con el triángulo rojo en el asta. */
+const GUANACASTE_FLAG: Pennant = { stripes: [[0, 14.7, 0], [14.7, 14.6, 1], [29.3, 14.7, 2]], triangle: 3 }
 
 /**
  * Cómo se ve cada festividad. Los tonos van de claro a oscuro para que cada adorno tenga luz y
@@ -38,6 +53,8 @@ export const SEASON_STYLES: Record<Season, SeasonStyle> = {
     height: 58,
     particle: 'confetti',
     particleColors: ['#002B7F', '#CE1126', '#FFFFFF'],
+    // Como en las calles en septiembre: la bandera y banderines lisos de sus tres colores.
+    pennants: [CR_FLAG, solid(2), solid(1), solid(0)],
   },
   navidad: {
     shape: 'lights',
@@ -70,6 +87,33 @@ export const SEASON_STYLES: Record<Season, SeasonStyle> = {
     height: 62,
     particle: 'petal',
     particleColors: ['#F9A8D4', '#E9D5FF', '#FBCFE8', '#FED7AA'],
+  },
+  dia_padre: {
+    shape: 'ties',
+    tones: [tone('#5B7BD5', '#1E3A8A', '#0F1E4D'), tone('#C9A27A', '#8B5A2B', '#4A2E14'), tone('#E26D6D', '#9F1D2D', '#5A0E18'), tone('#8FA3B8', '#475569', '#1E293B')],
+    wire: { main: '#D6D3D1', twist: '#A8A29E' },
+    height: 68,
+    particle: 'confetti',
+    particleColors: ['#1E3A8A', '#8B5A2B', '#94A3B8', '#9F1D2D'],
+  },
+  guanacaste: {
+    shape: 'pennants',
+    tones: [tone('#3A63C4', '#002B7F', '#001A4D'), tone('#FFFFFF', '#F4F4F5', '#C9CBD1'), tone('#4ADE80', '#15803D', '#14532D'), tone('#F04452', '#CE1126', '#8A0B19')],
+    wire: { main: '#E8DCC0', twist: '#A8936A' },
+    height: 58,
+    particle: 'leaf',
+    particleColors: ['#15803D', '#4D7C0F', '#65A30D', '#A16207'],
+    // La bandera de la provincia y banderines verdes de las llanuras y del árbol de guanacaste.
+    pennants: [GUANACASTE_FLAG, solid(2), solid(0), solid(1)],
+  },
+  black_friday: {
+    shape: 'tags',
+    // En las etiquetas, «light» es el color del texto.
+    tones: [tone('#F6C445', '#111113', '#000000'), tone('#111113', '#F6C445', '#A16207'), tone('#E11D48', '#FAFAFA', '#A1A1AA'), tone('#FFFFFF', '#E11D48', '#881337')],
+    wire: { main: '#A1A1AA', twist: '#52525B' },
+    height: 68,
+    particle: 'confetti',
+    particleColors: ['#F6C445', '#FAFAFA', '#E11D48', '#3F3F46'],
   },
   halloween: {
     shape: 'pumpkins',

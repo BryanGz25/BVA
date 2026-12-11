@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core'
 import * as P from './decorPaths'
+import { DecorHanging } from './decor-hanging'
 import type { OrnamentView } from '../../utils/garland'
 import type { GarlandShape, SeasonStyle } from '../../config/seasonalDecor'
 
@@ -8,12 +9,14 @@ const ANIM = 'motion-reduce:animate-none'
 /**
  * Un adorno de la guirnalda, dibujado con luz y sombra: luz de vidrio con halo, banderín de tela
  * con la bandera de Costa Rica, estrella facetada, corazón brillante, flor con hojas o calabaza
- * encendida. Los que cuelgan de un hilo se mecen como péndulo, cada uno a su ritmo.
+ * encendida. Corbatas, etiquetas y murciélagos van en DecorHanging. Los que cuelgan de un hilo se
+ * mecen como péndulo, cada uno a su ritmo.
  */
 @Component({
   // Dentro de un <svg> el componente va sobre un <g>: un elemento propio (<bva-…>) no se dibuja.
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'g[bva-decor-ornament]',
+  imports: [DecorHanging],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let o = view();
@@ -31,8 +34,11 @@ const ANIM = 'motion-reduce:animate-none'
         <svg:g [class]="'animate-decor-flag ' + anim" [style.animation-delay]="o.flagDelay">
           <svg:path [attr.d]="p.FLAG_PATH" transform="translate(1.6 2.4)" fill="#000000" opacity="0.16" />
           <svg:g [attr.clip-path]="url('flag')">
-            @for (s of p.FLAG_STRIPES; track s[0]) {
+            @for (s of o.pennant?.stripes ?? []; track s[0]) {
               <svg:rect x="-18" [attr.y]="s[0]" width="36" [attr.height]="s[1]" [attr.fill]="decor().tones[s[2]]?.main" />
+            }
+            @if (o.pennant?.triangle !== undefined) {
+              <svg:path [attr.d]="p.PENNANT_TRIANGLE" [attr.fill]="decor().tones[o.pennant!.triangle!]?.main" />
             }
             <svg:rect x="-18" y="0" width="36" height="44" [attr.fill]="url('shade')" />
           </svg:g>
@@ -59,6 +65,9 @@ const ANIM = 'motion-reduce:animate-none'
       @case ('hearts') {
         <svg:g [class]="'animate-decor-flag ' + anim" [style.animation-delay]="o.flagDelay">
           <svg:line x1="0" y1="0" x2="0" [attr.y2]="o.drop + 2" [attr.stroke]="decor().wire.twist" stroke-width="0.7" />
+          @if (o.twinHeart) {
+            <svg:path [attr.d]="p.HEART_PATH" [attr.transform]="'translate(0 ' + o.drop * 0.3 + ') scale(0.42)'" [attr.fill]="url('glass', (o.k + 1) % decor().tones.length)" />
+          }
           <svg:g [attr.transform]="o.heart">
             <svg:path [attr.d]="p.HEART_PATH" [attr.fill]="url('glass', o.k)" />
             <svg:ellipse cx="-6.5" cy="2.6" rx="2.8" ry="1.6" transform="rotate(-35 -6.5 2.6)" fill="#FFFFFF" opacity="0.7" />
@@ -99,17 +108,27 @@ const ANIM = 'motion-reduce:animate-none'
         </svg:g>
       }
       @case ('pumpkins') {
-        <svg:g [class]="'animate-decor-flag ' + anim" [style.animation-delay]="o.flagDelay">
-          <svg:line x1="0" y1="0" x2="0" [attr.y2]="o.drop + 2" [attr.stroke]="decor().wire.twist" stroke-width="0.8" />
-          <svg:g [attr.transform]="o.pumpkin">
-            <svg:circle r="22" [attr.fill]="url('ember')" [class]="'animate-decor-glow ' + anim" [style.animation-delay]="o.glowDelay" />
-            <svg:path [attr.d]="p.PUMPKIN_STEM" stroke="#4D7C0F" stroke-width="2.6" stroke-linecap="round" fill="none" />
-            @for (l of p.PUMPKIN_LOBES; track l.cx) {
-              <svg:ellipse [attr.cx]="l.cx" cy="1" [attr.rx]="l.rx" [attr.ry]="l.ry" [attr.fill]="url('glass', o.k)" stroke="#000000" stroke-opacity="0.18" stroke-width="0.5" />
-            }
-            <svg:path [attr.d]="p.PUMPKIN_FACE" fill="#FFE58A" />
+        @if (o.bat) {
+          <svg:g bva-decor-hanging kind="bat" [view]="o" [decor]="decor()" [gid]="gid()"></svg:g>
+        } @else {
+          <svg:g [class]="'animate-decor-flag ' + anim" [style.animation-delay]="o.flagDelay">
+            <svg:line x1="0" y1="0" x2="0" [attr.y2]="o.drop + 2" [attr.stroke]="decor().wire.twist" stroke-width="0.8" />
+            <svg:g [attr.transform]="o.pumpkin">
+              <svg:circle r="22" [attr.fill]="url('ember')" [class]="'animate-decor-glow ' + anim" [style.animation-delay]="o.glowDelay" />
+              <svg:path [attr.d]="p.PUMPKIN_STEM" stroke="#4D7C0F" stroke-width="2.6" stroke-linecap="round" fill="none" />
+              @for (l of p.PUMPKIN_LOBES; track l.cx) {
+                <svg:ellipse [attr.cx]="l.cx" cy="1" [attr.rx]="l.rx" [attr.ry]="l.ry" [attr.fill]="url('glass', o.k)" stroke="#000000" stroke-opacity="0.18" stroke-width="0.5" />
+              }
+              <svg:path [attr.d]="p.PUMPKIN_FACE" fill="#FFE58A" />
+            </svg:g>
           </svg:g>
-        </svg:g>
+        }
+      }
+      @case ('ties') {
+        <svg:g bva-decor-hanging kind="tie" [view]="o" [decor]="decor()" [gid]="gid()"></svg:g>
+      }
+      @case ('tags') {
+        <svg:g bva-decor-hanging kind="tag" [view]="o" [decor]="decor()" [gid]="gid()"></svg:g>
       }
     }
   `,

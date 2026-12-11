@@ -22,18 +22,20 @@ export const PUMPKIN_LOBES = [
 ] as const
 /** Ángulos de los 5 pétalos de una flor. */
 export const PETAL_ANGLES = [0, 72, 144, 216, 288] as const
-/** Franjas de la bandera de Costa Rica sobre el banderín: [y, alto, tono (0 azul, 1 blanco, 2 rojo)]. */
-export const FLAG_STRIPES = [
-  [0, 7.3, 0],
-  [7.3, 7.3, 1],
-  [14.6, 14.6, 2],
-  [29.2, 7.3, 1],
-  [36.5, 8, 0],
-] as const
 /** Margarita: pétalo largo y delgado, repetido en 12 ángulos. */
 export const DAISY_PETAL = 'M0 0C-2-3-2.2-10 0-12.5C2.2-10 2-3 0 0Z'
 export const DAISY_ANGLES = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330] as const
-/** Rosa vista de frente: pétalos externos y espiral del centro. */
 /** Rosa: pétalo ancho y redondo (5 alrededor) y el botón cerrado del centro. */
 export const ROSE_PETAL = 'M0 0C-7.5-1.5-9-10.5 0-12C9-10.5 7.5-1.5 0 0Z'
 export const ROSE_SWIRL = 'M0-1C1.6-1 2 1 0.8 2C-1 3.2-3.4 1.4-3-1C-2.6-3.6 1-4.6 3.2-3C5.4-1.4 5.2 2.4 2.8 4.2'
+/** Triángulo del asta de la bandera de Guanacaste, adaptado al banderín: baja desde el cordón. */
+export const PENNANT_TRIANGLE = 'M-11 0L11 0L0 18Z'
+/** Corbata del Día del Padre: nudo, hoja y rayas diagonales que quedan dentro de la hoja. */
+export const TIE_KNOT = 'M-3.2 0H3.2L2.3 4.6H-2.3Z'
+export const TIE_BLADE = 'M-2.3 4.6H2.3L5.4 22.5L0 29L-5.4 22.5Z'
+export const TIE_STRIPES = ['M-2.6 9.5L2.6 6.6', 'M-3.6 15.4L3.6 11.4', 'M-4.6 21.2L4.6 16.2'] as const
+/** Etiqueta de precio con la punta arriba (de ahí cuelga) y su ojal. */
+export const TAG_PATH = 'M0 0L9 7V26.5Q9 29 6.5 29H-6.5Q-9 29-9 26.5V7Z'
+/** Murciélago con las alas abiertas (centro del cuerpo en 0,0). */
+export const BAT_PATH =
+  'M0-3C1-5 2.6-5 3.2-3.2C5.4-5.6 9.6-6 13-3.6C10.8-2.6 10.2-0.4 10.8 2C8.6 0.4 6.6 0.8 5.4 3C4.2 1.4 2 1.6 0 3.6C-2 1.6-4.2 1.4-5.4 3C-6.6 0.8-8.6 0.4-10.8 2C-10.2-0.4-10.8-2.6-13-3.6C-9.6-6-5.4-5.6-3.2-3.2C-2.6-5-1-5 0-3Z'
