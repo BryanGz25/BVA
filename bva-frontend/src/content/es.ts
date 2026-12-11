@@ -608,6 +608,14 @@ export const panel = {
       failed: 'No se pudo completar. Inténtelo de nuevo.',
       senders: { customer: 'Cliente', bot: '🤖 Bot', person: 'Equipo · panel', phone: 'Equipo · teléfono' },
       thread: (name: string) => `Conversación con ${name}`,
+      filters: { all: 'Todos', person: 'Necesitan una persona', ai: 'Respondidos por la IA' },
+      filtersLabel: 'Filtrar conversaciones',
+      noMatches: 'No hay chats en este filtro.',
+      /** Lo que entendió la IA que quiere el cliente. */
+      intents: { consulta: '💬 Consulta', cita: '📅 Cita', compra: '🛒 Compra', queja: '⚠️ Queja', otro: '💬 Otro' } as Record<string, string>,
+      aiNote: 'La IA lo dejó para una persona:',
+      suggestion: 'Respuesta sugerida por la IA',
+      useSuggestion: 'Usar esta respuesta',
     },
     rules: {
       title: 'Respuestas automáticas',

@@ -149,6 +149,15 @@ export const MIGRATIONS: readonly Migration[] = [
       }
     },
   },
+  {
+    // Lo que entendió la IA de cada mensaje de WhatsApp: intención, motivo si quedó para una persona y su borrador.
+    id: '2026-12-11-01-whatsapp-detalle-ia',
+    up: async (q) => {
+      await addColumn(q, 'waha_messages', 'intent', { type: DataTypes.STRING(20), allowNull: true })
+      await addColumn(q, 'waha_messages', 'bot_note', { type: DataTypes.STRING(300), allowNull: true })
+      await addColumn(q, 'waha_messages', 'suggested_reply', { type: DataTypes.TEXT, allowNull: true })
+    },
+  },
 ]
 
 class SchemaMigration extends Model {

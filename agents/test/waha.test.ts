@@ -2,10 +2,10 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHmac } from 'node:crypto'
 import {
-  FINAL_TOOL, LlmError, createWahaClient, receiveWahaWebhook, runWahaAutomation, WAHA_MEDIA_TEXT,
-  type WahaAgentAccess, type WahaAutomationOutcome, type WahaAutomationRule, type WahaAutomationStore, type WahaIncomingMessage, type WahaInbox,
+  FINAL_TOOL, LlmError, createWahaClient, receiveWahaWebhook, runWahaAutomation, WAHA_HOLDING_TEXT, WAHA_MEDIA_TEXT,
+  type AgentDataPort, type WahaAgentAccess, type WahaAutomationOutcome, type WahaAutomationRule, type WahaAutomationStore, type WahaIncomingMessage, type WahaInbox,
 } from '../src/index.js'
-import { call, calls, ctx, final, reply, scriptedLlm } from './fixtures.js'
+import { call, ctx, final, reply, scriptedLlm } from './fixtures.js'
 
 const message: WahaIncomingMessage = { tenantId: '3', session: 'clinica', messageId: 'msg-1', chatId: '50688881234@c.us', text: '¿Cuál es el horario?' }
 const access: WahaAgentAccess = { context: ctx, role: 'Atención al cliente', allowedTools: ['buscar_catalogo'] }
@@ -143,34 +143,82 @@ test('WAHA: si el envío falla queda "uncertain" y no se reenvía', async () => 
 
   const ai = memoryStore()
   const outcome = await runWahaAutomation(message, ai.store, memorySender(new Error('red')), scriptedLlm([final(answer)]).llm)
-  assert.deepEqual(outcome, { status: 'uncertain' })
+  assert.deepEqual(outcome, { status: 'uncertain', intent: 'consulta' })
 })
 
 /* ---------- Agente en WhatsApp ---------- */
 
-test('WAHA: el agente solo tiene el catálogo y nunca consulta datos de clientes', async () => {
-  const before = calls.filter((c) => c.startsWith('findCustomers')).length
-  const { llm, requests } = scriptedLlm([
-    reply([call('buscar_clientes', {}), call('registrar_prospecto', { nombre: 'X', origen: 'whatsapp' })]),
-    final(answer),
-  ])
-  const { store } = memoryStore({ grants: [{ ...access, allowedTools: ['buscar_catalogo', 'buscar_clientes', 'registrar_prospecto'] }] })
-  await runWahaAutomation({ ...message, text: 'Soy Laura 8888-1234, mis citas' }, store, memorySender(), llm)
-  assert.deepEqual(requests[0].tools.map((t) => t.function.name), ['buscar_catalogo', FINAL_TOOL])
-  assert.equal(calls.filter((c) => c.startsWith('findCustomers')).length, before)
+test('WAHA: el agente solo recibe las herramientas habilitadas y las de clientes solo con número verificado', async () => {
+  const tools = (r: { tools: Array<{ function: { name: string } }> }) => r.tools.map((t) => t.function.name)
+  const all = { ...access, allowedTools: ['buscar_catalogo', 'buscar_clientes', 'citas_de_cliente', 'registrar_prospecto'] }
+  const verified = scriptedLlm([final(answer)])
+  await runWahaAutomation(message, memoryStore({ grants: [all] }).store, memorySender(), verified.llm)
+  assert.deepEqual(tools(verified.requests[0]), ['buscar_clientes', 'citas_de_cliente', 'buscar_catalogo', 'registrar_prospecto', FINAL_TOOL])
+
+  // Un chat @lid no trae número: sin datos de clientes aunque la empresa los tenga habilitados.
+  const opaque = scriptedLlm([final(answer)])
+  await runWahaAutomation({ ...message, chatId: '123456789012345@lid' }, memoryStore({ grants: [all] }).store, memorySender(), opaque.llm)
+  assert.deepEqual(tools(opaque.requests[0]), ['buscar_catalogo', 'registrar_prospecto', FINAL_TOOL])
 
   const none = scriptedLlm([final(answer)])
   await runWahaAutomation(message, memoryStore({ grants: [{ ...access, allowedTools: [] }] }).store, memorySender(), none.llm)
-  assert.deepEqual(none.requests[0].tools.map((t) => t.function.name), [FINAL_TOOL])
+  assert.deepEqual(tools(none.requests[0]), [FINAL_TOOL])
 })
 
-test('WAHA: lo escalado queda en revisión y la falla de la IA en failed, sin enviar', async () => {
+test('WAHA: el prospecto se registra con el número verificado del chat, no con el que escriba la IA', async () => {
+  const leads: Array<Parameters<AgentDataPort['createLead']>[0]> = []
+  const context = { ...ctx, data: { ...ctx.data, async createLead(lead: Parameters<AgentDataPort['createLead']>[0]) { leads.push(lead); return { id: '9' } } } }
+  const { llm } = scriptedLlm([
+    reply([call('registrar_prospecto', { nombre: 'Laura', correo: null, telefono: '+50611112222', origen: 'web', nota: 'Quiere precio de limpieza' })]),
+    final({ ...answer, intencion: 'compra', prospectoId: '9' }),
+  ])
+  const { store } = memoryStore({ grants: [{ context, role: 'Atención al cliente', allowedTools: ['registrar_prospecto'] }] })
+  const outcome = await runWahaAutomation(message, store, memorySender(), llm)
+  assert.equal(outcome.status, 'sent')
+  assert.equal(leads.length, 1)
+  assert.equal(leads[0].phone, '+50688881234')
+  assert.equal(leads[0].source, 'whatsapp')
+})
+
+test('WAHA: la IA recibe la conversación anterior como datos', async () => {
+  const { llm, requests } = scriptedLlm([final(answer)])
+  const history = [{ de: 'cliente' as const, texto: '¿Tienen espacio el viernes?' }, { de: 'empresa' as const, texto: 'Sí, a las 10 y a las 3.' }]
+  await runWahaAutomation({ ...message, text: 'A las 3 entonces' }, { ...memoryStore().store, history: async () => history }, memorySender(), llm)
+  const sent = JSON.stringify(requests[0].messages)
+  assert.match(sent, /<datos>[^]*historial[^]*Tienen espacio el viernes[^]*a las 3[^]*<\/datos>/)
+})
+
+test('WAHA: lo escalado queda para una persona con el motivo y la sugerencia, pausa el bot y avisa al cliente', async () => {
   const sender = memorySender()
-  const escalated = scriptedLlm([final({ ...answer, escalar: true, motivoEscalamiento: 'Pago' })])
-  assert.deepEqual(await runWahaAutomation(message, memoryStore().store, sender, escalated.llm), { status: 'review' })
-  const down = scriptedLlm([new LlmError('saturado', 429)])
-  assert.deepEqual(await runWahaAutomation(message, memoryStore().store, sender, down.llm), { status: 'failed' })
-  assert.equal(sender.sent.length, 0)
+  let handedOff = 0
+  const base = memoryStore()
+  const store = { ...base.store, holdingAllowed: async () => true, handOff: async () => { handedOff++ } }
+  const escalated = scriptedLlm([final({ ...answer, intencion: 'queja', escalar: true, motivoEscalamiento: 'Cobro doble' })])
+  const outcome = await runWahaAutomation(message, store, sender, escalated.llm)
+  assert.deepEqual(outcome, { status: 'review', intent: 'queja', note: 'Cobro doble', suggestion: 'Con gusto', holding: true })
+  assert.equal(handedOff, 1)
+  assert.deepEqual(sender.sent.map((m) => m.text), [WAHA_HOLDING_TEXT])
+})
+
+test('WAHA: si la IA falla queda el motivo real y el aviso solo sale cuando se permite', async () => {
+  const sender = memorySender()
+  const down = scriptedLlm([new LlmError('El proveedor de IA está saturado', 429)])
+  const once = { ...memoryStore().store, holdingAllowed: async () => true }
+  const outcome = await runWahaAutomation(message, once, sender, down.llm)
+  assert.equal(outcome.status, 'failed')
+  assert.match(String((outcome as { note?: string }).note), /saturado/)
+  assert.deepEqual(sender.sent.map((m) => m.text), [WAHA_HOLDING_TEXT])
+
+  // Ya se avisó hace poco: no se repite.
+  const quiet = memorySender()
+  const again = { ...memoryStore().store, holdingAllowed: async () => false }
+  assert.equal((await runWahaAutomation(message, again, quiet, scriptedLlm([new LlmError('saturado', 429)]).llm)).status, 'failed')
+  assert.equal(quiet.sent.length, 0)
+
+  // Sin holdingAllowed (almacén anterior) no se avisa, y sin IA configurada queda en revisión con el motivo.
+  const silent = memorySender()
+  assert.deepEqual(await runWahaAutomation(message, memoryStore().store, silent, null), { status: 'review', note: 'La IA no está configurada', holding: false })
+  assert.equal(silent.sent.length, 0)
 })
 
 /* ---------- Webhook y cliente ---------- */

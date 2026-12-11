@@ -271,3 +271,97 @@ test('WhatsApp: sin API de envío el mensaje queda para una persona, no pendient
   await processWahaMessage(noApi, message)
   assert.equal(await statusOf('no-api'), 'review')
 })
+
+/* ---------- Entrega A del agente de atención ---------- */
+
+const { chatMessages, listChats } = await import('../src/services/wahaChats.js')
+const { wahaTools } = await import('../src/services/wahaService.js')
+const { createAgentDataPort } = await import('../src/services/agentDataPort.js')
+const { LlmError, WAHA_HOLDING_TEXT } = await import('bva-agents')
+
+/** IA de prueba que entrega siempre la misma salida (o falla). */
+const answering = (output: Record<string, unknown>): LlmClient => ({
+  async chat(request): Promise<LlmResponse> {
+    requests.push(JSON.stringify(request.messages))
+    return {
+      message: { content: null, tool_calls: [{ id: 'x', type: 'function', function: { name: 'entregar_resultado', arguments: JSON.stringify(output) } }] },
+      usage: { promptTokens: 1, completionTokens: 1, cacheHitTokens: 0 },
+    }
+  },
+})
+
+async function clinicWithQuota(): Promise<string> {
+  const tenant = await m.Tenant.findOne({ where: { slug: 'clinica-waha' } })
+  const quota = await m.AgentQuota.findOne({ where: { tenantId: tenant!.id, agentCode: 'atencion' } })
+  await quota?.update({ usedRuns: 0, includedRuns: 1000 })
+  return String(tenant!.id)
+}
+
+test('Atención: si la IA escala, avisa al cliente una vez, pausa el bot y el panel ve el motivo y el borrador', async () => {
+  const tenantId = await clinicWithQuota()
+  const chatId = '50660001111@c.us'
+  const sender = { sendText: async (msg: typeof sent[number]) => void sent.push(msg) }
+  setLlmClientForTests(answering({ respuesta: 'Lamentamos lo del cobro, lo revisamos hoy.', intencion: 'queja', escalar: true, motivoEscalamiento: 'Reclamo por cobro doble', prospectoId: null }))
+  const first = incoming(tenantId, 'escala-1', chatId)
+  await m.WahaMessage.create(first)
+  const before = sent.length
+  await processWahaMessage(waha, first, sender)
+  assert.equal(await statusOf('escala-1'), 'review')
+  assert.deepEqual(sent.slice(before).map((s) => s.text), [WAHA_HOLDING_TEXT])
+  assert.equal(await m.WahaChat.count({ where: { tenantId, chatId, botPaused: true } }), 1)
+
+  // El aviso quedó en la conversación como mensaje del bot; el panel ve qué entendió la IA.
+  const page = await chatMessages(tenantId, chatId)
+  const customer = page.messages.find((msg) => msg.direction === 'in')!
+  assert.equal(customer.intent, 'queja')
+  assert.equal(customer.note, 'Reclamo por cobro doble')
+  assert.equal(customer.suggestion, 'Lamentamos lo del cobro, lo revisamos hoy.')
+  assert.ok(page.messages.some((msg) => msg.sender === 'bot' && msg.text === WAHA_HOLDING_TEXT))
+  assert.equal((await listChats(tenantId)).find((c) => c.chatId === chatId)!.intent, 'queja')
+
+  // Con el bot en pausa, lo siguiente espera a una persona sin otro aviso.
+  const second = incoming(tenantId, 'escala-2', chatId)
+  await m.WahaMessage.create(second)
+  await processWahaMessage(waha, second, sender)
+  assert.equal(await statusOf('escala-2'), 'disabled')
+  assert.equal(sent.length, before + 1)
+  setLlmClientForTests(llm)
+})
+
+test('Atención: la IA ve la conversación anterior y una falla guarda el motivo real', async () => {
+  const tenantId = await clinicWithQuota()
+  const chatId = '50660002222@c.us'
+  await m.WahaMessage.create({ ...incoming(tenantId, 'hist-1', chatId), text: '¿Tienen espacio el viernes para limpieza?' })
+  await m.WahaMessage.create({ ...incoming(tenantId, 'hist-2', chatId), text: 'Sí, a las 10:00 y a las 15:00.', direction: 'out', sender: 'bot', status: 'sent' })
+  const now = { ...incoming(tenantId, 'hist-3', chatId), text: 'A las 3 entonces' }
+  await m.WahaMessage.create(now)
+  const before = requests.length
+  await processWahaMessage(waha, now, { sendText: async (msg) => void sent.push(msg) })
+  assert.equal(await statusOf('hist-3'), 'sent')
+  const seen = requests.slice(before).join('\n')
+  assert.match(seen, /Tienen espacio el viernes/)
+  assert.match(seen, /a las 15:00/)
+
+  setLlmClientForTests({ chat: async () => { throw new LlmError('El proveedor de IA está saturado; intenta en unos minutos', 429) } })
+  const failing = incoming(tenantId, 'cuota-agotada', '50660003333@c.us')
+  await m.WahaMessage.create(failing)
+  await processWahaMessage(waha, failing, { sendText: async (msg) => void sent.push(msg) })
+  assert.equal(await statusOf('cuota-agotada'), 'failed')
+  const run = await m.AgentRun.findOne({ where: { tenantId }, order: [['id', 'DESC']] })
+  assert.match(String(run!.error), /saturado/)
+  assert.match(String((await m.WahaMessage.findOne({ where: { messageId: 'cuota-agotada' } }))!.botNote), /saturado/)
+  assert.equal(sent.at(-1)!.text, WAHA_HOLDING_TEXT)
+  setLlmClientForTests(llm)
+})
+
+test('Atención: herramientas según los módulos y sin prospectos duplicados por teléfono', async () => {
+  assert.deepEqual(wahaTools([]), ['buscar_catalogo'])
+  assert.deepEqual(wahaTools(['crm', 'appointments', 'ai_agents']), ['buscar_catalogo', 'buscar_clientes', 'registrar_prospecto', 'citas_de_cliente'])
+  const tenantId = await clinicWithQuota()
+  const port = createAgentDataPort(tenantId, { timezone: 'America/Costa_Rica' })
+  const lead = { fullName: 'Laura Mora', email: null, phone: '+50688881234', source: 'whatsapp' as const, notes: 'Limpieza dental' }
+  const first = await port.createLead(lead)
+  const again = await port.createLead({ ...lead, notes: 'Pregunta de nuevo' })
+  assert.equal(again.id, first.id)
+  assert.equal(await m.Lead.count({ where: { tenantId, phone: '+50688881234' } }), 1)
+})

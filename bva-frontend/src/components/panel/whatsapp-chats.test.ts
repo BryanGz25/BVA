@@ -58,3 +58,33 @@ it('sin chats explica cuándo aparecen', async () => {
   await render(WhatsappChats)
   expect(await findByText(text.empty)).toBeInTheDocument()
 })
+
+it('filtra lo que necesita una persona y deja usar el borrador de la IA', async () => {
+  const waiting = '50688886666@c.us'
+  const answered = '50688885555@c.us'
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url.endsWith('/waha/chats')) {
+      return Response.json({ chats: [
+        { chatId: waiting, name: 'Luis Mora', last: { text: 'Me cobraron dos veces', direction: 'in', sender: 'customer', at: '2026-12-11T10:00:00Z' }, toAttend: 1, botPaused: true, intent: 'queja' },
+        { chatId: answered, name: 'Ana Rojas', last: { text: 'Abrimos a las 8.', direction: 'out', sender: 'bot', at: '2026-12-11T09:00:00Z' }, toAttend: 0, botPaused: false, intent: 'consulta' },
+      ] })
+    }
+    return Response.json({ botPaused: true, more: false, messages: [
+      { id: '1', direction: 'in', sender: 'customer', text: 'Me cobraron dos veces', status: 'review', handled: false, at: '2026-12-11T10:00:00Z', intent: 'queja', note: 'Reclamo por cobro doble', suggestion: 'Lamentamos lo sucedido, lo revisamos hoy.' },
+    ] })
+  }))
+  await render(WhatsappChats)
+
+  expect(await findByText(text.intents.queja)).toBeInTheDocument()
+  const filters = screen.getByRole('group', { name: text.filtersLabel })
+  await click(within(filters).getByRole('button', { name: new RegExp(text.filters.person) }))
+  await waitFor(() => expect(screen.queryByRole('button', { name: /Ana Rojas/ })).not.toBeInTheDocument())
+  await click(within(filters).getByRole('button', { name: new RegExp(text.filters.ai) }))
+  await waitFor(() => expect(screen.queryByRole('button', { name: /Luis Mora/ })).not.toBeInTheDocument())
+  await click(within(filters).getByRole('button', { name: new RegExp(text.filters.all) }))
+
+  await click(await findByRole('button', { name: /Luis Mora/ }))
+  expect(await findByText('Reclamo por cobro doble')).toBeInTheDocument()
+  await click(screen.getByRole('button', { name: text.useSuggestion }))
+  expect(screen.getByLabelText(text.placeholder)).toHaveValue('Lamentamos lo sucedido, lo revisamos hoy.')
+})

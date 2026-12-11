@@ -35,6 +35,10 @@ export class WahaMessage extends Model<InferAttributes<WahaMessage>, InferCreati
   /** Persona del panel que envió el mensaje (solo `person`). */
   declare sentBy: CreationOptional<Id | null>
   declare status: CreationOptional<WahaMessageStatus>
+  /** Lo que entendió la IA de un mensaje del cliente (para el panel): intención, motivo y sugerencia. */
+  declare intent: CreationOptional<string | null>
+  declare botNote: CreationOptional<string | null>
+  declare suggestedReply: CreationOptional<string | null>
   declare handledAt: CreationOptional<Date | null>
   declare handledBy: CreationOptional<Id | null>
   declare createdAt: CreationOptional<Date>
@@ -139,6 +143,9 @@ export function initWaha(sequelize: Sequelize): void {
       contactName: { type: DataTypes.STRING(80), allowNull: true },
       sentBy: foreignKey(true),
       status: { type: DataTypes.ENUM(...WAHA_MESSAGE_STATUSES), allowNull: false, defaultValue: 'pending' },
+      intent: { type: DataTypes.STRING(20), allowNull: true },
+      botNote: { type: DataTypes.STRING(300), allowNull: true },
+      suggestedReply: { type: DataTypes.TEXT, allowNull: true },
       handledAt: { type: DataTypes.DATE(3), allowNull: true },
       handledBy: foreignKey(true),
       createdAt: DataTypes.DATE(3),
