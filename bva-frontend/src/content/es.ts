@@ -4,7 +4,7 @@
  */
 import { LEGAL } from '../config/legal'
 import { TRIAL_DAYS } from '../config/pricing'
-import { ANALYTICS } from '../config/site'
+import { ANALYTICS, RESPONSE_TIME } from '../config/site'
 
 export const hero = {
   title: ['Su negocio,', 'en', 'automático.'],
@@ -174,7 +174,7 @@ export const contact = {
     privacyLink: 'Ver política de privacidad',
     submit: 'Enviar solicitud',
     sending: 'Enviando…',
-    sent: 'Recibimos su solicitud. Le escribimos al correo que dejó.',
+    sent: `Recibimos su solicitud. Le respondemos en ${RESPONSE_TIME} al correo que dejó.`,
     error: 'No se pudo enviar. Revise su conexión e inténtelo de nuevo.',
     errorEmail: (email: string) => `También puede escribirnos a ${email}.`,
     /** Etiqueta del campo trampa para bots (las personas no lo ven). */
@@ -191,7 +191,7 @@ export const contact = {
   purchase: {
     eyebrow: 'Está a un paso',
     title: (offering: string) => `Solicitud de ${offering}`,
-    text: 'Ya escribimos en el mensaje lo que armó. Complete sus datos y envíelo: le contactamos para confirmar y le enviamos una propuesta escrita, sin compromiso.',
+    text: `Ya escribimos en el mensaje lo que armó. Complete sus datos y envíelo: en ${RESPONSE_TIME} le contactamos para confirmar y le enviamos una propuesta escrita, sin compromiso.`,
     offerings: { white_page: 'página blanca', modular: 'página modular', custom: 'solución a la medida', agents: 'agentes de IA' },
     back: { white_page: 'Volver a mi página', modular: 'Volver a mi plan', custom: 'Volver a mi idea', agents: 'Volver a los agentes' },
   },
@@ -199,7 +199,7 @@ export const contact = {
   success: {
     title: '¡Listo! Recibimos su solicitud',
     text: (email: string) =>
-      email ? `Le escribiremos a ${email} en un día hábil como máximo.` : 'Le escribiremos muy pronto.',
+      email ? `Tendrá una respuesta en ${RESPONSE_TIME}: le escribiremos a ${email}.` : `Tendrá una respuesta en ${RESPONSE_TIME}.`,
     codeLabel: 'Su código de seguimiento',
     codeHelp: 'Guárdelo: con este código y su correo puede ver en qué va su solicitud cuando quiera.',
     copy: 'Copiar código',
@@ -226,7 +226,7 @@ export const journey = {
       id: 'propuesta',
       title: 'Le contactamos con una propuesta',
       text: 'Confirmamos lo que necesita y le enviamos por escrito el detalle, el precio y el plazo.',
-      when: 'En 1 día hábil',
+      when: `En ${RESPONSE_TIME}`,
     },
     {
       id: 'armado',
@@ -674,6 +674,8 @@ export const panel = {
     saved: 'Marca actualizada.',
     badColor: 'Escriba el color con el formato #RRGGBB.',
     badLogo: 'La dirección del logo debe empezar con https://',
+    decorTitle: 'Decoración de temporada',
+    decorLead: 'Adorne su página en las festividades: banderines el 15 de septiembre, luces en Navidad y más. Elija «Según el calendario» y se pone y se quita sola.',
   },
   agents: {
     title: 'Agentes de inteligencia artificial',
@@ -841,6 +843,8 @@ export const footer = {
   privacy: 'Política de privacidad',
   lead: 'Páginas web, automatización e inteligencia artificial para pymes de Costa Rica.',
   whatsapp: 'WhatsApp',
+  facebook: 'Facebook',
+  facebookLabel: 'BVA en Facebook (se abre en otra pestaña)',
   contactNav: 'Contacto directo',
 }
 
@@ -1016,8 +1020,8 @@ export const trust = {
   },
   payments: {
     title: 'Formas de pago',
-    items: ['SINPE Móvil', 'Tarjeta de débito o crédito', 'Financiamiento por meses según el proyecto'],
-    note: 'Emitimos factura electrónica.',
+    items: ['SINPE Móvil', 'Transferencia bancaria', 'Financiamiento por meses según el proyecto'],
+    note: 'Emitimos factura electrónica. Solo pagos a la cuenta a nombre de BVA que aparece en su factura.',
   },
   promises: {
     title: 'Sin sorpresas',
@@ -1042,11 +1046,11 @@ export const faq = {
   items: [
     {
       q: '¿En cuánto tiempo está lista mi página?',
-      a: 'Le respondemos en 1 día hábil. Una página blanca queda lista en pocos días desde que tenemos sus textos y fotos. En una página modular o una solución a la medida, el plazo va por escrito en la propuesta, antes de que pague.',
+      a: `Le respondemos en ${RESPONSE_TIME}, sea cual sea el servicio que pida. Una página blanca queda lista en pocos días desde que tenemos sus textos y fotos. En una página modular o una solución a la medida, el plazo va por escrito en la propuesta, antes de que pague.`,
     },
     {
       q: '¿Cómo puedo pagar?',
-      a: 'Con SINPE Móvil o con tarjeta de débito o crédito. Puede pagar mes a mes o por año adelantado, con 2 meses gratis.',
+      a: 'Con SINPE Móvil o con transferencia bancaria a la cuenta de BVA que aparece en su factura. Envíenos el comprobante y le confirmamos el pago. Puede pagar mes a mes o por año adelantado, con 2 meses gratis. No recibimos tarjetas ni efectivo.',
     },
     {
       q: '¿Ofrecen financiamiento o pago en cuotas?',
@@ -1095,7 +1099,7 @@ export const savings = {
 /** Aviso de qué pasa después de escribir, en /contacto. */
 export const afterContact = {
   title: '¿Qué pasa después?',
-  response: 'Respondemos en un máximo de 1 día hábil.',
+  response: `Le respondemos en ${RESPONSE_TIME}.`,
   steps: [
     'Leemos su mensaje y, si hace falta, le hacemos un par de preguntas.',
     'Le enviamos por escrito qué haríamos, en cuánto tiempo y cuánto cuesta.',
@@ -1124,6 +1128,42 @@ export type LegalDoc = {
 
 const owner = `${LEGAL.brand} (${LEGAL.company}, cédula ${LEGAL.idNumber}, con domicilio en ${LEGAL.address})`
 
+/** Decoración de temporada de las páginas públicas (web de BVA y páginas de las empresas). */
+export const decor = {
+  legend: 'Decoración de temporada',
+  modes: {
+    off: 'Sin decoración',
+    auto: 'Según el calendario',
+    patrias: 'Fiestas patrias',
+    navidad: 'Navidad',
+    anio_nuevo: 'Año nuevo',
+    san_valentin: 'San Valentín',
+    dia_madre: 'Día de la Madre',
+    halloween: 'Halloween',
+  },
+  hints: {
+    off: 'La página se ve como siempre.',
+    auto: 'Se pone sola en cada festividad y se quita al terminar.',
+    patrias: 'Banderines azul, blanco y rojo. Del 1 al 15 de septiembre.',
+    navidad: 'Luces que titilan y copos de nieve. Del 1 al 26 de diciembre.',
+    anio_nuevo: 'Estrellas doradas y confeti. Del 27 de diciembre al 6 de enero.',
+    san_valentin: 'Corazones. Del 7 al 14 de febrero.',
+    dia_madre: 'Flores. Del 8 al 15 de agosto.',
+    halloween: 'Calabazas. Del 24 al 31 de octubre.',
+  },
+  previewTitle: 'Así se vería hoy',
+  previewNone: 'Hoy no se ve ninguna decoración (fuera de fecha o apagada).',
+  note: 'Es solo adorno: no tapa botones ni textos, se adapta al celular y se queda quieta si la persona pidió menos movimiento.',
+  /** Sección del panel de BVA. */
+  admin: {
+    title: 'Decoración del sitio de BVA',
+    lead: 'Festividades en la web de BVA (solo las páginas públicas, nunca los paneles). Cada empresa elige la suya desde su panel, en «Marca».',
+    ownerOnly: 'Solo una persona dueña del equipo de BVA puede cambiar la decoración.',
+    save: 'Guardar decoración',
+    saved: 'Decoración guardada.',
+  },
+}
+
 export const legal = {
   updatedAt: `Vigente desde el ${LEGAL.updatedAt}`,
   publishedLead: (version: string, date: string) => `Versión ${version}, vigente desde el ${date}`,
@@ -1143,6 +1183,9 @@ export const legal = {
       'El plan mensual no tiene permanencia: puede cancelarlo cuando quiera y deja de pagar desde el mes siguiente.',
       'Si contrató a distancia, tiene 8 días hábiles para arrepentirse (Ley 7472).',
       'Su contenido y los datos de sus clientes son suyos. Nosotros solo los tratamos para darle el servicio.',
+      'Se paga por SINPE Móvil o transferencia bancaria, solo a la cuenta de BVA que aparece en su factura.',
+      'Todo cambio fuera de lo acordado se lo cotizamos por escrito antes de hacerlo: nunca hay cobros sorpresa.',
+      `Le respondemos cualquier solicitud en ${RESPONSE_TIME}.`,
     ],
     sections: [
       {
@@ -1189,6 +1232,8 @@ export const legal = {
           'Puede pagar mes a mes o por año adelantado. El pago anual tiene el descuento y los beneficios que se indican al armar el plan.',
           `Todo plan nuevo tiene ${TRIAL_DAYS} días de prueba gratis desde la publicación. Si cancela dentro de la prueba, no se le cobra el primer período, o se le devuelve completo si ya lo pagó.`,
           'Emitimos factura electrónica conforme a la normativa del Ministerio de Hacienda. Los precios pueden cambiar para períodos futuros con aviso de al menos 30 días; el período ya pagado se respeta.',
+          'Formas de pago: SINPE Móvil o transferencia bancaria, únicamente a la cuenta a nombre de BVA que aparece en su factura o en su panel. No recibimos tarjetas ni efectivo. Envíenos el comprobante con el número de factura o su código de seguimiento; el pago cuenta desde que lo confirmamos, y le avisamos por correo.',
+          'Por su seguridad: BVA nunca le pedirá que pague a una cuenta personal ni a un número distinto del de su factura, ni le pedirá su contraseña. Si recibe una solicitud así, no pague y escríbanos.',
         ],
       },
       {
@@ -1274,19 +1319,73 @@ export const legal = {
         id: 'suspension',
         title: '14. Suspensión del servicio',
         paragraphs: [
-          'Podemos suspender el servicio si un pago queda pendiente más de 15 días después del aviso de cobro, o de inmediato si se usa para actividades ilegales o que pongan en riesgo a otras personas o a la plataforma. Le avisaremos y le daremos la oportunidad de corregirlo cuando sea posible.',
+          'Le avisamos por correo antes de que venza cada período. Si el pago no llega, tiene 5 días naturales de gracia en los que su página y su panel siguen funcionando con normalidad.',
+          'Pasados esos 5 días, la página y el panel se pausan hasta que se confirme el pago. Sus datos no se borran: al pagar, todo vuelve a quedar como estaba.',
+          'También podemos suspender el servicio de inmediato si se usa para actividades ilegales o que pongan en riesgo a otras personas o a la plataforma. Le avisaremos y le daremos la oportunidad de corregirlo cuando sea posible.',
+        ],
+      },
+      {
+        id: 'alcance',
+        title: '15. Qué incluye su proyecto, cambios y revisiones',
+        paragraphs: [
+          'Lo que incluye su servicio es lo que dice la propuesta escrita que usted aceptó (páginas, módulos, textos, integraciones y plazos). Lo que no está ahí no está incluido.',
+          'Cada proyecto incluye dos rondas de revisión del diseño antes de publicar. Cuando usted aprueba el diseño, lo publicamos; los cambios posteriores los puede hacer usted desde su panel o pedírnoslos por ticket.',
+          'Si pide algo fuera de la propuesta (una sección nueva, otra integración, más idiomas), le enviamos primero el precio y el plazo por escrito. No hacemos ni cobramos nada adicional sin su aprobación.',
+        ],
+      },
+      {
+        id: 'plazos',
+        title: '16. Plazos y lo que necesitamos de usted',
+        paragraphs: [
+          `Respondemos toda solicitud, sea del servicio que sea, en ${RESPONSE_TIME}. Los tickets de soporte se atienden en el mismo plazo, en horario laboral de Costa Rica.`,
+          'Los plazos de entrega empiezan a contar cuando recibimos sus textos, fotos y logo, y el primer pago. Si algo falta, le decimos exactamente qué y el plazo se corre los días que tarde en llegar.',
+          'Si un proyecto queda 30 días sin que nos envíe lo pendiente, lo pausamos y se lo avisamos. Puede retomarlo cuando quiera, con un plazo nuevo.',
+        ],
+      },
+      {
+        id: 'reembolsos',
+        title: '17. Devoluciones',
+        paragraphs: [
+          `Si cancela dentro de los ${TRIAL_DAYS} días de prueba o dentro del plazo de retracto (sección 7), le devolvemos todo lo pagado.`,
+          'Después, el período en curso no se devuelve, pero tampoco se le cobra el siguiente. En un plan anual, si cancela, el año pagado sigue activo hasta terminar.',
+          'Si el servicio queda sin funcionar por una falla nuestra más de 72 horas seguidas, le descontamos esos días del siguiente cobro o se los devolvemos, como usted prefiera.',
+          'Las devoluciones se hacen por el mismo medio del pago (SINPE Móvil o transferencia) en un máximo de 10 días hábiles.',
+        ],
+      },
+      {
+        id: 'resultados',
+        title: '18. Lo que prometemos y lo que no',
+        paragraphs: [
+          'Prometemos entregar lo que dice la propuesta, en el plazo acordado, y mantenerlo funcionando con respaldos y soporte.',
+          'No podemos garantizar resultados que dependen de factores fuera de nuestro control, como un número de ventas o de clientes, ni la posición de su página en Google o en las redes sociales.',
+        ],
+      },
+      {
+        id: 'canales',
+        title: '19. Canales oficiales y acuerdos por escrito',
+        paragraphs: [
+          `Los únicos canales oficiales de BVA son el correo ${LEGAL.privacyEmail}, el WhatsApp que aparece en este sitio y los tickets de su panel. Lo que se acuerde por otro medio debe confirmarse por escrito en uno de ellos.`,
+          'Los cambios de precio, de alcance o de plazo solo valen si quedan por escrito (correo o ticket). Así usted y nosotros tenemos siempre claro lo acordado.',
+        ],
+      },
+      {
+        id: 'terceros',
+        title: '20. Costos de terceros',
+        paragraphs: [
+          'Algunos servicios los cobra otra empresa y no están en su mensualidad, salvo que la propuesta diga lo contrario: el dominio (.com, .cr), la publicidad pagada en redes o en Google y los cargos de Meta por mensajes de WhatsApp Business.',
+          'Antes de contratar algo así a su nombre, le decimos el costo aproximado y quién lo cobra.',
         ],
       },
       {
         id: 'cambios',
-        title: '15. Cambios a estos términos',
+        title: '21. Cambios a estos términos',
         paragraphs: [
           'Si cambiamos estos términos, publicaremos la nueva versión aquí y se la avisaremos por correo al menos 30 días antes si afecta a su contrato. Si no está de acuerdo, puede cancelar sin penalidad antes de que rija el cambio.',
         ],
       },
       {
         id: 'ley',
-        title: '16. Ley aplicable y reclamos',
+        title: '22. Ley aplicable y reclamos',
         paragraphs: [
           'Estos términos se rigen por las leyes de la República de Costa Rica.',
           `Si tiene un reclamo, escríbanos primero a ${LEGAL.privacyEmail}: le respondemos en un máximo de 5 días hábiles. También puede acudir a la Comisión Nacional del Consumidor (MEIC) o, en temas de datos personales, a la Agencia de Protección de Datos de los Habitantes (PRODHAB).`,
@@ -3188,7 +3287,7 @@ export const story = {
       title: 'De la idea a su negocio funcionando',
       text: 'Elija la opción que elija, el camino es el mismo: le contactamos, armamos su solución con usted, la publicamos y le acompañamos cada mes. Con su código de seguimiento ve en qué va.',
       points: [
-        'Respuesta en 1 día hábil.',
+        `Respuesta en ${RESPONSE_TIME}, pida el servicio que pida.`,
         `${TRIAL_DAYS} días de prueba gratis en las páginas.`,
         'Soporte por WhatsApp y respaldos diarios.',
       ],
@@ -3430,7 +3529,7 @@ export const reachUs = {
   title: 'Hable con una persona, cuando quiera',
   lead: 'Le ayudamos a elegir, resolvemos sus dudas y le acompañamos después de publicar. Escoja cómo prefiere hablar con nosotros.',
   whatsapp: { title: 'WhatsApp', text: 'La forma más rápida. Respondemos en horario laboral.', cta: 'Escribir por WhatsApp' },
-  form: { title: 'Formulario', text: 'Cuéntenos su caso y le enviamos una propuesta en 1 día hábil.', cta: 'Ir al formulario' },
+  form: { title: 'Formulario', text: `Cuéntenos su caso y le enviamos una propuesta en ${RESPONSE_TIME}.`, cta: 'Ir al formulario' },
   email: { title: 'Correo', text: 'Para enviarnos documentos o detalles largos.' },
   tracking: { title: '¿Ya nos escribió?', text: 'Vea en qué va su solicitud con su código.', cta: 'Ver mi solicitud' },
   whatsappMessage: 'Hola BVA, quiero información sobre sus servicios.',
@@ -3446,7 +3545,7 @@ export const customIdea = {
     eyebrow: 'Solución a la medida',
     title: 'Construyamos su idea',
     lead: 'Cuéntenos en cinco pasos qué quiere resolver. No necesita saber de tecnología: nosotros lo traducimos a una solución y le enviamos una propuesta.',
-    badges: ['Sin compromiso', 'Cinco preguntas simples', 'Propuesta escrita en 1 día hábil'],
+    badges: ['Sin compromiso', 'Cinco preguntas simples', `Propuesta escrita en ${RESPONSE_TIME}`],
   },
   guide: {
     progress: (current: number, total: number) => `Paso ${current} de ${total}`,
@@ -3962,6 +4061,7 @@ export const adminLive = {
   },
   tabs: [
     { id: 'overview', label: 'Resumen', group: 'Inicio' },
+    { id: 'decor', label: 'Decoración de temporada', group: 'Inicio' },
     { id: 'tenants', label: 'Empresas', group: 'Clientes' },
     { id: 'requests', label: 'Solicitudes', group: 'Clientes' },
     { id: 'notes', label: 'Seguimiento de clientes', group: 'Clientes' },
@@ -4011,7 +4111,7 @@ export const adminLive = {
     reactivate: 'Reactivar',
     addPayment: 'Registrar pago',
     paymentTitle: (company: string) => `Pago de ${company}`,
-    paymentLead: 'Registro manual del comprobante. Nunca escriba datos de tarjetas.',
+    paymentLead: 'Registro manual del comprobante de SINPE Móvil o transferencia bancaria (las únicas formas de pago de BVA).',
     amount: (currency: string) => `Monto (${currency})`,
     method: 'Forma de pago',
     date: 'Fecha del pago',
@@ -4036,7 +4136,9 @@ export const adminLive = {
     plans: { starter: 'Inicial', growth: 'Crecimiento', pro: 'Profesional' },
     cycles: { monthly: 'Mensual', yearly: 'Anual' },
     subscriptionStatuses: { trialing: 'En prueba', active: 'Activa', past_due: 'Pago atrasado', cancelled: 'Cancelada' },
-    methods: { sinpe: 'SINPE Móvil', card: 'Tarjeta', transfer: 'Transferencia', cash: 'Efectivo', other: 'Otro' },
+    methods: { sinpe: 'SINPE Móvil', card: 'Tarjeta', transfer: 'Transferencia', cash: 'Efectivo', other: 'Otro' } as Record<string, string>,
+    /** Las únicas que se pueden registrar en un pago nuevo. */
+    acceptedMethods: { sinpe: 'SINPE Móvil', transfer: 'Transferencia bancaria' },
     paymentStatuses: { pending: 'Pendiente', paid: 'Pagado', rejected: 'Rechazado' },
     errors: {
       tenant: 'Elija una empresa.',

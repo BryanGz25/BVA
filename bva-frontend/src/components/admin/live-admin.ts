@@ -18,6 +18,7 @@ import { LiveRequests } from './live-requests'
 import { LiveRevenue } from './live-revenue'
 import { LiveSecurity } from './live-security'
 import { LiveSubscriptions } from './live-subscriptions'
+import { LiveDecor } from './live-decor'
 import { adminLive } from '../../content/es'
 
 type View = { tab: string; filter?: string }
@@ -28,7 +29,7 @@ type View = { tab: string; filter?: string }
   imports: [PanelState, 
     AdminShell, AdminDeletions, LiveAgentRuns, LiveAgentSales, LiveAudit, LiveCampaigns, LiveCompanies, LiveConsents, LiveLegal,
     LiveOverview, LivePayments, LivePlatformClients, LivePlatformNotes, LiveReceivedInvoices, LiveRequests, LiveRevenue,
-    LiveSecurity, LiveSubscriptions,
+    LiveSecurity, LiveSubscriptions, LiveDecor,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
@@ -52,6 +53,7 @@ type View = { tab: string; filter?: string }
           @case ('campaigns') { @defer (on immediate) { <bva-live-campaigns /> } @placeholder { <bva-panel-state [loading]="true" [error]="false" /> } }
           @case ('audit') { @defer (on immediate) { <bva-live-audit /> } @placeholder { <bva-panel-state [loading]="true" [error]="false" /> } }
           @case ('deletions') { @defer (on immediate) { <bva-admin-deletions /> } @placeholder { <bva-panel-state [loading]="true" [error]="false" /> } }
+          @case ('decor') { @defer (on immediate) { <bva-live-decor /> } @placeholder { <bva-panel-state [loading]="true" [error]="false" /> } }
           @case ('security') { @defer (on immediate) { <bva-live-security /> } @placeholder { <bva-panel-state [loading]="true" [error]="false" /> } }
           @default { @defer (on immediate) { <bva-live-overview (opened)="open($event.tab, $event.filter)" /> } @placeholder { <bva-panel-state [loading]="true" [error]="false" /> } }
         }

@@ -12,6 +12,8 @@ export type PublicSite = {
   logoUrl: string | null
   modules: string[]
   promotions: { id: string | number; title: string; description: string | null }[]
+  /** Decoración de temporada que eligió la empresa (off, auto o una festividad). */
+  decor?: string
 }
 
 export const fetchPublicSite = (slug: string, signal?: AbortSignal) =>

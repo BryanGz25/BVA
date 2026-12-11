@@ -6,7 +6,7 @@ import { HttpError } from '../utils/httpError.js'
  * publique una versión desde /admin; al publicar, la vigente es la última publicada.
  */
 export const STATIC_LEGAL_VERSIONS: Readonly<Record<LegalDocumentKey, string>> = Object.freeze({
-  terminos: '2026-11-30',
+  terminos: '2026-12-10',
   privacidad: '2026-11-30',
   cookies: '2026-11-30',
 })

@@ -372,7 +372,7 @@ test('solicitudes: lo que le piden a una empresa desde su página no lo ve BVA',
 
 test('seguimiento: la compra exige términos, entrega un código y solo se consulta con código y correo', async () => {
   const admin = await adminCookie()
-  const body = { name: 'Luis Mora', email: 'luis@correo.cr', message: 'Plan modular: citas e inventario', offering: 'modular', consent: true, intent: 'purchase', privacyVersion: '2026-11-30', termsVersion: '2026-11-30' }
+  const body = { name: 'Luis Mora', email: 'luis@correo.cr', message: 'Plan modular: citas e inventario', offering: 'modular', consent: true, intent: 'purchase', privacyVersion: '2026-11-30', termsVersion: '2026-12-10' }
   assert.equal((await call('POST', '/requests', { body, ip: '10.9.2.1' })).status, 400) // sin aceptar términos
   assert.equal((await call('POST', '/requests', { body: { ...body, termsAccepted: true, termsVersion: 'v1 <script>' }, ip: '10.9.2.1' })).status, 400)
   const created = await call('POST', '/requests', { body: { ...body, termsAccepted: true }, ip: '10.9.2.1' })
@@ -401,7 +401,7 @@ test('seguimiento: la compra exige términos, entrega un código y solo se consu
 
   const logs = (await call('GET', '/admin/audit-logs?action=request.create', { cookie: admin })).body.items as any[]
   const entry = logs.find((l) => l.entityId === id)
-  assert.equal(entry?.metadata?.termsVersion, '2026-11-30')
+  assert.equal(entry?.metadata?.termsVersion, '2026-12-10')
 })
 
 test('panel de empresa: ve solo lo suyo, el visor no ve datos de clientes y crear usuarios queda en bitácora', async () => {

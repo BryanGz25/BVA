@@ -2,11 +2,13 @@ import { ChangeDetectionStrategy, Component, computed } from '@angular/core'
 import { RouterLink } from '@angular/router'
 import { PreviewSite } from '../components/clientSite/preview-site'
 import { PageLoader } from '../components/ui/page-loader'
+import { SeasonalDecor } from '../components/decor/seasonal-decor'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { useParams } from '../hooks/useRouter'
 import { useTenantSite } from '../hooks/useTenantSite'
 import { fontFamily, previewTheme } from '../utils/blankPreview'
 import { siteFromPublic } from '../utils/siteModel'
+import { resolveDecor } from '../utils/seasons'
 import { PATHS } from '../routing/paths'
 import { tenantSite as text } from '../content/es'
 
@@ -16,7 +18,7 @@ import { tenantSite as text } from '../content/es'
  */
 @Component({
   selector: 'bva-tenant-site-page',
-  imports: [RouterLink, PreviewSite, PageLoader],
+  imports: [RouterLink, PreviewSite, PageLoader, SeasonalDecor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
@@ -38,6 +40,7 @@ import { tenantSite as text } from '../content/es'
         [style.--pv-font]="v.vars.font"
       >
         <h1 class="sr-only">{{ v.name }}</h1>
+        <bva-seasonal-decor [season]="v.season" placement="strip" />
         <bva-preview-site [site]="v.site" [logoUrl]="v.logoUrl" [coverUrl]="null" [zone]="null" stepLabel="" [sendLead]="tenant.send" />
       </main>
     }
@@ -57,6 +60,7 @@ export class TenantSitePage {
       site,
       name: data.name,
       logoUrl: data.logoUrl,
+      season: resolveDecor(data.decor),
       vars: { accent: theme.accent, onAccent: theme.onAccent, font: fontFamily(site.draft.font) },
     }
   })
