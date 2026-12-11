@@ -147,11 +147,10 @@ export class Stage {
   }
 
   private render() {
-    const state: FrameState = {
-      time: this.clock.getElapsedTime(),
-      delta: Math.min(this.clock.getDelta(), 0.1),
-      pointer: this.pointer,
-    }
+    // Primero el delta: getElapsedTime() también avanza el reloj, y si va antes el delta queda en ~0
+    // (las transiciones con damp nunca avanzaban: el modelo del proceso se quedaba en el paso 1).
+    const delta = Math.min(this.clock.getDelta(), 0.1)
+    const state: FrameState = { time: this.clock.elapsedTime, delta, pointer: this.pointer }
     this.callbacks.forEach((callback) => callback(state))
     this.renderer.render(this.scene, this.camera)
   }
