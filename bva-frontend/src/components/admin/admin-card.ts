@@ -9,10 +9,16 @@ import { usePagination } from '../../hooks/usePagination'
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0 rounded-lg border border-edge bg-surface p-6 text-fg shadow-sm transition-colors duration-300' },
   template: `
-    <h2 class="font-display text-xl font-semibold">{{ title() }}</h2>
-    @if (lead()) {
-      <p class="mt-1 text-sm text-dim">{{ lead() }}</p>
-    }
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div class="min-w-0">
+        <h2 class="font-display text-xl font-semibold">{{ title() }}</h2>
+        @if (lead()) {
+          <p class="mt-1 text-sm text-dim">{{ lead() }}</p>
+        }
+      </div>
+      <!-- Acciones de la sección (exportar, elegir moneda…): elementos con el atributo card-actions. -->
+      <div class="flex flex-wrap items-end gap-2 empty:hidden"><ng-content select="[card-actions]" /></div>
+    </div>
     <div class="mt-5 overflow-x-auto"><ng-content /></div>
   `,
 })
@@ -113,12 +119,15 @@ export class AdminTable {
       @for (s of items(); track s.label) {
         <li class="rounded-lg border border-edge bg-surface p-5 text-fg shadow-sm transition-colors duration-300">
           <p class="text-sm text-dim">{{ s.label }}</p>
-          <p class="mt-2 font-display text-2xl font-semibold wrap-break-word">{{ s.value }}</p>
+          <p class="mt-2 font-display text-2xl font-semibold tabular-nums wrap-break-word">{{ s.value }}</p>
+          @if (s.hint) {
+            <p class="mt-1 text-xs text-dim">{{ s.hint }}</p>
+          }
         </li>
       }
     </ul>
   `,
 })
 export class StatTiles {
-  readonly items = input.required<readonly { label: string; value: string }[]>()
+  readonly items = input.required<readonly { label: string; value: string; hint?: string }[]>()
 }

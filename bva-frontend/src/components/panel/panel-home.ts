@@ -4,6 +4,7 @@ import { AdminCard } from '../admin/admin-card'
 import { CrmHomeStats } from '../crm/crm-home-stats'
 import { PanelAccountSummary } from './panel-account-summary'
 import { PanelIndicators } from './panel-indicators'
+import { PanelOnboarding } from './panel-onboarding'
 import { MODULE_LABELS, type ModuleKey } from '../../config/adminDemo'
 import { hasWhatsapp, whatsappUrl } from '../../config/site'
 import { panel } from '../../content/es'
@@ -17,7 +18,7 @@ const DATE = new Intl.DateTimeFormat('es-CR', { day: 'numeric', month: 'long', y
 /** Inicio del panel: la empresa, sus módulos activos y accesos rápidos según el rol. */
 @Component({
   selector: 'bva-panel-home',
-  imports: [Button, AdminCard, CrmHomeStats, PanelAccountSummary, PanelIndicators],
+  imports: [Button, AdminCard, CrmHomeStats, PanelAccountSummary, PanelIndicators, PanelOnboarding],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
@@ -37,6 +38,8 @@ const DATE = new Intl.DateTimeFormat('es-CR', { day: 'numeric', month: 'long', y
               </div>
             </div>
           </bva-admin-card>
+
+          <bva-panel-onboarding [slug]="tenant.slug" [logoUrl]="tenant.logoUrl" [modules]="session().modules()" [tabs]="tabs()" (tab)="tab.emit($event)" />
 
           @if (tabs().includes('plan')) {
             <bva-panel-account-summary (tab)="tab.emit($event)" />
@@ -68,6 +71,9 @@ const DATE = new Intl.DateTimeFormat('es-CR', { day: 'numeric', month: 'long', y
                 <bva-button variant="secondary" (click)="tab.emit('modulos')">{{ text.addModules }}</bva-button>
               }
               <bva-button variant="secondary" (click)="tab.emit('privacidad')">{{ text.myData }}</bva-button>
+              @if (tabs().includes('soporte')) {
+                <bva-button variant="secondary" (click)="tab.emit('soporte')">{{ text.ticket }}</bva-button>
+              }
               @if (whatsapp) {
                 <bva-button variant="ghost" [href]="support(tenant.name)">{{ text.support }} ↗</bva-button>
               }

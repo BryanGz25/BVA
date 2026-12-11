@@ -31,7 +31,11 @@ export const routes: Routes = [
       page(PATHS.register, () => import('../pages/register-page').then((m) => m.RegisterPage)),
       page(PATHS.forgotPassword, () => import('../pages/forgot-password-page').then((m) => m.ForgotPasswordPage)),
       page(PATHS.resetPassword, () => import('../pages/reset-password-page').then((m) => m.ResetPasswordPage)),
-      page(PATHS.admin, () => import('../pages/admin-page').then((m) => m.AdminPage)),
+      // /admin y sus secciones (/admin/empresas, /admin/pagos…) usan la misma ruta: el panel no se vuelve a montar al cambiar.
+      {
+        matcher: (segments) => (segments[0]?.path === seg(PATHS.admin) ? { consumed: segments } : null),
+        loadComponent: () => loadWithRetry(() => import('../pages/admin-page').then((m) => m.AdminPage)) as Promise<never>,
+      },
       // Dirección anterior del panel de la empresa: redirige a /panel.
       { path: seg(PATHS.client), redirectTo: seg(PATHS.panel), pathMatch: 'full' },
       page(PATHS.panel, () => import('../pages/panel-page').then((m) => m.PanelPage)),

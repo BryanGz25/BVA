@@ -1,6 +1,6 @@
 import { effect, signal } from '@angular/core'
 import { ANALYTICS } from '../config/site'
-import { PRIVATE_PATHS } from '../config/routes'
+import { PRIVATE_PATHS, normalize } from '../config/routes'
 import { loadAnalytics, type AnalyticsConfig } from '../services/analyticsService'
 import { readStorage, removeStorage, writeStorage } from '../utils/storage'
 import { useLocation } from './useRouter'
@@ -35,7 +35,7 @@ export function useAnalyticsConsent(given: () => AnalyticsConfig | null | undefi
 
   effect(() => {
     const current = config()
-    if (IS_BROWSER && current && consent() === 'si' && !PRIVATE_PATHS.includes(pathname())) loadAnalytics(current)
+    if (IS_BROWSER && current && consent() === 'si' && !PRIVATE_PATHS.includes(normalize(pathname()))) loadAnalytics(current)
   })
 
   const decide = (value: 'si' | 'no') => {

@@ -56,7 +56,11 @@ const NO_WHATSAPP: readonly string[] = [
   PATHS.panel,
 ]
 
-const normalize = (pathname: string) => (pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname)
+/** Sin barra final; toda subruta del panel de BVA (/admin/empresas) cuenta como /admin. */
+export const normalize = (pathname: string) => {
+  const clean = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
+  return clean.startsWith(`${PATHS.admin}/`) ? PATHS.admin : clean
+}
 
 /** Solo las páginas de marketing llevan el fondo 3D. */
 export const showsScene = (pathname: string) => !NO_SCENE.includes(normalize(pathname))

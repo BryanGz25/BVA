@@ -11,6 +11,7 @@ import { useLocation } from '../../hooks/useRouter'
 import { showsScene } from '../../config/routes'
 import { layout } from '../../content/es'
 import { isPrivatePath } from '../../routing/paths'
+import { usePageVisits } from '../../hooks/usePageVisits'
 import { ErrorBoundary } from '../../app/error-boundary'
 import { NavigationState } from '../../app/navigation-state'
 import { PageLoader } from '../ui/page-loader'
@@ -73,6 +74,7 @@ export class PublicLayout implements OnDestroy {
 
   constructor() {
     useHashScroll() // enlaces con ancla (/#proceso): desplazamiento al destino
+    usePageVisits() // cuenta las visitas para los gráficos del panel de BVA
     this.boundary.layoutHandles.set(true)
   }
 

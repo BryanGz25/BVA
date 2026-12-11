@@ -10,7 +10,8 @@ import { LivePlatformNotes } from './live-platform-notes'
 import { LiveRequests } from './live-requests'
 import { LiveSitePreview } from './live-site-preview'
 import { PanelState } from '../panel/panel-state'
-import { Feedback, SelectField, formatDay } from './live-ui'
+import { Feedback, INPUT, SelectField, formatDay } from './live-ui'
+import { LiveCompanySummary } from './live-company-summary'
 import { useAdminTenant } from '../../hooks/useAdminTenants'
 import type { ApiTenantStatus, Id } from '../../services/adminTenantService'
 import { tenantBillingView } from '../../utils/tenantBilling'
@@ -25,7 +26,7 @@ type Tab = keyof typeof text.tabs
   selector: 'bva-live-company-detail',
   imports: [
     AdminCard, Badge, FilterChips, Feedback, SelectField, PanelState, LiveCompanyBilling, LiveCompanyGeneral, LiveCompanyUsers,
-    LiveCompanyWhatsapp, LiveLicenses, LivePlatformNotes, LiveRequests, LiveSitePreview,
+    LiveCompanyWhatsapp, LiveLicenses, LivePlatformNotes, LiveRequests, LiveSitePreview, LiveCompanySummary,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
@@ -46,17 +47,27 @@ type Tab = keyof typeof text.tabs
                 <span class="text-sm text-dim">{{ billing.plan }} · {{ billing.due }}</span>
               }
             }
-            <bva-select-field [label]="text.status" [value]="data.tenant.status" [disabled]="t.busy()" (changed)="t.setStatus($any($event))">
+            <bva-select-field [label]="text.status" [value]="data.tenant.status" [disabled]="t.busy()" (changed)="setStatus($event)">
               @for (o of statuses; track o[0]) {
                 <option [value]="o[0]">{{ o[1] }}</option>
               }
             </bva-select-field>
+            <label class="flex min-w-56 flex-1 flex-col gap-1 text-xs font-semibold">
+              {{ text.reason }}
+              <input [value]="reason()" maxlength="300" (input)="reason.set($any($event.target).value)" [class]="input" />
+            </label>
           </div>
+          @if (data.tenant.statusReason) {
+            <p class="mt-2 text-sm">{{ text.reasonShown(data.tenant.statusReason) }}</p>
+          }
           <p class="mt-2 text-xs text-dim">{{ text.statusHelp }}</p>
           <div class="mt-3"><bva-feedback [state]="t.state()" /></div>
         </bva-admin-card>
         <bva-filter-chips [options]="tabs" [value]="tab()" [label]="text.sections" (changed)="choose($any($event))" />
         @switch (tab()) {
+          @case ('summary') {
+            <bva-live-company-summary [tenantId]="id()" />
+          }
           @case ('general') {
             <bva-live-company-general [tenant]="data.tenant" [modules]="data.modules" [api]="t" />
           }
@@ -103,19 +114,21 @@ export class LiveCompanyDetail {
   protected readonly tabs = (Object.keys(text.tabs) as Tab[]).map((id) => ({ id, label: text.tabs[id] }))
   protected readonly day = formatDay
   protected readonly t = useAdminTenant(() => this.id())
-  protected readonly tab = signal<Tab>('general')
+  protected readonly tab = signal<Tab>('summary')
+  protected readonly reason = signal('')
+  protected readonly input = INPUT
   protected readonly tenantId = computed(() => String(this.id()))
   protected readonly view = computed(() => {
     const data = this.t.detail.data()
     return data ? tenantBillingView(data.tenant) : null
   })
 
-  // Al volver a «General» se relee la cabecera: un pago pudo cambiar el vencimiento.
+  // Al volver al resumen se relee la cabecera: un pago pudo cambiar el vencimiento.
   protected choose(next: Tab) {
     this.tab.set(next)
-    if (next === 'general') this.t.detail.reload()
+    if (next === 'summary') this.t.detail.reload()
   }
   protected setStatus(value: string) {
-    void this.t.setStatus(value as ApiTenantStatus)
+    void this.t.setStatus(value as ApiTenantStatus, this.reason())
   }
 }

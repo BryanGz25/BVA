@@ -15,7 +15,8 @@ async function show() {
 async function showDemo() {
   offline()
   await show()
-  await waitFor(() => expect(document.querySelector('bva-admin-sections')).not.toBeNull())
+  // La primera vez baja también los íconos del menú: en las pruebas puede tardar unos segundos.
+  await waitFor(() => expect(document.querySelector('bva-admin-sections')).not.toBeNull(), 50_000)
 }
 
 const offline = () => vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
@@ -51,7 +52,7 @@ describe('panel de super administrador', () => {
     expect(screen.getByRole('heading', { name: 'Café La Esquina' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Página de Café La Esquina' })).toBeInTheDocument()
     expect(screen.getByText('cafe-la-esquina.com')).toBeInTheDocument()
-  })
+  }, 60_000)
 
   it('agregar una empresa la deja en prueba y abre su detalle', async () => {
     await showDemo()

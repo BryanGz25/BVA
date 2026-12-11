@@ -3,13 +3,13 @@ import { canManageMember, creatableRoles, groupedTabs, myDataFile, tabsFor } fro
 
 describe('panel de empresas por rol', () => {
   it('cada rol ve solo lo que puede usar', () => {
-    expect(tabsFor('owner')).toEqual(['inicio', 'solicitudes', 'plan', 'modulos', 'agentes', 'equipo', 'marca', 'perfil', 'privacidad'])
+    expect(tabsFor('owner')).toEqual(['inicio', 'solicitudes', 'plan', 'modulos', 'agentes', 'soporte', 'equipo', 'marca', 'perfil', 'privacidad'])
     expect(tabsFor('agent')).not.toContain('equipo')
     expect(tabsFor('agent')).not.toContain('modulos')
     expect(tabsFor('agent')).not.toContain('marca')
     expect(tabsFor('agent', ['campaigns'])).toContain('redes')
     expect(tabsFor('viewer', ['campaigns'])).not.toContain('redes')
-    expect(tabsFor('viewer')).toEqual(['inicio', 'modulos', 'agentes', 'equipo', 'perfil', 'privacidad'])
+    expect(tabsFor('viewer')).toEqual(['inicio', 'modulos', 'agentes', 'soporte', 'equipo', 'perfil', 'privacidad'])
   })
 
   it('solo el dueño crea otro dueño, y el agente no crea cuentas', () => {
