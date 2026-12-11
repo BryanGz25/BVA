@@ -4,7 +4,7 @@ Los flujos viven versionados en [`n8n/workflows/`](../n8n/workflows) y se import
 
 | Flujo | Disparador | Qué hace | Servicios externos | Datos personales | Responsable |
 | --- | --- | --- | --- | --- | --- |
-| `[BVA] eventos - recibir avisos de la API` | Webhook `POST /webhook/bva-eventos` (`N8N_WEBHOOK_URL`) | Verifica firma y vigencia, descarta repetidos, responde 200. `request.created` avisa al equipo por correo; `tenant.registered` y `deletion.resolved` pasan al flujo de cuentas | SMTP | Nombre y tipo de negocio de quien escribe. No reenvía el mensaje completo ni el teléfono | Equipo BVA |
+| `[BVA] eventos - recibir avisos de la API` | Webhook `POST /webhook/bva-eventos` (`N8N_WEBHOOK_URL`) | Verifica firma y vigencia, descarta repetidos, responde 200. `request.created` avisa al equipo por correo; `request.message` avisa al equipo que la persona escribió en /seguimiento; `request.reply` avisa a la persona que tiene respuesta (con enlace a /seguimiento); `tenant.registered` y `deletion.resolved` pasan al flujo de cuentas | SMTP | Nombre y tipo de negocio de quien escribe; el correo de la persona solo para avisarle de una respuesta. No reenvía mensajes ni el teléfono | Equipo BVA y la persona que hizo la solicitud |
 | `[BVA] cuentas - bienvenida y bajas` | Subflujo (lo llama el anterior) | Empresa nueva: bienvenida al dueño, aviso al equipo y recordatorio a los 3 días. Baja resuelta: confirmación al titular y qué datos se conservan por ley | SMTP | Nombre y correo del dueño o del titular | Equipo BVA |
 | `[BVA] finanzas - tipo de cambio diario` | Programado, lunes a viernes 8:00 (Costa Rica) | Consulta el tipo de cambio de referencia del BCCR en la API de Hacienda (5 s de espera, 3 intentos) y lo envía al equipo | api.hacienda.go.cr, SMTP | Ninguno | Equipo BVA |
 | `[BVA] sistema - avisar errores de flujos` | Error Trigger | Avisa al equipo del flujo, nodo, mensaje y enlace de la ejecución que falló, sin datos de clientes | SMTP | Ninguno | Equipo BVA |
@@ -33,6 +33,7 @@ El nodo «Verificar firma y datos»:
    - `BVA_WEBHOOK_SECRET`, con el mismo valor que `N8N_WEBHOOK_SECRET` de la API.
    - `BVA_TEAM_EMAIL`.
    - `BVA_MAIL_FROM`.
+   - `BVA_SITE_URL`: URL pública del sitio, sin barra final (el compose usa `VITE_SITE_URL`). El correo que avisa a la persona que BVA le respondió enlaza a `/seguimiento/`; sin ella, el correo nombra la página sin enlace.
 2. Cree la credencial SMTP con el nombre **SMTP BVA**.
 3. Importe los cinco JSON en este orden:
    1. Errores.

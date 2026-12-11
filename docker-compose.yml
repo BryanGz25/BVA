@@ -73,6 +73,8 @@ services:
       BVA_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:?Falta N8N_WEBHOOK_SECRET}
       BVA_TEAM_EMAIL: ${BVA_TEAM_EMAIL:?Falta BVA_TEAM_EMAIL}
       BVA_MAIL_FROM: ${MAIL_FROM:?Falta MAIL_FROM}
+      # Enlace a /seguimiento en el correo que avisa a la persona que BVA le respondió.
+      BVA_SITE_URL: ${VITE_SITE_URL:-}
       WEBHOOK_URL: ${N8N_PUBLIC_URL:-}
       # El flujo de facturas por correo llama a la API por la red interna.
       BVA_API_URL: http://api:4000

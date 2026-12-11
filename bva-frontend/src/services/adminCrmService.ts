@@ -59,7 +59,7 @@ export const setAdminRequestStatus = (id: Id, status: RequestStatus) => patchJso
 
 export const addAdminNote = (id: Id, body: string) => postJson(`${idUrl('requests', id)}/notes`, { body }, withCookie)
 
-/** Respuesta de BVA que el cliente ve en /seguimiento (la API también avisa a n8n con «request.reply»). */
+/** Respuesta de BVA que el cliente ve en /seguimiento; n8n («request.reply») le avisa por correo. */
 export const replyAdminRequest = (id: Id, body: string) => postJson(`${idUrl('requests', id)}/messages`, { body }, withCookie)
 
 export const fetchCampaigns = (page: number, signal?: AbortSignal) =>
