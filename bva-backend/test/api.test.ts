@@ -383,6 +383,28 @@ test('seguimiento: la compra exige términos, entrega un código y solo se consu
   await call('PATCH', `/admin/requests/${id}`, { cookie: admin, body: { status: 'in_progress' } })
   assert.equal((await track({ code, email: 'luis@correo.cr' })).body.status, 'in_progress')
 
+  // Conversación: la persona escribe con su código y correo, BVA responde y ella lo ve.
+  const write = (b: unknown) => call('POST', '/requests/track/messages', { body: b, ip: '10.9.2.3' })
+  assert.equal((await write({ code, email: 'otra@correo.cr', body: 'Hola' })).status, 404)
+  assert.equal((await write({ code, email: 'luis@correo.cr', body: '' })).status, 400)
+  const sent = await write({ code, email: 'luis@correo.cr', body: '¿Pueden llamarme el lunes?' })
+  assert.equal(sent.status, 201)
+  assert.equal(sent.body.messages.at(-1).sender, 'client')
+  const reply = await call('POST', `/admin/requests/${id}/messages`, { cookie: admin, body: { body: 'Claro, le llamamos a las 10.' } })
+  assert.equal(reply.status, 201)
+  await call('POST', `/admin/requests/${id}/notes`, { cookie: admin, body: { body: 'Nota interna secreta' } })
+  const thread = await track({ code, email: 'luis@correo.cr' })
+  assert.deepEqual(thread.body.messages.map((m: any) => m.sender), ['client', 'bva'])
+  assert.equal(JSON.stringify(thread.body).includes('Nota interna secreta'), false) // las notas internas no salen
+  assert.equal('authorId' in thread.body.messages[1], false)
+  const detail = await call('GET', `/admin/requests/${id}`, { cookie: admin })
+  assert.equal(detail.body.messages.length, 2)
+  assert.equal(detail.body.trackingCode, code)
+
+  // Cerrada, ya no recibe mensajes.
+  await call('PATCH', `/admin/requests/${id}`, { cookie: admin, body: { status: 'closed' } })
+  assert.equal((await write({ code, email: 'luis@correo.cr', body: 'Otra cosa' })).status, 409)
+
   const logs = (await call('GET', '/admin/audit-logs?action=request.create', { cookie: admin })).body.items as any[]
   const entry = logs.find((l) => l.entityId === id)
   assert.equal(entry?.metadata?.termsVersion, '2026-11-30')

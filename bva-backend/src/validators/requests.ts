@@ -49,3 +49,9 @@ export const trackSchema = {
   code: (value: unknown) => value,
   email: ((value) => (typeof value === 'string' ? value.trim().toLowerCase() : '')) satisfies FieldRule<string>,
 }
+
+/** POST /requests/track/messages { code, email, body } — la persona escribe sobre su solicitud. */
+export const trackMessageSchema = {
+  ...trackSchema,
+  body: ((value) => text(value, 'Mensaje', 2000)) satisfies FieldRule<string>,
+}

@@ -23,6 +23,8 @@ export type AdminRequest = {
   createdAt: string
 }
 export type AdminNote = { id: Id; body: string; createdAt: string }
+/** Mensaje de la conversación que el cliente ve en /seguimiento. */
+export type AdminMessage = { id: Id; sender: 'client' | 'bva'; body: string; createdAt: string }
 
 export type CampaignStatus = 'draft' | 'active' | 'paused'
 export type AdminCampaign = {
@@ -51,11 +53,14 @@ export function fetchAdminRequests({ status, page, tenantId }: { status: string;
 }
 
 export const fetchAdminRequest = (id: Id, signal?: AbortSignal) =>
-  getJson<{ request: AdminRequest; notes: AdminNote[] }>(idUrl('requests', id), { ...withCookie, signal })
+  getJson<{ request: AdminRequest; notes: AdminNote[]; messages?: AdminMessage[]; trackingCode?: string }>(idUrl('requests', id), { ...withCookie, signal })
 
 export const setAdminRequestStatus = (id: Id, status: RequestStatus) => patchJson(idUrl('requests', id), { status }, withCookie)
 
 export const addAdminNote = (id: Id, body: string) => postJson(`${idUrl('requests', id)}/notes`, { body }, withCookie)
+
+/** Respuesta de BVA que el cliente ve en /seguimiento (la API también avisa a n8n con «request.reply»). */
+export const replyAdminRequest = (id: Id, body: string) => postJson(`${idUrl('requests', id)}/messages`, { body }, withCookie)
 
 export const fetchCampaigns = (page: number, signal?: AbortSignal) =>
   getJson<Page<AdminCampaign>>(`${base}/campaigns?page=${page}&limit=20`, { ...withCookie, signal })

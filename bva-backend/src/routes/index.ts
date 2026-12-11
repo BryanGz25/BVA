@@ -6,14 +6,14 @@ import { googleCallback, googleChoose, googlePending, googleResend, googleVerify
 import { adminMfaConfirm, adminMfaSetup, adminMfaVerify, adminRecoveryCodes } from '../controllers/adminAuthController.js'
 import { createUser } from '../controllers/userController.js'
 import { getTheme } from '../controllers/tenantController.js'
-import { createRequest, getSite, trackRequest } from '../controllers/publicController.js'
+import { addTrackedMessage, createRequest, getSite, trackRequest } from '../controllers/publicController.js'
 import { adminLogin, adminLogout, adminMe } from '../controllers/adminAuthController.js'
 import { dashboard } from '../controllers/adminDashboardController.js'
 import { createTenant, getTenant, listTenants, moduleCatalog, setTenantModules, updateTenant } from '../controllers/adminTenantController.js'
 import { listAuditLogs, listLogins } from '../controllers/adminAuditController.js'
 import { createBlock, listBlocks, listSessions, releaseBlock, revokeSession } from '../controllers/adminSecurityController.js'
 import { createCampaign, listCampaigns, pauseCampaign, updateCampaign } from '../controllers/adminCampaignController.js'
-import { addNote, getRequest, listRequests, updateRequest } from '../controllers/adminRequestController.js'
+import { addMessage, addNote, getRequest, listRequests, updateRequest } from '../controllers/adminRequestController.js'
 import { createAgent, getAgent, listAgents, pauseAgent, updateAgent } from '../controllers/adminAgentController.js'
 import { createDeletionRequest, getMyTenant, listMyRequests, listUsers, myDeletionRequests } from '../controllers/tenantPanelController.js'
 import { listDeletionRequests, resolveDeletionRequest } from '../controllers/adminGovernanceController.js'
@@ -40,7 +40,7 @@ import * as requestsV from '../validators/supportRequests.js'
 import * as aiAgentsV from '../validators/aiAgents.js'
 import * as governanceV from '../validators/governance.js'
 import * as auditV from '../validators/audit.js'
-import { publicRequestOptions, publicRequestSchema, trackSchema } from '../validators/requests.js'
+import { publicRequestOptions, publicRequestSchema, trackMessageSchema, trackSchema } from '../validators/requests.js'
 import { newUserSchema } from '../validators/users.js'
 import { deletionRequestSchema } from '../validators/panel.js'
 
@@ -63,6 +63,7 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   router.get('/tenants/:slug/site', getSite)
   router.post('/requests', limiters.publicForm, validateBody(publicRequestSchema, publicRequestOptions), createRequest)
   router.post('/requests/track', noStore, limiters.tracking, validateBody(trackSchema), trackRequest)
+  router.post('/requests/track/messages', noStore, limiters.tracking, limiters.publicForm, validateBody(trackMessageSchema), addTrackedMessage)
   router.get('/public/legal/:documento', getPublicLegal)
 
   // ── Cuenta, equipo, registro y consentimientos (públicas y con sesión) ──
@@ -123,6 +124,7 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   admin.get('/requests/:id', getRequest)
   admin.patch('/requests/:id', validateBody(requestsV.requestChangesSchema, requestsV.requestChangesOptions), updateRequest)
   admin.post('/requests/:id/notes', validateBody(requestsV.requestNoteSchema), addNote)
+  admin.post('/requests/:id/messages', validateBody(requestsV.requestNoteSchema), addMessage)
   admin.get('/ai-agents', validateQuery(aiAgentsV.aiAgentListSchema), listAgents)
   admin.post('/ai-agents', validateBody(aiAgentsV.newAiAgentSchema), createAgent)
   admin.get('/ai-agents/:id', getAgent)

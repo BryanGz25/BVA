@@ -5,15 +5,16 @@ import { TextInput } from '../components/ui/text-input'
 import { StatusMessage } from '../components/ui/status-message'
 import { JourneySteps } from '../components/ui/journey-steps'
 import { TrackingResult } from '../components/tracking/tracking-result'
+import { TrackingThread } from '../components/tracking/tracking-thread'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { useTracking } from '../hooks/useTracking'
 import { SITE, hasWhatsapp, whatsappUrl } from '../config/site'
 import { layout, pages, tracking } from '../content/es'
 
-/** /seguimiento: la persona consulta en qué va su solicitud con su código y su correo. */
+/** /seguimiento: la persona consulta en qué va su solicitud con su código y su correo, y escribe sobre ella. */
 @Component({
   selector: 'bva-tracking-page',
-  imports: [PageHero, Button, TextInput, StatusMessage, JourneySteps, TrackingResult],
+  imports: [PageHero, Button, TextInput, StatusMessage, JourneySteps, TrackingResult, TrackingThread],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
@@ -48,7 +49,19 @@ import { layout, pages, tracking } from '../content/es'
         </form>
 
         @if (t.result(); as result) {
-          @defer (on immediate) { <bva-tracking-result [request]="result" /> } @placeholder { <div class="skeleton h-64 rounded-lg"></div> }
+          @defer (on immediate) {
+            <div class="flex flex-col gap-6">
+              <bva-tracking-result [request]="result" />
+              <bva-tracking-thread
+                [request]="result"
+                [(reply)]="t.reply"
+                [sending]="t.replyStatus() === 'sending'"
+                [failed]="t.replyStatus() === 'error'"
+                [feedback]="t.replyMessage()"
+                (send)="t.sendReply($event)"
+              />
+            </div>
+          } @placeholder { <div class="skeleton h-64 rounded-lg"></div> }
         } @else {
           <div class="rounded-lg border border-line bg-white p-6"><bva-journey-steps /></div>
         }

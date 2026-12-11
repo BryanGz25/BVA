@@ -1,13 +1,15 @@
 import type { Request, Response } from 'express'
 import { Op, type WhereOptions } from 'sequelize'
 import { SuperAdmin } from '../models/SuperAdmin.js'
-import { ClientRequest, RequestNote } from '../models/platform.js'
+import { ClientRequest, RequestMessage, RequestNote } from '../models/platform.js'
 import { audited } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
 import { withTenantNames } from '../utils/names.js'
 import { escapeLike } from '../utils/sanitize.js'
 import { defined, validated, validatedQuery } from '../middlewares/validateRequest.js'
 import type { requestChangesSchema, requestListSchema, requestNoteSchema } from '../validators/supportRequests.js'
+import { notifyAutomation } from '../utils/automation.js'
+import { trackingCodeFor } from '../utils/trackingCode.js'
 
 async function findRequest(id: unknown): Promise<ClientRequest> {
   const request = await ClientRequest.findByPk(String(id))
@@ -30,11 +32,31 @@ export async function listRequests(_req: Request, res: Response): Promise<void> 
   res.json({ items: await withTenantNames(rows), total: count, page, limit })
 }
 
-/** GET /api/admin/requests/:id — la solicitud con sus notas. */
+/** GET /api/admin/requests/:id — la solicitud con sus notas internas y la conversación con la persona. */
 export async function getRequest(req: Request, res: Response): Promise<void> {
   const request = await findRequest(req.params.id)
-  const notes = await RequestNote.findAll({ where: { requestId: request.id }, order: [['id', 'ASC']] })
-  res.json({ request, notes })
+  const [notes, messages] = await Promise.all([
+    RequestNote.findAll({ where: { requestId: request.id }, order: [['id', 'ASC']] }),
+    RequestMessage.findAll({ where: { requestId: request.id }, order: [['id', 'ASC']] }),
+  ])
+  res.json({ request, notes, messages, trackingCode: trackingCodeFor(request.id) })
+}
+
+/**
+ * POST /api/admin/requests/:id/messages  { body } — respuesta de BVA que la persona ve en /seguimiento.
+ * n8n recibe el aviso «request.reply» (para avisarle por correo, si el flujo lo maneja).
+ */
+export async function addMessage(req: Request, res: Response): Promise<void> {
+  const request = await findRequest(req.params.id)
+  const { body } = validated<typeof requestNoteSchema>(res)
+  const message = await audited(req, async (transaction) => {
+    const created = await RequestMessage.create({ requestId: request.id, sender: 'bva', authorId: req.user!.id, body }, { transaction })
+    request.changed('updatedAt', true)
+    await request.save({ transaction })
+    return { result: created, entry: { action: 'request.message.reply', tenantId: request.tenantId, entityType: 'client_request', entityId: request.id, metadata: { messageId: created.id } } }
+  })
+  void notifyAutomation('request.reply', { trackingCode: trackingCodeFor(request.id), tenantId: request.tenantId, name: request.name, email: request.email, message: body })
+  res.status(201).json({ message })
 }
 
 /** PATCH /api/admin/requests/:id  { status?, assignedTo? } */

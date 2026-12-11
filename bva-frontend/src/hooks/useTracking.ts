@@ -1,5 +1,5 @@
 import { signal } from '@angular/core'
-import { trackRequest, type TrackedRequest } from '../services/trackingService'
+import { sendTrackingMessage, trackRequest, type TrackedRequest } from '../services/trackingService'
 import { tracking as text } from '../content/es'
 import { useLocation } from './useRouter'
 
@@ -21,9 +21,15 @@ export function journeyStage(status: TrackedRequest['status']): number | null {
   return null
 }
 
+/** Estados en los que la solicitud ya no recibe mensajes (el backend responde 409). */
+export const isClosedRequest = (status: TrackedRequest['status']) => journeyStage(status) === null
+
+type ReplyStatus = 'idle' | 'sending' | 'sent' | 'error'
+
 /**
  * Consulta de seguimiento: código y correo (pueden venir ya escritos al llegar desde el
  * formulario), estado de la búsqueda y resultado. Si llegan los dos datos, busca sola.
+ * Con la solicitud abierta, la persona puede escribir un mensaje nuevo sobre ella.
  */
 export function useTracking() {
   const location = useLocation()
@@ -33,6 +39,28 @@ export function useTracking() {
   const status = signal<Status>('idle')
   const message = signal('')
   const result = signal<TrackedRequest | null>(null)
+  /** Código y correo con que se encontró la solicitud: los mensajes se envían con ellos. */
+  let found: { code: string; email: string } | null = null
+  const reply = signal('')
+  const replyStatus = signal<ReplyStatus>('idle')
+  const replyMessage = signal('')
+
+  const sendReply = async () => {
+    const body = reply().trim()
+    if (!found || !body || replyStatus() === 'sending') return
+    replyStatus.set('sending')
+    replyMessage.set('')
+    const answer = await sendTrackingMessage(found.code, found.email, body)
+    if (typeof answer === 'string') {
+      replyStatus.set('error')
+      replyMessage.set(text.thread.errors[answer])
+      return
+    }
+    result.set(answer)
+    reply.set('')
+    replyStatus.set('sent')
+    replyMessage.set(text.thread.sent)
+  }
 
   const search = async () => {
     if (!code().trim() || !email().trim()) {
@@ -43,10 +71,13 @@ export function useTracking() {
     status.set('searching')
     message.set('')
     try {
-      const found = await trackRequest(code(), email())
-      result.set(found)
-      status.set(found ? 'found' : 'notFound')
-      message.set(found ? '' : text.notFound)
+      const request = await trackRequest(code(), email())
+      result.set(request)
+      found = request ? { code: code(), email: email() } : null
+      replyStatus.set('idle')
+      replyMessage.set('')
+      status.set(request ? 'found' : 'notFound')
+      message.set(request ? '' : text.notFound)
     } catch {
       status.set('error')
       message.set(text.error)
@@ -61,6 +92,13 @@ export function useTracking() {
     status: status.asReadonly(),
     message: message.asReadonly(),
     result: result.asReadonly(),
+    reply,
+    replyStatus: replyStatus.asReadonly(),
+    replyMessage: replyMessage.asReadonly(),
+    sendReply: (event: Event) => {
+      event.preventDefault()
+      void sendReply()
+    },
     submit: (event: Event) => {
       event.preventDefault()
       void search()

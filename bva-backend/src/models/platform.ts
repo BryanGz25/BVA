@@ -108,6 +108,22 @@ export class RequestNote extends Model<InferAttributes<RequestNote>, InferCreati
   declare createdAt: CreationOptional<Date>
 }
 
+export const MESSAGE_SENDERS = ['client', 'bva'] as const
+
+/**
+ * Conversación visible con quien hizo la solicitud (a diferencia de RequestNote, que es interna).
+ * La persona escribe desde /seguimiento con su código y su correo; BVA responde desde el panel.
+ */
+export class RequestMessage extends Model<InferAttributes<RequestMessage>, InferCreationAttributes<RequestMessage>> {
+  declare id: CreationOptional<Id>
+  declare requestId: Id
+  declare sender: (typeof MESSAGE_SENDERS)[number]
+  /** Super administrador que respondió; null cuando escribe la persona. */
+  declare authorId: CreationOptional<Id | null>
+  declare body: string
+  declare createdAt: CreationOptional<Date>
+}
+
 /* ───────────── Agentes de inteligencia artificial ───────────── */
 
 export const AGENT_PROVIDERS = ['openai', 'anthropic', 'deepseek', 'n8n', 'other'] as const
@@ -222,6 +238,18 @@ export function initPlatform(sequelize: Sequelize): void {
       createdAt: DataTypes.DATE(3),
     },
     { sequelize, underscored: true, tableName: 'request_notes', updatedAt: false, indexes: [{ fields: ['request_id'] }] },
+  )
+
+  RequestMessage.init(
+    {
+      id: primaryKey,
+      requestId: foreignKey(),
+      sender: { type: DataTypes.ENUM(...MESSAGE_SENDERS), allowNull: false },
+      authorId: foreignKey(true),
+      body: { type: DataTypes.STRING(2000), allowNull: false },
+      createdAt: DataTypes.DATE(3),
+    },
+    { sequelize, underscored: true, tableName: 'request_messages', updatedAt: false, indexes: [{ fields: ['request_id', 'id'] }] },
   )
 
   AiAgent.init(
