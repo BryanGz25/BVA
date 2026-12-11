@@ -54,7 +54,7 @@ export async function getRequest(req: Request, res: Response): Promise<void> {
 
 /**
  * POST /api/admin/requests/:id/messages  { body } — respuesta de BVA que la persona ve en /seguimiento.
- * n8n recibe el aviso «request.reply» (para avisarle por correo, si el flujo lo maneja).
+ * n8n recibe el aviso «request.reply» y le manda a la persona un correo con el enlace a /seguimiento.
  */
 export async function addMessage(req: Request, res: Response): Promise<void> {
   const request = await findRequest(req.params.id)
@@ -65,7 +65,7 @@ export async function addMessage(req: Request, res: Response): Promise<void> {
     await request.save({ transaction })
     return { result: created, entry: { action: 'request.message.reply', tenantId: request.tenantId, entityType: 'client_request', entityId: request.id, metadata: { messageId: created.id } } }
   })
-  void notifyAutomation('request.reply', { trackingCode: trackingCodeFor(request.id), tenantId: request.tenantId, name: request.name, email: request.email, message: body })
+  void notifyAutomation('request.reply', { trackingCode: trackingCodeFor(request.id), tenantId: request.tenantId, name: request.name, email: request.email })
   res.status(201).json({ message })
 }
 

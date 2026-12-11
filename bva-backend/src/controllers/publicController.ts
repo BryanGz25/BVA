@@ -138,7 +138,7 @@ export async function addTrackedMessage(req: Request, res: Response): Promise<vo
       entry: { action: 'request.message.client', tenantId: request.tenantId, entityType: 'client_request', entityId: request.id, metadata: { messageId: created.id } },
     }
   })
-  void notifyAutomation('request.message', { trackingCode: trackingCodeFor(request.id), tenantId: request.tenantId, name: request.name, email: request.email, message: body })
+  void notifyAutomation('request.message', { trackingCode: trackingCodeFor(request.id), tenantId: request.tenantId, name: request.name })
   res.status(201).json(await trackedView(request))
 }
 

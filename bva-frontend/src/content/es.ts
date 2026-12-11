@@ -288,11 +288,11 @@ export const tracking = {
     original: 'Su solicitud',
     you: 'Usted',
     bva: 'Equipo BVA',
-    empty: 'Aún no le hemos respondido por aquí. Vuelva a consultar con su código y su correo para ver nuestra respuesta.',
+    empty: 'Aún no le hemos respondido por aquí. Cuando lo hagamos, le avisamos por correo.',
     label: 'Escribir un mensaje sobre esta solicitud',
     send: 'Enviar mensaje',
     sending: 'Enviando…',
-    sent: 'Mensaje enviado. Le responderemos por aquí: consulte de nuevo con su código cuando quiera.',
+    sent: 'Mensaje enviado. Le responderemos por aquí y le avisaremos por correo.',
     closed: 'Esta solicitud está cerrada y ya no recibe mensajes. Si necesita algo más, envíe una solicitud nueva.',
     errors: {
       closed: 'Esta solicitud se cerró. Envíe una solicitud nueva si necesita algo más.',

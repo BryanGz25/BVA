@@ -3,9 +3,9 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Entrada única de avisos de la API\nEs la URL de `N8N_WEBHOOK_URL` del backend.\n\n1. Verifica firma HMAC, vigencia (5 min) y que el aviso no esté repetido.\n2. Responde 200 de inmediato a la API.\n3. `request.created`: avisa al equipo con un resumen **sin el mensaje completo** del cliente.\n4. `tenant.registered` y `deletion.resolved`: los pasa al flujo de cuentas.\n\nEl registro oficial ya quedó en MySQL; n8n solo avisa.",
+        "content": "## Entrada única de avisos de la API\nEs la URL de `N8N_WEBHOOK_URL` del backend.\n\n1. Verifica firma HMAC, vigencia (5 min) y que el aviso no esté repetido.\n2. Responde 200 de inmediato a la API.\n3. `request.created`: avisa al equipo con un resumen **sin el mensaje completo** del cliente.\n4. `tenant.registered` y `deletion.resolved`: los pasa al flujo de cuentas.\n5. `request.message`: avisa al equipo que la persona escribió en /seguimiento (sin el mensaje).\n6. `request.reply`: avisa a la persona que tiene respuesta, con el enlace a /seguimiento (sin el contenido).\n\nEl registro oficial ya quedó en MySQL; n8n solo avisa.",
         "width": 560,
-        "height": 300
+        "height": 360
       },
       "id": "8e627b75-4b8c-4e42-90d0-245783479d6e",
       "name": "Nota bfcd48",
@@ -160,6 +160,50 @@
               },
               "renameOutput": true,
               "outputKey": "Cuentas"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "3c1f6a2e-7b84-4d0e-9a51-2f6c8e4b7d10",
+                    "leftValue": "={{ $(\"Verificar firma y datos\").first().json.duplicate ? \"\" : $(\"Verificar firma y datos\").first().json.event }}",
+                    "rightValue": "request.message",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Mensaje del cliente"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "8d2e4b6a-1c3f-4a5e-b7d9-0e2f4a6c8b21",
+                    "leftValue": "={{ $(\"Verificar firma y datos\").first().json.duplicate ? \"\" : $(\"Verificar firma y datos\").first().json.event }}",
+                    "rightValue": "request.reply",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Respuesta de BVA"
             }
           ]
         },
@@ -290,6 +334,124 @@
           "name": "SMTP BVA"
         }
       }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6b8d0f2a-4c6e-4a8b-9d0f-2a4c6e8a0b13",
+              "name": "codigo",
+              "type": "string",
+              "value": "={{ $(\"Verificar firma y datos\").first().json.data.trackingCode }}"
+            },
+            {
+              "id": "7c9e1a3b-5d7f-4b9c-8e1a-3b5d7f9b1c24",
+              "name": "nombre",
+              "type": "string",
+              "value": "={{ String($(\"Verificar firma y datos\").first().json.data.name || \"\").slice(0, 80) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5a7c9e1b-3d5f-4b7a-8c9e-1f3a5b7d9e02",
+      "name": "Preparar aviso de mensaje",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1200,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.BVA_MAIL_FROM }}",
+        "toEmail": "={{ $env.BVA_TEAM_EMAIL }}",
+        "subject": "=Mensaje nuevo en la solicitud {{ $json.codigo }}",
+        "emailFormat": "text",
+        "text": "=La persona escribió un mensaje nuevo en su solicitud desde la página de seguimiento.\n\nCódigo: {{ $json.codigo }}\nNombre: {{ $json.nombre }}\n\nEl mensaje y la conversación están en el panel /admin → Solicitudes. Respóndale desde ahí: la persona lo ve en /seguimiento con su código.",
+        "options": {}
+      },
+      "id": "9e1a3c5d-7f9b-4d1e-8a3c-5d7f9b1d3e46",
+      "name": "Avisar al equipo: mensaje del cliente",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1440,
+        240
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "CAMBIAR",
+          "name": "SMTP BVA"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1a3c5e7f-9b1d-4f3a-8c5e-7f9b1d3f5a68",
+              "name": "codigo",
+              "type": "string",
+              "value": "={{ $(\"Verificar firma y datos\").first().json.data.trackingCode }}"
+            },
+            {
+              "id": "2b4d6f8a-0c2e-4a4b-9d6f-8a0c2e4a6b79",
+              "name": "correo",
+              "type": "string",
+              "value": "={{ String($(\"Verificar firma y datos\").first().json.data.email || \"\").trim() }}"
+            },
+            {
+              "id": "3c5e7a9b-1d3f-4b5c-8e7a-9b1d3f5b7c80",
+              "name": "nombre",
+              "type": "string",
+              "value": "={{ String($(\"Verificar firma y datos\").first().json.data.name || \"\").split(\" \")[0].slice(0, 40) }}"
+            },
+            {
+              "id": "4d6f8b0c-2e4a-4c6d-9f8b-0c2e4a6c8d91",
+              "name": "enlace",
+              "type": "string",
+              "value": "={{ $env.BVA_SITE_URL ? $env.BVA_SITE_URL.replace(/\\/+$/, \"\") + \"/seguimiento/\" : \"la página Seguimiento de nuestro sitio\" }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0f2b4d6e-8a0c-4e2f-9b4d-6e8a0c2e4f57",
+      "name": "Preparar aviso al cliente",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1200,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.BVA_MAIL_FROM }}",
+        "toEmail": "={{ $json.correo }}",
+        "subject": "=Tiene una respuesta sobre su solicitud {{ $json.codigo }}",
+        "emailFormat": "text",
+        "text": "=Hola {{ $json.nombre }}:\n\nLe respondimos sobre su solicitud {{ $json.codigo }}.\n\nPara leer la respuesta y escribirnos de nuevo, entre a {{ $json.enlace }} con su código de seguimiento y el correo con que envió la solicitud.\n\nPor seguridad, este correo no incluye el contenido de la conversación.\n\nEquipo de BVA Business Solutions",
+        "options": {}
+      },
+      "id": "5e7a9c1d-3f5b-4d7e-8a9c-1d3f5b7d9ea2",
+      "name": "Avisar al cliente: respuesta de BVA",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1440,
+        400
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "CAMBIAR",
+          "name": "SMTP BVA"
+        }
+      }
     }
   ],
   "connections": {
@@ -378,6 +540,42 @@
         [
           {
             "node": "Pasar datos al flujo de cuentas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar aviso de mensaje",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar aviso al cliente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar aviso de mensaje": {
+      "main": [
+        [
+          {
+            "node": "Avisar al equipo: mensaje del cliente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar aviso al cliente": {
+      "main": [
+        [
+          {
+            "node": "Avisar al cliente: respuesta de BVA",
             "type": "main",
             "index": 0
           }
