@@ -3,6 +3,7 @@ import { useAction, useResource } from './useResource'
 import { fetchTenantOptions } from '../services/adminBillingService'
 import {
   addAdminNote,
+  replyAdminRequest,
   createCampaign,
   fetchAdminRequest,
   fetchAdminRequests,
@@ -33,11 +34,12 @@ export function useAdminRequests(initialStatus: () => string | undefined, tenant
   }
 }
 
-/** Una solicitud con sus notas internas de BVA: cambiar el estado y anotar. */
+/** Una solicitud con sus notas internas de BVA y la conversación con el cliente: estado, notas y respuestas. */
 export function useAdminRequest(id: () => Id, onChanged: () => void) {
   const detail = useResource((abort) => fetchAdminRequest(id(), abort))
   const action = useAction(adminLive.saveError)
   const note = signal('')
+  const reply = signal('')
 
   const setStatus = async (status: RequestStatus) => {
     if (await action.run(() => setAdminRequestStatus(id(), status), adminLive.saved)) {
@@ -52,7 +54,18 @@ export function useAdminRequest(id: () => Id, onChanged: () => void) {
       detail.reload()
     }
   }
-  return { detail, note, setNote: (v: string) => note.set(v), setStatus, addNote, state: action.state, busy: action.busy }
+  const sendReply = async () => {
+    if (!reply().trim()) return
+    if (await action.run(() => replyAdminRequest(id(), reply().trim()), adminLive.saved)) {
+      reply.set('')
+      detail.reload()
+      onChanged()
+    }
+  }
+  return {
+    detail, note, setNote: (v: string) => note.set(v), setStatus, addNote,
+    reply, setReply: (v: string) => reply.set(v), sendReply, state: action.state, busy: action.busy,
+  }
 }
 
 const EMPTY = { kind: 'promotion', title: '', discount: '', starts: '', ends: '', tenantId: '' }

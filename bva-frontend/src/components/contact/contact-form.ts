@@ -71,6 +71,13 @@ import { contact } from '../../content/es'
         </div>
       </form>
     }
+    <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/20 bg-white/10 p-4 text-white backdrop-blur-sm">
+      <div class="flex flex-col gap-0.5">
+        <span class="font-semibold">{{ text.trackTitle }}</span>
+        <span class="text-[0.85rem] text-white/80">{{ text.trackText }}</span>
+      </div>
+      <bva-button [to]="tracking" variant="secondary" [onDark]="true">{{ text.track }}</bva-button>
+    </div>
   `,
 })
 export class ContactForm {
@@ -78,6 +85,7 @@ export class ContactForm {
   protected readonly form = useContactForm()
   protected readonly privacy = PATHS.privacy
   protected readonly terms = PATHS.terms
+  protected readonly tracking = PATHS.tracking
   protected readonly email = SITE.email
   protected readonly purchase = isPurchase(this.form.offering)
 

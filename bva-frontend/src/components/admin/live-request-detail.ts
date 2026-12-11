@@ -1,14 +1,15 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core'
 import { PanelState } from '../panel/panel-state'
+import { LiveRequestThread } from './live-request-thread'
 import { BTN_MAIN, Feedback, InputField, SelectField, formatMoment } from './live-ui'
 import { useAdminRequest } from '../../hooks/useAdminCrm'
 import type { Id } from '../../services/adminTenantService'
 import { adminLive } from '../../content/es'
 
-/** Estado y notas internas de BVA de una solicitud. */
+/** Estado, conversación con el cliente y notas internas de BVA de una solicitud. */
 @Component({
   selector: 'bva-live-request-detail',
-  imports: [PanelState, Feedback, InputField, SelectField],
+  imports: [PanelState, Feedback, InputField, SelectField, LiveRequestThread],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
@@ -19,7 +20,16 @@ import { adminLive } from '../../content/es'
             @for (o of statuses; track o[0]) { <option [value]="o[0]">{{ o[1] }}</option> }
           </bva-select-field>
         </div>
-        <h3 class="text-sm font-semibold">{{ text.notes }}</h3>
+        <bva-live-request-thread
+          [original]="data.request.message"
+          [messages]="data.messages ?? []"
+          [trackingCode]="data.trackingCode"
+          [reply]="r.reply()"
+          [busy]="r.busy()"
+          (replyChange)="r.setReply($event)"
+          (send)="r.sendReply()"
+        />
+        <h3 class="mt-2 text-sm font-semibold">{{ text.notes }}</h3>
         @if (data.notes.length === 0) {
           <p class="text-dim">{{ text.noNotes }}</p>
         }

@@ -133,6 +133,12 @@ export function createAgentDataPort(
     },
 
     async createLead(lead) {
+      // La misma persona que vuelve a escribir (mismo teléfono) no se registra dos veces: se reutiliza
+      // el prospecto abierto. El teléfono verificado de WhatsApp llega siempre igual (+código y número).
+      if (lead.phone) {
+        const open = await Lead.findOne({ where: { tenantId, phone: lead.phone, status: { [Op.in]: OPEN_LEAD } }, attributes: ['id'] })
+        if (open) return { id: String(open.id) }
+      }
       const created = await Lead.create({
         tenantId,
         fullName: lead.fullName,

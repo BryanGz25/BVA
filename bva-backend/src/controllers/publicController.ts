@@ -1,11 +1,11 @@
 import type { Request, Response } from 'express'
 import { Tenant } from '../models/index.js'
-import { Campaign, ClientRequest, TenantModule } from '../models/platform.js'
+import { Campaign, ClientRequest, RequestMessage, TenantModule } from '../models/platform.js'
 import { audited } from '../utils/audit.js'
 import { assertCurrentLegal } from '../services/legalVersions.js'
 import { HttpError } from '../utils/httpError.js'
 import { skippedBody, validated } from '../middlewares/validateRequest.js'
-import type { publicRequestSchema, trackSchema } from '../validators/requests.js'
+import type { publicRequestSchema, trackMessageSchema, trackSchema } from '../validators/requests.js'
 import { idFromTrackingCode, trackingCodeFor } from '../utils/trackingCode.js'
 import { notifyAutomation } from '../utils/automation.js'
 import { recordRequestConsents } from '../services/consents.js'
@@ -103,19 +103,64 @@ export async function createRequest(req: Request, res: Response): Promise<void> 
  * POST /api/requests/track — seguimiento público de una solicitud con su código y el correo
  * con que se envió. Es POST para que el correo no quede en la URL ni en los registros.
  * Código falso, firma mala o correo distinto responden lo mismo (404) para no revelar nada.
- * Solo devuelve el estado y fechas: nunca notas internas, responsable ni datos de contacto.
+ * Devuelve el estado, las fechas, el mensaje de la persona y la conversación con BVA: nunca notas
+ * internas, responsable ni datos de contacto.
  */
 export async function trackRequest(_req: Request, res: Response): Promise<void> {
   const { code, email: address } = validated<typeof trackSchema>(res)
+  res.json(await trackedView(await findTracked(code, address)))
+}
+
+/** Máximo de mensajes que la persona puede dejar en una solicitud (frena el abuso del formulario). */
+export const CLIENT_MESSAGE_LIMIT = 30
+
+/** Estados en los que la conversación ya no recibe mensajes: se pide una solicitud nueva. */
+const CLOSED_STATUSES: readonly string[] = ['lost', 'closed']
+
+/**
+ * POST /api/requests/track/messages — la persona agrega un mensaje a su solicitud con el mismo
+ * código y correo del seguimiento. Llega al super administrador en el panel y a n8n.
+ */
+export async function addTrackedMessage(req: Request, res: Response): Promise<void> {
+  const { code, email: address, body } = validated<typeof trackMessageSchema>(res)
+  const request = await findTracked(code, address)
+  if (CLOSED_STATUSES.includes(request.status)) throw new HttpError(409, 'Esta solicitud está cerrada. Envíe una nueva si necesita algo más.')
+  const sent = await RequestMessage.count({ where: { requestId: request.id, sender: 'client' } })
+  if (sent >= CLIENT_MESSAGE_LIMIT) throw new HttpError(429, 'Llegó al máximo de mensajes de esta solicitud. Escríbanos por correo o WhatsApp.')
+
+  await audited(req, async (transaction) => {
+    const created = await RequestMessage.create({ requestId: request.id, sender: 'client', body }, { transaction })
+    // La solicitud sube en la bandeja: tiene novedades de la persona.
+    request.changed('updatedAt', true)
+    await request.save({ transaction })
+    return {
+      result: created,
+      entry: { action: 'request.message.client', tenantId: request.tenantId, entityType: 'client_request', entityId: request.id, metadata: { messageId: created.id } },
+    }
+  })
+  void notifyAutomation('request.message', { trackingCode: trackingCodeFor(request.id), tenantId: request.tenantId, name: request.name, email: request.email, message: body })
+  res.status(201).json(await trackedView(request))
+}
+
+/** La solicitud del código si el correo coincide; si no, 404 sin decir cuál de los dos falló. */
+async function findTracked(code: unknown, address: string): Promise<ClientRequest> {
   const id = idFromTrackingCode(code)
   const request = id ? await ClientRequest.findByPk(id) : null
   if (!request || request.email !== address) throw new HttpError(404, 'No encontramos una solicitud con ese código y correo')
-  res.json({
+  return request
+}
+
+/** Lo que ve la persona: su mensaje y la conversación con BVA, nunca notas internas ni quién respondió. */
+async function trackedView(request: ClientRequest) {
+  const messages = await RequestMessage.findAll({ where: { requestId: request.id }, order: [['id', 'ASC']] })
+  return {
     code: trackingCodeFor(request.id),
     type: request.type,
     status: request.status,
     offering: request.offering,
+    message: request.message,
+    messages: messages.map((m) => ({ id: m.id, sender: m.sender, body: m.body, createdAt: m.createdAt })),
     createdAt: request.createdAt,
     updatedAt: request.updatedAt,
-  })
+  }
 }

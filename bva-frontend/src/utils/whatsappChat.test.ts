@@ -1,5 +1,5 @@
-import { expect, it } from 'vitest'
-import { chatLabel, mergeMessages, phoneOfChat, waitsForPerson } from './whatsappChat'
+import { describe, expect, it } from 'vitest'
+import { chatFilterCounts, chatLabel, filterChats, mergeMessages, phoneOfChat, waitsForPerson } from './whatsappChat'
 import type { ChatMessage } from '../services/whatsappService'
 
 const msg = (id: string, extra: Partial<ChatMessage> = {}): ChatMessage =>
@@ -23,4 +23,17 @@ it('espera a una persona solo lo del cliente sin respuesta ni atención', () => 
   expect(waitsForPerson(msg('2', { status: 'review', handled: true }))).toBe(false)
   expect(waitsForPerson(msg('3', { status: 'sent' }))).toBe(false)
   expect(waitsForPerson(msg('4', { direction: 'out', status: 'disabled' }))).toBe(false)
+})
+
+describe('filtros de chats', () => {
+  const chat = (chatId: string, toAttend: number, sender: 'customer' | 'bot' | 'person' | 'phone') =>
+    ({ chatId, name: null, last: { text: 'x', direction: sender === 'customer' ? 'in' : 'out', sender, at: '2026-12-11T10:00:00Z' }, toAttend, botPaused: false }) as const
+  const chats = [chat('a', 2, 'customer'), chat('b', 0, 'bot'), chat('c', 0, 'person'), chat('d', 1, 'bot')]
+
+  it('separa lo que espera a una persona de lo que respondió la IA, sin cambiar el orden', () => {
+    expect(filterChats(chats, 'all').map((c) => c.chatId)).toEqual(['a', 'b', 'c', 'd'])
+    expect(filterChats(chats, 'person').map((c) => c.chatId)).toEqual(['a', 'd'])
+    expect(filterChats(chats, 'ai').map((c) => c.chatId)).toEqual(['b'])
+    expect(chatFilterCounts(chats)).toEqual({ all: 4, person: 2, ai: 1 })
+  })
 })

@@ -1,5 +1,5 @@
 import { Op, UniqueConstraintError } from 'sequelize'
-import { createWahaClient, receiveWahaWebhook, runWahaAutomation, type WahaAgentAccess, type WahaAutomationStore, type WahaInbox, type WahaIncomingMessage } from 'bva-agents'
+import { createWahaClient, receiveWahaWebhook, runWahaAutomation, WAHA_HOLDING_TEXT, type ChatTurn, type WahaAgentAccess, type WahaAutomationStore, type WahaInbox, type WahaIncomingMessage } from 'bva-agents'
 import type { WahaConfig } from '../config/waha.js'
 import { Agent, AgentLicense, AgentRun, Tenant } from '../models/index.js'
 import { TenantModule } from '../models/platform.js'
@@ -10,7 +10,7 @@ import { logger } from '../utils/logger.js'
 import { createAgentDataPort } from './agentDataPort.js'
 import { getLlmClient } from './agentService.js'
 import { isPlatformTenant } from './platformTenant.js'
-import { isBotPaused, isKnownOutgoing, recordOutgoing } from './wahaOutbox.js'
+import { isBotPaused, isKnownOutgoing, recordOutgoing, setBotPaused } from './wahaOutbox.js'
 
 /** Respuestas con IA por empresa y por minuto: un chat insistente no dispara el gasto. */
 export const WAHA_RUNS_PER_MINUTE = 20
@@ -57,6 +57,24 @@ const leaveForPerson = (message: WahaIncomingMessage) =>
 export const WAHA_MESSAGE_DAYS = 90
 /** Agente cuya licencia habilita las respuestas por WhatsApp. */
 const AGENT_CODE = 'atencion'
+/** Mensajes anteriores del chat que ve la IA, y hasta qué antigüedad (una conversación de hoy). */
+export const WAHA_HISTORY_MESSAGES = 10
+export const WAHA_HISTORY_MS = 24 * 3_600_000
+/** El aviso «una persona le responde en breve» se envía como mucho una vez en este lapso por chat. */
+export const WAHA_HOLDING_EVERY_MS = 6 * 3_600_000
+
+/**
+ * Herramientas del bot según los módulos de la empresa: el catálogo siempre; registrar prospectos y
+ * ver la ficha del cliente con el CRM; sus próximas citas con la agenda. Las de clientes solo
+ * responden por el número verificado del chat (lo asegura el agente, no la IA).
+ */
+export function wahaTools(modules: readonly string[]): string[] {
+  return [
+    'buscar_catalogo',
+    ...(modules.includes('crm') ? ['buscar_clientes', 'registrar_prospecto'] : []),
+    ...(modules.includes('appointments') ? ['citas_de_cliente'] : []),
+  ]
+}
 
 export type WahaSender = { sendText(message: { session: string; chatId: string; text: string }): Promise<unknown> }
 
@@ -130,14 +148,12 @@ async function authorize(config: WahaConfig, tenantId: string, session: string):
   if (!owner || String(owner.tenant.id) !== tenantId) return null
   const { tenant } = owner
   const now = new Date()
+  const modules = await TenantModule.enabledKeys(tenant.id)
   if (!isPlatformTenant(tenant)) {
-    const [modules, license] = await Promise.all([
-      TenantModule.enabledKeys(tenant.id),
-      AgentLicense.findOne({
-        where: { tenantId: tenant.id, ...AgentLicense.activeAt(now) },
-        include: [{ model: Agent, attributes: ['code'], where: { code: AGENT_CODE, isActive: true } }],
-      }),
-    ])
+    const license = await AgentLicense.findOne({
+      where: { tenantId: tenant.id, ...AgentLicense.activeAt(now) },
+      include: [{ model: Agent, attributes: ['code'], where: { code: AGENT_CODE, isActive: true } }],
+    })
     if (!modules.includes('ai_agents') || !license) return null
   }
   return {
@@ -150,7 +166,7 @@ async function authorize(config: WahaConfig, tenantId: string, session: string):
       data: createAgentDataPort(tenant.id, { timezone: tenant.timezone }),
     },
     role: WAHA_ROLES[owner.purpose],
-    allowedTools: ['buscar_catalogo'],
+    allowedTools: wahaTools(modules),
   }
 }
 
@@ -203,7 +219,12 @@ export function createWahaStore(config: WahaConfig): WahaAutomationStore {
           inputSummary: 'Consulta recibida por WhatsApp', result: result?.result ?? 'error',
           steps: result?.steps ?? 0, promptTokens: result?.usage.promptTokens ?? 0,
           completionTokens: result?.usage.completionTokens ?? 0, cacheHitTokens: result?.usage.cacheHitTokens ?? 0, durationMs,
-          output: null, error: result?.result === 'error' || !result ? 'No se pudo generar la respuesta de WhatsApp' : null,
+          // Sin la salida: trae datos del cliente y la bitácora dura más que los chats (que se borran a
+          // los 90 días). Lo que entendió la IA queda en el mensaje del chat (intent, botNote, suggestedReply).
+          output: null,
+          reviewReason: result?.reviewReason?.slice(0, 300) ?? null,
+          // El motivo real (cuota agotada, llave inválida…), no un mensaje genérico: así se diagnostica.
+          error: !result ? 'No se pudo generar la respuesta de WhatsApp' : result.result === 'error' ? result.error ?? 'No se pudo generar la respuesta de WhatsApp' : null,
         })
       } catch (error) {
         await releaseRun(reservation)
@@ -211,13 +232,38 @@ export function createWahaStore(config: WahaConfig): WahaAutomationStore {
       }
       if (!result || result.result === 'error') await releaseRun(reservation)
     },
+    async history(message) {
+      const current = await WahaMessage.findOne({ where: keyOf(message), attributes: ['id'] })
+      if (!current) return []
+      const rows = await WahaMessage.findAll({
+        where: { tenantId: message.tenantId, chatId: message.chatId, id: { [Op.lt]: current.id }, createdAt: { [Op.gt]: new Date(Date.now() - WAHA_HISTORY_MS) } },
+        order: [['id', 'DESC']],
+        limit: WAHA_HISTORY_MESSAGES,
+        attributes: ['direction', 'text'],
+      })
+      return rows.reverse().map((m): ChatTurn => ({ de: m.direction === 'in' ? 'cliente' : 'empresa', texto: m.text }))
+    },
+    async holdingAllowed(message) {
+      const recent = await WahaMessage.count({
+        where: { tenantId: message.tenantId, chatId: message.chatId, direction: 'out', sender: 'bot', text: WAHA_HOLDING_TEXT, createdAt: { [Op.gt]: new Date(Date.now() - WAHA_HOLDING_EVERY_MS) } },
+      })
+      return recent === 0
+    },
+    async handOff(message) {
+      await setBotPaused(message.tenantId, message.chatId, true, null)
+    },
     async claim(message) {
       // UPDATE condicional: de dos procesos a la vez, solo uno toma el mensaje.
       const [affected] = await WahaMessage.update({ status: 'processing' }, { where: { ...keyOf(message), status: 'pending' } })
       return affected === 1
     },
     async finish(message, outcome) {
-      await WahaMessage.update({ status: outcome.status }, { where: keyOf(message) })
+      await WahaMessage.update({
+        status: outcome.status,
+        intent: outcome.intent?.slice(0, 20) ?? null,
+        botNote: outcome.note?.slice(0, 300) ?? null,
+        suggestedReply: outcome.suggestion ?? null,
+      }, { where: keyOf(message) })
     },
   }
 }

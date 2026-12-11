@@ -164,6 +164,9 @@ export const contact = {
   sceneLabel: 'Botones de play en 3D flotando de fondo',
   directTitle: 'O escríbanos directo',
   form: {
+    trackTitle: '¿Ya nos envió una solicitud?',
+    trackText: 'Vea en qué va y escríbanos sobre ella con su código de seguimiento.',
+    track: 'Consultar el estado de mi solicitud',
     name: 'Nombre',
     email: 'Correo',
     whatsapp: 'WhatsApp (opcional)',
@@ -279,6 +282,24 @@ export const tracking = {
   helpEmail: '¿Perdió su código? Escríbanos al correo y se lo reenviamos.',
   whatsappMessage: 'Hola BVA, perdí mi código de seguimiento.',
   newRequest: 'Enviar una solicitud nueva',
+  thread: {
+    title: 'Conversación',
+    lead: 'Aquí ve lo que nos escribió y nuestras respuestas. Si necesita agregar algo, escríbalo abajo.',
+    original: 'Su solicitud',
+    you: 'Usted',
+    bva: 'Equipo BVA',
+    empty: 'Aún no le hemos respondido por aquí. Vuelva a consultar con su código y su correo para ver nuestra respuesta.',
+    label: 'Escribir un mensaje sobre esta solicitud',
+    send: 'Enviar mensaje',
+    sending: 'Enviando…',
+    sent: 'Mensaje enviado. Le responderemos por aquí: consulte de nuevo con su código cuando quiera.',
+    closed: 'Esta solicitud está cerrada y ya no recibe mensajes. Si necesita algo más, envíe una solicitud nueva.',
+    errors: {
+      closed: 'Esta solicitud se cerró. Envíe una solicitud nueva si necesita algo más.',
+      limit: 'No pudimos enviarlo: escribió muchas veces seguidas o llegó al máximo de mensajes. Inténtelo más tarde o escríbanos por correo.',
+      error: 'No pudimos enviar su mensaje. Revise su conexión e inténtelo de nuevo.',
+    },
+  },
 }
 
 /* ------------------------------------------------------------------ Recorrido guiado de los asistentes */
@@ -587,6 +608,14 @@ export const panel = {
       failed: 'No se pudo completar. Inténtelo de nuevo.',
       senders: { customer: 'Cliente', bot: '🤖 Bot', person: 'Equipo · panel', phone: 'Equipo · teléfono' },
       thread: (name: string) => `Conversación con ${name}`,
+      filters: { all: 'Todos', person: 'Necesitan una persona', ai: 'Respondidos por la IA' },
+      filtersLabel: 'Filtrar conversaciones',
+      noMatches: 'No hay chats en este filtro.',
+      /** Lo que entendió la IA que quiere el cliente. */
+      intents: { consulta: '💬 Consulta', cita: '📅 Cita', compra: '🛒 Compra', queja: '⚠️ Queja', otro: '💬 Otro' } as Record<string, string>,
+      aiNote: 'La IA lo dejó para una persona:',
+      suggestion: 'Respuesta sugerida por la IA',
+      useSuggestion: 'Usar esta respuesta',
     },
     rules: {
       title: 'Respuestas automáticas',
@@ -834,6 +863,8 @@ export const session = {
 }
 
 export const cta = {
+  trackQuestion: '¿Ya nos envió una solicitud?',
+  track: 'Consulte su estado aquí',
   title: '¿Listo para dejar de hacerlo a mano?',
   lead: 'Cuéntenos qué tarea le quita más tiempo y le decimos cómo automatizarla.',
   button: 'Hablemos',
@@ -4289,6 +4320,14 @@ export const adminLive = {
     noNotes: 'Sin notas todavía.',
     note: 'Nueva nota',
     addNote: 'Agregar nota',
+    thread: 'Conversación con el cliente',
+    threadHelp: 'El cliente ve estos mensajes en /seguimiento con su código. Las notas internas no las ve.',
+    noMessages: 'Sin mensajes todavía.',
+    fromClient: 'Cliente',
+    fromBva: 'BVA',
+    trackingCode: (code: string) => `Código de seguimiento: ${code}`,
+    replyLabel: 'Responder al cliente',
+    reply: 'Enviar respuesta',
     tenant: (id: string) => `Empresa ${id}`,
     bva: 'Web de BVA',
   },

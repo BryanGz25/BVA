@@ -9,7 +9,7 @@ import { Property, Booking, initTourism } from './tourism.js'
 import { Product, Order, OrderItem, InventoryLog, initCommerce } from './commerce.js'
 import { SuperAdmin, initSuperAdmin } from './SuperAdmin.js'
 import { Session, LoginAttempt, SecurityBlock, AuditLog, initSecurity } from './security.js'
-import { TenantModule, Campaign, ClientRequest, RequestNote, AiAgent, initPlatform } from './platform.js'
+import { TenantModule, Campaign, ClientRequest, RequestNote, RequestMessage, AiAgent, initPlatform } from './platform.js'
 import { DeletionRequest, initGovernance } from './governance.js'
 import { Agent, AgentLicense, AgentToken, AgentRun, initAgents } from './agents.js'
 import { Vehicle, Driver, Dispatch, DispatchStop, initLogistics } from './logistics.js'
@@ -31,7 +31,7 @@ import {
 export { Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment }
 export { Property, Booking, Product, Order, OrderItem, InventoryLog }
 export { SuperAdmin, Session, LoginAttempt, SecurityBlock, AuditLog }
-export { TenantModule, Campaign, ClientRequest, RequestNote, AiAgent }
+export { TenantModule, Campaign, ClientRequest, RequestNote, RequestMessage, AiAgent }
 export { DeletionRequest }
 export { Agent, AgentLicense, AgentToken, AgentRun }
 export { Vehicle, Driver, Dispatch, DispatchStop, Receivable }
@@ -180,6 +180,9 @@ export function initModels(connection: Sequelize) {
   ClientRequest.hasMany(RequestNote, { as: 'notes', foreignKey: 'requestId', ...restrict })
   RequestNote.belongsTo(ClientRequest, { foreignKey: 'requestId', ...restrict })
   RequestNote.belongsTo(SuperAdmin, { as: 'author', foreignKey: 'authorId', ...restrict })
+  ClientRequest.hasMany(RequestMessage, { as: 'messages', foreignKey: 'requestId', ...restrict })
+  RequestMessage.belongsTo(ClientRequest, { foreignKey: 'requestId', ...restrict })
+  RequestMessage.belongsTo(SuperAdmin, { as: 'author', foreignKey: 'authorId', ...restrict })
   ClientRequest.belongsTo(SuperAdmin, { as: 'assignee', foreignKey: 'assignedTo', ...restrict })
   Campaign.belongsTo(SuperAdmin, { foreignKey: 'createdBy', ...restrict })
   AiAgent.belongsTo(SuperAdmin, { foreignKey: 'createdBy', ...restrict })
@@ -232,7 +235,7 @@ export function initModels(connection: Sequelize) {
 
   return {
     Tenant, User, Subscription, Customer, Lead, Service, Staff, Appointment, Property, Booking, Product, Order, OrderItem, InventoryLog,
-    SuperAdmin, Session, LoginAttempt, SecurityBlock, AuditLog, TenantModule, Campaign, ClientRequest, RequestNote, AiAgent,
+    SuperAdmin, Session, LoginAttempt, SecurityBlock, AuditLog, TenantModule, Campaign, ClientRequest, RequestNote, RequestMessage, AiAgent,
     DeletionRequest, Agent, AgentLicense, AgentToken, AgentRun, Vehicle, Driver, Dispatch, DispatchStop, Receivable,
     Consent, PasswordResetToken, LoginChallenge, OauthFlow, MfaRecoveryCode, RequestAssignment, TenantRequestNote,
     WahaRule, WahaMessage, WahaSession, WahaChat, SubscriptionPayment, PlatformNote, LegalDocument, ReceivedInvoice, SocialPost, StoredFile,
