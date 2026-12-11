@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, viewChild } from '@angular/core'
 import { PreviewSite } from '../clientSite/preview-site'
 import { BrowserWindow } from '../ui/browser-window'
+import { BrandLoader } from '../ui/brand-loader'
 import { usePreviewFocus } from '../../hooks/usePreviewFocus'
 import { siteFromDraft } from '../../utils/siteModel'
 import { blankPreview } from '../../content/es'
@@ -23,7 +24,7 @@ const { frame, steps, publish: publishText } = blankPreview
  */
 @Component({
   selector: 'bva-preview-frame',
-  imports: [PreviewSite, BrowserWindow],
+  imports: [PreviewSite, BrowserWindow, BrandLoader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex h-full min-h-0 flex-col gap-3' },
   template: `
@@ -49,7 +50,7 @@ const { frame, steps, publish: publishText } = blankPreview
         @if (publish() === 'publishing') {
           <div class="absolute inset-0 z-30 grid animate-[fade-in_200ms_ease-out_both] place-items-center bg-[rgba(255,255,255,0.86)] backdrop-blur-[2px]">
             <div class="flex flex-col items-center gap-4 px-6 text-center">
-              <span aria-hidden="true" class="size-10 animate-spin-slow rounded-full border-[3px] border-line border-t-blue"></span>
+              <bva-brand-loader size="lg" />
               <span class="font-semibold text-ink">{{ publishText.stages[stage()] }}</span>
             </div>
           </div>

@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core'
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core'
 import { Skeleton } from '../components/ui/skeleton'
+import { AgentDemo } from '../components/agents/agent-demo'
+import { scrollToTarget } from '../utils/scrollToTarget'
 import { RouterLink } from '@angular/router'
 import { WizardHero } from '../components/layout/wizard-hero'
 import { SectionHeading } from '../components/ui/section-heading'
@@ -27,7 +29,7 @@ const SECTORS: { id: SectorFilter; label: string }[] = [
 /** /servicios/agentes: membresía de agentes de IA, catálogo por sector, paquetes y uso responsable. */
 @Component({
   selector: 'bva-agents-page',
-  imports: [RouterLink, WizardHero, SectionHeading, AgentCard, AgentPacks, SavingsCalculator, ReachUs, TourOffer, GuidedTour, FilterChips, Skeleton],
+  imports: [RouterLink, WizardHero, SectionHeading, AgentCard, AgentPacks, SavingsCalculator, ReachUs, TourOffer, GuidedTour, FilterChips, Skeleton, AgentDemo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
@@ -59,9 +61,17 @@ const SECTORS: { id: SectorFilter; label: string }[] = [
           <h2 class="text-[1.5rem]">{{ text.catalogTitle }}</h2>
           <ul data-tour="catalogo" class="m-0 grid list-none grid-cols-3 gap-grid p-0 max-[1100px]:grid-cols-2 max-sm:grid-cols-1">
             @for (agent of catalog.list(); track agent.id) {
-              <bva-agent-card [agent]="agent" (want)="catalog.want($event)" />
+              <bva-agent-card [agent]="agent" (want)="catalog.want($event)" (preview)="showDemo($event)" />
             }
           </ul>
+        </div>
+
+        <div id="vista-previa" class="scroll-mt-24">
+          @defer (on viewport; hydrate on viewport) {
+            <div><bva-agent-demo [agent]="demoAgent()" (agentChange)="demoAgent.set($event)" /></div>
+          } @placeholder {
+            <div role="status" aria-busy="true" class="skeleton h-180 rounded-lg"><span class="sr-only">{{ loadingText }}</span></div>
+          }
         </div>
 
         <div data-tour="paquetes" class="flex flex-col gap-4">
@@ -103,10 +113,16 @@ export class AgentsPage {
   protected readonly pages = pages
   protected readonly paths = PATHS
   protected readonly sectors = SECTORS
+  protected readonly demoAgent = signal('atencion')
   protected readonly catalog = useAgentsCatalog()
   protected readonly guided = useGuidedTour(tour.agents, 'bva:tour:agentes')
   constructor() {
     usePageMeta({ title: pages.agents.title, description: pages.agents.description })
+  }
+  /** «Ver cómo funciona» en una tarjeta: elige ese agente y baja a la vista previa. */
+  protected showDemo(id: string) {
+    this.demoAgent.set(id)
+    scrollToTarget('vista-previa')
   }
   protected setSector(id: string) {
     this.catalog.setSector(id as SectorFilter)

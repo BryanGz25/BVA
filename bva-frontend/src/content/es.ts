@@ -1035,6 +1035,7 @@ export const layout = {
   whatsappLink: (number: string) => `WhatsApp ${number}`,
   whatsappButton: 'Escríbanos por WhatsApp (se abre en otra pestaña)',
   loadingSection: 'Cargando esta sección…',
+  loading: 'Cargando',
 }
 
 /** Pantalla que reemplaza a una página cuando falla (ErrorBoundary). */
@@ -5232,5 +5233,242 @@ export const billing = {
     } as Record<string, string>,
     paypalFailed: 'No se pudo iniciar el pago con PayPal. Inténtelo de nuevo o escríbanos.',
     payMessage: (company: string) => `Hola BVA, soy de ${company} y quiero ponerme al día con el pago.`,
+  },
+}
+
+/** Datos del negocio de ejemplo que usan las demostraciones de agentes (salen de blankPreview.templates). */
+export type DemoBusiness = { name: string; items: readonly { name: string; price: string }[]; hours: string; address: string }
+const item = (b: DemoBusiness, i: number) => b.items[i % b.items.length] ?? { name: 'Servicio', price: '₡10 000' }
+
+/**
+ * Vista previa de los agentes en /servicios/agentes: qué recibe cada uno, qué consulta y qué entrega,
+ * con los negocios de la galería. Es una simulación con datos de ejemplo: no llama a la IA ni gasta
+ * ejecuciones. Probarlo de verdad pide una cuenta.
+ */
+export const agentDemo = {
+  eyebrow: 'Vista previa',
+  title: 'Véalos trabajar antes de contratarlos',
+  lead: 'Elija un agente y un negocio de ejemplo. Verá qué le llega, qué revisa en los datos y qué le entrega, paso a paso.',
+  agentLabel: 'Agente',
+  businessLabel: 'Negocio de ejemplo',
+  simulated: 'Simulación con datos de ejemplo · no usa IA ni gasta ejecuciones',
+  sitePanel: 'Página del negocio',
+  seeSite: 'Ver la página completa',
+  runPanel: 'Lo que hace el agente',
+  inputTitle: 'Le llega',
+  stepsTitle: 'Revisa',
+  outputTitle: 'Entrega',
+  working: 'Trabajando…',
+  replay: 'Ver de nuevo',
+  status: { ok: 'Listo para usar', revisar: 'Queda para que una persona lo apruebe' },
+  statusHint: {
+    ok: 'El agente revisó sus propios datos antes de entregar.',
+    revisar: 'Por seguridad, esto no sale sin que alguien de su equipo lo vea.',
+  },
+  triggers: {
+    cliente: 'Un cliente escribe por WhatsApp',
+    equipo: 'Alguien de su equipo pregunta en el panel',
+    programado: 'Se ejecuta solo, todos los días',
+    correo: 'Llega un correo al buzón de facturas',
+  },
+  try: {
+    title: '¿Quiere probarlo con su negocio?',
+    lead: 'Las pruebas reales usan inteligencia artificial, así que se hacen desde una cuenta: así nadie gasta ejecuciones sin necesidad. La prueba gratuita incluye ejecuciones para cada agente.',
+    register: 'Crear mi cuenta gratis',
+    login: 'Ya tengo cuenta',
+    panel: 'Probarlo en mi panel',
+    panelLead: 'Ya tiene una sesión abierta: pruébelo con los datos de su empresa en la pestaña Agentes.',
+  },
+  preview: 'Ver cómo funciona',
+  scripts: {
+    atencion: (b: DemoBusiness) => ({
+      trigger: 'cliente' as const,
+      input: `Hola, ¿cuánto cuesta ${item(b, 0).name.toLowerCase()}? ¿Atienden el sábado?`,
+      steps: [
+        { tool: 'buscar_catalogo', label: 'Busca el precio en su catálogo', result: `${item(b, 0).name}: ${item(b, 0).price}` },
+        { tool: 'registrar_prospecto', label: 'Guarda el contacto en su CRM', result: 'Prospecto nuevo, canal WhatsApp' },
+      ],
+      output: [
+        `¡Hola! ${item(b, 0).name} cuesta ${item(b, 0).price}.`,
+        `Atendemos ${b.hours.charAt(0).toLowerCase()}${b.hours.slice(1).replace(/\.$/, '')}.`,
+        '¿Le aparto un espacio? Solo necesito su nombre.',
+      ],
+      status: 'ok' as const,
+    }),
+    rag: (b: DemoBusiness) => ({
+      trigger: 'equipo' as const,
+      input: `¿Qué tenemos parecido a ${item(b, 1).name.toLowerCase()} y en cuánto sale?`,
+      steps: [{ tool: 'buscar_catalogo', label: 'Busca en el catálogo de la empresa', result: `${b.items.length} productos o servicios encontrados` }],
+      output: [
+        `${item(b, 1).name}: ${item(b, 1).price}.`,
+        `También: ${item(b, 2).name} (${item(b, 2).price}).`,
+        `Fuente: catálogo de ${b.name}. Si algo no está ahí, el agente lo dice en vez de inventarlo.`,
+      ],
+      status: 'ok' as const,
+    }),
+    citas: (b: DemoBusiness) => ({
+      trigger: 'programado' as const,
+      input: 'Preparar los recordatorios de las citas de mañana.',
+      steps: [{ tool: 'citas_del_dia', label: 'Revisa la agenda de mañana', result: '4 citas, 1 sin teléfono' }],
+      output: [
+        `María Rojas · 9:00 a. m. · ${item(b, 0).name}: «Le esperamos mañana en ${b.name}».`,
+        `Andrés Solano · 11:30 a. m. · ${item(b, 1).name}: recordatorio listo.`,
+        'Paola Jiménez · 2:00 p. m.: recordatorio listo.',
+        'Karla Vargas · 4:00 p. m.: no tiene teléfono, avisar desde recepción.',
+      ],
+      status: 'revisar' as const,
+    }),
+    reservas: (b: DemoBusiness) => ({
+      trigger: 'programado' as const,
+      input: 'Revisar la ocupación y el clima del fin de semana.',
+      steps: [
+        { tool: 'ocupacion', label: 'Revisa la ocupación', result: 'Sábado 92 %, domingo 58 %' },
+        { tool: 'clima', label: 'Consulta el pronóstico', result: 'Domingo: lluvia después de las 2:00 p. m.' },
+      ],
+      output: [
+        'Sábado casi lleno: mantenga la tarifa y abra lista de espera.',
+        `Domingo: ofrezca ${item(b, 1).name.toLowerCase()} en la mañana, antes de la lluvia.`,
+        'Sugerencia: promoción para el domingo por la tarde en redes.',
+      ],
+      status: 'ok' as const,
+    }),
+    ventas: (b: DemoBusiness) => ({
+      trigger: 'programado' as const,
+      input: 'Dar seguimiento a los prospectos que dejaron de responder.',
+      steps: [
+        { tool: 'prospectos_estancados', label: 'Busca prospectos sin respuesta', result: '3 sin contestar hace más de 7 días' },
+        { tool: 'buscar_catalogo', label: 'Revisa qué les interesaba', result: `${item(b, 0).name}, ${item(b, 2).name}` },
+      ],
+      output: [
+        `Luis Mora: «¿Pudo ver la propuesta de ${item(b, 0).name.toLowerCase()}? Con gusto le aclaro dudas».`,
+        `Sofía Campos: recordarle ${item(b, 2).name.toLowerCase()} (${item(b, 2).price}).`,
+        'Javier Ruiz: pasar a «perdido» si no responde esta semana.',
+      ],
+      status: 'ok' as const,
+    }),
+    cobros: () => ({
+      trigger: 'programado' as const,
+      input: 'Preparar los recordatorios de pago de la semana.',
+      steps: [
+        { tool: 'cuentas_por_cobrar', label: 'Revisa las cuentas por cobrar', result: '5 facturas vencidas · ₡412 000' },
+        { tool: 'tipo_cambio', label: 'Consulta el tipo de cambio', result: 'Referencia del BCCR del día' },
+      ],
+      output: [
+        'Tres clientes con 5 a 10 días de atraso: recordatorio amable.',
+        'Ferretería Sol, 35 días: tono firme y propuesta de pago en dos partes.',
+        'Total por cobrar calculado en código, no por la IA: ₡412 000.',
+      ],
+      status: 'revisar' as const,
+    }),
+    inventario: (b: DemoBusiness) => ({
+      trigger: 'programado' as const,
+      input: 'Revisar qué se va a acabar esta semana.',
+      steps: [{ tool: 'movimiento_inventario', label: 'Revisa ventas y existencias', result: '28 días de movimiento analizados' }],
+      output: [
+        `${item(b, 2).name}: se acaba en 2 días. Pida 80 unidades hoy.`,
+        `${item(b, 0).name}: alcanza para 18 días.`,
+        `${item(b, 1).name}: se vende poco; no conviene reponer todavía.`,
+      ],
+      status: 'revisar' as const,
+    }),
+    logistica: () => ({
+      trigger: 'programado' as const,
+      input: 'Armar las rutas de entrega de hoy.',
+      steps: [
+        { tool: 'despachos_del_dia', label: 'Revisa los pedidos por entregar', result: '14 entregas con horario' },
+        { tool: 'flota', label: 'Revisa los vehículos', result: '3 vehículos, capacidad suficiente' },
+        { tool: 'clima', label: 'Consulta el pronóstico', result: 'Lluvia en Cartago a las 3:00 p. m.' },
+      ],
+      output: [
+        'Ruta 1 · San José centro: 6 entregas, sale 8:00 a. m.',
+        'Ruta 2 · Heredia: 5 entregas, sale 8:30 a. m.',
+        'Ruta 3 · Cartago: 3 entregas, antes de la 1:00 p. m. por la lluvia.',
+      ],
+      status: 'ok' as const,
+    }),
+    facturas: () => ({
+      trigger: 'correo' as const,
+      input: 'Factura electrónica de un proveedor (XML de Hacienda).',
+      steps: [{ tool: 'tipo_cambio', label: 'Convierte la moneda si viene en dólares', result: 'Venía en colones: no hace falta' }],
+      output: [
+        'Proveedor: Distribuidora Central S. A. · factura 00100001010000004512.',
+        'Subtotal ₡88 500 · IVA 13 % ₡11 505 · total ₡100 005.',
+        'Los montos cuadran: queda en facturas recibidas.',
+      ],
+      status: 'ok' as const,
+    }),
+    contable: () => ({
+      trigger: 'equipo' as const,
+      input: '¿Cómo cerró el mes y cuánto IVA debemos?',
+      steps: [
+        { tool: 'resumen_ventas', label: 'Suma las ventas del mes', result: 'Noviembre: ₡3 480 000' },
+        { tool: 'tipo_cambio', label: 'Convierte las ventas en dólares', result: 'Al tipo de cambio del BCCR' },
+      ],
+      output: [
+        'Ventas del mes: ₡3 480 000 (+8 % frente a octubre).',
+        'IVA por declarar (el de sus ventas menos el de sus compras): ₡400 354.',
+        'Alerta: 2 gastos sin factura electrónica de respaldo.',
+      ],
+      status: 'revisar' as const,
+    }),
+    analista: (b: DemoBusiness) => ({
+      trigger: 'equipo' as const,
+      input: '¿Cómo nos fue este mes?',
+      steps: [
+        { tool: 'resumen_ventas', label: 'Revisa las ventas', result: '+12 % frente al mes pasado' },
+        { tool: 'embudo_prospectos', label: 'Revisa el embudo de prospectos', result: '38 % se convierten en clientes' },
+        { tool: 'resumen_citas', label: 'Revisa las citas', result: '9 % no se presentaron' },
+      ],
+      output: [
+        `Lo que más se vendió: ${item(b, 0).name}.`,
+        'Las ventas subieron 12 %; los sábados son el mejor día.',
+        'Recomendación: recordatorio el día antes para bajar las ausencias.',
+      ],
+      status: 'ok' as const,
+    }),
+    rrhh: () => ({
+      trigger: 'equipo' as const,
+      input: '¿Cuántas vacaciones le quedan a cada persona y cuánto es el aguinaldo?',
+      steps: [{ tool: 'listar_personal', label: 'Revisa el personal', result: '6 personas en planilla' }],
+      output: [
+        'Ana Quesada: 6 días de vacaciones disponibles.',
+        'Aguinaldo estimado de diciembre: ₡1 920 000 en total.',
+        'Es una guía según el Código de Trabajo; un caso con despido pide abogado.',
+      ],
+      status: 'revisar' as const,
+    }),
+    cumplimiento: () => ({
+      trigger: 'programado' as const,
+      input: 'Revisión mensual de accesos y datos personales.',
+      steps: [{ tool: 'resumen_bitacora', label: 'Revisa la bitácora del mes', result: '214 movimientos en 30 días' }],
+      output: [
+        'Consentimientos de clientes: al día (Ley 8968).',
+        'Un usuario administrador no entra hace 60 días: conviene quitarle el acceso.',
+        'Sin descargas masivas de datos fuera de horario.',
+      ],
+      status: 'ok' as const,
+    }),
+    redes: (b: DemoBusiness) => ({
+      trigger: 'equipo' as const,
+      input: 'Ideas de publicaciones para esta semana.',
+      steps: [{ tool: 'buscar_catalogo', label: 'Revisa qué ofrece el negocio', result: `${b.items.length} productos o servicios` }],
+      output: [
+        `Lunes: «Empiece la semana con ${item(b, 0).name.toLowerCase()}» + foto del local.`,
+        `Miércoles: ${item(b, 1).name} a ${item(b, 1).price}, con llamada a escribir por WhatsApp.`,
+        `Viernes: detrás de escena del equipo de ${b.name}.`,
+      ],
+      status: 'revisar' as const,
+    }),
+    multimedia: (b: DemoBusiness) => ({
+      trigger: 'equipo' as const,
+      input: `Guion de un video corto para ${item(b, 0).name.toLowerCase()}.`,
+      steps: [{ tool: 'buscar_catalogo', label: 'Revisa el producto o servicio', result: `${item(b, 0).name}: ${item(b, 0).price}` }],
+      output: [
+        'Toma 1 (0–3 s): primer plano, con el nombre en pantalla.',
+        `Toma 2 (3–10 s): cómo se prepara o se hace, en ${b.address}.`,
+        `Cierre (10–15 s): «${item(b, 0).price}. Escríbanos por WhatsApp».`,
+      ],
+      status: 'revisar' as const,
+    }),
   },
 }

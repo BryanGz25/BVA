@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core'
-import { agents } from '../../content/es'
+import { agentDemo, agents } from '../../content/es'
 import { formatColones } from '../../utils/pricing'
 import type { AgentOffer } from '../../config/agents'
 
@@ -30,7 +30,10 @@ type ItemId = keyof typeof agents.items
           <span class="font-display text-[1.2rem] font-bold">{{ price() }} <span class="text-[0.8rem] font-normal text-muted">{{ text.perMonth }}</span></span>
           <span class="text-[0.75rem] text-muted">{{ runs() }}</span>
         </div>
-        <button type="button" (click)="want.emit(item().name)" class="min-h-10 cursor-pointer rounded-md border border-ink px-3 text-[0.85rem] font-semibold hover:bg-ink hover:text-white">{{ text.want }}</button>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" (click)="preview.emit(agent().id)" class="min-h-10 cursor-pointer rounded-md px-3 text-[0.85rem] font-semibold text-blue-strong hover:bg-blue/8">{{ previewText }}</button>
+          <button type="button" (click)="want.emit(item().name)" class="min-h-10 cursor-pointer rounded-md border border-ink px-3 text-[0.85rem] font-semibold hover:bg-ink hover:text-white">{{ text.want }}</button>
+        </div>
       </div>
     </li>
   `,
@@ -38,6 +41,9 @@ type ItemId = keyof typeof agents.items
 export class AgentCard {
   readonly agent = input.required<AgentOffer>()
   readonly want = output<string>()
+  /** «Ver cómo funciona»: lleva a la vista previa con este agente. */
+  readonly preview = output<string>()
+  protected readonly previewText = agentDemo.preview
   protected readonly text = agents
   protected readonly item = computed(() => agents.items[this.agent().id as ItemId])
   protected readonly price = computed(() => formatColones(this.agent().monthly))

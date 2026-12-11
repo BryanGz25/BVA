@@ -19,9 +19,12 @@ export type Gift = { left: number; box: string; ribbon: string; size: number; de
 
 /**
  * Segundo en que el trineo (su saco) pasa sobre una columna `left` (% del ancho). El trineo entra
- * desde fuera de la pantalla, así que la cuenta empieza un poco antes del borde izquierdo.
+ * desde fuera de la pantalla: con los doce renos mide cerca del 39 % del ancho (520 px en 1366 px)
+ * y el saco va en el primer 15 %, así que la cuenta empieza a −33 % y recorre 139 % del ancho.
  */
-export const passTime = (left: number) => SANTA.START + (SANTA.FLIGHT * (left + 14)) / 118
+export const ENTRY = 33
+export const SPAN = 139
+export const passTime = (left: number) => SANTA.START + (SANTA.FLIGHT * (left + ENTRY)) / SPAN
 
 const GIFTS: readonly Omit<Gift, 'delay'>[] = [
   { left: 10, box: '#D7262E', ribbon: '#F6C445', size: 28, mobile: true },

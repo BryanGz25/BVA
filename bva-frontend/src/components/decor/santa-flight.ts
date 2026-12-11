@@ -3,7 +3,7 @@ import { SantaSleigh } from './santa-sleigh'
 import { SANTA, SANTA_GIFTS } from '../../config/santaFlight'
 
 /**
- * Navidad: cada 45 s Santa cruza la parte alta de la pantalla con sus renos y va soltando regalos
+ * Navidad: cada 45 s Santa cruza la parte alta de la pantalla con sus doce renos y va soltando regalos
  * que caen girando. Es solo CSS (config/santaFlight.ts explica cómo se sincroniza); va dentro de la
  * capa de partículas, así que no se puede tocar, los lectores de pantalla lo ignoran y con
  * «reducir movimiento» no aparece.
@@ -15,7 +15,7 @@ import { SANTA, SANTA_GIFTS } from '../../config/santaFlight'
   host: { class: 'contents' },
   template: `
     <div
-      class="absolute top-[calc(var(--spacing-header)+3.5rem)] left-0 w-[170px] animate-santa-fly opacity-0 sm:w-[340px]"
+      class="absolute top-[calc(var(--spacing-header)+3.5rem)] left-0 w-[240px] animate-santa-fly opacity-0 sm:w-[520px]"
       [style.animation-delay.s]="santa.START"
       [style.animation-duration.s]="santa.CYCLE"
     >

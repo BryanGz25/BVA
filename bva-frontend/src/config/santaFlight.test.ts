@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SANTA, SANTA_GIFTS, passTime } from './santaFlight'
+import { ENTRY, SANTA, SANTA_GIFTS, SPAN, passTime } from './santaFlight'
 
 describe('santaFlight', () => {
   it('el cruce ocupa el 20 % del ciclo, como dicen los keyframes de styles.css', () => {
@@ -11,7 +11,7 @@ describe('santaFlight', () => {
     expect(delays).toEqual([...delays].sort((a, b) => a - b))
     expect(delays[0]).toBeGreaterThan(SANTA.START)
     expect(delays.at(-1)).toBeLessThan(SANTA.START + SANTA.FLIGHT)
-    expect(passTime(50)).toBeCloseTo(SANTA.START + SANTA.FLIGHT * (64 / 118))
+    expect(passTime(50)).toBeCloseTo(SANTA.START + SANTA.FLIGHT * ((50 + ENTRY) / SPAN))
   })
 
   it('en el celular cae la mitad', () => {
