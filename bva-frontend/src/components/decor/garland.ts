@@ -17,7 +17,7 @@ let nextId = 0
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
-    <svg aria-hidden="true" width="100%" [attr.height]="decor().height" class="block overflow-hidden drop-shadow-[0_3px_3px_rgb(0_0_0/0.28)]">
+    <svg aria-hidden="true" width="100%" [attr.height]="decor().height * scale()" class="block overflow-hidden drop-shadow-[0_3px_3px_rgb(0_0_0/0.28)]">
       <defs>
         @for (t of decor().tones; track $index) {
           <radialGradient [attr.id]="gid + '-glass-' + $index" cx="0.36" cy="0.3" r="0.8">
@@ -65,15 +65,19 @@ let nextId = 0
           }
         </g>
       </defs>
-      @for (x of segment().copies; track x) {
-        <use [attr.href]="'#' + gid + '-tramo'" [attr.x]="x" />
-      }
+      <g [attr.transform]="'scale(' + scale() + ')'">
+        @for (x of segment().copies; track x) {
+          <use [attr.href]="'#' + gid + '-tramo'" [attr.x]="x" />
+        }
+      </g>
     </svg>
   `,
 })
 export class Garland {
   /** Estilo de la festividad (config/seasonalDecor). */
   readonly decor = input.required<SeasonStyle>()
+  /** Tamaño del dibujo (1 = el de la festividad). Bajo el menú va más pequeña para no tocar los títulos. */
+  readonly scale = input(1)
   /** Prefijo único de los degradados: dos guirnaldas en la misma página no se mezclan. */
   protected readonly gid = `guirnalda-${nextId++}`
   protected readonly flag = FLAG_PATH

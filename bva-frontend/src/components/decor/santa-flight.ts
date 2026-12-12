@@ -15,7 +15,7 @@ import { SANTA, SANTA_GIFTS } from '../../config/santaFlight'
   host: { class: 'contents' },
   template: `
     <div
-      class="absolute top-[calc(var(--spacing-header)+3.5rem)] left-0 w-[240px] animate-santa-fly opacity-0 sm:w-[520px]"
+      class="absolute top-[calc(var(--spacing-header)+0.25rem)] left-0 w-[240px] animate-santa-fly opacity-0 sm:w-[380px]"
       [style.animation-delay.s]="santa.START"
       [style.animation-duration.s]="santa.CYCLE"
     >
@@ -25,7 +25,7 @@ import { SANTA, SANTA_GIFTS } from '../../config/santaFlight'
     </div>
     @for (g of gifts; track g.left) {
       <span
-        [class]="'absolute top-[calc(var(--spacing-header)+6rem)] animate-gift-drop opacity-0 sm:top-[calc(var(--spacing-header)+8.5rem)] ' + (g.mobile ? '' : 'max-sm:hidden')"
+        [class]="'absolute top-[calc(var(--spacing-header)+1.5rem)] animate-gift-drop opacity-0 sm:top-[calc(var(--spacing-header)+2.5rem)] ' + (g.mobile ? '' : 'max-sm:hidden')"
         [style.left.%]="g.left"
         [style.animation-delay.s]="g.delay"
         [style.animation-duration.s]="santa.CYCLE"

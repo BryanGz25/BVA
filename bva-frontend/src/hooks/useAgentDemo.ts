@@ -3,7 +3,7 @@ import { DEMO_TIMING, type DemoBusinessId } from '../config/agentDemos'
 import { useReducedMotion } from '../context/motion'
 import { IS_BROWSER } from '../utils/browser'
 import { useSessionHint } from './useSessionHint'
-import { defaultBusiness, demoScript, demoSite, demoTotal } from '../utils/agentDemo'
+import { defaultBusiness, demoPage, demoScript, demoSite, demoTotal } from '../utils/agentDemo'
 
 /**
  * Vista previa de un agente: el negocio de ejemplo (cambia al del agente cuando se elige otro) y la
@@ -15,6 +15,7 @@ export function useAgentDemo(agent: () => string) {
   const session = useSessionHint()
   const business = linkedSignal<string, DemoBusinessId>({ source: agent, computation: (id) => defaultBusiness(id) })
   const site = computed(() => demoSite(business()))
+  const page = computed(() => demoPage(business()))
   const script = computed(() => demoScript(agent(), business()))
   const total = computed(() => {
     const s = script()
@@ -57,6 +58,7 @@ export function useAgentDemo(agent: () => string) {
   return {
     business,
     site,
+    page,
     script,
     stage: stage.asReadonly(),
     showInput: computed(() => stage() >= 1),

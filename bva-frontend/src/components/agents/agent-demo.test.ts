@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { AgentDemo } from './agent-demo'
-import { agentDemo } from '../../content/es'
+import { agentDemo, agents } from '../../content/es'
 import { PATHS } from '../../routing/paths'
 import { click, findByText, render, routeTo, screen } from '../../test/render'
 
@@ -29,5 +29,22 @@ describe('vista previa de agentes', () => {
     await render(AgentDemo, { agent: 'citas' })
     expect(screen.getByRole('link', { name: agentDemo.try.register })).toHaveAttribute('href', PATHS.register)
     expect(screen.queryByRole('link', { name: agentDemo.try.panel })).not.toBeInTheDocument()
+  })
+})
+
+describe('«Ver cómo funciona» de un agente', () => {
+  beforeEach(async () => {
+    window.localStorage.clear()
+    await routeTo(PATHS.agents)
+  })
+
+  it('abre la vista previa de ese agente, con la página de ejemplo y el ejemplo a elegir', async () => {
+    const { AgentDemoDialog } = await import('./agent-demo-dialog')
+    await render(AgentDemoDialog, { agent: 'cobros' })
+    expect(screen.getByText(agents.items.cobros.name)).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: agentDemo.agentLabel, hidden: true })).not.toBeInTheDocument()
+    expect(screen.getByRole('group', { name: agentDemo.businessLabel, hidden: true })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Taller Hermanos Mora', hidden: true })).toBeInTheDocument()
+    expect(await findByText(agentDemo.status.revisar)).toBeInTheDocument()
   })
 })

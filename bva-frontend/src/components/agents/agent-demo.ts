@@ -16,8 +16,9 @@ const AGENTS: FilterOption[] = AGENT_OFFERS.filter((a) => hasDemo(a.id)).map((a)
 const BUSINESSES: FilterOption[] = DEMO_BUSINESSES.map((id) => ({ id, label: demoSite(id).label }))
 
 /**
- * Vista previa de los agentes: se elige uno y un negocio de la galería y se ve, simulado, qué le
- * llega, qué revisa y qué entrega. No usa IA; probarlo de verdad pide una cuenta.
+ * Vista previa de los agentes: se elige un ejemplo de la galería (y, en la sección de la página,
+ * también el agente) y se ve, simulado, qué le llega, qué revisa y qué entrega. No usa IA; probarlo
+ * de verdad pide una cuenta. En la ventana de un agente (`pickAgent` en false) el agente ya está elegido.
  */
 @Component({
   selector: 'bva-agent-demo',
@@ -25,23 +26,27 @@ const BUSINESSES: FilterOption[] = DEMO_BUSINESSES.map((id) => ({ id, label: dem
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-6' },
   template: `
-    <div class="flex max-w-[70ch] flex-col gap-2">
-      <p class="text-[0.75rem] font-bold tracking-[0.14em] text-blue-strong uppercase">{{ text.eyebrow }}</p>
-      <h2 class="text-[1.6rem] leading-tight">{{ text.title }}</h2>
-      <p class="text-muted">{{ text.lead }}</p>
-    </div>
-    <div class="flex flex-col gap-3 rounded-lg border border-line bg-white p-4">
-      <div class="flex flex-col gap-2">
-        <span class="text-[0.8rem] font-semibold text-muted">{{ text.agentLabel }}</span>
-        <bva-filter-chips [options]="agentOptions" [value]="agent()" (changed)="agentChange.emit($event)" [label]="text.agentLabel" />
+    @if (pickAgent()) {
+      <div class="flex max-w-[70ch] flex-col gap-2">
+        <p class="text-[0.75rem] font-bold tracking-[0.14em] text-blue-strong uppercase">{{ text.eyebrow }}</p>
+        <h2 class="text-[1.6rem] leading-tight">{{ text.title }}</h2>
+        <p class="text-muted">{{ text.lead }}</p>
       </div>
-      <div class="flex flex-col gap-2 border-t border-line pt-3">
+    }
+    <div class="flex flex-col gap-3 rounded-lg border border-line bg-white p-4">
+      @if (pickAgent()) {
+        <div class="flex flex-col gap-2 border-b border-line pb-3">
+          <span class="text-[0.8rem] font-semibold text-muted">{{ text.agentLabel }}</span>
+          <bva-filter-chips [options]="agentOptions" [value]="agent()" (changed)="agentChange.emit($event)" [label]="text.agentLabel" />
+        </div>
+      }
+      <div class="flex flex-col gap-2">
         <span class="text-[0.8rem] font-semibold text-muted">{{ text.businessLabel }}</span>
         <bva-filter-chips [options]="businessOptions" [value]="demo.business()" (changed)="setBusiness($event)" [label]="text.businessLabel" />
       </div>
     </div>
-    <div class="grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-start gap-grid max-[900px]:grid-cols-1">
-      <bva-agent-demo-site [site]="demo.site()" />
+    <div class="grid grid-cols-[minmax(0,6fr)_minmax(0,5fr)] items-start gap-grid max-[900px]:grid-cols-1">
+      <bva-agent-demo-site [site]="demo.site()" [page]="demo.page()" [height]="siteHeight()" />
       <bva-agent-demo-run [api]="demo" />
     </div>
     <bva-agent-demo-try [hasAccount]="demo.hasAccount()" />
@@ -49,6 +54,8 @@ const BUSINESSES: FilterOption[] = DEMO_BUSINESSES.map((id) => ({ id, label: dem
 })
 export class AgentDemo {
   readonly agent = input.required<string>()
+  readonly pickAgent = input(true)
+  readonly siteHeight = input('h-130')
   readonly agentChange = output<string>()
   protected readonly text = agentDemo
   protected readonly agentOptions = AGENTS

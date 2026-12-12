@@ -2,6 +2,9 @@
 import { agentDemo, blankPreview, type DemoBusiness } from '../content/es'
 import { DEMO_DEFAULT_BUSINESS, DEMO_GALLERY, type DemoBusinessId } from '../config/agentDemos'
 import { rubroImages } from '../config/blankPreview'
+import { GALLERY_EXAMPLES, type GalleryExample } from '../config/gallery'
+import { exampleSite } from './gallery'
+import type { SiteModel } from './siteModel'
 
 export type DemoScript = ReturnType<(typeof agentDemo.scripts)[keyof typeof agentDemo.scripts]>
 export type DemoSite = DemoBusiness & { id: DemoBusinessId; label: string; headline: string; color: string; cover: string | null; galleryId: string }
@@ -50,3 +53,9 @@ export const demoAddress = (site: Pick<DemoSite, 'name'>) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')}.bva.cr`
+
+/** Página completa de la galería que usa ese negocio (la misma que abre «Ver la página completa»). */
+export function demoPage(id: DemoBusinessId): SiteModel {
+  const example: GalleryExample = GALLERY_EXAMPLES.find((e) => e.id === DEMO_GALLERY[id]) ?? GALLERY_EXAMPLES[0]!
+  return exampleSite(example)
+}
