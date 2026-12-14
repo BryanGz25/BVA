@@ -75,6 +75,32 @@ export class SupplierInvoice extends Model<InferAttributes<SupplierInvoice>, Inf
   }
 }
 
+/* ───────────── Trabajo automático de cada agente comprado ───────────── */
+
+export const SCHEDULE_STATUSES = ['ok', 'revisar', 'error', 'skipped'] as const
+export type ScheduleStatus = (typeof SCHEDULE_STATUSES)[number]
+
+/**
+ * Cómo trabaja solo un agente en una empresa: si el horario está encendido (lo está de entrada) y si
+ * puede enviar por WhatsApp sin que nadie lo apriete (apagado de entrada). `lastSlot` es el turno del
+ * horario ya atendido: el reloj del servidor lo reclama antes de ejecutar, así nunca corre dos veces.
+ */
+export class AgentSchedule extends Model<InferAttributes<AgentSchedule>, InferCreationAttributes<AgentSchedule>> {
+  declare id: CreationOptional<Id>
+  declare tenantId: Id
+  declare agentCode: string
+  declare enabled: CreationOptional<boolean>
+  declare autoSend: CreationOptional<boolean>
+  declare lastSlot: CreationOptional<Date | null>
+  declare lastRunId: CreationOptional<Id | null>
+  declare lastStatus: CreationOptional<ScheduleStatus | null>
+  /** Qué hizo o por qué no trabajó (sin licencia, sin cupo, sin el módulo…). */
+  declare lastNote: CreationOptional<string | null>
+  declare updatedBy: CreationOptional<Id | null>
+  declare createdAt: CreationOptional<Date>
+  declare updatedAt: CreationOptional<Date>
+}
+
 export function initAgentWork(sequelize: Sequelize): void {
   AgentRunAction.init(
     {
@@ -94,6 +120,29 @@ export function initAgentWork(sequelize: Sequelize): void {
       updatedAt: false,
       tableName: 'agent_run_actions',
       indexes: [{ unique: true, fields: ['run_id', 'action', 'item_key'], name: 'ux_agent_run_action' }, { fields: ['tenant_id', 'run_id'], name: 'ix_agent_run_action_tenant' }],
+    },
+  )
+
+  AgentSchedule.init(
+    {
+      id: primaryKey,
+      tenantId: foreignKey(),
+      agentCode: { type: DataTypes.STRING(40), allowNull: false },
+      enabled: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
+      autoSend: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+      lastSlot: { type: DataTypes.DATE(3), allowNull: true },
+      lastRunId: foreignKey(true),
+      lastStatus: { type: DataTypes.ENUM(...SCHEDULE_STATUSES), allowNull: true },
+      lastNote: { type: DataTypes.STRING(300), allowNull: true },
+      updatedBy: foreignKey(true),
+      createdAt: DataTypes.DATE(3),
+      updatedAt: DataTypes.DATE(3),
+    },
+    {
+      sequelize,
+      underscored: true,
+      tableName: 'agent_schedules',
+      indexes: [{ unique: true, fields: ['tenant_id', 'agent_code'], name: 'ux_agent_schedules' }],
     },
   )
 

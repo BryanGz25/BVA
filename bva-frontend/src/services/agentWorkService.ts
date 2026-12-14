@@ -53,3 +53,33 @@ export const fetchSupplierInvoices = async (signal?: AbortSignal) =>
 
 export const reviewSupplierInvoice = async (id: string, status: 'approved' | 'rejected') =>
   ((await patchJson(`${API_URL}/supplier-invoices/${segment(id)}`, { status }, withCookie)) as { invoice: SupplierInvoiceView }).invoice
+
+/* ---------- Trabajo automático ---------- */
+
+/** Turno del horario: hora local de la empresa y qué días (0 = domingo) o qué día del mes. */
+export type ScheduleSlot = { hour: number; minute: number; weekdays?: number[]; monthDay?: number }
+
+export type AgentScheduleView = {
+  code: string
+  enabled: boolean
+  /** Enviar por WhatsApp sin que nadie lo apriete (solo a clientes con chat). Apagado de entrada. */
+  autoSend: boolean
+  canAutoSend: boolean
+  slot: ScheduleSlot
+  nextRunAt: string | null
+  lastAt: string | null
+  lastStatus: 'ok' | 'revisar' | 'error' | 'skipped' | null
+  lastNote: string | null
+  lastRunId: string | null
+}
+
+export type AgentActivityView = { code: string; at: string; status: AgentScheduleView['lastStatus']; note: string | null; runId: string | null }
+
+export const fetchAgentSchedules = async (signal?: AbortSignal) =>
+  (await getJson<{ schedules: AgentScheduleView[] }>(`${API_URL}/agent-schedules`, { ...withCookie, signal })).schedules
+
+export const updateAgentSchedule = async (code: string, changes: { enabled?: boolean; autoSend?: boolean }) =>
+  ((await patchJson(`${API_URL}/agent-schedules/${segment(code)}`, changes, withCookie)) as { schedule: AgentScheduleView }).schedule
+
+export const fetchAgentActivity = async (signal?: AbortSignal) =>
+  (await getJson<{ activity: AgentActivityView[] }>(`${API_URL}/agent-schedules/activity`, { ...withCookie, signal })).activity

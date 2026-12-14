@@ -7,9 +7,11 @@ import { AgentMissingNotice } from './agent-missing-notice'
 import { AgentRunActions } from './agent-run-actions'
 import { AgentRunHistory } from './agent-run-history'
 import { AgentSupplierInvoices } from './agent-supplier-invoices'
+import { AgentAutoCard } from './agent-auto-card'
 import { BTN_LINE } from '../admin/live-ui'
 import { useAgentSection } from '../../hooks/useAgentSection'
 import { useAgentRunActions } from '../../hooks/useAgentRunActions'
+import { useAgentSchedule } from '../../hooks/useAgentSchedule'
 import type { PanelAgent, TenantRole } from '../../services/tenantPanelService'
 import type { AgentSectionCode } from '../../utils/tenantPanel'
 import { agentSections } from '../../content/es'
@@ -20,7 +22,7 @@ import { agentSections } from '../../content/es'
  */
 @Component({
   selector: 'bva-agent-section',
-  imports: [AdminCard, AgentOutput, PanelAgentForm, AgentDataPreview, AgentMissingNotice, AgentRunActions, AgentRunHistory, AgentSupplierInvoices],
+  imports: [AdminCard, AgentOutput, PanelAgentForm, AgentDataPreview, AgentMissingNotice, AgentRunActions, AgentRunHistory, AgentSupplierInvoices, AgentAutoCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'grid gap-6' },
   template: `
@@ -42,6 +44,10 @@ import { agentSections } from '../../content/es'
           <bva-agent-data-preview [code]="code()" [modules]="modules()" (goTab)="goTab.emit($event)" />
         }
       </div>
+    </bva-admin-card>
+
+    <bva-admin-card [title]="text.auto.title">
+      <bva-agent-auto-card [a]="auto" [canManage]="role() === 'owner' || role() === 'admin'" [bot]="code() === 'atencion' || code() === 'rag'" (view)="s.select($event)" />
     </bva-admin-card>
 
     <bva-admin-card [title]="text.runTitle">
@@ -97,6 +103,7 @@ export class AgentSection {
   protected readonly name = computed(() => this.text.names[this.code()] ?? this.agent().name)
   protected readonly lead = computed(() => this.text.leads[this.code()] ?? this.agent().description)
   protected readonly s = useAgentSection(() => this.agent())
+  protected readonly auto = useAgentSchedule(() => this.agent().code, () => 0)
   protected readonly act = useAgentRunActions(() => this.s.selected(), () => this.role() !== 'viewer')
   /** Al registrar una factura, la lista de facturas se vuelve a pedir. */
   protected readonly invoiceVersion = computed(() => this.act.done().filter((a) => a.action === 'supplier_invoice').length)

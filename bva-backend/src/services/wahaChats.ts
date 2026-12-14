@@ -145,6 +145,28 @@ export async function sendFromPanel(tenantId: Id, chatId: string, text: string, 
   await markHandled(tenantId, chatId, userId)
 }
 
+/**
+ * Mensaje que manda un agente por su horario (confirmación, recordatorio, seguimiento) en un chat que el
+ * cliente ya abrió. Sale como «bot»: no pausa al bot ni da el chat por atendido.
+ */
+export async function sendFromAgent(tenantId: Id, chatId: string, text: string): Promise<void> {
+  const waha = config.waha
+  const client = senderOverride ?? (waha?.api ? createWahaClient(waha.api) : null)
+  if (!waha || !client) throw new HttpError(503, 'WhatsApp todavía no está configurado en el servidor.')
+  const last = await WahaMessage.findOne({ where: { tenantId, chatId }, order: [['id', 'DESC']] })
+  if (!last) throw new HttpError(404, 'Chat no encontrado')
+  const owner = await ownerOfSession(waha, last.session)
+  if (!owner || String(owner.tenant.id) !== String(tenantId)) throw new HttpError(409, 'El número de WhatsApp de su empresa no está conectado.')
+  const target = { session: last.session, chatId, text }
+  let response: unknown
+  try {
+    response = await client.sendText(target)
+  } catch {
+    throw new HttpError(502, 'WhatsApp no aceptó el mensaje.')
+  }
+  await recordOutgoing({ tenantId, ...target }, 'bot', null, response)
+}
+
 /** Pausar o reanudar el bot en un chat, o marcarlo atendido. */
 export async function updateChat(tenantId: Id, chatId: string, userId: Id, changes: { botPaused?: boolean; handled?: boolean }) {
   if (!(await WahaMessage.count({ where: { tenantId, chatId } }))) throw new HttpError(404, 'Chat no encontrado')

@@ -22,11 +22,21 @@ export async function audited<T>(
   req: Request,
   work: (transaction: Transaction) => Promise<{ result: T; entry: AuditEntry | AuditEntry[] }>,
 ): Promise<T> {
+  return auditedAs(auditContext(req), work)
+}
+
+/** Lo que hace el propio servidor (el horario de los agentes): queda en la bitácora como «sistema». */
+export const systemContext = (label: string): AuditContext => ({ actorKind: 'system', actorId: null, actorLabel: label, ip: null, userAgent: null })
+
+/** Igual que `audited`, con el autor ya resuelto (una petición o el sistema). */
+export async function auditedAs<T>(
+  context: AuditContext,
+  work: (transaction: Transaction) => Promise<{ result: T; entry: AuditEntry | AuditEntry[] }>,
+): Promise<T> {
   const sequelize = AuditLog.sequelize
   if (!sequelize) throw new Error('La bitácora no está inicializada')
   return sequelize.transaction(async (transaction) => {
     const { result, entry } = await work(transaction)
-    const context = auditContext(req)
     for (const item of Array.isArray(entry) ? entry : [entry]) {
       await AuditLog.record(context, item, transaction)
     }
