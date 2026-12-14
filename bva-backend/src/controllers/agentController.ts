@@ -1,11 +1,14 @@
 import type { Request, Response } from 'express'
 import { Op, type WhereOptions } from 'sequelize'
 import { findAgent, formOf, type AgentDefinition } from 'bva-agents'
-import { Agent, AgentLicense, AgentRun, Tenant, User } from '../models/index.js'
+import { Agent, AgentRun, Tenant, User } from '../models/index.js'
 import type { UserArea } from '../models/User.js'
 import { areaAllowsAgent } from '../services/agentAreas.js'
 import { agentsForTenant, callerCanRun, isPlatformTenant } from '../services/agentAccess.js'
 import { executeAgent } from '../services/agentExecution.js'
+import { ACTIONS_OF } from '../services/agentActions.js'
+import { AGENT_NEEDS, enabledModules, missingFor } from '../services/agentModules.js'
+import { licensedCodes } from '../services/agentLicenses.js'
 import { releaseRun, reserveRun } from '../services/agentQuota.js'
 import { getLlmClient } from '../services/agentService.js'
 import { audited } from '../utils/audit.js'
@@ -27,28 +30,15 @@ async function callerArea(caller: AgentCaller): Promise<UserArea | null> {
 const inCallerArea = (caller: AgentCaller, area: UserArea | null, agent: AgentDefinition) =>
   caller.kind !== 'user' || areaAllowsAgent(caller.role, area, agent.area)
 
-/** Agentes con licencia vigente para la empresa y el origen de cada licencia (la más reciente). */
-async function licensedCodes(tenantId: string, now = new Date()): Promise<Map<string, AgentLicense['source']>> {
-  const licenses = await AgentLicense.findAll({
-    where: { tenantId, ...AgentLicense.activeAt(now) },
-    include: [{ model: Agent, attributes: ['code'], where: { isActive: true } }],
-    order: [['id', 'DESC']],
-  })
-  const map = new Map<string, AgentLicense['source']>()
-  for (const l of licenses) {
-    const code = (l as unknown as { Agent: { code: string } }).Agent.code
-    if (!map.has(code)) map.set(code, l.source)
-  }
-  return map
-}
-
 /**
  * GET /api/agents — catálogo para la plataforma: qué agentes existen, cuáles tiene licencia
  * la empresa y cuáles puede ejecutar quien pregunta.
  */
 export async function listAgents(req: Request, res: Response): Promise<void> {
   const caller = req.agentCaller!
-  const [licensed, tenant, area] = await Promise.all([licensedCodes(caller.tenantId), Tenant.findByPk(caller.tenantId), callerArea(caller)])
+  const [licensed, tenant, area, modules] = await Promise.all([
+    licensedCodes(caller.tenantId), Tenant.findByPk(caller.tenantId), callerArea(caller), enabledModules(caller.tenantId),
+  ])
   const visible = agentsForTenant(isPlatformTenant(tenant)).filter((agent) => inCallerArea(caller, area, agent))
   const agents = visible.filter((agent) => caller.kind === 'user' || caller.scopes.includes(agent.code)).map((agent) => ({
     code: agent.code,
@@ -60,6 +50,10 @@ export async function listAgents(req: Request, res: Response): Promise<void> {
     form: formOf(agent.code),
     licensed: licensed.has(agent.code),
     canRun: licensed.has(agent.code) && callerCanRun(caller, agent),
+    // Módulos que usa (datos y acción), los que le faltan a la empresa y qué se puede hacer con el resultado.
+    needs: AGENT_NEEDS[agent.code] ?? { data: [], action: null },
+    missing: missingFor(agent.code, modules),
+    actions: ACTIONS_OF[agent.code] ?? [],
   }))
   res.json({ agents, configured: getLlmClient() !== null })
 }

@@ -25,6 +25,7 @@ export const routes: Routes = [
       page(PATHS.customIdea, () => import('../pages/custom-idea-page').then((m) => m.CustomIdeaPage)),
       page(PATHS.gallery, () => import('../pages/gallery-page').then((m) => m.GalleryPage)),
       page(PATHS.agents, () => import('../pages/agents-page').then((m) => m.AgentsPage)),
+      page(PATHS.agentDemo, () => import('../pages/agent-demo-page').then((m) => m.AgentDemoPage)),
       page(PATHS.platform, () => import('../pages/platform-page').then((m) => m.PlatformPage)),
       page(PATHS.contact, () => import('../pages/contact-page').then((m) => m.ContactPage)),
       page(PATHS.login, () => import('../pages/login-page').then((m) => m.LoginPage)),

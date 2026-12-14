@@ -22,6 +22,7 @@ import { SubscriptionPayment, initBilling } from './billing.js'
 import { LegalDocument, PlatformNote, ReceivedInvoice, initPlatformContent } from './platformContent.js'
 import { SocialPost, initSocial } from './social.js'
 import { StoredFile, initFiles } from './files.js'
+import { AgentRunAction, AgentSchedule, SupplierInvoice, initAgentWork } from './agentWork.js'
 import { EmailBroadcast, PageVisit, initAnalytics } from './analytics.js'
 import { PlatformSetting, SupportMessage, SupportTicket, initSupport } from './support.js'
 import {
@@ -43,6 +44,7 @@ export { SubscriptionPayment, PlatformNote, LegalDocument, ReceivedInvoice, Soci
 export { AgentOrder, AgentPayment, AgentProduct, AgentQuota, AgentSubscription, AgentTrial, PaymentCustomer, PaymentEvent }
 export { EmailBroadcast, PageVisit }
 export { PlatformSetting, SupportMessage, SupportTicket }
+export { AgentRunAction, AgentSchedule, SupplierInvoice }
 export { ValidationError } from './User.js'
 
 /**
@@ -78,6 +80,7 @@ export function initModels(connection: Sequelize) {
   initMfaRecoveryCodes(connection)
   initAnalytics(connection)
   initSupport(connection)
+  initAgentWork(connection)
 
   const restrict = { onDelete: 'RESTRICT', onUpdate: 'CASCADE' } as const
 
@@ -225,6 +228,18 @@ export function initModels(connection: Sequelize) {
   SocialPost.belongsTo(User, { as: 'approver', foreignKey: 'approvedBy', ...restrict })
   ownedByTenant(StoredFile)
   StoredFile.belongsTo(User, { as: 'uploader', foreignKey: 'uploadedBy', ...restrict })
+  // Lo que la empresa hizo con el resultado de un agente, y las facturas de proveedores que registró.
+  ownedByTenant(AgentRunAction)
+  AgentRunAction.belongsTo(AgentRun, { foreignKey: 'runId', ...restrict })
+  AgentRunAction.belongsTo(User, { foreignKey: 'userId', ...restrict })
+  ownedByTenant(SupplierInvoice)
+  ownedByTenant(AgentSchedule)
+  // Si se borra la ejecución (limpieza del historial), el horario solo pierde la referencia.
+  AgentSchedule.belongsTo(AgentRun, { as: 'lastRun', foreignKey: 'lastRunId', onDelete: 'SET NULL', onUpdate: 'CASCADE' })
+  AgentSchedule.belongsTo(User, { as: 'editor', foreignKey: 'updatedBy', onDelete: 'SET NULL', onUpdate: 'CASCADE' })
+  SupplierInvoice.belongsTo(AgentRun, { foreignKey: 'runId', ...restrict })
+  SupplierInvoice.belongsTo(User, { as: 'creator', foreignKey: 'createdBy', ...restrict })
+  SupplierInvoice.belongsTo(User, { as: 'reviewer', foreignKey: 'reviewedBy', ...restrict })
   // Soporte: tickets de las empresas a BVA con su hilo de mensajes.
   ownedByTenant(SupportTicket)
   SupportTicket.belongsTo(User, { as: 'requester', foreignKey: 'createdBy', ...restrict })
@@ -240,7 +255,7 @@ export function initModels(connection: Sequelize) {
     Consent, PasswordResetToken, LoginChallenge, OauthFlow, MfaRecoveryCode, RequestAssignment, TenantRequestNote,
     WahaRule, WahaMessage, WahaSession, WahaChat, SubscriptionPayment, PlatformNote, LegalDocument, ReceivedInvoice, SocialPost, StoredFile,
     AgentProduct, AgentOrder, AgentSubscription, AgentPayment, PaymentEvent, AgentQuota, AgentTrial, PaymentCustomer,
-    PageVisit, EmailBroadcast, SupportTicket, SupportMessage, PlatformSetting,
+    PageVisit, EmailBroadcast, SupportTicket, SupportMessage, PlatformSetting, AgentRunAction, AgentSchedule, SupplierInvoice,
   }
 }
 

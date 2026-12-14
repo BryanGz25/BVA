@@ -12,7 +12,8 @@ import { CURRENCY, foreignKey, money, primaryKey, type Id } from './shared.js'
 
 export const AGENT_RUN_RESULTS = ['ok', 'revisar', 'error'] as const
 /** Quién disparó la ejecución: una persona en el panel, un token (n8n, integraciones) o el bot de WhatsApp. */
-export const AGENT_RUN_TRIGGERS = ['user', 'token', 'whatsapp'] as const
+/** Quién lo puso a trabajar: una persona en el panel, una automatización con token, el bot de WhatsApp o su horario. */
+export const AGENT_RUN_TRIGGERS = ['user', 'token', 'whatsapp', 'schedule'] as const
 /** Cómo nació una licencia: a mano (BVA), comprada, prueba gratuita o cortesía. */
 export const LICENSE_SOURCES = ['manual', 'paid', 'trial', 'courtesy'] as const
 export type LicenseSource = (typeof LICENSE_SOURCES)[number]

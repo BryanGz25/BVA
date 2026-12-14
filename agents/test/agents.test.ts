@@ -50,6 +50,17 @@ test('multimedia: video corto exige guion; hashtags limpios; siempre a aprobaci�
   assert.deepEqual(outcome.output?.hashtags, ['#saluddental', '#CR'])
 })
 
+test('multimedia: una nota interna no sale en el texto público, se pasa a notasInternas', async () => {
+  const piece = { titulo: 'Diciembre', texto: 'Limpieza dental por ₡25.000.\n\nNota: el catálogo consultado no tiene promociones.', guion: null, llamadoAccion: 'Agende hoy', promptImagen: 'Familia sonriendo', hashtags: [] }
+  const fixed = { ...piece, texto: 'Limpieza dental por ₡25.000.', notasInternas: ['El catálogo no tiene promociones de diciembre'] }
+  const { outcome } = await run('multimedia', { objetivo: 'Promo de diciembre', formato: 'publicacion' }, [piece, fixed])
+  assert.equal(outcome.output?.texto, 'Limpieza dental por ₡25.000.')
+  assert.deepEqual(outcome.output?.notasInternas, ['El catálogo no tiene promociones de diciembre'])
+
+  const quiet = await run('multimedia', { objetivo: 'Promo de diciembre', formato: 'publicacion' }, [{ ...piece, texto: 'Limpieza dental por ₡25.000.' }])
+  assert.deepEqual(quiet.outcome.output?.notasInternas, [], 'sin notas, la lista va vacía')
+})
+
 test('contable: el periodo debe ser el pedido y los montos salen de la base', async () => {
   const report = { resumen: 'ok', ingresos: 1, impuestos: 1, pedidos: 1, alertas: [], recomendaciones: [] }
   const { outcome } = await run('contable', { desde: '2026-11-01', hasta: '2026-11-30' }, [

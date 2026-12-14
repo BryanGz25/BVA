@@ -5,10 +5,26 @@
 import type { TenantRole } from '../services/tenantPanelService'
 import { CRM_TABS, crmTabsFor } from './crmTabs'
 
-export const PANEL_TABS = ['inicio', 'solicitudes', 'whatsapp', ...CRM_TABS, 'archivos', 'modulos', 'agentes', 'soporte', 'equipo', 'marca', 'perfil', 'privacidad'] as const
+/**
+ * Agentes de IA con sección propia en el panel, en el orden del menú. Cada uno aparece solo si la
+ * empresa tiene su licencia vigente y quien entra puede verlo (lo dice GET /agents).
+ */
+export const AGENT_SECTION_CODES = [
+  'atencion', 'rag', 'citas', 'reservas', 'ventas', 'cobros', 'inventario', 'logistica', 'facturas', 'contable', 'analista', 'rrhh', 'cumplimiento', 'redes', 'multimedia',
+] as const
+export type AgentSectionCode = (typeof AGENT_SECTION_CODES)[number]
+const AGENT_TABS = AGENT_SECTION_CODES.map((code) => `ia-${code}` as const)
+export type AgentTab = (typeof AGENT_TABS)[number]
+export const agentTabOf = (code: AgentSectionCode): AgentTab => `ia-${code}`
+export const agentOfTab = (tab: string): AgentSectionCode | null => {
+  const code = tab.startsWith('ia-') ? tab.slice(3) : ''
+  return (AGENT_SECTION_CODES as readonly string[]).includes(code) ? (code as AgentSectionCode) : null
+}
+
+export const PANEL_TABS = ['inicio', 'solicitudes', 'whatsapp', ...CRM_TABS, ...AGENT_TABS, 'archivos', 'modulos', 'agentes', 'soporte', 'equipo', 'marca', 'perfil', 'privacidad'] as const
 export type PanelTab = (typeof PANEL_TABS)[number]
 
-type BaseTab = Exclude<PanelTab, (typeof CRM_TABS)[number]>
+type BaseTab = Exclude<PanelTab, (typeof CRM_TABS)[number] | AgentTab>
 
 const ACCESS: Record<BaseTab, readonly TenantRole[]> = {
   inicio: ['owner', 'admin', 'agent', 'viewer'],
@@ -33,10 +49,15 @@ const ACCESS: Record<BaseTab, readonly TenantRole[]> = {
 /** Pestañas que además exigen un módulo contratado (la API responde 403 sin él). */
 const NEEDS_MODULE: Partial<Record<BaseTab, string>> = { whatsapp: 'ai_agents', archivos: 'ai_agents' }
 
-export function tabsFor(role: TenantRole, modules: readonly string[] = []): PanelTab[] {
+/** Pestañas de quien entra: por rol, por módulos contratados y una por cada agente con licencia que puede ver. */
+export function tabsFor(role: TenantRole, modules: readonly string[] = [], agents: readonly string[] = []): PanelTab[] {
   const operational: readonly PanelTab[] = crmTabsFor(role, modules)
   const allowed = (t: BaseTab) => ACCESS[t].includes(role) && (!NEEDS_MODULE[t] || modules.includes(NEEDS_MODULE[t]))
-  return PANEL_TABS.filter((t) => (t in ACCESS ? allowed(t as BaseTab) : operational.includes(t)))
+  return PANEL_TABS.filter((t) => {
+    const agent = agentOfTab(t)
+    if (agent) return agents.includes(agent)
+    return t in ACCESS ? allowed(t as BaseTab) : operational.includes(t)
+  })
 }
 
 /** Roles que puede crear cada rol: solo un dueño crea otro dueño (igual que el servidor). */
@@ -66,7 +87,7 @@ export function myDataFile(data: Record<string, unknown>): { name: string; conte
   }
 }
 
-export type PanelGroup = 'negocio' | 'cuenta' | 'ajustes'
+export type PanelGroup = 'negocio' | 'agentes' | 'cuenta' | 'ajustes'
 
 /** Grupo de cada pestaña en el menú: el día a día, lo contratado con BVA y la configuración. */
 const GROUP_OF: Partial<Record<PanelTab, PanelGroup>> = {
@@ -79,11 +100,11 @@ const GROUP_OF: Partial<Record<PanelTab, PanelGroup>> = {
   perfil: 'ajustes',
   privacidad: 'ajustes',
 }
-const GROUP_ORDER: readonly PanelGroup[] = ['negocio', 'cuenta', 'ajustes']
+const GROUP_ORDER: readonly PanelGroup[] = ['negocio', 'agentes', 'cuenta', 'ajustes']
 
 /** Pestañas ordenadas por grupo (estable dentro de cada grupo) para el menú lateral. */
 export function groupedTabs(tabs: readonly PanelTab[]): { id: PanelTab; group: PanelGroup }[] {
   return tabs
-    .map((id) => ({ id, group: GROUP_OF[id] ?? 'negocio' }))
+    .map((id) => ({ id, group: agentOfTab(id) ? ('agentes' as const) : (GROUP_OF[id] ?? 'negocio') }))
     .sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group))
 }

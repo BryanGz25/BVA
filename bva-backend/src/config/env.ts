@@ -171,6 +171,23 @@ export const config = Object.freeze({
     /** Webhook de pagos: por IP y por minuto. */
     paymentWebhook: integer('RATE_LIMIT_PAYMENT_WEBHOOK', 300, 1, 100_000),
   }),
+  /**
+   * Demostración pública de los agentes: corre la IA real con datos ficticios y sin sesión. Cada
+   * ejecución gasta saldo, así que tiene tope por visitante, por día y simultáneo. Al llegar al
+   * tope (o si falla la IA) la página muestra un resultado de ejemplo.
+   */
+  demo: Object.freeze({
+    enabled: process.env.AGENTS_DEMO_ENABLED !== 'false',
+    /** Ejecuciones en vivo por día entre todos los visitantes (por instancia de la API). */
+    dailyRuns: integer('AGENTS_DEMO_DAILY_RUNS', 300, 0, 100_000),
+    /** Ejecuciones en vivo al mismo tiempo. */
+    concurrentRuns: integer('AGENTS_DEMO_CONCURRENT', 3, 1, 20),
+    /** Por IP: por minuto y por hora. */
+    perMinute: integer('AGENTS_DEMO_PER_MINUTE', 4, 1, 100),
+    perHour: integer('AGENTS_DEMO_PER_HOUR', 30, 1, 1_000),
+    /** Tiempo máximo de una ejecución de la demo (ms); menor que el de los agentes reales. */
+    deadlineMs: integer('AGENTS_DEMO_DEADLINE_MS', 55_000, 5_000, 90_000),
+  }),
   // Agentes de IA. Sin llave la API arranca igual y los agentes responden 503.
   agents: Object.freeze({
     apiKey: process.env.AGENTS_LLM_API_KEY ?? '',

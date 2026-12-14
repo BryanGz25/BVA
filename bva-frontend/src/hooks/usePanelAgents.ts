@@ -173,3 +173,6 @@ export function usePanelAgents() {
 }
 
 export type PanelAgentsState = ReturnType<typeof usePanelAgents>
+
+/** Lo que necesita el formulario de un agente (lo cumplen la pestaña de agentes y la sección de cada uno). */
+export type AgentFormState = Pick<PanelAgentsState, 'run' | 'advanced' | 'fields' | 'values' | 'setValue' | 'input' | 'state' | 'toggleAdvanced' | 'lastRun'>

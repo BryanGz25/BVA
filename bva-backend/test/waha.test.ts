@@ -365,3 +365,15 @@ test('Atención: herramientas según los módulos y sin prospectos duplicados po
   assert.equal(again.id, first.id)
   assert.equal(await m.Lead.count({ where: { tenantId, phone: '+50688881234' } }), 1)
 })
+
+test('Preguntas frecuentes: con su licencia el bot responde solo con el catálogo y gasta de ese agente', async () => {
+  assert.deepEqual(wahaTools(['crm', 'appointments', 'ai_agents'], 'rag'), ['buscar_catalogo'])
+  const hotel = await m.Tenant.findOne({ where: { slug: 'hotel-waha' } })
+  await m.TenantModule.findOrCreate({ where: { tenantId: hotel!.id, moduleKey: 'ai_agents' }, defaults: { tenantId: hotel!.id, moduleKey: 'ai_agents', enabled: true } })
+  const rag = await m.Agent.findOne({ where: { code: 'rag' } })
+  await m.AgentLicense.create({ tenantId: hotel!.id, agentId: rag!.id, activeFrom: new Date(Date.now() - 1000) })
+  assert.equal(await hook(event('faq1', 'hotel')), 204)
+  assert.equal(await statusOf('faq1'), 'sent')
+  const run = await m.AgentRun.findOne({ where: { tenantId: hotel!.id, trigger: 'whatsapp' }, order: [['id', 'DESC']] })
+  assert.equal(String(run!.agentId), String(rag!.id))
+})

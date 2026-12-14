@@ -1,0 +1,110 @@
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core'
+import { AdminCard } from '../admin/admin-card'
+import { AgentOutput } from '../panel/agent-output'
+import { PanelAgentForm } from '../panel/panel-agent-form'
+import { AgentDataPreview } from './agent-data-preview'
+import { AgentMissingNotice } from './agent-missing-notice'
+import { AgentRunActions } from './agent-run-actions'
+import { AgentRunHistory } from './agent-run-history'
+import { AgentSupplierInvoices } from './agent-supplier-invoices'
+import { AgentAutoCard } from './agent-auto-card'
+import { BTN_LINE } from '../admin/live-ui'
+import { useAgentSection } from '../../hooks/useAgentSection'
+import { useAgentRunActions } from '../../hooks/useAgentRunActions'
+import { useAgentSchedule } from '../../hooks/useAgentSchedule'
+import type { PanelAgent, TenantRole } from '../../services/tenantPanelService'
+import type { AgentSectionCode } from '../../utils/tenantPanel'
+import { agentSections } from '../../content/es'
+
+/**
+ * Sección de un agente comprado: los datos de la empresa con los que trabaja, ponerlo a trabajar,
+ * su resultado con las acciones reales (enviar, guardar, registrar, asignar) y su historial.
+ */
+@Component({
+  selector: 'bva-agent-section',
+  imports: [AdminCard, AgentOutput, PanelAgentForm, AgentDataPreview, AgentMissingNotice, AgentRunActions, AgentRunHistory, AgentSupplierInvoices, AgentAutoCard],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'grid gap-6' },
+  template: `
+    <bva-admin-card [title]="name()" [lead]="lead()">
+      <div class="grid gap-5">
+        <bva-agent-missing-notice [missing]="agent().missing" [canAsk]="role() !== 'agent'" (goTab)="goTab.emit($event)" />
+        @if (code() === 'rag') {
+          <div class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-edge p-4 text-sm">
+            <div class="min-w-0 flex-1 basis-72">
+              <p class="m-0 font-semibold">{{ text.rag.title }}</p>
+              <p class="m-0 mt-1 text-dim">{{ text.rag.text }}</p>
+            </div>
+            @if (role() !== 'viewer') {
+              <button type="button" [class]="line" (click)="goTab.emit('whatsapp')">{{ text.rag.open }}</button>
+            }
+          </div>
+        }
+        @if (role() !== 'viewer') {
+          <bva-agent-data-preview [code]="code()" [modules]="modules()" (goTab)="goTab.emit($event)" />
+        }
+      </div>
+    </bva-admin-card>
+
+    <bva-admin-card [title]="text.auto.title">
+      <bva-agent-auto-card [a]="auto" [canManage]="role() === 'owner' || role() === 'admin'" [bot]="code() === 'atencion' || code() === 'rag'" (view)="s.select($event)" />
+    </bva-admin-card>
+
+    <bva-admin-card [title]="text.runTitle">
+      @if (!configured()) {
+        <p class="m-0 text-sm text-dim">{{ text.notConfigured }}</p>
+      } @else if (!agent().canRun) {
+        <p class="m-0 text-sm text-dim">{{ text.cannotRun }}</p>
+      } @else {
+        <bva-panel-agent-form [a]="s" [slug]="agent().slug" [showResult]="false" />
+      }
+    </bva-admin-card>
+
+    @if (s.selected(); as run) {
+      @if (run.output !== undefined && run.output !== null) {
+        <bva-admin-card [title]="text.latest">
+          <div class="grid gap-5">
+            <bva-agent-output [output]="run.output" [reviewReason]="run.approvedAt ? null : run.reviewReason" />
+            <bva-agent-run-actions
+              [code]="code()" [actions]="agent().actions ?? []" [run]="run" [role]="role()" [s]="act"
+              [approving]="s.approving() === run.id" (approve)="s.approve($event)" (goTab)="goTab.emit($event)"
+            />
+            @if (s.approveError()) {
+              <p role="alert" class="m-0 text-sm text-error">{{ s.approveError() }}</p>
+            }
+          </div>
+        </bva-admin-card>
+      }
+    }
+
+    @if (code() === 'facturas') {
+      <bva-admin-card [title]="text.invoices.title">
+        <bva-agent-supplier-invoices [version]="invoiceVersion()" [canReview]="role() === 'owner' || role() === 'admin'" />
+      </bva-admin-card>
+    }
+
+    <bva-admin-card [title]="text.historyTitle">
+      @if (role() === 'viewer') {
+        <p class="mt-0 text-sm text-dim">{{ text.viewerNote }}</p>
+      }
+      <bva-agent-run-history [s]="s" />
+    </bva-admin-card>
+  `,
+})
+export class AgentSection {
+  readonly agent = input.required<PanelAgent>()
+  readonly role = input.required<TenantRole>()
+  readonly modules = input.required<readonly string[]>()
+  readonly configured = input(true)
+  readonly goTab = output<string>()
+  protected readonly text = agentSections
+  protected readonly line = BTN_LINE
+  protected readonly code = computed(() => this.agent().code as AgentSectionCode)
+  protected readonly name = computed(() => this.text.names[this.code()] ?? this.agent().name)
+  protected readonly lead = computed(() => this.text.leads[this.code()] ?? this.agent().description)
+  protected readonly s = useAgentSection(() => this.agent())
+  protected readonly auto = useAgentSchedule(() => this.agent().code, () => 0)
+  protected readonly act = useAgentRunActions(() => this.s.selected(), () => this.role() !== 'viewer')
+  /** Al registrar una factura, la lista de facturas se vuelve a pedir. */
+  protected readonly invoiceVersion = computed(() => this.act.done().filter((a) => a.action === 'supplier_invoice').length)
+}

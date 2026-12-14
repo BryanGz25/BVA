@@ -1,9 +1,11 @@
 /** Filtros de la bitácora de ejecuciones de agentes (empresa y super administrador). */
-import type { FieldRule } from '../middlewares/validateRequest.js'
+import { optional, type FieldRule } from '../middlewares/validateRequest.js'
 import { AGENT_RUN_RESULTS } from '../models/agents.js'
 import { HttpError } from '../utils/httpError.js'
-import { oneOf, queryText } from '../utils/validate.js'
+import { boolean, oneOf, queryText } from '../utils/validate.js'
 import { queryId } from './common.js'
+import { AGENT_ACTIONS, SUPPLIER_INVOICE_STATUSES } from '../models/agentWork.js'
+import { phoneValue } from '../utils/tenantData.js'
 
 const bad = (message: string) => new HttpError(400, message)
 const pattern =
@@ -33,4 +35,29 @@ export const adminRunListSchema = {
     const raw = pattern(/^\d{1,3}$/, 'Límite no válido')(value, {})
     return Math.min(Math.max(Number(raw) || 50, 1), 100)
   }) satisfies FieldRule<number>,
+}
+
+/** POST /agent-runs/:id/actions { action, item?, phone? } — acción real con el resultado. */
+export const runActionSchema = {
+  action: ((value) => oneOf(value, AGENT_ACTIONS, 'Acción')) satisfies FieldRule<(typeof AGENT_ACTIONS)[number]>,
+  item: pattern(/^\d{1,3}$/, 'Elemento no válido'),
+  phone: ((value) => phoneValue(value) ?? undefined) satisfies FieldRule<string | undefined>,
+}
+
+/** GET /supplier-invoices?status= */
+export const supplierInvoiceListSchema = {
+  status: ((value) => (typeof value === 'string' && value ? oneOf(value, SUPPLIER_INVOICE_STATUSES, 'Estado') : undefined)) satisfies FieldRule<
+    (typeof SUPPLIER_INVOICE_STATUSES)[number] | undefined
+  >,
+}
+
+/** PATCH /supplier-invoices/:id { status } — aprobar o rechazar una factura registrada. */
+export const supplierInvoiceReviewSchema = {
+  status: ((value) => oneOf(value, ['approved', 'rejected'] as const, 'Estado')) satisfies FieldRule<'approved' | 'rejected'>,
+}
+
+/** PATCH /agent-schedules/:code { enabled?, autoSend? } — encender o apagar el trabajo automático. */
+export const agentScheduleSchema = {
+  enabled: optional((value) => boolean(value, 'Trabajo automático')),
+  autoSend: optional((value) => boolean(value, 'Envío automático por WhatsApp')),
 }
