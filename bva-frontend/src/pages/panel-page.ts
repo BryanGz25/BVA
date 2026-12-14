@@ -21,11 +21,13 @@ import { usePageMeta } from '../hooks/usePageMeta'
 import { useSubscriptionNotice } from '../hooks/useSubscriptionNotice'
 import { useTabParam } from '../hooks/useTabParam'
 import { PanelSupport } from '../components/panel/panel-support'
+import { AgentSection } from '../components/agentSection/agent-section'
+import { useLicensedAgents } from '../hooks/useLicensedAgents'
 import { useTenantSession } from '../hooks/useTenantSession'
 import { buildAccentPalette } from '../utils/accentColor'
-import { groupedTabs, tabsFor, type PanelTab } from '../utils/tenantPanel'
+import { agentOfTab, groupedTabs, tabsFor, type PanelTab } from '../utils/tenantPanel'
 import { isCrmTab, type CrmTab } from '../utils/crmTabs'
-import { account, crm, panel } from '../content/es'
+import { account, agentSections, crm, panel } from '../content/es'
 
 const TAB_LABELS: Record<string, string> = { ...panel.tabs, ...crm.tabs, perfil: account.profile.tab }
 
@@ -38,7 +40,7 @@ const TAB_LABELS: Record<string, string> = { ...panel.tabs, ...crm.tabs, perfil:
   selector: 'bva-panel-page',
   imports: [PanelState, 
     AdminSidebar, IdleWarning, PanelShell, PanelTopBar, PageLoader, PanelHome, PanelRequests, PanelModules,
-    PanelTeam, PanelAgents, PanelPrivacy, CrmPanel, PanelProfile, PanelBranding, PanelFiles, PanelWhatsapp, PanelSupport,
+    PanelTeam, PanelAgents, PanelPrivacy, CrmPanel, PanelProfile, PanelBranding, PanelFiles, PanelWhatsapp, PanelSupport, AgentSection,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
@@ -99,6 +101,11 @@ const TAB_LABELS: Record<string, string> = { ...panel.tabs, ...crm.tabs, perfil:
                 @case ('perfil') { @defer (on immediate) { <bva-panel-profile [user]="user" (userChange)="session.updateUser($event)" /> } @placeholder { <bva-panel-state [loading]="true" [error]="false" /> } }
                 @case ('privacidad') { @defer (on immediate) { <bva-panel-privacy [session]="session" /> } @placeholder { <bva-panel-state [loading]="true" [error]="false" /> } }
                 @default {
+                  @if (agentTab(); as agent) {
+                    @defer (on immediate) {
+                      <bva-agent-section [agent]="agent" [role]="user.role" [modules]="session.modules()" [configured]="licensed.configured()" (goTab)="setTab($any($event))" />
+                    } @placeholder { <bva-panel-state [loading]="true" [error]="false" /> }
+                  }
                   @if (crmTab(); as t) {
                     @defer (on immediate) {
                       <bva-crm-panel [tab]="t" [role]="user.role" [company]="tenant.name" [modules]="session.modules()" />
@@ -119,10 +126,12 @@ export class PanelPage {
   protected readonly inactiveSubscription = useSubscriptionNotice()
   protected readonly session = useTenantSession()
   protected readonly theme = useAdminTheme()
+  /** Agentes con licencia: cada uno tiene su sección en el grupo «Agentes de IA» del menú. */
+  protected readonly licensed = useLicensedAgents(() => this.session.user() !== null && this.session.modules().includes('ai_agents'))
   // Antes de tener la sesión no se sabe el rol: sin pestañas, la URL se respeta igual.
   protected readonly tabs = computed<PanelTab[]>(() => {
     const user = this.session.user()
-    return user ? tabsFor(user.role, this.session.modules()) : []
+    return user ? tabsFor(user.role, this.session.modules(), this.licensed.codes()) : []
   })
   private readonly param = useTabParam<PanelTab>(() => this.tabs(), 'inicio')
   protected readonly current = this.param[0]
@@ -132,11 +141,15 @@ export class PanelPage {
     return color ? buildAccentPalette(color) : undefined
   })
   protected readonly sidebarTabs = computed(() =>
-    groupedTabs(this.tabs()).map((t) => ({ id: t.id, label: TAB_LABELS[t.id], group: panel.groups[t.group] })),
+    groupedTabs(this.tabs()).map((t) => ({ id: t.id, label: TAB_LABELS[t.id] ?? agentSections.names[agentOfTab(t.id) ?? ''] ?? t.id, group: panel.groups[t.group] })),
   )
   protected readonly secondsLeft = computed(() => {
     const phase = this.session.idle.phase()
     return phase.phase === 'warning' ? phase.secondsLeft : 0
+  })
+  protected readonly agentTab = computed(() => {
+    const code = agentOfTab(this.current())
+    return code ? (this.licensed.agents().find((a) => a.code === code) ?? null) : null
   })
   protected readonly crmTab = computed<CrmTab | null>(() => {
     const tab: string = this.current()

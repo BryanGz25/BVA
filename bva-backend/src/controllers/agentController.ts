@@ -6,6 +6,8 @@ import type { UserArea } from '../models/User.js'
 import { areaAllowsAgent } from '../services/agentAreas.js'
 import { agentsForTenant, callerCanRun, isPlatformTenant } from '../services/agentAccess.js'
 import { executeAgent } from '../services/agentExecution.js'
+import { ACTIONS_OF } from '../services/agentActions.js'
+import { AGENT_NEEDS, enabledModules, missingFor } from '../services/agentModules.js'
 import { releaseRun, reserveRun } from '../services/agentQuota.js'
 import { getLlmClient } from '../services/agentService.js'
 import { audited } from '../utils/audit.js'
@@ -48,7 +50,9 @@ async function licensedCodes(tenantId: string, now = new Date()): Promise<Map<st
  */
 export async function listAgents(req: Request, res: Response): Promise<void> {
   const caller = req.agentCaller!
-  const [licensed, tenant, area] = await Promise.all([licensedCodes(caller.tenantId), Tenant.findByPk(caller.tenantId), callerArea(caller)])
+  const [licensed, tenant, area, modules] = await Promise.all([
+    licensedCodes(caller.tenantId), Tenant.findByPk(caller.tenantId), callerArea(caller), enabledModules(caller.tenantId),
+  ])
   const visible = agentsForTenant(isPlatformTenant(tenant)).filter((agent) => inCallerArea(caller, area, agent))
   const agents = visible.filter((agent) => caller.kind === 'user' || caller.scopes.includes(agent.code)).map((agent) => ({
     code: agent.code,
@@ -60,6 +64,10 @@ export async function listAgents(req: Request, res: Response): Promise<void> {
     form: formOf(agent.code),
     licensed: licensed.has(agent.code),
     canRun: licensed.has(agent.code) && callerCanRun(caller, agent),
+    // Módulos que usa (datos y acción), los que le faltan a la empresa y qué se puede hacer con el resultado.
+    needs: AGENT_NEEDS[agent.code] ?? { data: [], action: null },
+    missing: missingFor(agent.code, modules),
+    actions: ACTIONS_OF[agent.code] ?? [],
   }))
   res.json({ agents, configured: getLlmClient() !== null })
 }

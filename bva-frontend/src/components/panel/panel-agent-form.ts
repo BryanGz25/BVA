@@ -5,7 +5,7 @@ import { StatusMessage } from '../ui/status-message'
 import { TextArea } from '../ui/text-area'
 import { TextInput } from '../ui/text-input'
 import { AgentOutput } from './agent-output'
-import type { PanelAgentsState } from '../../hooks/usePanelAgents'
+import type { AgentFormState } from '../../hooks/usePanelAgents'
 import { toggleOption } from '../../utils/agentForm'
 import { panel } from '../../content/es'
 
@@ -74,7 +74,7 @@ import { panel } from '../../content/es'
         <button type="button" (click)="a().toggleAdvanced()" class="cursor-pointer self-start text-xs text-dim hover:underline">{{ a().advanced() ? text.backToForm : text.advanced }}</button>
       }
     </form>
-    @if (a().lastRun(); as run) {
+    @if (showResult() && a().lastRun(); as run) {
       <div class="rounded-md bg-mist p-3 dark:bg-subtle">
         <p class="m-0 mb-2 text-sm font-semibold">{{ text.resultTitle }}</p>
         @if (run.output) {
@@ -87,7 +87,9 @@ import { panel } from '../../content/es'
   `,
 })
 export class PanelAgentForm {
-  readonly a = input.required<PanelAgentsState>()
+  readonly a = input.required<AgentFormState>()
+  /** La sección de cada agente muestra el resultado aparte, con sus acciones. */
+  readonly showResult = input(true)
   readonly slug = input.required<string>()
   protected readonly text = panel.agents
   protected readonly id = (name: string) => `run-${this.slug()}-${name.replace('.', '-')}`

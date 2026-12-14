@@ -55,8 +55,23 @@ const leaveForPerson = (message: WahaIncomingMessage) =>
   WahaMessage.update({ status: 'review' }, { where: { ...keyOf(message), status: 'pending' } })
 /** Los mensajes traen datos personales: no se guardan para siempre. */
 export const WAHA_MESSAGE_DAYS = 90
-/** Agente cuya licencia habilita las respuestas por WhatsApp. */
-const AGENT_CODE = 'atencion'
+/**
+ * Agentes cuya licencia habilita las respuestas por WhatsApp, en orden de preferencia: Atención usa
+ * todas las herramientas; Preguntas frecuentes (rag) responde solo con el catálogo.
+ */
+const BOT_AGENTS = ['atencion', 'rag'] as const
+type BotAgent = (typeof BOT_AGENTS)[number]
+
+/** Licencia vigente del bot (la de Atención si tiene las dos). */
+async function botLicense(tenantId: string | number, now = new Date()) {
+  const licenses = await AgentLicense.findAll({
+    where: { tenantId, ...AgentLicense.activeAt(now) },
+    include: [{ model: Agent, attributes: ['code'], where: { code: { [Op.in]: [...BOT_AGENTS] }, isActive: true } }],
+  })
+  const codeOf = (l: AgentLicense) => (l as unknown as { Agent: { code: BotAgent } }).Agent.code
+  const license = licenses.find((l) => codeOf(l) === 'atencion') ?? licenses[0]
+  return license ? { license, code: codeOf(license) } : null
+}
 /** Mensajes anteriores del chat que ve la IA, y hasta qué antigüedad (una conversación de hoy). */
 export const WAHA_HISTORY_MESSAGES = 10
 export const WAHA_HISTORY_MS = 24 * 3_600_000
@@ -68,7 +83,8 @@ export const WAHA_HOLDING_EVERY_MS = 6 * 3_600_000
  * ver la ficha del cliente con el CRM; sus próximas citas con la agenda. Las de clientes solo
  * responden por el número verificado del chat (lo asegura el agente, no la IA).
  */
-export function wahaTools(modules: readonly string[]): string[] {
+export function wahaTools(modules: readonly string[], agent: BotAgent = 'atencion'): string[] {
+  if (agent === 'rag') return ['buscar_catalogo']
   return [
     'buscar_catalogo',
     ...(modules.includes('crm') ? ['buscar_clientes', 'registrar_prospecto'] : []),
@@ -149,12 +165,11 @@ async function authorize(config: WahaConfig, tenantId: string, session: string):
   const { tenant } = owner
   const now = new Date()
   const modules = await TenantModule.enabledKeys(tenant.id)
+  let agent: BotAgent = 'atencion'
   if (!isPlatformTenant(tenant)) {
-    const license = await AgentLicense.findOne({
-      where: { tenantId: tenant.id, ...AgentLicense.activeAt(now) },
-      include: [{ model: Agent, attributes: ['code'], where: { code: AGENT_CODE, isActive: true } }],
-    })
-    if (!modules.includes('ai_agents') || !license) return null
+    const found = await botLicense(tenant.id, now)
+    if (!modules.includes('ai_agents') || !found) return null
+    agent = found.code
   }
   return {
     context: {
@@ -166,7 +181,7 @@ async function authorize(config: WahaConfig, tenantId: string, session: string):
       data: createAgentDataPort(tenant.id, { timezone: tenant.timezone }),
     },
     role: WAHA_ROLES[owner.purpose],
-    allowedTools: wahaTools(modules),
+    allowedTools: wahaTools(modules, agent),
   }
 }
 
@@ -187,6 +202,7 @@ export async function receiveSignedWaha(config: WahaConfig, raw: Buffer, signatu
 
 export function createWahaStore(config: WahaConfig): WahaAutomationStore {
   let reservation: RunReservation = null
+  let runCode: BotAgent = 'atencion'
   return {
     authorize: (tenantId, session) => authorize(config, tenantId, session),
     listRules: async (tenantId) => (await WahaRule.findAll({ where: { tenantId }, order: [['id', 'ASC']] })).map((r) => ({ id: String(r.id), contains: r.contains, reply: r.reply })),
@@ -202,10 +218,11 @@ export function createWahaStore(config: WahaConfig): WahaAutomationStore {
         reservation = null
         return true
       }
-      const license = await AgentLicense.findOne({ where: { tenantId: message.tenantId, ...AgentLicense.activeAt(new Date()) }, include: [{ model: Agent, where: { code: AGENT_CODE, isActive: true } }] })
-      if (!license) return false
+      const found = await botLicense(message.tenantId)
+      if (!found) return false
+      runCode = found.code
       try {
-        reservation = await reserveRun(message.tenantId, AGENT_CODE, license.source)
+        reservation = await reserveRun(message.tenantId, runCode, found.license.source)
         return true
       } catch (error) {
         if (error instanceof HttpError && error.status === 402) return false
@@ -214,7 +231,7 @@ export function createWahaStore(config: WahaConfig): WahaAutomationStore {
     },
     async recordRun(message, result, durationMs) {
       try {
-        const agent = await Agent.findOne({ where: { code: AGENT_CODE } })
+        const agent = await Agent.findOne({ where: { code: runCode } })
         await AgentRun.create({ tenantId: message.tenantId, agentId: agent!.id, trigger: 'whatsapp',
           inputSummary: 'Consulta recibida por WhatsApp', result: result?.result ?? 'error',
           steps: result?.steps ?? 0, promptTokens: result?.usage.promptTokens ?? 0,
