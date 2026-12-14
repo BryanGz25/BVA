@@ -3,6 +3,9 @@ import { AgentDemo } from './agent-demo'
 import { agentDemo, agents } from '../../content/es'
 import { PATHS } from '../../routing/paths'
 import { click, findByText, render, routeTo, screen } from '../../test/render'
+import { markSession } from '../../utils/sessionStore'
+import { AGENT_OFFERS } from '../../config/agents'
+import { TRYABLE_AGENTS } from '../../config/agentDemos'
 
 describe('vista previa de agentes', () => {
   beforeEach(async () => {
@@ -29,6 +32,25 @@ describe('vista previa de agentes', () => {
     await render(AgentDemo, { agent: 'citas' })
     expect(screen.getByRole('link', { name: agentDemo.try.register })).toHaveAttribute('href', PATHS.register)
     expect(screen.queryByRole('link', { name: agentDemo.try.panel })).not.toBeInTheDocument()
+  })
+
+  it('con sesión del panel lleva directo al agente listo para probar', async () => {
+    markSession('panel')
+    await render(AgentDemo, { agent: 'cobros' })
+    expect(screen.getByText(agentDemo.try.readyTitle)).toBeInTheDocument()
+    const href = screen.getByRole('link', { name: agentDemo.try.panel }).getAttribute('href') ?? ''
+    expect(href).toContain('tab=agentes')
+    expect(href).toContain('agente=cobros')
+  })
+
+  it('marca como listos para probar solo los 6 agentes elegidos', async () => {
+    const { AgentCard } = await import('./agent-card')
+    for (const offer of AGENT_OFFERS) {
+      const fixture = await render(AgentCard, { agent: offer })
+      const badge = (fixture.nativeElement as HTMLElement).textContent?.includes(agentDemo.ready) ?? false
+      expect(badge, offer.id).toBe(TRYABLE_AGENTS.includes(offer.id))
+      fixture.destroy()
+    }
   })
 })
 

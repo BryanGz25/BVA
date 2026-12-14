@@ -49,7 +49,7 @@ const BUSINESSES: FilterOption[] = DEMO_BUSINESSES.map((id) => ({ id, label: dem
       <bva-agent-demo-site [site]="demo.site()" [page]="demo.page()" [height]="siteHeight()" />
       <bva-agent-demo-run [api]="demo" />
     </div>
-    <bva-agent-demo-try [hasAccount]="demo.hasAccount()" />
+    <bva-agent-demo-try [hasAccount]="demo.hasAccount()" [agent]="agent()" />
   `,
 })
 export class AgentDemo {

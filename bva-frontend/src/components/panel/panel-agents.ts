@@ -36,7 +36,7 @@ import { agentStore, panel } from '../../content/es'
         <p class="mb-3 text-sm text-dim">{{ text.count(a.licensed().length, a.agents().length) }}</p>
         <ul class="m-0 grid list-none gap-3 p-0 md:grid-cols-2">
           @for (agent of a.agents(); track agent.code) {
-            <li [class]="'flex flex-col gap-2 rounded-md border p-4 ' + (agent.licensed ? 'border-blue bg-[rgba(47,91,255,0.04)]' : 'border-edge')">
+            <li [id]="'agente-' + agent.code" [class]="'flex scroll-mt-32 flex-col gap-2 rounded-md border p-4 ' + (agent.licensed ? 'border-blue bg-[rgba(47,91,255,0.04)]' : 'border-edge')">
               <div class="flex flex-wrap items-start justify-between gap-2">
                 <span class="min-w-0 font-semibold wrap-break-word">{{ agent.name }}</span>
                 <span [class]="'shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ' + (agent.licensed ? 'bg-blue text-white' : 'bg-subtle text-dim')">{{ agent.licensed ? text.licensed : text.notLicensed }}</span>

@@ -5281,7 +5281,11 @@ export const agentDemo = {
     login: 'Ya tengo cuenta',
     panel: 'Probarlo en mi panel',
     panelLead: 'Ya tiene una sesión abierta: pruébelo con los datos de su empresa en la pestaña Agentes.',
+    readyTitle: 'Este agente ya está listo para probarlo con su negocio',
+    readyPanelLead: 'Ya tiene una sesión abierta: lo llevamos a su panel con este agente abierto y los datos de su empresa.',
   },
+  /** Etiqueta de los agentes que ya se pueden probar de verdad en el panel. */
+  ready: 'Listo para probar',
   preview: 'Ver cómo funciona',
   scripts: {
     atencion: (b: DemoBusiness) => ({

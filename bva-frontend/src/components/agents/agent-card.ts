@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { agentDemo, agents } from '../../content/es'
 import { formatColones } from '../../utils/pricing'
 import type { AgentOffer } from '../../config/agents'
+import { isTryable } from '../../config/agentDemos'
 
 const NUMBER = new Intl.NumberFormat('es-CR')
 type ItemId = keyof typeof agents.items
@@ -17,6 +18,9 @@ type ItemId = keyof typeof agents.items
         <span aria-hidden="true" class="grid size-10 shrink-0 place-items-center rounded-md bg-[linear-gradient(135deg,var(--color-blue),#7c3aed)] text-[0.9rem] font-bold text-white">IA</span>
         <div class="flex min-w-0 flex-col gap-1">
           <h3 class="text-[1.05rem] leading-tight">{{ item().name }}</h3>
+          @if (ready()) {
+            <span class="inline-flex items-center gap-1.5 self-start rounded-full bg-success/10 px-2 py-0.5 text-[0.7rem] font-bold text-success"><span aria-hidden="true" class="size-1.5 rounded-full bg-success"></span>{{ readyText }}</span>
+          }
           <ul class="m-0 flex list-none flex-wrap gap-1.5 p-0">
             @for (s of agent().sectors; track s) {
               <li class="rounded-full bg-mist px-2 py-0.5 text-[0.7rem] font-semibold text-muted">{{ text.sectors[s] }}</li>
@@ -44,6 +48,8 @@ export class AgentCard {
   /** «Ver cómo funciona»: lleva a la vista previa con este agente. */
   readonly preview = output<string>()
   protected readonly previewText = agentDemo.preview
+  protected readonly readyText = agentDemo.ready
+  protected readonly ready = computed(() => isTryable(this.agent().id))
   protected readonly text = agents
   protected readonly item = computed(() => agents.items[this.agent().id as ItemId])
   protected readonly price = computed(() => formatColones(this.agent().monthly))

@@ -37,3 +37,11 @@ export const DEMO_DEFAULT_BUSINESS: Readonly<Record<string, DemoBusinessId>> = O
 
 /** Ritmo de la reproducción: cuánto tarda cada paso en «trabajar» antes de mostrar su resultado. */
 export const DEMO_TIMING = Object.freeze({ inputMs: 700, stepMs: 1100, outputMs: 450 })
+
+/**
+ * Agentes listos para probar de verdad en el panel (con la IA y los datos de la empresa). Son los
+ * más sencillos: trabajan con datos que toda empresa demo tiene y los cubre la prueba de punta a
+ * punta del backend (bva-backend/test/agentsWorking.test.ts).
+ */
+export const TRYABLE_AGENTS: readonly string[] = Object.freeze(['citas', 'redes', 'multimedia', 'rag', 'cobros', 'inventario'])
+export const isTryable = (agent: string) => TRYABLE_AGENTS.includes(agent)
