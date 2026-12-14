@@ -1,5 +1,6 @@
-import { computed, effect, signal } from '@angular/core'
+import { computed, effect, signal, untracked } from '@angular/core'
 import { HttpError } from '../services/httpClient'
+import { useSearchParams } from './useRouter'
 import {
   fetchAgentRuns,
   fetchAgents,
@@ -66,6 +67,21 @@ export function usePanelAgents() {
     lastRun.set(null)
     state.set({ status: 'idle', message: '' })
   }
+
+  // «Probarlo en mi panel» desde la vista previa llega con ?agente=<código>: se abre ese agente una
+  // sola vez, cuando ya cargó el catálogo y si la empresa lo puede ejecutar.
+  const search = useSearchParams()
+  let deepLinkDone = false
+  effect(() => {
+    const wanted = search.params().get('agente')
+    const list = agents()
+    if (deepLinkDone || !wanted || loading()) return
+    deepLinkDone = true
+    const agent = list.find((item) => item.code === wanted)
+    if (!agent?.canRun || !configured()) return
+    untracked(() => openTry(agent))
+    requestAnimationFrame(() => document.getElementById(`agente-${agent.code}`)?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }))
+  })
 
   const setValue = (name: string, value: FormValue) => values.update((current) => ({ ...current, [name]: value }))
   const toggleAdvanced = () => {

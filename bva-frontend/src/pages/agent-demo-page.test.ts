@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AgentDemoPage } from './agent-demo-page'
 import { DEMO_SAMPLES } from '../content/agentDemoSamples'
-import { agentDemo as text } from '../content/es'
+import { agentLiveDemo as text } from '../content/es'
 import { PATHS } from '../routing/paths'
 import { click, render, routeTo, screen, waitFor } from '../test/render'
 

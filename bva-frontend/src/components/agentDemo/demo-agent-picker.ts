@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core'
 import { LucideDynamicIcon } from '@lucide/angular'
-import { agentDemo as text } from '../../content/es'
+import { agentLiveDemo as text } from '../../content/es'
 import type { DemoAgent, DemoAgentId } from '../../config/agentDemo'
 
 /** Las diez tarjetas de agentes de la demostración. La elegida se resalta y se anuncia como seleccionada. */

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core'
 import { DemoCards } from './demo-cards'
-import { TONE_CLASSES, type DemoBlock } from '../../utils/agentDemo'
-import { agentDemo as text } from '../../content/es'
+import { TONE_CLASSES, type DemoBlock } from '../../utils/agentLiveDemo'
+import { agentLiveDemo as text } from '../../content/es'
 
 type Of<K extends DemoBlock['kind']> = Extract<DemoBlock, { kind: K }>
 

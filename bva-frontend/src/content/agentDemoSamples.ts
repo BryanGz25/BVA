@@ -1,5 +1,5 @@
 import type { DemoScenarioId } from '../config/agentDemo'
-import type { DemoRunView } from '../utils/agentDemo'
+import type { DemoRunView } from '../utils/agentLiveDemo'
 
 /**
  * Resultados de ejemplo de la demostración de agentes: lo que un agente entrega en cada caso. Sirven

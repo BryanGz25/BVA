@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core'
 import { DemoBlockView } from './demo-block'
-import { TONE_CLASSES, type DemoBlock, type DemoRunView } from '../../utils/agentDemo'
-import { agentDemo as text } from '../../content/es'
+import { TONE_CLASSES, type DemoBlock, type DemoRunView } from '../../utils/agentLiveDemo'
+import { agentLiveDemo as text } from '../../content/es'
 
 /** El resultado de la ejecución: estado, de dónde viene (IA en vivo o ejemplo), el contenido por bloques y los datos técnicos. */
 @Component({

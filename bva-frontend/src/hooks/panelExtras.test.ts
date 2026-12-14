@@ -60,6 +60,19 @@ describe('agentes en el panel de la empresa', () => {
     expect(calls).not.toContain('GET /agent-tokens')
   })
 
+  it('desde la vista previa (?agente=) abre ese agente listo para ejecutar', async () => {
+    stub({
+      'GET /agents': () => json({ agents: [{ ...agent, form: [] }, { ...agent, code: 'cobros', slug: 'collections', name: 'Cobros', inputExample: { diasPorVencer: 5 } }], configured: true }),
+      'GET /agent-runs?limit=20': () => json({ runs: [] }),
+      'GET /agent-tokens': () => json({ agentTokens: [] }),
+    })
+    await routeTo('/panel?tab=agentes&agente=cobros')
+    await render(PanelAgents, { role: 'agent', modules: ['ai_agents'], company: 'Sonría' })
+    const close = await findByRole('button', { name: 'Cerrar' })
+    expect(close.closest('li')?.id).toBe('agente-cobros')
+    expect(close).toHaveAttribute('aria-expanded', 'true')
+  })
+
   it('con el módulo activo y sin licencias explica que debe contactar a BVA', async () => {
     await renderAgents('agent', false)
     expect(await findByText(/Su módulo de agentes de IA está activo/)).toBeInTheDocument()

@@ -31,7 +31,7 @@ import { legal } from '../../content/es'
           >
             {{ text.ok }}
           </button>
-          <a [routerLink]="cookies" (click)="notice.dismiss()" [class]="link">{{ text.more }}</a>
+          <a [routerLink]="cookies" [class]="link">{{ text.more }}</a>
         </div>
       </section>
     }

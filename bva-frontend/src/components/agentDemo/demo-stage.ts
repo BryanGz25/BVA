@@ -2,9 +2,9 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core'
 import { Button } from '../ui/button'
 import { DemoResult } from './demo-result'
 import { DemoSteps } from './demo-steps'
-import { agentDemo as text } from '../../content/es'
-import type { AgentDemoApi } from '../../hooks/useAgentDemo'
-import type { DemoMode } from '../../hooks/useAgentDemo'
+import { agentLiveDemo as text } from '../../content/es'
+import type { AgentLiveDemoApi } from '../../hooks/useAgentLiveDemo'
+import type { DemoMode } from '../../hooks/useAgentLiveDemo'
 import type { DemoScenarioId } from '../../config/agentDemo'
 
 /** La mesa de trabajo: la empresa de ejemplo, lo que le llega al agente, lo que hace paso a paso y su resultado. */
@@ -88,7 +88,7 @@ import type { DemoScenarioId } from '../../config/agentDemo'
   `,
 })
 export class DemoStage {
-  readonly api = input.required<AgentDemoApi>()
+  readonly api = input.required<AgentLiveDemoApi>()
   protected readonly text = text
   protected readonly modes: { id: DemoMode; label: string }[] = [
     { id: 'vivo', label: text.stage.modeLive },

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core'
+import { BrandLoader } from './brand-loader'
 
 /**
  * Carga de página: esqueleto con la forma típica (título + tarjetas) para que el contenido no "salte".
@@ -6,12 +7,12 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core'
  */
 @Component({
   selector: 'bva-page-loader',
+  imports: [BrandLoader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (fullScreen()) {
-      <div role="status" class="grid min-h-screen place-items-center bg-ink">
-        <span class="size-9 animate-spin-slow rounded-full border-[3px] border-line-dark border-t-blue" aria-hidden="true"></span>
-        <span class="sr-only">Cargando</span>
+      <div class="grid min-h-screen place-items-center bg-ink">
+        <bva-brand-loader size="lg" tone="light" />
       </div>
     } @else {
       <div

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core'
 import { CopyButton } from '../panel/copy-button'
-import { TONE_CLASSES, type DemoBlock } from '../../utils/agentDemo'
+import { TONE_CLASSES, type DemoBlock } from '../../utils/agentLiveDemo'
 
 type Cards = Extract<DemoBlock, { kind: 'cards' }>
 type Bars = Extract<DemoBlock, { kind: 'bars' }>

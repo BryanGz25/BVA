@@ -39,7 +39,7 @@ export class SitePromo {
         <p>{{ draft().address }}</p>
       </div>
       <div class="flex flex-col gap-2 @2xl:items-end">
-        <ul class="m-0 flex list-none gap-3 p-0">
+        <ul class="m-0 flex list-none flex-wrap gap-3 p-0">
           @for (s of social; track s) {
             <li class="rounded-full border border-line-dark px-3 py-1 text-white">{{ s }}</li>
           }

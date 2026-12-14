@@ -24,7 +24,7 @@ const { team: text } = adminLive
         <td>
           <div class="flex flex-col">
             <span class="font-semibold">{{ m.fullName }} @if (self) {<span class="font-normal text-dim">{{ text.you }}</span>}</span>
-            <span class="text-xs text-dim">{{ m.email }}</span>
+            <span class="text-xs wrap-anywhere text-dim">{{ m.email }}</span>
           </div>
         </td>
         <td>

@@ -14,7 +14,7 @@ import { booking, contact, layout } from '../../content/es'
     <ul class="m-0 mt-3 flex list-none flex-col gap-2 p-0 text-muted-on-dark">
       <li>
         {{ labels.email }}:
-        <a [href]="'mailto:' + site.email" class="inline-flex min-h-8 items-center text-white underline-offset-4">{{ site.email }}</a>
+        <a [href]="'mailto:' + site.email" class="inline-flex min-h-8 max-w-full items-center text-white wrap-anywhere underline-offset-4">{{ site.email }}</a>
       </li>
       @if (hasWhatsapp) {
         <li>

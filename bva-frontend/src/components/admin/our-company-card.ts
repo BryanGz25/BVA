@@ -36,7 +36,7 @@ import { adminLive } from '../../content/es'
                 <span aria-hidden="true" class="grid size-10 shrink-0 place-items-center rounded-full bg-blue/12 text-sm font-semibold text-blue-strong dark:text-blue-soft">{{ initials(p.fullName) }}</span>
                 <span class="flex min-w-0 flex-col">
                   <span class="truncate text-sm font-semibold">{{ p.fullName }}</span>
-                  <span class="truncate text-xs text-dim">{{ p.email }}</span>
+                  <span class="text-xs wrap-anywhere text-dim">{{ p.email }}</span>
                   <span class="text-xs text-dim">{{ p.lastLoginAt ? text.lastLogin(day(p.lastLoginAt)) : text.neverLogged }}</span>
                 </span>
               </li>

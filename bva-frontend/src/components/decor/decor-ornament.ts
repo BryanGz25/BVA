@@ -26,8 +26,8 @@ const ANIM = 'motion-reduce:animate-none'
           <svg:circle cy="15" r="15" [attr.fill]="url('halo', o.k)" [class]="'animate-decor-glow ' + anim" [style.animation-delay]="o.glowDelay" />
           <svg:rect x="-3.2" y="-1" width="6.4" height="7.5" rx="1.4" [attr.fill]="url('cap')" opacity="0.85" />
           <!-- Vidrio traslúcido: deja ver lo de atrás, con el borde un poco más marcado. -->
-          <svg:path [attr.d]="p.BULB_PATH" [attr.fill]="url('glass', o.k)" fill-opacity="0.55" [attr.stroke]="o.tone.main" stroke-opacity="0.5" stroke-width="0.6" />
-          <svg:path [attr.d]="p.BULB_SHINE" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="1.3" stroke-linecap="round" fill="none" />
+          <svg:path [attr.d]="p.BULB_PATH" [attr.fill]="url('glass', o.k)" fill-opacity="0.38" [attr.stroke]="o.tone.main" stroke-opacity="0.38" stroke-width="0.6" />
+          <svg:path [attr.d]="p.BULB_SHINE" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="1.3" stroke-linecap="round" fill="none" />
         </svg:g>
       }
       @case ('pennants') {

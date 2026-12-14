@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { Garland } from './garland'
 import { DecorParticle } from './decor-particle'
 import { SantaFlight } from './santa-flight'
+import { useScrolled } from '../../hooks/useScrolled'
 import { PARTICLES, SEASON_STYLES } from '../../config/seasonalDecor'
 import type { Season } from '../../utils/seasons'
 
@@ -13,6 +14,7 @@ const SPINS = new Set(['confetti', 'petal', 'leaf'])
  * y otras lejos (más pequeñas y desenfocadas). Todo va traslúcido para no tapar textos ni botones
  * y no se puede tocar; los lectores de pantalla la ignoran, en celular caen menos figuras y con
  * «reducir movimiento» no se mueve nada. En Navidad, además, pasa Santa en su trineo soltando regalos.
+ * Al bajar por la página, la guirnalda y Santa se esconden y las figuras se atenúan; vuelven arriba.
  *
  * placement: «below-header» cuelga fija bajo el encabezado (web de BVA); «strip» va arriba de la
  * página de una empresa, en su propio espacio.
@@ -25,12 +27,14 @@ const SPINS = new Set(['confetti', 'petal', 'leaf'])
   template: `
     @if (decor(); as d) {
       <div aria-hidden="true" [attr.data-season]="season()" class="pointer-events-none select-none print:hidden">
-        <div [class]="placement() === 'below-header' ? 'fixed inset-x-0 top-header z-40 opacity-70' : 'relative z-10 opacity-70'">
-          <bva-garland [decor]="d" />
+        <div [class]="garlandClass()">
+          <bva-garland [decor]="d" [scale]="placement() === 'below-header' ? 0.8 : 1" />
         </div>
-        <div class="fixed inset-0 z-40 overflow-hidden motion-reduce:hidden">
+        <div [class]="'fixed inset-0 z-40 overflow-hidden transition-opacity duration-700 ease-brand motion-reduce:hidden ' + (away() ? 'opacity-35' : 'opacity-100')">
           @if (season() === 'navidad') {
-            <bva-santa-flight />
+            <div [class]="'transition-opacity duration-700 ease-brand ' + (away() ? 'opacity-0' : 'opacity-100')">
+              <bva-santa-flight />
+            </div>
           }
           @for (p of particles; track p.left; let i = $index) {
             <span
@@ -62,4 +66,11 @@ export class SeasonalDecor {
     return season ? SEASON_STYLES[season] : null
   })
   protected readonly spin = computed(() => SPINS.has(this.decor()?.particle ?? ''))
+  /** Ya se bajó en la página: la decoración se aparta para no tapar lo que se está leyendo. */
+  protected readonly away = useScrolled(140)
+  protected readonly garlandClass = computed(() => {
+    if (this.placement() !== 'below-header') return 'relative z-10 opacity-70'
+    const motion = 'fixed inset-x-0 top-header z-40 transition-[opacity,translate] duration-500 ease-brand'
+    return `${motion} ${this.away() ? '-translate-y-4 opacity-0' : 'opacity-70'}`
+  })
 }

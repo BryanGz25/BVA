@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core'
-import type { DemoStep } from '../../hooks/useAgentDemo'
+import type { DemoStep } from '../../hooks/useAgentLiveDemo'
 
 /** Lo que el agente va haciendo, paso a paso: el activo gira, los terminados llevan una marca. */
 @Component({

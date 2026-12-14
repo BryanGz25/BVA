@@ -1,7 +1,7 @@
 /** Geometría de la decoración de temporada (funciones puras, en px). */
 
-/** Largo dibujado de la guirnalda: cubre pantallas de hasta 3000 px; el resto se recorta. */
-export const GARLAND_LENGTH = 3000
+/** Largo dibujado de la guirnalda: aun reducida al 80 % (bajo el menú) cubre pantallas de casi 3000 px; el resto se recorta. */
+export const GARLAND_LENGTH = 3700
 
 /** Altura del hilo en x: cuelga en curvas de largo `period` que bajan `sag` px desde `top`. */
 export function wireY(x: number, period: number, sag: number, top = 3): number {

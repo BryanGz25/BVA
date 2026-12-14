@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core'
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core'
 import { Skeleton } from '../components/ui/skeleton'
 import { Button } from '../components/ui/button'
+import { AgentDemo } from '../components/agents/agent-demo'
+import { AgentDemoDialog } from '../components/agents/agent-demo-dialog'
 import { RouterLink } from '@angular/router'
 import { WizardHero } from '../components/layout/wizard-hero'
 import { SectionHeading } from '../components/ui/section-heading'
@@ -28,7 +30,7 @@ const SECTORS: { id: SectorFilter; label: string }[] = [
 /** /servicios/agentes: membresía de agentes de IA, catálogo por sector, paquetes y uso responsable. */
 @Component({
   selector: 'bva-agents-page',
-  imports: [RouterLink, Button, WizardHero, SectionHeading, AgentCard, AgentPacks, SavingsCalculator, ReachUs, TourOffer, GuidedTour, FilterChips, Skeleton],
+  imports: [RouterLink, Button, WizardHero, SectionHeading, AgentCard, AgentPacks, SavingsCalculator, ReachUs, TourOffer, GuidedTour, FilterChips, Skeleton, AgentDemo, AgentDemoDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
@@ -68,9 +70,20 @@ const SECTORS: { id: SectorFilter; label: string }[] = [
           <h2 class="text-[1.5rem]">{{ text.catalogTitle }}</h2>
           <ul data-tour="catalogo" class="m-0 grid list-none grid-cols-3 gap-grid p-0 max-[1100px]:grid-cols-2 max-sm:grid-cols-1">
             @for (agent of catalog.list(); track agent.id) {
-              <bva-agent-card [agent]="agent" (want)="catalog.want($event)" />
+              <bva-agent-card [agent]="agent" (want)="catalog.want($event)" (preview)="previewAgent.set($event)" />
             }
           </ul>
+        </div>
+
+        @defer (when previewAgent() !== null) {
+          <bva-agent-demo-dialog [agent]="previewAgent()" (closed)="previewAgent.set(null)" />
+        }
+        <div id="vista-previa" class="scroll-mt-24">
+          @defer (on viewport; hydrate on viewport) {
+            <div><bva-agent-demo [agent]="demoAgent()" (agentChange)="demoAgent.set($event)" /></div>
+          } @placeholder {
+            <div role="status" aria-busy="true" class="skeleton h-180 rounded-lg"><span class="sr-only">{{ loadingText }}</span></div>
+          }
         </div>
 
         <div data-tour="paquetes" class="flex flex-col gap-4">
@@ -112,6 +125,9 @@ export class AgentsPage {
   protected readonly pages = pages
   protected readonly paths = PATHS
   protected readonly sectors = SECTORS
+  protected readonly demoAgent = signal('atencion')
+  /** Agente abierto con «Ver cómo funciona» (en una ventana); null si no hay ninguno. */
+  protected readonly previewAgent = signal<string | null>(null)
   protected readonly catalog = useAgentsCatalog()
   protected readonly guided = useGuidedTour(tour.agents, 'bva:tour:agentes')
   constructor() {

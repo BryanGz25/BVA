@@ -44,7 +44,7 @@ const text = adminLive.support
             </div>
             <div>
               <dt class="text-xs text-dim">{{ text.requester }}</dt>
-              <dd class="m-0 break-all">{{ ticket.requester ? ticket.requester.name + ' · ' + ticket.requester.email : '—' }}</dd>
+              <dd class="m-0 wrap-anywhere">{{ ticket.requester ? ticket.requester.name + ' · ' + ticket.requester.email : '—' }}</dd>
             </div>
             <div>
               <dt class="text-xs text-dim">{{ text.created }}</dt>

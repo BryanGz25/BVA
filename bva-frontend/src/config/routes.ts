@@ -23,7 +23,7 @@ export const PUBLIC_PAGES: readonly PublicPage[] = Object.freeze([
   { path: PATHS.customIdea, title: pages.customIdea.title, description: pages.customIdea.description, priority: 0.7 },
   { path: PATHS.gallery, title: pages.gallery.title, description: pages.gallery.description, priority: 0.8 },
   { path: PATHS.agents, title: pages.agents.title, description: pages.agents.description, priority: 0.8 },
-  { path: PATHS.agentDemo, title: pages.agentDemo.title, description: pages.agentDemo.description, priority: 0.7 },
+  { path: PATHS.agentDemo, title: pages.agentLiveDemo.title, description: pages.agentLiveDemo.description, priority: 0.7 },
   { path: PATHS.platform, title: pages.platform.title, description: pages.platform.description, priority: 0.6 },
   { path: PATHS.contact, title: pages.contact.title, description: pages.contact.description, priority: 0.8 },
   { path: PATHS.terms, title: pages.terms.title, description: pages.terms.description, priority: 0.3 },
