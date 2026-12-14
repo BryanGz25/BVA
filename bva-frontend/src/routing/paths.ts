@@ -7,6 +7,7 @@ export const PATHS = Object.freeze({
   customIdea: '/servicios/a-la-medida',
   gallery: '/servicios/ejemplos',
   agents: '/servicios/agentes',
+  agentDemo: '/servicios/agentes/demo',
   platform: '/plataforma',
   contact: '/contacto',
   login: '/ingresar',

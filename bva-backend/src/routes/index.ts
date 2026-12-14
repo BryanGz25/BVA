@@ -37,7 +37,10 @@ import { listDeletionRequests, resolveDeletionRequest } from '../controllers/adm
 import { verifyToken } from '../middlewares/verifyToken.js'
 import { requireRole, requireSuperAdmin } from '../middlewares/requireRole.js'
 import { blockedIpGuard, noStore } from '../middlewares/httpSecurity.js'
-import { createRateLimiters, type RateLimits, type RateLimitStoreFactory } from '../middlewares/rateLimiters.js'
+import { createRateLimiters, makeLimiter, type RateLimits, type RateLimitStoreFactory } from '../middlewares/rateLimiters.js'
+import { config } from '../config/env.js'
+import { demoStatus, runDemo } from '../controllers/demoController.js'
+import { demoRunSchema } from '../validators/demo.js'
 import { createAgentRouter, agentRunRouter, agentTokenRouter } from './agents.js'
 import { adminAgentSalesRouter, agentStoreRouter } from './agentStore.js'
 import { ready } from '../controllers/healthController.js'
@@ -87,6 +90,13 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   router.get('/public/pricing', publicPricing)
   router.get('/public/decor', publicDecor)
   router.post('/visits', validateBody(analyticsV.visitSchema), recordVisit)
+
+  // Demostración de los agentes: IA real con datos ficticios. Cada ejecución gasta saldo: tope por IP
+  // (minuto y hora) además del tope diario y simultáneo del servicio.
+  const demoMinute = makeLimiter({ name: 'agentDemoMinute', windowMs: 60_000, limit: config.demo.perMinute, message: { error: 'Demasiadas demostraciones seguidas. Espere un minuto.' } }, store)
+  const demoHour = makeLimiter({ name: 'agentDemoHour', windowMs: 3_600_000, limit: config.demo.perHour, message: { error: 'Llegó al límite de demostraciones por hora. Intente más tarde.' } }, store)
+  router.get('/public/agent-demo', noStore, demoStatus)
+  router.post('/public/agent-demo/run', noStore, demoMinute, demoHour, validateBody(demoRunSchema), runDemo)
 
   // ── Cuenta, equipo, registro y consentimientos (públicas y con sesión) ──
   router.use(createAccountRouter(limiters))

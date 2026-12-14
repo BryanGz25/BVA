@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core'
 import { Skeleton } from '../components/ui/skeleton'
+import { Button } from '../components/ui/button'
 import { RouterLink } from '@angular/router'
 import { WizardHero } from '../components/layout/wizard-hero'
 import { SectionHeading } from '../components/ui/section-heading'
@@ -27,7 +28,7 @@ const SECTORS: { id: SectorFilter; label: string }[] = [
 /** /servicios/agentes: membresía de agentes de IA, catálogo por sector, paquetes y uso responsable. */
 @Component({
   selector: 'bva-agents-page',
-  imports: [RouterLink, WizardHero, SectionHeading, AgentCard, AgentPacks, SavingsCalculator, ReachUs, TourOffer, GuidedTour, FilterChips, Skeleton],
+  imports: [RouterLink, Button, WizardHero, SectionHeading, AgentCard, AgentPacks, SavingsCalculator, ReachUs, TourOffer, GuidedTour, FilterChips, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
@@ -36,6 +37,14 @@ const SECTORS: { id: SectorFilter; label: string }[] = [
       <div class="page-container flex flex-col gap-10">
         <div class="max-w-140"><bva-tour-offer [api]="guided" /></div>
         @defer (when guided.index() !== null) { <bva-guided-tour [api]="guided" /> }
+
+        <aside class="flex flex-wrap items-center justify-between gap-4 rounded-lg bg-[radial-gradient(circle_at_90%_0%,rgba(47,91,255,0.45),transparent_55%),var(--color-ink)] p-6 text-white">
+          <div class="flex max-w-148 flex-col gap-1.5">
+            <h2 class="text-[1.3rem]">{{ text.demoBanner.title }}</h2>
+            <p class="text-[0.95rem] text-muted-on-dark">{{ text.demoBanner.lead }}</p>
+          </div>
+          <bva-button [to]="paths.agentDemo" variant="glow">{{ text.demoBanner.button }} →</bva-button>
+        </aside>
 
         <div data-tour="membresia" class="flex flex-col gap-4">
           <h2 class="text-[1.5rem]">{{ text.membership.title }}</h2>
