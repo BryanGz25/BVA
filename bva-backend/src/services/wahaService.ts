@@ -11,6 +11,7 @@ import { createAgentDataPort } from './agentDataPort.js'
 import { getLlmClient } from './agentService.js'
 import { isPlatformTenant } from './platformTenant.js'
 import { isBotPaused, isKnownOutgoing, recordOutgoing, setBotPaused } from './wahaOutbox.js'
+import { answerAppointmentReply } from './agentFollowUps.js'
 
 /** Respuestas con IA por empresa y por minuto: un chat insistente no dispara el gasto. */
 export const WAHA_RUNS_PER_MINUTE = 20
@@ -303,6 +304,17 @@ export async function processWahaMessage(config: WahaConfig, message: WahaIncomi
     await leaveForPerson(message)
     logger.info('mensaje de WhatsApp viejo: lo atiende una persona', { tenantId: message.tenantId })
     return
+  }
+  // «Sí» o «no» a la confirmación de una cita que envió el agente de citas: la cita cambia sola.
+  if (!message.media && !message.fromMe) {
+    const reply = await answerAppointmentReply(message.tenantId, message.chatId, message.text)
+    if (reply) {
+      const response = await client.sendText({ session: message.session, chatId: message.chatId, text: reply.text })
+      await recordOutgoing({ tenantId: message.tenantId, session: message.session, chatId: message.chatId, text: reply.text }, 'bot', null, response)
+      await WahaMessage.update({ status: 'sent' }, { where: { ...keyOf(message), status: { [Op.in]: ['pending', 'processing'] } } })
+      logger.info('cita respondida por WhatsApp', { tenantId: message.tenantId, status: reply.status })
+      return
+    }
   }
   // Una persona tomó la conversación: el mensaje queda para ella y el bot no responde.
   if (await isBotPaused(message.tenantId, message.chatId)) {

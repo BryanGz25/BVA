@@ -14,6 +14,7 @@ import { enabledModules, missingFor } from './agentModules.js'
 import { releaseRun, reserveRun } from './agentQuota.js'
 import { AUTO_PLANS, CATCH_UP_MS, dueSlot, type AutoPlan } from './agentSchedule.js'
 import { getLlmClient } from './agentService.js'
+import { slowMovers } from './agentInsights.js'
 
 /**
  * El reloj de los agentes: cada minuto busca los turnos que llegaron y pone a trabajar a cada agente
@@ -148,7 +149,7 @@ async function work(tenant: Tenant, code: string, schedule: AgentSchedule, now: 
   }
   let run: AgentRun
   try {
-    run = await executeAgent({ tenant, agent, catalogEntry, body: AUTO_PLANS[code]!.input(todayIn(tenant.timezone, now)), platform, userId: null, tokenId: null, trigger: 'schedule' })
+    run = await executeAgent({ tenant, agent, catalogEntry, body: await planInput(code, tenant, now), platform, userId: null, tokenId: null, trigger: 'schedule' })
   } catch (error) {
     await releaseRun(reservation)
     throw error
@@ -170,6 +171,16 @@ async function work(tenant: Tenant, code: string, schedule: AgentSchedule, now: 
 }
 
 /** Una vuelta del reloj. Devuelve cuántos turnos atendió (para las pruebas). */
+/** La entrada del turno. Redes y Multimedia promocionan lo que menos se vende (si la empresa tiene catálogo). */
+async function planInput(code: string, tenant: Tenant, now: Date): Promise<Record<string, unknown>> {
+  const input = AUTO_PLANS[code]!.input(todayIn(tenant.timezone, now))
+  if (code !== 'redes' && code !== 'multimedia') return input
+  const names = await slowMovers(String(tenant.id), tenant.timezone, now).catch(() => [])
+  if (!names.length) return input
+  const focus = `Impulsar lo que menos se ha vendido este mes: ${names.join(', ')}. Mostrar por qué vale la pena y cerrar con un llamado a comprar o reservar.`
+  return code === 'redes' ? { ...input, tema: focus } : { ...input, objetivo: focus }
+}
+
 export async function runAgentScheduleTick(now = new Date()): Promise<number> {
   if (busy || !getLlmClient()) return 0
   busy = true

@@ -68,6 +68,9 @@ export const services: CrmResource = {
 const staffFields: CrmField[] = [
   { name: 'fullName', label: f.fullName, type: 'text', required: true },
   { name: 'specialty', label: f.specialty, type: 'text' },
+  // Para que RR. HH. calcule aguinaldo y vacaciones (solo lo ven owner y admin).
+  { name: 'monthlySalary', label: f.monthlySalary, type: 'money' },
+  { name: 'hiredOn', label: f.hiredOn, type: 'date' },
   { name: 'email', label: f.email, type: 'email' },
   { name: 'phone', label: f.phone, type: 'tel' },
 ]

@@ -83,3 +83,35 @@ export const updateAgentSchedule = async (code: string, changes: { enabled?: boo
 
 export const fetchAgentActivity = async (signal?: AbortSignal) =>
   (await getJson<{ activity: AgentActivityView[] }>(`${API_URL}/agent-schedules/activity`, { ...withCookie, signal })).activity
+
+/* ───────────── Resultado del mes y «Pendiente de usted» ───────────── */
+
+export type AgentMetric = { key: string; value: number; currency?: string }
+export type PendingFollowUp = {
+  id: string
+  kind: 'remind' | 'confirm' | 'restock' | 'payroll'
+  customerName: string
+  attempts: number
+  lastSentAt: string
+  at: string | null
+  phone: string | null
+  /** Inventario: días que quedan (las unidades sugeridas vienen en `attempts`). */
+  daysLeft?: number
+  /** RR. HH.: aguinaldo estimado y días de vacaciones ganados. */
+  amount?: number | null
+  days?: number
+}
+
+/** Registra la factura electrónica de un proveedor desde su XML de Hacienda (se lee sin IA). */
+export const uploadSupplierXml = async (xml: string) =>
+  ((await postJson(`${API_URL}/supplier-invoices/xml`, { xml }, withCookie)) as { invoice: SupplierInvoiceView }).invoice
+
+export const fetchAgentResults = async (code: string, signal?: AbortSignal) =>
+  getJson<{ metrics: AgentMetric[]; pending: PendingFollowUp[] }>(`${API_URL}/agent-results/${segment(code)}`, { ...withCookie, signal })
+
+export const remindFollowUp = async (id: string) =>
+  (await postJson(`${API_URL}/agent-follow-ups/${segment(id)}/remind`, {}, withCookie)) as { mode: 'sent' | 'link'; url?: string }
+
+export const settleFollowUp = async (id: string, outcome: 'yes' | 'no') => {
+  await postJson(`${API_URL}/agent-follow-ups/${segment(id)}/outcome`, { outcome }, withCookie)
+}

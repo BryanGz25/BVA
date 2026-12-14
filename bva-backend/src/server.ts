@@ -8,6 +8,7 @@ import { ensureAgentProducts } from './services/agentCatalog.js'
 import { migrate, pendingMigrations } from './migrations/index.js'
 import { runMaintenance } from './services/maintenance.js'
 import { runAgentScheduleTick } from './services/agentScheduler.js'
+import { runFollowUpTick } from './services/agentFollowUps.js'
 import { ensurePlatformTenant } from './services/platformTenant.js'
 import { logger } from './utils/logger.js'
 import { createShutdown } from './utils/shutdown.js'
@@ -45,7 +46,10 @@ async function start(): Promise<void> {
   // Cada minuto: los agentes con licencia que tienen turno trabajan solos (AGENTS_SCHEDULER=off lo apaga).
   const schedule = process.env.AGENTS_SCHEDULER === 'off'
     ? null
-    : setInterval(() => void runAgentScheduleTick().catch((error: unknown) => logger.error('fallo del horario de agentes', { error })), 60_000)
+    : setInterval(() => {
+        void runAgentScheduleTick().catch((error: unknown) => logger.error('fallo del horario de agentes', { error }))
+        void runFollowUpTick().catch((error: unknown) => logger.error('fallo del seguimiento de agentes', { error }))
+      }, 60_000)
   schedule?.unref()
 
   const shutdown = createShutdown({

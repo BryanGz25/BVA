@@ -23,6 +23,10 @@ export class Staff extends Model<InferAttributes<Staff>, InferCreationAttributes
   declare userId: CreationOptional<Id | null>
   declare fullName: string
   declare specialty: CreationOptional<string | null>
+  /** Salario mensual bruto en colones: lo usa RR. HH. para aguinaldo y vacaciones. Solo lo ven owner y admin. */
+  declare monthlySalary: CreationOptional<string | null>
+  /** AAAA-MM-DD */
+  declare hiredOn: CreationOptional<string | null>
   declare email: CreationOptional<string | null>
   declare phone: CreationOptional<string | null>
   declare isActive: CreationOptional<boolean>
@@ -72,6 +76,8 @@ export function initServiceModule(sequelize: Sequelize): void {
       userId: foreignKey(true),
       fullName: { type: DataTypes.STRING(150), allowNull: false },
       specialty: { type: DataTypes.STRING(120), allowNull: true },
+      monthlySalary: { type: DataTypes.DECIMAL(14, 2), allowNull: true },
+      hiredOn: { type: DataTypes.DATEONLY, allowNull: true },
       email: { type: DataTypes.STRING(254), allowNull: true },
       phone: { type: DataTypes.STRING(20), allowNull: true },
       isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
