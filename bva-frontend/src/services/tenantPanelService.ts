@@ -94,6 +94,11 @@ export type PanelAgent = {
   form?: AgentFormField[]
   licensed: boolean
   canRun: boolean
+  /** Módulos que usa (basta uno de `data`) y el que necesita su acción; los que le faltan a la empresa. */
+  needs?: { data: string[]; action: string | null }
+  missing?: { data: string[]; action: string | null }
+  /** Qué se puede hacer con su resultado (enviar WhatsApp, guardar borradores…). */
+  actions?: string[]
 }
 
 /** Una ejecución de la bitácora de agentes (`agent_runs`). */
