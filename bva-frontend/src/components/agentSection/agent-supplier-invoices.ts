@@ -17,6 +17,19 @@ const TONE: Record<string, string> = {
   host: { class: 'grid gap-2' },
   template: `
     <h3 class="text-sm font-semibold">{{ text.title }}</h3>
+    @if (canReview()) {
+      <div class="grid gap-2 rounded-md border border-dashed border-edge p-4 text-sm">
+        <p class="m-0 font-semibold">{{ text.xmlTitle }}</p>
+        <p class="m-0 text-dim">{{ text.xmlLead }}</p>
+        <label [class]="main + ' cursor-pointer justify-self-start'" [class.opacity-60]="inv.busy() === 'xml'">
+          {{ inv.busy() === 'xml' ? text.xmlBusy : text.xmlPick }}
+          <input type="file" accept=".xml,application/xml,text/xml" multiple class="sr-only" [disabled]="inv.busy() !== null" (change)="pick($event)" />
+        </label>
+        @if (inv.uploaded() > 0) {
+          <p class="m-0 text-success">{{ text.xmlDone(inv.uploaded()) }}</p>
+        }
+      </div>
+    }
     @if (!inv.loading() && inv.invoices().length === 0) {
       <p class="m-0 text-sm text-dim">{{ text.empty }}</p>
     }
@@ -52,4 +65,8 @@ export class AgentSupplierInvoices {
   protected readonly money = money
   protected readonly tone = TONE
   protected readonly inv = useSupplierInvoices(() => this.version())
+  protected readonly pick = (event: Event) => {
+    const field = event.target as HTMLInputElement
+    void this.inv.upload(field.files).finally(() => (field.value = ''))
+  }
 }

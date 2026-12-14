@@ -82,10 +82,9 @@ describe('panel de super administrador con la API', () => {
     await click(await findByRole('button', { name: 'Ver Clínica Sonría' }))
     await click(await findByRole('button', { name: 'Agentes' }))
     expect(await findByText(/no tiene ningún agente con licencia/)).toBeInTheDocument()
-    await type(screen.getByLabelText('Plazo al activar o renovar'), '12')
     await click(screen.getByRole('button', { name: 'Activar Facturas' }))
     expect(await findByRole('button', { name: 'Terminar Facturas' })).toBeInTheDocument()
-    expect(calls.find((c) => c.method === 'PUT')).toEqual({ method: 'PUT', path: '/admin/tenants/7/agent-licenses', body: { agents: { facturas: true }, months: 12 } })
+    expect(calls.find((c) => c.method === 'PUT')).toEqual({ method: 'PUT', path: '/admin/tenants/7/agent-licenses', body: { agents: { facturas: true }, months: null } })
   })
 
   it('la ficha de una empresa pide cobros, solicitudes y notas solo de esa empresa', async () => {

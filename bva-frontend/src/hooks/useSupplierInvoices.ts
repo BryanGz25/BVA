@@ -1,6 +1,6 @@
 import { effect, signal } from '@angular/core'
 import { HttpError } from '../services/httpClient'
-import { fetchSupplierInvoices, reviewSupplierInvoice, type SupplierInvoiceView } from '../services/agentWorkService'
+import { fetchSupplierInvoices, reviewSupplierInvoice, uploadSupplierXml, type SupplierInvoiceView } from '../services/agentWorkService'
 import { reportUnauthorized } from '../utils/sessionStore'
 import { agentSections } from '../content/es'
 
@@ -36,5 +36,28 @@ export function useSupplierInvoices(version: () => number) {
     }
   }
 
-  return { invoices: invoices.asReadonly(), loading: loading.asReadonly(), error: error.asReadonly(), busy: busy.asReadonly(), review }
+  const uploaded = signal(0)
+  /** Lee cada XML elegido y lo registra; los que fallan dejan su motivo en `error`. */
+  const upload = async (files: FileList | null) => {
+    if (!files?.length) return
+    busy.set('xml')
+    error.set('')
+    let saved = 0
+    const problems: string[] = []
+    for (const file of Array.from(files).slice(0, 20)) {
+      try {
+        const invoice = await uploadSupplierXml(await file.text())
+        invoices.update((list) => [invoice, ...list])
+        saved++
+      } catch (e) {
+        reportUnauthorized(e)
+        problems.push(`${file.name}: ${(e instanceof HttpError && e.detail) || agentSections.invoices.failed}`)
+      }
+    }
+    uploaded.set(saved)
+    error.set(problems.join(' · '))
+    busy.set(null)
+  }
+
+  return { invoices: invoices.asReadonly(), loading: loading.asReadonly(), error: error.asReadonly(), busy: busy.asReadonly(), uploaded: uploaded.asReadonly(), review, upload }
 }

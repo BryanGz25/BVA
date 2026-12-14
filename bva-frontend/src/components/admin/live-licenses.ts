@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core'
 import { AdminCard } from './admin-card'
 import { PanelState } from '../panel/panel-state'
-import { BTN_LINE, BTN_MAIN, Feedback, SelectField, formatDay } from './live-ui'
+import { BTN_LINE, BTN_MAIN, Feedback, formatDay } from './live-ui'
 import { useAdminLicenses } from '../../hooks/useAdminTenants'
 import type { Id } from '../../services/adminTenantService'
 import { adminLive } from '../../content/es'
@@ -9,7 +9,7 @@ import { adminLive } from '../../content/es'
 /** Licencias de agentes de la empresa, con aviso cuando el módulo y las licencias no coinciden. */
 @Component({
   selector: 'bva-live-licenses',
-  imports: [AdminCard, PanelState, Feedback, SelectField],
+  imports: [AdminCard, PanelState, Feedback],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
@@ -21,15 +21,7 @@ import { adminLive } from '../../content/es'
           @if (warning()) {
             <p class="rounded-md bg-amber-50 p-3 text-sm text-amber-700">{{ warning() }}</p>
           }
-          <div class="flex flex-wrap items-end justify-between gap-3">
-            <p class="text-sm text-dim">{{ text.count(licensed(), list().length) }}</p>
-            <bva-select-field [label]="text.months" [value]="'' + (l.months() ?? '')" (changed)="l.setMonths($event ? +$event : null)">
-              <option value="">{{ text.noEnd }}</option>
-              @for (n of monthOptions; track n) {
-                <option [value]="n">{{ text.monthsOption(n) }}</option>
-              }
-            </bva-select-field>
-          </div>
+          <p class="text-sm text-dim">{{ text.count(licensed(), list().length) }}</p>
           <bva-feedback [state]="l.state()" />
           <ul class="m-0 grid list-none gap-2 p-0">
             @for (agent of list(); track agent.code) {
@@ -39,11 +31,10 @@ import { adminLive } from '../../content/es'
                   <span class="text-xs text-dim">{{ !agent.licensed ? text.off : agent.activeUntil ? text.until(day(agent.activeUntil)) : text.forever }}</span>
                 </span>
                 <span class="flex gap-2">
-                  <button type="button" [disabled]="l.busy()" (click)="l.set(agent.code, true)" [attr.aria-label]="(agent.licensed ? text.renew : text.activate) + ' ' + agent.name" [class]="agent.licensed ? line : main">
-                    {{ agent.licensed ? text.renew : text.activate }}
-                  </button>
                   @if (agent.licensed) {
                     <button type="button" [disabled]="l.busy()" (click)="l.set(agent.code, false)" [attr.aria-label]="text.end + ' ' + agent.name" [class]="line">{{ text.end }}</button>
+                  } @else {
+                    <button type="button" [disabled]="l.busy()" (click)="l.set(agent.code, true)" [attr.aria-label]="text.activate + ' ' + agent.name" [class]="main">{{ text.activate }}</button>
                   }
                 </span>
               </li>
@@ -58,7 +49,6 @@ export class LiveLicenses {
   readonly tenantId = input.required<Id>()
   readonly modules = input.required<readonly string[]>()
   protected readonly text = adminLive.licenses
-  protected readonly monthOptions = [1, 3, 6, 12, 24, 36]
   protected readonly line = BTN_LINE
   protected readonly main = BTN_MAIN
   protected readonly day = formatDay

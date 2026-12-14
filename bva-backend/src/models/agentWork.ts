@@ -101,7 +101,73 @@ export class AgentSchedule extends Model<InferAttributes<AgentSchedule>, InferCr
   declare updatedAt: CreationOptional<Date>
 }
 
+/* ───────────── Seguimiento de lo que el agente le escribió a un cliente ───────────── */
+
+export const FOLLOW_UP_ENTITIES = ['appointment', 'receivable', 'lead'] as const
+export type FollowUpEntity = (typeof FOLLOW_UP_ENTITIES)[number]
+/** waiting: esperando respuesta o pago · won: confirmó, pagó o avanzó · lost: canceló o se perdió · expired: no respondió. */
+export const FOLLOW_UP_STATUSES = ['waiting', 'won', 'lost', 'expired'] as const
+export type FollowUpStatus = (typeof FOLLOW_UP_STATUSES)[number]
+
+/**
+ * Una cita, una cuenta por cobrar o un prospecto al que el agente le escribió, y en qué terminó. Es la
+ * base del resultado que se le muestra a la empresa (₡ recuperados, citas confirmadas…). Una fila por
+ * cosa: si se le vuelve a escribir, suben los intentos. `baseline` es lo ya pagado de la cuenta cuando
+ * se le escribió por primera vez; `value` lo que entró después (cobros) o el valor del prospecto (ventas).
+ */
+export class AgentFollowUp extends Model<InferAttributes<AgentFollowUp>, InferCreationAttributes<AgentFollowUp>> {
+  declare id: CreationOptional<Id>
+  declare tenantId: Id
+  declare agentCode: string
+  declare entityType: FollowUpEntity
+  declare entityId: Id
+  declare customerName: string
+  declare chatId: CreationOptional<string | null>
+  declare attempts: CreationOptional<number>
+  declare lastSentAt: Date
+  declare baseline: CreationOptional<string | null>
+  declare currency: CreationOptional<string | null>
+  declare status: CreationOptional<FollowUpStatus>
+  declare value: CreationOptional<string | null>
+  declare valueAt: CreationOptional<Date | null>
+  declare resolvedAt: CreationOptional<Date | null>
+  declare createdAt: CreationOptional<Date>
+  declare updatedAt: CreationOptional<Date>
+}
+
 export function initAgentWork(sequelize: Sequelize): void {
+  AgentFollowUp.init(
+    {
+      id: primaryKey,
+      tenantId: foreignKey(),
+      agentCode: { type: DataTypes.STRING(40), allowNull: false },
+      entityType: { type: DataTypes.ENUM(...FOLLOW_UP_ENTITIES), allowNull: false },
+      entityId: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false },
+      customerName: { type: DataTypes.STRING(200), allowNull: false },
+      chatId: { type: DataTypes.STRING(80), allowNull: true },
+      attempts: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
+      lastSentAt: { type: DataTypes.DATE(3), allowNull: false },
+      baseline: { type: DataTypes.DECIMAL(14, 2), allowNull: true },
+      currency: { type: DataTypes.CHAR(3), allowNull: true },
+      status: { type: DataTypes.ENUM(...FOLLOW_UP_STATUSES), allowNull: false, defaultValue: 'waiting' },
+      value: { type: DataTypes.DECIMAL(14, 2), allowNull: true },
+      valueAt: { type: DataTypes.DATE(3), allowNull: true },
+      resolvedAt: { type: DataTypes.DATE(3), allowNull: true },
+      createdAt: DataTypes.DATE(3),
+      updatedAt: DataTypes.DATE(3),
+    },
+    {
+      sequelize,
+      underscored: true,
+      tableName: 'agent_follow_ups',
+      indexes: [
+        { unique: true, fields: ['tenant_id', 'agent_code', 'entity_type', 'entity_id'], name: 'ux_agent_follow_ups' },
+        { fields: ['tenant_id', 'status', 'chat_id'], name: 'ix_agent_follow_ups_chat' },
+        { fields: ['status', 'last_sent_at'], name: 'ix_agent_follow_ups_due' },
+      ],
+    },
+  )
+
   AgentRunAction.init(
     {
       id: primaryKey,

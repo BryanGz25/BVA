@@ -11,6 +11,7 @@ import { entry, todayIn, type TenantActor } from '../utils/tenantData.js'
 import { enabledModules } from './agentModules.js'
 import { discardWritten, reportBlocks, reportName, storeGeneratedPdf } from './agentReports.js'
 import { sendFromAgent, sendFromPanel } from './wahaChats.js'
+import { trackFollowUp, type TrackedEntity } from './agentFollowUps.js'
 
 type Json = Record<string, unknown>
 const list = (value: unknown): Json[] => (Array.isArray(value) ? (value as Json[]) : [])
@@ -67,20 +68,22 @@ function assertUsable(run: AgentRun): void {
 async function whatsappTarget(code: string, output: Json, item: number, tenantId: string, phone?: string) {
   if (code === 'citas') {
     const row = list(output.mensajes)[item]
-    return row ? { phone: str(row.telefono), text: str(row.mensaje), key: String(item) } : null
+    return row
+      ? { phone: str(row.telefono), text: str(row.mensaje), key: String(item), entity: { type: 'appointment', id: str(row.citaId), customerName: str(row.cliente) } as TrackedEntity }
+      : null
   }
   if (code === 'cobros') {
     const row = list(output.recordatorios)[item]
     if (!row) return null
     const account = await Receivable.findOne({ where: { tenantId, id: str(row.cuentaId) }, include: [{ model: Customer, attributes: ['phone'] }] })
     const customer = (account as unknown as { Customer?: { phone: string | null } } | null)?.Customer
-    return { phone: customer?.phone ?? '', text: str(row.mensaje), key: String(item) }
+    return { phone: customer?.phone ?? '', text: str(row.mensaje), key: String(item), entity: { type: 'receivable', id: str(row.cuentaId), customerName: str(row.cliente) } as TrackedEntity }
   }
   if (code === 'ventas') {
     const row = list(output.seguimientos)[item]
     if (!row) return null
     const lead = await Lead.findOne({ where: { tenantId, id: str(row.prospectoId) }, attributes: ['id', 'phone', 'status'] })
-    return { phone: lead?.phone ?? '', text: str(row.mensaje), key: String(item), lead }
+    return { phone: lead?.phone ?? '', text: str(row.mensaje), key: String(item), lead, entity: { type: 'lead', id: str(row.prospectoId), customerName: str(row.nombre) } as TrackedEntity }
   }
   if (code === 'atencion') {
     // La conversación del panel no guarda el teléfono del cliente: lo indica quien responde.
@@ -114,6 +117,7 @@ async function sendWhatsapp(context: AuditContext, actor: TenantActor, run: Agen
   const lead = 'lead' in target ? target.lead : null
   await auditedAs(context, async (transaction) => {
     await record(actor, run, 'whatsapp', target.key, mode, null, transaction)
+    if ('entity' in target && target.entity?.id) await trackFollowUp(actor.tenantId, code, target.entity, chatId, new Date(), transaction)
     // Un seguimiento enviado deja al prospecto como «contactado» (si seguía como nuevo).
     if (lead && lead.status === 'new') await Lead.update({ status: 'contacted' }, { where: { id: lead.id, tenantId: actor.tenantId }, transaction })
     return { result: null, entry: entry(actor, 'agent_run.whatsapp', 'agent_run', run.id, { agent: code, item: target.key, mode }) }
@@ -147,6 +151,7 @@ export async function autoSendWhatsapp(context: AuditContext, actor: TenantActor
     const lead = 'lead' in target ? target.lead : null
     await auditedAs(context, async (transaction) => {
       await record(actor, run, 'whatsapp', target.key, 'sent', 'auto', transaction)
+      if ('entity' in target && target.entity?.id) await trackFollowUp(actor.tenantId, code, target.entity, chatId, new Date(), transaction)
       if (lead && lead.status === 'new') await Lead.update({ status: 'contacted' }, { where: { id: lead.id, tenantId: actor.tenantId }, transaction })
       return { result: null, entry: entry(actor, 'agent_run.whatsapp', 'agent_run', run.id, { agent: code, item: target.key, mode: 'auto' }) }
     })

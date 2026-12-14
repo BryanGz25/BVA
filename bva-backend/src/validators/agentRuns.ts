@@ -61,3 +61,17 @@ export const agentScheduleSchema = {
   enabled: optional((value) => boolean(value, 'Trabajo automático')),
   autoSend: optional((value) => boolean(value, 'Envío automático por WhatsApp')),
 }
+
+/** POST /agent-follow-ups/:id/outcome { outcome } — la persona anota lo que respondió el cliente. */
+export const followUpOutcomeSchema = {
+  outcome: ((value) => oneOf(value, ['yes', 'no'] as const, 'Respuesta')) satisfies FieldRule<'yes' | 'no'>,
+}
+
+/** POST /supplier-invoices/xml { xml } — el texto del XML de Hacienda (hasta 90 000 caracteres). */
+export const supplierXmlSchema = {
+  xml: ((value) => {
+    if (typeof value !== 'string' || !value.trim().startsWith('<')) throw bad('Adjunte el archivo XML de la factura')
+    if (value.length > 90_000) throw bad('El XML es demasiado grande')
+    return value
+  }) satisfies FieldRule<string>,
+}
