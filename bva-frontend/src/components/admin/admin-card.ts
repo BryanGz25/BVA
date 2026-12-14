@@ -2,6 +2,15 @@ import { ChangeDetectionStrategy, Component, TemplateRef, computed, contentChild
 import { NgTemplateOutlet } from '@angular/common'
 import { AdminPagination } from './admin-pagination'
 import { usePagination } from '../../hooks/usePagination'
+import { useCellLabels } from '../../hooks/useCellLabels'
+
+/** En pantallas angostas cada fila es una tarjeta: «columna · dato», uno debajo del otro, sin desplazarse de lado. */
+const CARD_TABLE = 'max-md:block max-md:min-w-0'
+const CARD_BODY = 'max-lg:[&_td]:pr-3 max-md:grid max-md:gap-3 max-md:[&_td]:py-0 max-md:[&_td]:pr-0'
+const CARD_ROW = 'max-md:grid max-md:gap-2 max-md:rounded-lg max-md:border max-md:border-edge max-md:p-3 max-md:last:border'
+const CARD_CELL =
+  'max-md:[&>td]:grid max-md:[&>td]:grid-cols-[minmax(0,6.5rem)_minmax(0,1fr)] max-md:[&>td]:items-center max-md:[&>td]:justify-items-start max-md:[&>td]:gap-3 max-md:[&>td]:wrap-anywhere ' +
+  'max-md:[&>td]:before:text-xs max-md:[&>td]:before:font-semibold max-md:[&>td]:before:tracking-wide max-md:[&>td]:before:text-dim max-md:[&>td]:before:uppercase max-md:[&>td]:before:content-[attr(data-label)]'
 
 /** Tarjeta con título, base de todas las secciones del panel (sigue el modo claro u oscuro). */
 @Component({
@@ -68,18 +77,18 @@ export class Badge {
   host: { class: 'block' },
   template: `
     <div class="overflow-x-auto">
-      <table class="w-full min-w-136 text-left text-sm">
-        <thead>
+      <table [class]="'w-full min-w-136 text-left text-sm ' + cardTable">
+        <thead class="max-md:sr-only">
           <tr class="border-b border-edge text-xs tracking-wide text-dim uppercase">
             @for (h of head(); track $index) {
-              <th class="py-2 pr-4 font-semibold">{{ h }}</th>
+              <th class="py-2 pr-4 font-semibold max-lg:pr-3">{{ h }}</th>
             }
           </tr>
         </thead>
         @for (key of [shownPage()]; track key) {
-          <tbody class="animate-fade-in [&_td]:py-3 [&_td]:pr-4 [&_td]:align-middle">
+          <tbody [class]="'animate-fade-in [&_td]:py-3 [&_td]:pr-4 [&_td]:align-middle ' + cardBody">
             @for (row of shown(); track $index) {
-              <tr class="border-b border-edge transition-colors last:border-0 hover:bg-subtle/60">
+              <tr [class]="'border-b border-edge transition-colors last:border-0 hover:bg-subtle/60 ' + cardRow">
                 <ng-container *ngTemplateOutlet="rowTemplate(); context: { $implicit: row, index: $index }" />
               </tr>
             }
@@ -107,6 +116,15 @@ export class AdminTable {
   protected readonly paged = usePagination(() => this.rows())
   protected readonly shown = computed(() => (this.paginate() ? this.paged.visible() : this.rows()))
   protected readonly shownPage = computed(() => this.paged.page())
+  protected readonly cardTable = CARD_TABLE
+  protected readonly cardBody = CARD_BODY
+  protected readonly cardRow = `${CARD_ROW} ${CARD_CELL}`
+  constructor() {
+    useCellLabels(
+      () => this.head(),
+      () => this.shown(),
+    )
+  }
 }
 
 /** Fila de cifras clave (tarjetas) para la parte superior de cada sección. */

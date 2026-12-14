@@ -35,7 +35,7 @@ export const CHOICES_ID = 'caminos'
                 [class]="'flex min-h-[78svh] flex-col justify-center gap-4 border-l-2 py-10 pl-8 transition-[border-color,opacity] duration-420 ease-brand max-[960px]:min-h-0 max-[960px]:pl-5 ' + (on ? 'border-blue opacity-100' : 'border-line opacity-45 max-[960px]:opacity-100')"
               >
                 <div class="hidden max-[960px]:block">
-                  <bva-story-stage [chapters]="[chapter]" [active]="0" className="h-75" />
+                  <bva-story-stage [chapters]="[chapter]" [active]="0" className="h-88" />
                 </div>
                 <span class="text-[0.75rem] font-semibold tracking-[0.14em] text-blue-strong uppercase">
                   {{ chapter.eyebrow }} · {{ text.progress(i + 1, chapters.length) }}

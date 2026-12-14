@@ -18,7 +18,7 @@ import { AdminThemeSwitch } from './admin-theme-switch'
     <div class="flex min-w-0 items-center gap-3 sm:gap-4">
       <ng-content select="[leading]" />
       <div class="min-w-0">
-        <h1 [id]="titleId()" class="truncate font-display text-xl font-semibold sm:text-2xl lg:text-3xl">{{ title() }}</h1>
+        <h1 [id]="titleId()" class="font-display text-xl leading-tight font-semibold wrap-break-word sm:text-2xl lg:text-3xl">{{ title() }}</h1>
         <p class="mt-0.5 truncate text-xs text-dim sm:text-sm">{{ subtitle() }}</p>
       </div>
     </div>

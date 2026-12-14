@@ -15,10 +15,10 @@ const STROKE_TONE = { good: 'stroke-chart-good', warn: 'stroke-chart-warn', bad:
 @Component({
   selector: 'bva-donut-chart',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'grid content-start gap-4', role: 'region', '[attr.aria-label]': 'title()' },
+  host: { class: '@container grid content-start gap-4', role: 'region', '[attr.aria-label]': 'title()' },
   template: `
     <h3 class="m-0 text-sm font-semibold">{{ title() }}</h3>
-    <div class="grid items-center gap-5 sm:grid-cols-[auto_minmax(0,1fr)]">
+    <div class="grid items-center gap-5 @md:grid-cols-[auto_minmax(0,1fr)]">
       @if (total() === 0) {
         <div aria-hidden="true" class="relative mx-auto size-32">
           <svg viewBox="0 0 100 100" class="size-full">

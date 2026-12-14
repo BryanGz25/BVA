@@ -493,6 +493,18 @@
     -webkit-text-size-adjust: 100%;
   }
 
+  /* Cajas con desplazamiento propio (vistas previas, ventanas, tablas): barra delgada y discreta,
+     sin el canal gris. La barra de la página queda como la del sistema. */
+  body * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(10, 10, 11, 0.22) transparent;
+  }
+
+  [data-panel-theme='dark'] *,
+  .bg-ink * {
+    scrollbar-color: rgba(244, 244, 245, 0.22) transparent;
+  }
+
   body {
     @apply m-0 bg-white font-body text-base leading-relaxed text-ink antialiased wrap-break-word;
     /* Sin selección de texto: el doble clic no marca palabras. Los campos siguen editables. */

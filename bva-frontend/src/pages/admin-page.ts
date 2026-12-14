@@ -55,8 +55,8 @@ import { usePageMeta } from '../hooks/usePageMeta'
               <bva-admin-search center />
             }
           </bva-panel-top-bar>
-          <p class="mt-5 inline-flex items-center gap-2 rounded-full border border-edge bg-surface px-3 py-1 text-xs text-dim">
-            <span aria-hidden="true" [class]="'size-1.5 rounded-full ' + (live() ? 'bg-emerald-500' : 'bg-amber-500')"></span>
+          <p class="mt-5 inline-flex items-start gap-2 rounded-2xl border border-edge bg-surface px-3 py-1 text-xs text-dim">
+            <span aria-hidden="true" [class]="'mt-1.25 size-1.5 shrink-0 rounded-full ' + (live() ? 'bg-emerald-500' : 'bg-amber-500')"></span>
             {{ live() ? liveText.liveNotice : text.offlineNotice }}
           </p>
           @if (live()) {

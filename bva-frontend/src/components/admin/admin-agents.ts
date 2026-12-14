@@ -36,7 +36,7 @@ const NUMBER = new Intl.NumberFormat('es-CR')
               <td>{{ nameOf(r.agent) }}</td>
               <td>{{ colones(r.monthly) }}</td>
               <td>
-                <div class="flex min-w-40 flex-col gap-1">
+                <div class="flex flex-col gap-1 md:min-w-40">
                   <span class="text-xs">{{ number(r.used) }} / {{ number(r.runs) }}</span>
                   <span aria-hidden="true" class="h-1.5 overflow-hidden rounded-full bg-line">
                     <span [class]="'block h-full rounded-full ' + (r.nearLimit ? 'bg-[#f59e0b]' : 'bg-blue')" [style.width.%]="Math.min(r.usage, 1) * 100"></span>
