@@ -75,7 +75,7 @@ export function useAdminTenant(id: () => Id) {
 }
 
 /**
- * Licencias de agentes de una empresa: activar, renovar o terminar, con el plazo elegido.
+ * Licencias de agentes de una empresa: activar o terminar. La vigencia empieza al activar y no tiene fecha de fin.
  * `modules` solo sirve para volver a leer cuando se enciende o apaga el módulo de agentes.
  */
 export function useAdminLicenses(id: () => Id, modules: () => string) {
@@ -84,12 +84,11 @@ export function useAdminLicenses(id: () => Id, modules: () => string) {
     return fetchLicenses(id(), abort)
   })
   const action = useAction(adminLive.saveError)
-  const months = signal<number | null>(null)
 
   const set = async (code: string, on: boolean) => {
-    if (await action.run(() => saveLicenses(id(), { [code]: on }, months()), adminLive.saved)) licenses.reload()
+    if (await action.run(() => saveLicenses(id(), { [code]: on }, null), adminLive.saved)) licenses.reload()
   }
-  return { ...licenses, months, setMonths: (m: number | null) => months.set(m), set, state: action.state, busy: action.busy }
+  return { ...licenses, set, state: action.state, busy: action.busy }
 }
 
 /** Resumen e historial (bitácora de esa empresa) para la pestaña «Resumen». */

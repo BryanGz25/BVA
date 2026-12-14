@@ -169,7 +169,9 @@ describe('flujos de la tienda', () => {
     )
     vi.stubGlobal('fetch', fetcher)
     await render(LiveAgentSales)
+    await click(await findByRole('tab', { name: admin.tabs.analytics }))
     await findByText('Revisar referencia')
+    await click(screen.getByRole('tab', { name: admin.tabs.prices }))
     await type(screen.getByLabelText(admin.price), '200')
     await click(screen.getByRole('button', { name: admin.save }))
     await waitFor(() =>
