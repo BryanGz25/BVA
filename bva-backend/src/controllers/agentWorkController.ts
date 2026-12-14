@@ -2,7 +2,7 @@ import type { Request, Response } from 'express'
 import { SupplierInvoice } from '../models/index.js'
 import { validated, validatedQuery } from '../middlewares/validateRequest.js'
 import { actionsOfRun, performAction } from '../services/agentActions.js'
-import { audited } from '../utils/audit.js'
+import { audited, auditContext } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
 import { entry, tenantActor } from '../utils/tenantData.js'
 import type { runActionSchema, supplierInvoiceListSchema, supplierInvoiceReviewSchema } from '../validators/agentRuns.js'
@@ -16,7 +16,7 @@ import type { runActionSchema, supplierInvoiceListSchema, supplierInvoiceReviewS
 export async function postRunAction(req: Request, res: Response): Promise<void> {
   const actor = tenantActor(req)
   const body = validated<typeof runActionSchema>(res)
-  const result = await performAction(req, actor, String(req.params.id), body)
+  const result = await performAction(auditContext(req), actor, String(req.params.id), body)
   res.status(201).json({ result, actions: await actionsOfRun(actor.tenantId, String(req.params.id)) })
 }
 

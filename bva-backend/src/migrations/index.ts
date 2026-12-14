@@ -214,6 +214,13 @@ export const MIGRATIONS: readonly Migration[] = [
       await addColumn(q, 'agent_orders', 'charge_currency', { type: DataTypes.CHAR(3), allowNull: true })
     },
   },
+  {
+    // Ejecuciones que hace el horario de cada agente (trabajo automático).
+    id: '2026-12-14-02-agentes-automaticos',
+    up: async (q) => {
+      await widenEnum(q, 'agent_runs', 'trigger', AGENT_RUN_TRIGGERS, 'schedule')
+    },
+  },
 ]
 
 class SchemaMigration extends Model {

@@ -1,3 +1,4 @@
+import { AgentActivityCard } from '../agentSection/agent-activity-card'
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core'
 import { Button } from '../ui/button'
 import { AdminCard } from '../admin/admin-card'
@@ -18,7 +19,7 @@ const DATE = new Intl.DateTimeFormat('es-CR', { day: 'numeric', month: 'long', y
 /** Inicio del panel: la empresa, sus módulos activos y accesos rápidos según el rol. */
 @Component({
   selector: 'bva-panel-home',
-  imports: [Button, AdminCard, CrmHomeStats, PanelAccountSummary, PanelIndicators, PanelOnboarding],
+  imports: [Button, AdminCard, CrmHomeStats, PanelAccountSummary, PanelIndicators, PanelOnboarding, AgentActivityCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
@@ -40,6 +41,8 @@ const DATE = new Intl.DateTimeFormat('es-CR', { day: 'numeric', month: 'long', y
           </bva-admin-card>
 
           <bva-panel-onboarding [slug]="tenant.slug" [logoUrl]="tenant.logoUrl" [modules]="session().modules()" [tabs]="tabs()" (tab)="tab.emit($event)" />
+
+          <bva-agent-activity-card [tabs]="tabs()" (tab)="tab.emit($event)" />
 
           @if (tabs().includes('plan')) {
             <bva-panel-account-summary (tab)="tab.emit($event)" />
