@@ -1,7 +1,7 @@
 /** Esquemas de la agenda: servicios, profesionales y citas. */
 import { optional, partial, type FieldRule } from '../middlewares/validateRequest.js'
 import { HttpError } from '../utils/httpError.js'
-import { moneyValue, optionalEmail, optionalRefId, phoneValue, refId } from '../utils/tenantData.js'
+import { dayValue, moneyValue, optionalEmail, optionalRefId, phoneValue, refId } from '../utils/tenantData.js'
 import { boolean, dateValue, integer, oneOf, optionalText, text } from '../utils/validate.js'
 import { customerInput, listSchema, queryId } from './common.js'
 
@@ -37,6 +37,8 @@ export const serviceChangesSchema = partial(newServiceSchema)
 export const newStaffSchema = {
   fullName: ((value) => text(value, 'Nombre', 150)) satisfies FieldRule<string>,
   specialty: ((value) => optionalText(value, 'Especialidad', 120)) satisfies FieldRule<string | null | undefined>,
+  monthlySalary: ((value) => (value === undefined ? undefined : value === null || value === '' ? null : moneyValue(value, 'Salario mensual'))) satisfies FieldRule<string | null | undefined>,
+  hiredOn: ((value) => (value === undefined ? undefined : value === null || value === '' ? null : dayValue(value, 'Fecha de ingreso'))) satisfies FieldRule<string | null | undefined>,
   email: ((value) => optionalEmail(value)) satisfies FieldRule<string | null | undefined>,
   phone: ((value) => phoneValue(value)) satisfies FieldRule<string | null | undefined>,
   isActive,

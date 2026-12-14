@@ -38,7 +38,8 @@ export const AUTO_PLANS: Readonly<Record<string, AutoPlan>> = Object.freeze({
     },
     then: 'report_file',
   },
-  ventas: { slot: { hour: 9, minute: 0, weekdays: [2] }, input: () => ({ diasSinMovimiento: 7, limite: 10 }), then: 'whatsapp' },
+  // Lunes y jueves: prospectos con 3 días sin respuesta (antes de que se enfríen).
+  ventas: { slot: { hour: 9, minute: 0, weekdays: [1, 4] }, input: () => ({ diasSinMovimiento: 3, limite: 10 }), then: 'whatsapp' },
   redes: {
     slot: { hour: 14, minute: 0, weekdays: [5] },
     input: () => ({ tema: 'Publicaciones de la próxima semana con los productos y servicios de la empresa', redes: ['facebook', 'instagram'], tono: 'cercano', cantidad: 3 }),

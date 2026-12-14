@@ -19,6 +19,8 @@ const staffView = (actor: TenantActor, s: Staff) => ({
   id: s.id,
   fullName: s.fullName,
   specialty: s.specialty ?? null,
+  // El salario solo lo ven quienes administran (owner y admin).
+  ...(actor.role === 'owner' || actor.role === 'admin' ? { monthlySalary: s.monthlySalary ?? null, hiredOn: s.hiredOn ?? null } : {}),
   email: personal(actor, s.email ?? null),
   phone: personal(actor, s.phone ?? null),
   isActive: s.isActive,
