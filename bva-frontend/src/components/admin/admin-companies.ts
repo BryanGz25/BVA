@@ -31,7 +31,7 @@ import { formatDate, planLabel, subscriptionState, tenantQuote } from '../../uti
             <td>
               <div class="flex flex-col">
                 <span class="font-semibold">{{ t.name }}</span>
-                <span class="text-xs text-dim">{{ t.email }}</span>
+                <span class="text-xs wrap-anywhere text-dim">{{ t.email }}</span>
               </div>
             </td>
             <td>{{ plan(t) }}</td>

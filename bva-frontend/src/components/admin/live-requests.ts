@@ -29,7 +29,7 @@ import { adminLive } from '../../content/es'
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <span class="flex min-w-0 flex-col">
                   <span class="font-semibold">{{ item.name }}</span>
-                  <span class="break-all text-dim">{{ item.email }}{{ item.phone ? ' · ' + item.phone : '' }}</span>
+                  <span class="wrap-anywhere text-dim">{{ item.email }}{{ item.phone ? ' · ' + item.phone : '' }}</span>
                   <span class="text-xs text-dim">
                     {{ moment(item.createdAt) }} · {{ text.types[item.type] }} · {{ item.tenantId ? (item.tenantName ?? text.tenant('' + item.tenantId)) : text.bva }}
                   </span>

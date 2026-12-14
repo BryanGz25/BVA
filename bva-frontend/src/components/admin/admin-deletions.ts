@@ -32,7 +32,7 @@ const BTN = 'min-h-9 cursor-pointer rounded-md border px-3 text-xs font-semibold
             @let asking = d.asking()?.id === r.id ? d.asking()!.action : null;
             <li class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-edge p-3 text-sm">
               <div class="flex min-w-0 flex-col gap-0.5">
-                <span class="font-semibold">{{ r.userEmail ? r.userEmail + ' · ' + (r.tenantName ?? r.tenantId) : text.row('' + r.tenantId, '' + r.userId) }}</span>
+                <span class="font-semibold wrap-anywhere">{{ r.userEmail ? r.userEmail + ' · ' + (r.tenantName ?? r.tenantId) : text.row('' + r.tenantId, '' + r.userId) }}</span>
                 <span class="text-xs text-dim">{{ date(r.createdAt) }}{{ r.reason ? ' · «' + r.reason + '»' : '' }}</span>
               </div>
               @if (r.status !== 'pending') {

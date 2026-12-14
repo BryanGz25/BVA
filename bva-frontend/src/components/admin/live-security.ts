@@ -40,7 +40,7 @@ import { adminLive } from '../../content/es'
           @for (x of sessions(); track x.id) {
             <li [class]="row">
               <span class="flex min-w-0 flex-col">
-                <span class="font-semibold">{{ x.email ?? text.sessionRow(text.sessionKinds[x.kind], '' + x.subjectId) }}</span>
+                <span class="font-semibold wrap-anywhere">{{ x.email ?? text.sessionRow(text.sessionKinds[x.kind], '' + x.subjectId) }}</span>
                 <span class="text-xs text-dim">{{ x.email ? (x.tenantName ?? text.sessionKinds[x.kind]) + ' · ' : '' }}{{ x.ip }} · {{ moment(x.lastActivityAt) }}</span>
               </span>
               <button type="button" [disabled]="s.busy()" (click)="s.revoke(x.id)" [attr.aria-label]="text.revoke + ' ' + (x.email ?? x.ip)" [class]="line">{{ text.revoke }}</button>

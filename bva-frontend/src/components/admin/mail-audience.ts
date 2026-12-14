@@ -45,7 +45,7 @@ type ListKey = 'tenantStatuses' | 'industries' | 'plans' | 'roles'
           @for (r of p.sample; track r.email) {
             <li class="flex flex-wrap justify-between gap-x-3">
               <span class="truncate">{{ r.name }} · {{ r.tenant }}</span>
-              <span class="break-all text-dim">{{ r.email }}</span>
+              <span class="wrap-anywhere text-dim">{{ r.email }}</span>
             </li>
           }
         </ul>

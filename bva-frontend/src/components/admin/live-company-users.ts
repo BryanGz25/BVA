@@ -18,7 +18,7 @@ import { adminSupport } from '../../content/es'
         <bva-admin-table [head]="head" [rows]="users.data()!.users">
           <ng-template let-user>
             <td>{{ user.fullName }}</td>
-            <td>{{ user.email }}</td>
+            <td class="wrap-anywhere">{{ user.email }}</td>
             <td>{{ roles[user.role] }}</td>
             <td>{{ statuses[user.status] }}</td>
             <td>{{ user.lastLoginAt ? moment(user.lastLoginAt) : text.never }}</td>
@@ -33,7 +33,7 @@ import { adminSupport } from '../../content/es'
       }
       @if (users.pending(); as p) {
         <div class="my-3 rounded-md border border-edge bg-subtle p-3" role="group" [attr.aria-label]="text.confirmTitle">
-          <p class="text-sm text-fg">{{ text.confirm(p.user.email, p.action) }}</p>
+          <p class="text-sm wrap-anywhere text-fg">{{ text.confirm(p.user.email, p.action) }}</p>
           <div class="mt-2 flex gap-2">
             <button type="button" [class]="line" [disabled]="users.busy()" (click)="users.confirm()">{{ text.confirmTitle }}</button>
             <button type="button" [class]="line" [disabled]="users.busy()" (click)="users.setPending(null)">{{ text.cancel }}</button>
