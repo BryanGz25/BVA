@@ -105,7 +105,7 @@ export type PanelAgent = {
 export type AgentRunView = {
   id: string
   agent: string | null
-  trigger: 'user' | 'token' | 'whatsapp'
+  trigger: 'user' | 'token' | 'whatsapp' | 'schedule'
   inputSummary: string
   result: 'ok' | 'revisar' | 'error'
   /** El servidor no lo envía al rol de solo lectura. */

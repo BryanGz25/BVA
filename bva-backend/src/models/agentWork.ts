@@ -75,7 +75,99 @@ export class SupplierInvoice extends Model<InferAttributes<SupplierInvoice>, Inf
   }
 }
 
+/* ───────────── Trabajo automático de cada agente comprado ───────────── */
+
+export const SCHEDULE_STATUSES = ['ok', 'revisar', 'error', 'skipped'] as const
+export type ScheduleStatus = (typeof SCHEDULE_STATUSES)[number]
+
+/**
+ * Cómo trabaja solo un agente en una empresa: si el horario está encendido (lo está de entrada) y si
+ * puede enviar por WhatsApp sin que nadie lo apriete (apagado de entrada). `lastSlot` es el turno del
+ * horario ya atendido: el reloj del servidor lo reclama antes de ejecutar, así nunca corre dos veces.
+ */
+export class AgentSchedule extends Model<InferAttributes<AgentSchedule>, InferCreationAttributes<AgentSchedule>> {
+  declare id: CreationOptional<Id>
+  declare tenantId: Id
+  declare agentCode: string
+  declare enabled: CreationOptional<boolean>
+  declare autoSend: CreationOptional<boolean>
+  declare lastSlot: CreationOptional<Date | null>
+  declare lastRunId: CreationOptional<Id | null>
+  declare lastStatus: CreationOptional<ScheduleStatus | null>
+  /** Qué hizo o por qué no trabajó (sin licencia, sin cupo, sin el módulo…). */
+  declare lastNote: CreationOptional<string | null>
+  declare updatedBy: CreationOptional<Id | null>
+  declare createdAt: CreationOptional<Date>
+  declare updatedAt: CreationOptional<Date>
+}
+
+/* ───────────── Seguimiento de lo que el agente le escribió a un cliente ───────────── */
+
+export const FOLLOW_UP_ENTITIES = ['appointment', 'receivable', 'lead'] as const
+export type FollowUpEntity = (typeof FOLLOW_UP_ENTITIES)[number]
+/** waiting: esperando respuesta o pago · won: confirmó, pagó o avanzó · lost: canceló o se perdió · expired: no respondió. */
+export const FOLLOW_UP_STATUSES = ['waiting', 'won', 'lost', 'expired'] as const
+export type FollowUpStatus = (typeof FOLLOW_UP_STATUSES)[number]
+
+/**
+ * Una cita, una cuenta por cobrar o un prospecto al que el agente le escribió, y en qué terminó. Es la
+ * base del resultado que se le muestra a la empresa (₡ recuperados, citas confirmadas…). Una fila por
+ * cosa: si se le vuelve a escribir, suben los intentos. `baseline` es lo ya pagado de la cuenta cuando
+ * se le escribió por primera vez; `value` lo que entró después (cobros) o el valor del prospecto (ventas).
+ */
+export class AgentFollowUp extends Model<InferAttributes<AgentFollowUp>, InferCreationAttributes<AgentFollowUp>> {
+  declare id: CreationOptional<Id>
+  declare tenantId: Id
+  declare agentCode: string
+  declare entityType: FollowUpEntity
+  declare entityId: Id
+  declare customerName: string
+  declare chatId: CreationOptional<string | null>
+  declare attempts: CreationOptional<number>
+  declare lastSentAt: Date
+  declare baseline: CreationOptional<string | null>
+  declare currency: CreationOptional<string | null>
+  declare status: CreationOptional<FollowUpStatus>
+  declare value: CreationOptional<string | null>
+  declare valueAt: CreationOptional<Date | null>
+  declare resolvedAt: CreationOptional<Date | null>
+  declare createdAt: CreationOptional<Date>
+  declare updatedAt: CreationOptional<Date>
+}
+
 export function initAgentWork(sequelize: Sequelize): void {
+  AgentFollowUp.init(
+    {
+      id: primaryKey,
+      tenantId: foreignKey(),
+      agentCode: { type: DataTypes.STRING(40), allowNull: false },
+      entityType: { type: DataTypes.ENUM(...FOLLOW_UP_ENTITIES), allowNull: false },
+      entityId: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false },
+      customerName: { type: DataTypes.STRING(200), allowNull: false },
+      chatId: { type: DataTypes.STRING(80), allowNull: true },
+      attempts: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
+      lastSentAt: { type: DataTypes.DATE(3), allowNull: false },
+      baseline: { type: DataTypes.DECIMAL(14, 2), allowNull: true },
+      currency: { type: DataTypes.CHAR(3), allowNull: true },
+      status: { type: DataTypes.ENUM(...FOLLOW_UP_STATUSES), allowNull: false, defaultValue: 'waiting' },
+      value: { type: DataTypes.DECIMAL(14, 2), allowNull: true },
+      valueAt: { type: DataTypes.DATE(3), allowNull: true },
+      resolvedAt: { type: DataTypes.DATE(3), allowNull: true },
+      createdAt: DataTypes.DATE(3),
+      updatedAt: DataTypes.DATE(3),
+    },
+    {
+      sequelize,
+      underscored: true,
+      tableName: 'agent_follow_ups',
+      indexes: [
+        { unique: true, fields: ['tenant_id', 'agent_code', 'entity_type', 'entity_id'], name: 'ux_agent_follow_ups' },
+        { fields: ['tenant_id', 'status', 'chat_id'], name: 'ix_agent_follow_ups_chat' },
+        { fields: ['status', 'last_sent_at'], name: 'ix_agent_follow_ups_due' },
+      ],
+    },
+  )
+
   AgentRunAction.init(
     {
       id: primaryKey,
@@ -94,6 +186,29 @@ export function initAgentWork(sequelize: Sequelize): void {
       updatedAt: false,
       tableName: 'agent_run_actions',
       indexes: [{ unique: true, fields: ['run_id', 'action', 'item_key'], name: 'ux_agent_run_action' }, { fields: ['tenant_id', 'run_id'], name: 'ix_agent_run_action_tenant' }],
+    },
+  )
+
+  AgentSchedule.init(
+    {
+      id: primaryKey,
+      tenantId: foreignKey(),
+      agentCode: { type: DataTypes.STRING(40), allowNull: false },
+      enabled: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
+      autoSend: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+      lastSlot: { type: DataTypes.DATE(3), allowNull: true },
+      lastRunId: foreignKey(true),
+      lastStatus: { type: DataTypes.ENUM(...SCHEDULE_STATUSES), allowNull: true },
+      lastNote: { type: DataTypes.STRING(300), allowNull: true },
+      updatedBy: foreignKey(true),
+      createdAt: DataTypes.DATE(3),
+      updatedAt: DataTypes.DATE(3),
+    },
+    {
+      sequelize,
+      underscored: true,
+      tableName: 'agent_schedules',
+      indexes: [{ unique: true, fields: ['tenant_id', 'agent_code'], name: 'ux_agent_schedules' }],
     },
   )
 

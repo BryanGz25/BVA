@@ -53,3 +53,65 @@ export const fetchSupplierInvoices = async (signal?: AbortSignal) =>
 
 export const reviewSupplierInvoice = async (id: string, status: 'approved' | 'rejected') =>
   ((await patchJson(`${API_URL}/supplier-invoices/${segment(id)}`, { status }, withCookie)) as { invoice: SupplierInvoiceView }).invoice
+
+/* ---------- Trabajo automático ---------- */
+
+/** Turno del horario: hora local de la empresa y qué días (0 = domingo) o qué día del mes. */
+export type ScheduleSlot = { hour: number; minute: number; weekdays?: number[]; monthDay?: number }
+
+export type AgentScheduleView = {
+  code: string
+  enabled: boolean
+  /** Enviar por WhatsApp sin que nadie lo apriete (solo a clientes con chat). Apagado de entrada. */
+  autoSend: boolean
+  canAutoSend: boolean
+  slot: ScheduleSlot
+  nextRunAt: string | null
+  lastAt: string | null
+  lastStatus: 'ok' | 'revisar' | 'error' | 'skipped' | null
+  lastNote: string | null
+  lastRunId: string | null
+}
+
+export type AgentActivityView = { code: string; at: string; status: AgentScheduleView['lastStatus']; note: string | null; runId: string | null }
+
+export const fetchAgentSchedules = async (signal?: AbortSignal) =>
+  (await getJson<{ schedules: AgentScheduleView[] }>(`${API_URL}/agent-schedules`, { ...withCookie, signal })).schedules
+
+export const updateAgentSchedule = async (code: string, changes: { enabled?: boolean; autoSend?: boolean }) =>
+  ((await patchJson(`${API_URL}/agent-schedules/${segment(code)}`, changes, withCookie)) as { schedule: AgentScheduleView }).schedule
+
+export const fetchAgentActivity = async (signal?: AbortSignal) =>
+  (await getJson<{ activity: AgentActivityView[] }>(`${API_URL}/agent-schedules/activity`, { ...withCookie, signal })).activity
+
+/* ───────────── Resultado del mes y «Pendiente de usted» ───────────── */
+
+export type AgentMetric = { key: string; value: number; currency?: string }
+export type PendingFollowUp = {
+  id: string
+  kind: 'remind' | 'confirm' | 'restock' | 'payroll'
+  customerName: string
+  attempts: number
+  lastSentAt: string
+  at: string | null
+  phone: string | null
+  /** Inventario: días que quedan (las unidades sugeridas vienen en `attempts`). */
+  daysLeft?: number
+  /** RR. HH.: aguinaldo estimado y días de vacaciones ganados. */
+  amount?: number | null
+  days?: number
+}
+
+/** Registra la factura electrónica de un proveedor desde su XML de Hacienda (se lee sin IA). */
+export const uploadSupplierXml = async (xml: string) =>
+  ((await postJson(`${API_URL}/supplier-invoices/xml`, { xml }, withCookie)) as { invoice: SupplierInvoiceView }).invoice
+
+export const fetchAgentResults = async (code: string, signal?: AbortSignal) =>
+  getJson<{ metrics: AgentMetric[]; pending: PendingFollowUp[] }>(`${API_URL}/agent-results/${segment(code)}`, { ...withCookie, signal })
+
+export const remindFollowUp = async (id: string) =>
+  (await postJson(`${API_URL}/agent-follow-ups/${segment(id)}/remind`, {}, withCookie)) as { mode: 'sent' | 'link'; url?: string }
+
+export const settleFollowUp = async (id: string, outcome: 'yes' | 'no') => {
+  await postJson(`${API_URL}/agent-follow-ups/${segment(id)}/outcome`, { outcome }, withCookie)
+}

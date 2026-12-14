@@ -1,8 +1,8 @@
 /** Filtros de la bitácora de ejecuciones de agentes (empresa y super administrador). */
-import type { FieldRule } from '../middlewares/validateRequest.js'
+import { optional, type FieldRule } from '../middlewares/validateRequest.js'
 import { AGENT_RUN_RESULTS } from '../models/agents.js'
 import { HttpError } from '../utils/httpError.js'
-import { oneOf, queryText } from '../utils/validate.js'
+import { boolean, oneOf, queryText } from '../utils/validate.js'
 import { queryId } from './common.js'
 import { AGENT_ACTIONS, SUPPLIER_INVOICE_STATUSES } from '../models/agentWork.js'
 import { phoneValue } from '../utils/tenantData.js'
@@ -54,4 +54,24 @@ export const supplierInvoiceListSchema = {
 /** PATCH /supplier-invoices/:id { status } — aprobar o rechazar una factura registrada. */
 export const supplierInvoiceReviewSchema = {
   status: ((value) => oneOf(value, ['approved', 'rejected'] as const, 'Estado')) satisfies FieldRule<'approved' | 'rejected'>,
+}
+
+/** PATCH /agent-schedules/:code { enabled?, autoSend? } — encender o apagar el trabajo automático. */
+export const agentScheduleSchema = {
+  enabled: optional((value) => boolean(value, 'Trabajo automático')),
+  autoSend: optional((value) => boolean(value, 'Envío automático por WhatsApp')),
+}
+
+/** POST /agent-follow-ups/:id/outcome { outcome } — la persona anota lo que respondió el cliente. */
+export const followUpOutcomeSchema = {
+  outcome: ((value) => oneOf(value, ['yes', 'no'] as const, 'Respuesta')) satisfies FieldRule<'yes' | 'no'>,
+}
+
+/** POST /supplier-invoices/xml { xml } — el texto del XML de Hacienda (hasta 90 000 caracteres). */
+export const supplierXmlSchema = {
+  xml: ((value) => {
+    if (typeof value !== 'string' || !value.trim().startsWith('<')) throw bad('Adjunte el archivo XML de la factura')
+    if (value.length > 90_000) throw bad('El XML es demasiado grande')
+    return value
+  }) satisfies FieldRule<string>,
 }

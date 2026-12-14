@@ -16,7 +16,7 @@ export type AgentExecution = {
   platform: boolean
   userId: Id | null
   tokenId: Id | null
-  trigger: 'user' | 'token'
+  trigger: 'user' | 'token' | 'schedule'
 }
 
 /**

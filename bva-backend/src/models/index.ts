@@ -22,7 +22,7 @@ import { SubscriptionPayment, initBilling } from './billing.js'
 import { LegalDocument, PlatformNote, ReceivedInvoice, initPlatformContent } from './platformContent.js'
 import { SocialPost, initSocial } from './social.js'
 import { StoredFile, initFiles } from './files.js'
-import { AgentRunAction, SupplierInvoice, initAgentWork } from './agentWork.js'
+import { AgentFollowUp, AgentRunAction, AgentSchedule, SupplierInvoice, initAgentWork } from './agentWork.js'
 import { EmailBroadcast, PageVisit, initAnalytics } from './analytics.js'
 import { PlatformSetting, SupportMessage, SupportTicket, initSupport } from './support.js'
 import {
@@ -44,7 +44,7 @@ export { SubscriptionPayment, PlatformNote, LegalDocument, ReceivedInvoice, Soci
 export { AgentOrder, AgentPayment, AgentProduct, AgentQuota, AgentSubscription, AgentTrial, PaymentCustomer, PaymentEvent }
 export { EmailBroadcast, PageVisit }
 export { PlatformSetting, SupportMessage, SupportTicket }
-export { AgentRunAction, SupplierInvoice }
+export { AgentFollowUp, AgentRunAction, AgentSchedule, SupplierInvoice }
 export { ValidationError } from './User.js'
 
 /**
@@ -233,6 +233,11 @@ export function initModels(connection: Sequelize) {
   AgentRunAction.belongsTo(AgentRun, { foreignKey: 'runId', ...restrict })
   AgentRunAction.belongsTo(User, { foreignKey: 'userId', ...restrict })
   ownedByTenant(SupplierInvoice)
+  ownedByTenant(AgentSchedule)
+  ownedByTenant(AgentFollowUp)
+  // Si se borra la ejecución (limpieza del historial), el horario solo pierde la referencia.
+  AgentSchedule.belongsTo(AgentRun, { as: 'lastRun', foreignKey: 'lastRunId', onDelete: 'SET NULL', onUpdate: 'CASCADE' })
+  AgentSchedule.belongsTo(User, { as: 'editor', foreignKey: 'updatedBy', onDelete: 'SET NULL', onUpdate: 'CASCADE' })
   SupplierInvoice.belongsTo(AgentRun, { foreignKey: 'runId', ...restrict })
   SupplierInvoice.belongsTo(User, { as: 'creator', foreignKey: 'createdBy', ...restrict })
   SupplierInvoice.belongsTo(User, { as: 'reviewer', foreignKey: 'reviewedBy', ...restrict })
@@ -251,7 +256,7 @@ export function initModels(connection: Sequelize) {
     Consent, PasswordResetToken, LoginChallenge, OauthFlow, MfaRecoveryCode, RequestAssignment, TenantRequestNote,
     WahaRule, WahaMessage, WahaSession, WahaChat, SubscriptionPayment, PlatformNote, LegalDocument, ReceivedInvoice, SocialPost, StoredFile,
     AgentProduct, AgentOrder, AgentSubscription, AgentPayment, PaymentEvent, AgentQuota, AgentTrial, PaymentCustomer,
-    PageVisit, EmailBroadcast, SupportTicket, SupportMessage, PlatformSetting, AgentRunAction, SupplierInvoice,
+    PageVisit, EmailBroadcast, SupportTicket, SupportMessage, PlatformSetting, AgentRunAction, AgentSchedule, AgentFollowUp, SupplierInvoice,
   }
 }
 

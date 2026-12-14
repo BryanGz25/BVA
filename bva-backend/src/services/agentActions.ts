@@ -1,16 +1,17 @@
-import type { Request } from 'express'
 import { Op, UniqueConstraintError, type Transaction } from 'sequelize'
 import {
   Agent, AgentRun, AgentRunAction, Dispatch, Driver, Lead, Receivable, Customer, SocialPost, SupplierInvoice, Tenant, Vehicle, WahaMessage,
 } from '../models/index.js'
 import type { AgentActionKind } from '../models/agentWork.js'
 import { SOCIAL_NETWORKS } from '../models/social.js'
-import { audited } from '../utils/audit.js'
+import { auditedAs } from '../utils/audit.js'
+import type { AuditContext } from '../models/security.js'
 import { HttpError } from '../utils/httpError.js'
 import { entry, todayIn, type TenantActor } from '../utils/tenantData.js'
 import { enabledModules } from './agentModules.js'
 import { discardWritten, reportBlocks, reportName, storeGeneratedPdf } from './agentReports.js'
-import { sendFromPanel } from './wahaChats.js'
+import { sendFromAgent, sendFromPanel } from './wahaChats.js'
+import { trackFollowUp, type TrackedEntity } from './agentFollowUps.js'
 
 type Json = Record<string, unknown>
 const list = (value: unknown): Json[] => (Array.isArray(value) ? (value as Json[]) : [])
@@ -67,20 +68,22 @@ function assertUsable(run: AgentRun): void {
 async function whatsappTarget(code: string, output: Json, item: number, tenantId: string, phone?: string) {
   if (code === 'citas') {
     const row = list(output.mensajes)[item]
-    return row ? { phone: str(row.telefono), text: str(row.mensaje), key: String(item) } : null
+    return row
+      ? { phone: str(row.telefono), text: str(row.mensaje), key: String(item), entity: { type: 'appointment', id: str(row.citaId), customerName: str(row.cliente) } as TrackedEntity }
+      : null
   }
   if (code === 'cobros') {
     const row = list(output.recordatorios)[item]
     if (!row) return null
     const account = await Receivable.findOne({ where: { tenantId, id: str(row.cuentaId) }, include: [{ model: Customer, attributes: ['phone'] }] })
     const customer = (account as unknown as { Customer?: { phone: string | null } } | null)?.Customer
-    return { phone: customer?.phone ?? '', text: str(row.mensaje), key: String(item) }
+    return { phone: customer?.phone ?? '', text: str(row.mensaje), key: String(item), entity: { type: 'receivable', id: str(row.cuentaId), customerName: str(row.cliente) } as TrackedEntity }
   }
   if (code === 'ventas') {
     const row = list(output.seguimientos)[item]
     if (!row) return null
     const lead = await Lead.findOne({ where: { tenantId, id: str(row.prospectoId) }, attributes: ['id', 'phone', 'status'] })
-    return { phone: lead?.phone ?? '', text: str(row.mensaje), key: String(item), lead }
+    return { phone: lead?.phone ?? '', text: str(row.mensaje), key: String(item), lead, entity: { type: 'lead', id: str(row.prospectoId), customerName: str(row.nombre) } as TrackedEntity }
   }
   if (code === 'atencion') {
     // La conversación del panel no guarda el teléfono del cliente: lo indica quien responde.
@@ -89,7 +92,7 @@ async function whatsappTarget(code: string, output: Json, item: number, tenantId
   return null
 }
 
-async function sendWhatsapp(req: Request, actor: TenantActor, run: AgentRun, code: string, body: ActionRequest): Promise<ActionResult> {
+async function sendWhatsapp(context: AuditContext, actor: TenantActor, run: AgentRun, code: string, body: ActionRequest): Promise<ActionResult> {
   const item = Number(body.item ?? 0)
   if (!Number.isInteger(item) || item < 0) throw new HttpError(400, 'Mensaje no válido')
   const target = await whatsappTarget(code, run.output as Json, item, actor.tenantId, body.phone)
@@ -112,13 +115,49 @@ async function sendWhatsapp(req: Request, actor: TenantActor, run: AgentRun, cod
     }
   }
   const lead = 'lead' in target ? target.lead : null
-  await audited(req, async (transaction) => {
+  await auditedAs(context, async (transaction) => {
     await record(actor, run, 'whatsapp', target.key, mode, null, transaction)
+    if ('entity' in target && target.entity?.id) await trackFollowUp(actor.tenantId, code, target.entity, chatId, new Date(), transaction)
     // Un seguimiento enviado deja al prospecto como «contactado» (si seguía como nuevo).
     if (lead && lead.status === 'new') await Lead.update({ status: 'contacted' }, { where: { id: lead.id, tenantId: actor.tenantId }, transaction })
     return { result: null, entry: entry(actor, 'agent_run.whatsapp', 'agent_run', run.id, { agent: code, item: target.key, mode }) }
   })
   return { action: 'whatsapp', itemKey: target.key, mode, ...(mode === 'link' ? { url: waLink(digits, target.text) } : {}) }
+}
+
+/**
+ * Envío automático (horario del agente, con el interruptor de WhatsApp encendido): solo a clientes que
+ * ya tienen chat con la empresa y desde su número conectado. A los demás no se les escribe solo: quedan
+ * listos en el panel para que una persona los abra. Devuelve cuántos salieron.
+ */
+export async function autoSendWhatsapp(context: AuditContext, actor: TenantActor, run: AgentRun, code: string): Promise<number> {
+  const output = run.output as Json
+  const items = code === 'citas' ? list(output.mensajes) : code === 'cobros' ? list(output.recordatorios) : code === 'ventas' ? list(output.seguimientos) : []
+  let sent = 0
+  for (let item = 0; item < items.length; item++) {
+    const target = await whatsappTarget(code, output, item, actor.tenantId)
+    const digits = target && target.text.trim() ? waDigits(target.phone) : null
+    if (!target || !digits) continue
+    const chatId = `${digits}@c.us`
+    if (!(await WahaMessage.findOne({ where: { tenantId: actor.tenantId, chatId }, attributes: ['id'] }))) continue
+    if (await AgentRunAction.findOne({ where: { runId: run.id, action: 'whatsapp', itemKey: target.key } })) continue
+    try {
+      await sendFromAgent(actor.tenantId, chatId, target.text)
+    } catch (error) {
+      // Número desconectado o WhatsApp sin configurar: no se insiste; quedan para el panel.
+      if (error instanceof HttpError) break
+      throw error
+    }
+    const lead = 'lead' in target ? target.lead : null
+    await auditedAs(context, async (transaction) => {
+      await record(actor, run, 'whatsapp', target.key, 'sent', 'auto', transaction)
+      if ('entity' in target && target.entity?.id) await trackFollowUp(actor.tenantId, code, target.entity, chatId, new Date(), transaction)
+      if (lead && lead.status === 'new') await Lead.update({ status: 'contacted' }, { where: { id: lead.id, tenantId: actor.tenantId }, transaction })
+      return { result: null, entry: entry(actor, 'agent_run.whatsapp', 'agent_run', run.id, { agent: code, item: target.key, mode: 'auto' }) }
+    })
+    sent++
+  }
+  return sent
 }
 
 /** Anota la acción; si ya estaba (otro clic, otra pestaña), no la repite. */
@@ -192,15 +231,18 @@ async function assignDispatches(actor: TenantActor, output: Json, transaction: T
  * Hace una acción real con el resultado de una ejecución. Revisa rol, que el resultado esté listo o
  * aprobado, que la acción corresponda al agente y el módulo que necesita.
  */
-export async function performAction(req: Request, actor: TenantActor, runId: string, body: ActionRequest): Promise<ActionResult> {
+export async function performAction(
+  context: AuditContext, actor: TenantActor, runId: string, body: ActionRequest, options: { draftsInReview?: boolean } = {},
+): Promise<ActionResult> {
   const run = await actionableRun(actor.tenantId, runId)
   const code = run.agent?.code ?? ''
   if (!(ACTIONS_OF[code] ?? []).includes(body.action)) throw new HttpError(400, 'Esa acción no corresponde a este agente')
   if (!canDo(actor, body.action)) throw new HttpError(403, 'Su rol no puede hacer esta acción')
-  assertUsable(run)
+  // El horario guarda como borradores también lo que quedó en revisión: un borrador no se publica solo.
+  if (!(options.draftsInReview && body.action === 'social_drafts' && run.result === 'revisar' && run.output)) assertUsable(run)
   const output = run.output as Json
 
-  if (body.action === 'whatsapp') return sendWhatsapp(req, actor, run, code, body)
+  if (body.action === 'whatsapp') return sendWhatsapp(context, actor, run, code, body)
   await onlyOnce(run, body.action)
   const modules = await enabledModules(actor.tenantId)
 
@@ -208,7 +250,7 @@ export async function performAction(req: Request, actor: TenantActor, runId: str
     if (!modules.includes('campaigns')) throw new HttpError(403, 'Active el módulo de campañas para guardar borradores')
     const drafts = draftsOf(code, output)
     if (!drafts.length) throw new HttpError(422, 'El resultado no tiene publicaciones para guardar')
-    await audited(req, async (transaction) => {
+    await auditedAs(context, async (transaction) => {
       for (const draft of drafts) await SocialPost.create({ tenantId: actor.tenantId, createdBy: actor.userId, ...draft, status: 'draft' }, { transaction })
       await record(actor, run, 'social_drafts', 'all', 'created', String(drafts.length), transaction)
       return { result: null, entry: entry(actor, 'agent_run.social_drafts', 'agent_run', run.id, { agent: code, drafts: drafts.length }) }
@@ -223,7 +265,7 @@ export async function performAction(req: Request, actor: TenantActor, runId: str
     if (!blocks) throw new HttpError(400, 'Este agente no guarda reportes')
     const written: string[] = []
     try {
-      const file = await audited(req, async (transaction) => {
+      const file = await auditedAs(context, async (transaction) => {
         const stored = await storeGeneratedPdf(actor.tenantId, actor.userId, reportName(code, date), blocks, transaction, written)
         await record(actor, run, body.action, 'all', 'created', String(stored.id), transaction)
         return { result: stored, entry: entry(actor, 'agent_run.report_file', 'file', stored.id, { agent: code, run: String(run.id) }) }
@@ -239,7 +281,7 @@ export async function performAction(req: Request, actor: TenantActor, runId: str
     if (output.esFactura !== true) throw new HttpError(422, 'El agente no reconoció una factura en ese correo')
     const supplier = output.proveedor as Json | undefined
     try {
-      const invoice = await audited(req, async (transaction) => {
+      const invoice = await auditedAs(context, async (transaction) => {
         const created = await SupplierInvoice.create(
           {
             tenantId: actor.tenantId, runId: run.id, createdBy: actor.userId,
@@ -268,7 +310,7 @@ export async function performAction(req: Request, actor: TenantActor, runId: str
 
   if (body.action === 'assign_dispatches') {
     if (!modules.includes('commerce')) throw new HttpError(403, 'Active el módulo de comercio para asignar despachos')
-    const count = await audited(req, async (transaction) => {
+    const count = await auditedAs(context, async (transaction) => {
       const updated = await assignDispatches(actor, output, transaction)
       await record(actor, run, 'assign_dispatches', 'all', 'updated', String(updated), transaction)
       return { result: updated, entry: entry(actor, 'agent_run.assign_dispatches', 'agent_run', run.id, { agent: code, dispatches: updated }) }

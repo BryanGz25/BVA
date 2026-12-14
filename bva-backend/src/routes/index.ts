@@ -41,7 +41,7 @@ import { createRateLimiters, makeLimiter, type RateLimits, type RateLimitStoreFa
 import { config } from '../config/env.js'
 import { demoStatus, runDemo } from '../controllers/demoController.js'
 import { demoRunSchema } from '../validators/demo.js'
-import { createAgentRouter, agentRunRouter, agentTokenRouter, supplierInvoiceRouter } from './agents.js'
+import { createAgentRouter, agentFollowUpRouter, agentResultsRouter, agentRunRouter, agentScheduleRouter, agentTokenRouter, supplierInvoiceRouter } from './agents.js'
 import { adminAgentSalesRouter, agentStoreRouter } from './agentStore.js'
 import { ready } from '../controllers/healthController.js'
 import { createAccountRouter } from './account.js'
@@ -204,6 +204,9 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   router.use('/agent-runs', agentRunRouter)
   router.use('/agent-tokens', agentTokenRouter)
   router.use('/supplier-invoices', supplierInvoiceRouter)
+  router.use('/agent-schedules', agentScheduleRouter)
+  router.use('/agent-results', agentResultsRouter)
+  router.use('/agent-follow-ups', agentFollowUpRouter)
   router.use(agentStoreRouter)
   router.use(tenantExtrasRouter)
   router.use(wahaRouter)

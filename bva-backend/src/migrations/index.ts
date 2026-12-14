@@ -214,6 +214,21 @@ export const MIGRATIONS: readonly Migration[] = [
       await addColumn(q, 'agent_orders', 'charge_currency', { type: DataTypes.CHAR(3), allowNull: true })
     },
   },
+  {
+    // Ejecuciones que hace el horario de cada agente (trabajo automático).
+    id: '2026-12-14-02-agentes-automaticos',
+    up: async (q) => {
+      await widenEnum(q, 'agent_runs', 'trigger', AGENT_RUN_TRIGGERS, 'schedule')
+    },
+  },
+  {
+    // RR. HH. calcula aguinaldo y vacaciones con el salario y la fecha de ingreso del personal.
+    id: '2026-12-14-03-personal-salario',
+    up: async (q) => {
+      await addColumn(q, 'staff', 'monthly_salary', { type: DataTypes.DECIMAL(14, 2), allowNull: true })
+      await addColumn(q, 'staff', 'hired_on', { type: DataTypes.DATEONLY, allowNull: true })
+    },
+  },
 ]
 
 class SchemaMigration extends Model {

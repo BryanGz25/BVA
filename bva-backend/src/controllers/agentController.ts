@@ -1,13 +1,14 @@
 import type { Request, Response } from 'express'
 import { Op, type WhereOptions } from 'sequelize'
 import { findAgent, formOf, type AgentDefinition } from 'bva-agents'
-import { Agent, AgentLicense, AgentRun, Tenant, User } from '../models/index.js'
+import { Agent, AgentRun, Tenant, User } from '../models/index.js'
 import type { UserArea } from '../models/User.js'
 import { areaAllowsAgent } from '../services/agentAreas.js'
 import { agentsForTenant, callerCanRun, isPlatformTenant } from '../services/agentAccess.js'
 import { executeAgent } from '../services/agentExecution.js'
 import { ACTIONS_OF } from '../services/agentActions.js'
 import { AGENT_NEEDS, enabledModules, missingFor } from '../services/agentModules.js'
+import { licensedCodes } from '../services/agentLicenses.js'
 import { releaseRun, reserveRun } from '../services/agentQuota.js'
 import { getLlmClient } from '../services/agentService.js'
 import { audited } from '../utils/audit.js'
@@ -28,21 +29,6 @@ async function callerArea(caller: AgentCaller): Promise<UserArea | null> {
 /** ¿El agente es del área del colaborador? (los demás roles ven todo lo que su rol permite). */
 const inCallerArea = (caller: AgentCaller, area: UserArea | null, agent: AgentDefinition) =>
   caller.kind !== 'user' || areaAllowsAgent(caller.role, area, agent.area)
-
-/** Agentes con licencia vigente para la empresa y el origen de cada licencia (la más reciente). */
-async function licensedCodes(tenantId: string, now = new Date()): Promise<Map<string, AgentLicense['source']>> {
-  const licenses = await AgentLicense.findAll({
-    where: { tenantId, ...AgentLicense.activeAt(now) },
-    include: [{ model: Agent, attributes: ['code'], where: { isActive: true } }],
-    order: [['id', 'DESC']],
-  })
-  const map = new Map<string, AgentLicense['source']>()
-  for (const l of licenses) {
-    const code = (l as unknown as { Agent: { code: string } }).Agent.code
-    if (!map.has(code)) map.set(code, l.source)
-  }
-  return map
-}
 
 /**
  * GET /api/agents — catálogo para la plataforma: qué agentes existen, cuáles tiene licencia

@@ -7,9 +7,13 @@ import { AgentMissingNotice } from './agent-missing-notice'
 import { AgentRunActions } from './agent-run-actions'
 import { AgentRunHistory } from './agent-run-history'
 import { AgentSupplierInvoices } from './agent-supplier-invoices'
+import { AgentAutoCard } from './agent-auto-card'
+import { AgentResultsCard } from './agent-results-card'
 import { BTN_LINE } from '../admin/live-ui'
 import { useAgentSection } from '../../hooks/useAgentSection'
 import { useAgentRunActions } from '../../hooks/useAgentRunActions'
+import { useAgentSchedule } from '../../hooks/useAgentSchedule'
+import { useAgentResults } from '../../hooks/useAgentResults'
 import type { PanelAgent, TenantRole } from '../../services/tenantPanelService'
 import type { AgentSectionCode } from '../../utils/tenantPanel'
 import { agentSections } from '../../content/es'
@@ -20,7 +24,7 @@ import { agentSections } from '../../content/es'
  */
 @Component({
   selector: 'bva-agent-section',
-  imports: [AdminCard, AgentOutput, PanelAgentForm, AgentDataPreview, AgentMissingNotice, AgentRunActions, AgentRunHistory, AgentSupplierInvoices],
+  imports: [AdminCard, AgentOutput, PanelAgentForm, AgentDataPreview, AgentMissingNotice, AgentRunActions, AgentRunHistory, AgentSupplierInvoices, AgentAutoCard, AgentResultsCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'grid gap-6' },
   template: `
@@ -44,14 +48,14 @@ import { agentSections } from '../../content/es'
       </div>
     </bva-admin-card>
 
-    <bva-admin-card [title]="text.runTitle">
-      @if (!configured()) {
-        <p class="m-0 text-sm text-dim">{{ text.notConfigured }}</p>
-      } @else if (!agent().canRun) {
-        <p class="m-0 text-sm text-dim">{{ text.cannotRun }}</p>
-      } @else {
-        <bva-panel-agent-form [a]="s" [slug]="agent().slug" [showResult]="false" />
-      }
+    @if (measured()) {
+      <bva-admin-card [title]="text.results.title" [lead]="text.results.lead">
+        <bva-agent-results-card [r]="results" [canAct]="role() !== 'viewer'" [hasFollowUps]="followUps()" />
+      </bva-admin-card>
+    }
+
+    <bva-admin-card [title]="text.auto.title">
+      <bva-agent-auto-card [a]="auto" [canManage]="role() === 'owner' || role() === 'admin'" [bot]="code() === 'atencion' || code() === 'rag'" (view)="s.select($event)" />
     </bva-admin-card>
 
     @if (s.selected(); as run) {
@@ -77,6 +81,25 @@ import { agentSections } from '../../content/es'
       </bva-admin-card>
     }
 
+    <details class="group block min-w-0 rounded-lg border border-edge bg-surface p-6 text-fg shadow-sm" [open]="!measured() && !auto.schedule()">
+      <summary class="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2">
+        <span>
+          <span class="block font-display text-xl font-semibold">{{ text.manual.title }}</span>
+          <span class="mt-1 block text-sm text-dim">{{ text.manual.lead }}</span>
+        </span>
+        <span [class]="line + ' group-open:hidden'">{{ text.manual.open }}</span>
+      </summary>
+      <div class="mt-5">
+        @if (!configured()) {
+          <p class="m-0 text-sm text-dim">{{ text.notConfigured }}</p>
+        } @else if (!agent().canRun) {
+          <p class="m-0 text-sm text-dim">{{ text.cannotRun }}</p>
+        } @else {
+          <bva-panel-agent-form [a]="s" [slug]="agent().slug" [showResult]="false" />
+        }
+      </div>
+    </details>
+
     <bva-admin-card [title]="text.historyTitle">
       @if (role() === 'viewer') {
         <p class="mt-0 text-sm text-dim">{{ text.viewerNote }}</p>
@@ -97,6 +120,11 @@ export class AgentSection {
   protected readonly name = computed(() => this.text.names[this.code()] ?? this.agent().name)
   protected readonly lead = computed(() => this.text.leads[this.code()] ?? this.agent().description)
   protected readonly s = useAgentSection(() => this.agent())
+  protected readonly auto = useAgentSchedule(() => this.agent().code, () => 0)
+  /** Agentes que le escriben a clientes: su resultado se mide (₡ recuperados, citas confirmadas…). */
+  protected readonly measured = computed(() => this.code() !== 'rrhh' || this.role() === 'owner' || this.role() === 'admin')
+  protected readonly followUps = computed(() => ['cobros', 'citas', 'ventas'].includes(this.code()))
+  protected readonly results = useAgentResults(() => this.agent().code)
   protected readonly act = useAgentRunActions(() => this.s.selected(), () => this.role() !== 'viewer')
   /** Al registrar una factura, la lista de facturas se vuelve a pedir. */
   protected readonly invoiceVersion = computed(() => this.act.done().filter((a) => a.action === 'supplier_invoice').length)
