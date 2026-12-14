@@ -1667,7 +1667,7 @@ export const legal = {
     },
   },
 
-  /** Aviso del pie de pantalla. Solo informa: no hay nada que aceptar o rechazar. */
+  /** Aviso del pie de pantalla: queda visible en todas las páginas hasta que la persona lo acepte. */
   notice: {
     text: 'Este sitio solo usa cookies y almacenamiento necesarios para funcionar y para recordar su avance. Sin analítica ni publicidad.',
     /** Con analítica configurada: se pide permiso y no se carga nada hasta que acepte. */
@@ -1677,7 +1677,7 @@ export const legal = {
     reject: 'Solo lo necesario',
     change: 'Cambiar mi decisión sobre la analítica',
     more: 'Ver política de cookies',
-    ok: 'Entendido',
+    ok: 'Aceptar',
     label: 'Aviso de cookies',
   },
 }

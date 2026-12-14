@@ -70,17 +70,31 @@ describe('recorrido guiado', () => {
 describe('aviso de cookies', () => {
   beforeEach(() => window.localStorage.clear())
 
-  it('solo informa: se cierra con «Entendido» o al cambiar de página, y no vuelve', async () => {
+  it('se queda al cambiar de página y solo se cierra con «Aceptar»; después no vuelve', async () => {
     await routeTo('/')
     const first = await render(NoticeHost)
     expect(screen.getByRole('region', { name: 'Aviso de cookies' })).toBeInTheDocument()
     await click(screen.getByRole('link', { name: 'Ir' }))
-    await waitFor(() => expect(screen.queryByRole('region', { name: 'Aviso de cookies' })).not.toBeInTheDocument())
+    await flush()
+    expect(screen.getByRole('region', { name: 'Aviso de cookies' })).toBeInTheDocument()
+    await click(screen.getByRole('button', { name: 'Aceptar' }))
+    expect(screen.queryByRole('region', { name: 'Aviso de cookies' })).not.toBeInTheDocument()
     first.destroy()
     TestBed.resetTestingModule()
     document.body.replaceChildren()
     await routeTo('/')
     await render(NoticeHost)
     expect(screen.queryByRole('region', { name: 'Aviso de cookies' })).not.toBeInTheDocument()
+  })
+
+  it('el recorrido guiado lo aparta sin darlo por aceptado: vuelve en la siguiente página', async () => {
+    await routeTo('/')
+    await render(NoticeHost)
+    window.dispatchEvent(new Event('bva:tour-start'))
+    await flush()
+    expect(screen.queryByRole('region', { name: 'Aviso de cookies' })).not.toBeInTheDocument()
+    await click(screen.getByRole('link', { name: 'Ir' }))
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Aviso de cookies' })).toBeInTheDocument())
+    expect(window.localStorage.getItem('bva:aviso-cookies')).toBeNull()
   })
 })
