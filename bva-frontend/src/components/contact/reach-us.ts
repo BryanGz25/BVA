@@ -7,8 +7,8 @@ import { BookingButton } from './booking-button'
 import { SITE, hasWhatsapp, whatsappLabel, whatsappUrl } from '../../config/site'
 import { reachUs } from '../../content/es'
 
-const CARD = 'flex flex-col gap-2 rounded-lg border border-line-dark bg-[rgba(255,255,255,0.03)] p-6'
-const LINK = 'mt-auto inline-flex min-h-10 items-center font-semibold text-blue-soft underline-offset-4 hover:underline'
+const CARD = 'flex min-w-0 flex-col gap-2 rounded-lg border border-line-dark bg-[rgba(255,255,255,0.03)] p-6'
+const LINK = 'mt-auto inline-flex min-h-10 max-w-full items-center font-semibold wrap-anywhere text-blue-soft underline-offset-4 hover:underline'
 
 /**
  * «Estamos para servirle»: todas las formas de hablar con BVA en un solo lugar (WhatsApp,

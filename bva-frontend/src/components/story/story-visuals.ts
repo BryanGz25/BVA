@@ -99,12 +99,12 @@ export class ModularVisual {
 @Component({
   selector: 'bva-idea-visual',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex h-full flex-col justify-center gap-6 bg-[radial-gradient(circle_at_50%_0%,rgba(47,91,255,0.12),transparent_60%)] p-6' },
+  host: { class: 'flex h-full flex-col justify-center gap-6 bg-[radial-gradient(circle_at_50%_0%,rgba(47,91,255,0.12),transparent_60%)] p-4 sm:p-6' },
   template: `
-    <div class="flex items-center justify-between gap-2">
+    <div class="flex items-center justify-between gap-1 sm:gap-2">
       @for (node of visual.ideaNodes; track node; let i = $index; let last = $last) {
         <span
-          [class]="piece + ' rounded-lg border-2 px-3 py-2 text-center text-[0.8rem] font-bold ' + (i === 2 ? 'border-blue bg-blue text-white' : 'border-dashed border-blue/50 bg-white')"
+          [class]="piece + ' rounded-lg border-2 px-2 py-2 text-center sm:px-3 text-[0.8rem] font-bold ' + (i === 2 ? 'border-blue bg-blue text-white' : 'border-dashed border-blue/50 bg-white')"
           [style.transition-delay.ms]="i * 160"
         >{{ node }}</span>
         @if (!last) {

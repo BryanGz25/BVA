@@ -31,7 +31,7 @@ const PILL =
           <nav [attr.aria-label]="text.contactNav" class="flex flex-wrap gap-2">
             <a [href]="'mailto:' + site.email" [class]="pill">
               <svg lucideMail aria-hidden="true" class="size-4 shrink-0 text-blue-soft"></svg>
-              <span class="truncate">{{ site.email }}</span>
+              <span class="min-w-0 py-2 wrap-anywhere">{{ site.email }}</span>
             </a>
             @if (hasWhatsapp) {
               <a [href]="whatsapp" target="_blank" rel="noopener noreferrer" [class]="pill">

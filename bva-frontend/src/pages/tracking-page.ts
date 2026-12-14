@@ -44,7 +44,7 @@ import { layout, pages, tracking } from '../content/es'
             @if (hasWhatsapp) {
               <a [href]="whatsapp" target="_blank" rel="noopener noreferrer" class="font-semibold text-blue-strong">{{ layout.whatsapp }}</a> ·
             }
-            <a [href]="'mailto:' + site.email" class="font-semibold text-blue-strong">{{ site.email }}</a>
+            <a [href]="'mailto:' + site.email" class="font-semibold wrap-anywhere text-blue-strong">{{ site.email }}</a>
           </p>
         </form>
 

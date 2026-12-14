@@ -13,7 +13,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
     <button
       type="button"
       (click)="activated.emit()"
-      class="min-h-10 shrink-0 cursor-pointer rounded-md bg-success px-4 text-[0.85rem] font-semibold text-white transition-[filter,transform] duration-160 hover:brightness-110 active:scale-[0.97]"
+      class="min-h-10 max-w-full cursor-pointer rounded-md bg-success px-4 text-[0.85rem] font-semibold text-white transition-[filter,transform] duration-160 hover:brightness-110 active:scale-[0.97]"
     >
       {{ label() }} →
     </button>
