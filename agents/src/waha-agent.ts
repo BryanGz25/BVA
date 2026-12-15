@@ -1,7 +1,7 @@
 import type { WahaIncomingMessage } from './waha.js'
 import { atencion, type ChatTurn } from './catalog/atencion.js'
 import { registrarProspecto } from './catalog/tools.js'
-import { runAgent, sanitizeInline, type RunOutcome } from './core/runner.js'
+import { OUT_OF_TIME_ERROR, runAgent, sanitizeInline, type RunOutcome } from './core/runner.js'
 import type { LlmClient } from './core/llm.js'
 import type { AgentContext, AgentDefinition, AgentInput, ToolDefinition } from './core/types.js'
 
@@ -32,6 +32,17 @@ export type WahaAutomationOutcome =
  * así nunca queda en silencio sin saber si alguien lo leyó.
  */
 export const WAHA_HOLDING_TEXT = 'Gracias por escribirnos. Una persona de nuestro equipo le responde en breve.'
+
+/**
+ * Tope de una respuesta de la IA por WhatsApp: el cliente está esperando en el chat. Al vencer, recibe
+ * el aviso de espera y el mensaje queda en la bandeja para una persona (sin pausar el bot).
+ */
+export const DEFAULT_WAHA_DEADLINE_MS = 45_000
+
+/** Nota en la bandeja cuando la IA no alcanzó a responder dentro del tope. */
+export const WAHA_TIMEOUT_NOTE = (deadlineMs: number) => `La IA tardó más de ${Math.round(deadlineMs / 1_000)} s en responder: atiéndalo usted`
+
+export type WahaRunOptions = { deadlineMs?: number }
 
 export interface WahaAgentAccess {
   context: AgentContext
@@ -70,7 +81,9 @@ export async function runWahaAutomation(
   store: WahaAutomationStore,
   sender: Sender,
   llm: LlmClient | null,
+  options: WahaRunOptions = {},
 ): Promise<WahaAutomationOutcome | { status: 'already-claimed' }> {
+  const deadlineMs = options.deadlineMs ?? DEFAULT_WAHA_DEADLINE_MS
   const access = await store.authorize(message.tenantId, message.session)
   if (!access || access.context.tenantId !== message.tenantId) {
     if (!(await store.claim(message))) return { status: 'already-claimed' }
@@ -105,14 +118,14 @@ export async function runWahaAutomation(
         contactoVerificado: verifiedSender(message.chatId),
         historial: history,
       })
-      const result = await runAgent(agent, input, access.context, llm)
+      const result = await runAgent(agent, input, access.context, llm, { deadlineMs })
       run = result
       const output = result.output
       const answer = typeof output?.respuesta === 'string' ? output.respuesta.trim() : ''
       detail = { intent: typeof output?.intencion === 'string' ? output.intencion : null }
       if (result.result === 'error') {
         outcome = { status: 'failed' }
-        detail = { ...detail, note: result.error ?? 'La IA no pudo responder' }
+        detail = { ...detail, note: result.error === OUT_OF_TIME_ERROR ? WAHA_TIMEOUT_NOTE(deadlineMs) : result.error ?? 'La IA no pudo responder' }
       } else if (output?.escalar === true) {
         // La IA prefiere que lo vea una persona: su borrador queda como sugerencia en el panel.
         detail = { ...detail, note: String(output.motivoEscalamiento ?? '') || 'La IA pidió que lo vea una persona', suggestion: answer || null }

@@ -1,6 +1,7 @@
 import { Op, UniqueConstraintError } from 'sequelize'
 import { createWahaClient, receiveWahaWebhook, runWahaAutomation, WAHA_HOLDING_TEXT, type ChatTurn, type WahaAgentAccess, type WahaAutomationStore, type WahaInbox, type WahaIncomingMessage } from 'bva-agents'
 import type { WahaConfig } from '../config/waha.js'
+import { config as appConfig } from '../config/env.js'
 import { Agent, AgentLicense, AgentRun, Tenant } from '../models/index.js'
 import { TenantModule } from '../models/platform.js'
 import { WahaChat, WahaMessage, WahaRule, WahaSession, type WahaPurpose } from '../models/waha.js'
@@ -237,6 +238,7 @@ export function createWahaStore(config: WahaConfig): WahaAutomationStore {
           inputSummary: 'Consulta recibida por WhatsApp', result: result?.result ?? 'error',
           steps: result?.steps ?? 0, promptTokens: result?.usage.promptTokens ?? 0,
           completionTokens: result?.usage.completionTokens ?? 0, cacheHitTokens: result?.usage.cacheHitTokens ?? 0, durationMs,
+          provider: result?.llm?.provider ?? null, model: result?.llm?.model ?? null,
           // Sin la salida: trae datos del cliente y la bitácora dura más que los chats (que se borran a
           // los 90 días). Lo que entendió la IA queda en el mensaje del chat (intent, botNote, suggestedReply).
           output: null,
@@ -329,7 +331,7 @@ export async function processWahaMessage(config: WahaConfig, message: WahaIncomi
       return response
     },
   }
-  const outcome = await runWahaAutomation(message, createWahaStore(config), recorded, llm)
+  const outcome = await runWahaAutomation(message, createWahaStore(config), recorded, llm, { deadlineMs: appConfig.agents.whatsappDeadlineMs })
   logger.info('mensaje de WhatsApp atendido', { tenantId: message.tenantId, status: outcome.status })
 }
 

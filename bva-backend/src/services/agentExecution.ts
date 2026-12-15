@@ -71,6 +71,8 @@ export async function executeAgent({ tenant, agent, catalogEntry, body, platform
     completionTokens: outcome.usage.completionTokens,
     cacheHitTokens: outcome.usage.cacheHitTokens,
     durationMs: Date.now() - startedAt,
+    provider: outcome.llm?.provider ?? null,
+    model: outcome.llm?.model ?? null,
   })
   run.agent = catalogEntry
   return run

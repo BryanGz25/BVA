@@ -229,6 +229,15 @@ export const MIGRATIONS: readonly Migration[] = [
       await addColumn(q, 'staff', 'hired_on', { type: DataTypes.DATEONLY, allowNull: true })
     },
   },
+  {
+    // Proveedor (solo el host) y modelo de cada ejecución, para comparar proveedores en la bitácora.
+    // Nullable: las ejecuciones anteriores quedan sin dato.
+    id: '2026-12-15-01-agentes-proveedor-modelo',
+    up: async (q) => {
+      await addColumn(q, 'agent_runs', 'provider', { type: DataTypes.STRING(100), allowNull: true })
+      await addColumn(q, 'agent_runs', 'model', { type: DataTypes.STRING(100), allowNull: true })
+    },
+  },
 ]
 
 class SchemaMigration extends Model {

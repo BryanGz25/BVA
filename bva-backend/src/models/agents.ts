@@ -117,6 +117,8 @@ export class AgentRun extends Model<InferAttributes<AgentRun>, InferCreationAttr
   /** Parte de promptTokens servida desde la caché del proveedor (mucho más barata). */
   declare cacheHitTokens: CreationOptional<number>
   declare durationMs: number
+  declare provider: CreationOptional<string | null>
+  declare model: CreationOptional<string | null>
   declare approvedBy: CreationOptional<Id | null>
   declare approvedAt: CreationOptional<Date | null>
   declare executedAt: CreationOptional<Date>
@@ -233,6 +235,9 @@ export function initAgents(sequelize: Sequelize): void {
       completionTokens: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 },
       cacheHitTokens: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 },
       durationMs: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 },
+      /** Host del proveedor de IA (sin URL ni llave) y modelo. Null en ejecuciones anteriores a 15/12/2026. */
+      provider: { type: DataTypes.STRING(100), allowNull: true },
+      model: { type: DataTypes.STRING(100), allowNull: true },
       approvedBy: foreignKey(true),
       approvedAt: { type: DataTypes.DATE(3), allowNull: true },
       executedAt: DataTypes.DATE(3),

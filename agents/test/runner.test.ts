@@ -246,7 +246,7 @@ test('el cliente reintenta fallas temporales y normaliza argumentos que vienen c
     if (attempts < 3) return new Response('{}', { status: 503 })
     return okResponse({ content: null, tool_calls: [{ id: 'x', type: 'function', function: { name: 'f', arguments: { a: 1 } } }], reasoning_content: 'pensé' })
   }) as unknown as typeof fetch
-  const client = createLlmClient({ apiKey: 'k', fetch: flaky })
+  const client = createLlmClient({ apiKey: 'k', fetch: flaky, retryDelaysMs: [1, 1, 1] })
   const response = await client.chat({ messages: [], tools: [] })
   assert.equal(attempts, 3)
   assert.equal(response.message.tool_calls?.[0].function.arguments, '{"a":1}')
