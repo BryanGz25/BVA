@@ -20,11 +20,19 @@ const OUT_OF_TIME = OUT_OF_TIME_ERROR
 
 export type ToolTrace = { name: string; ok: boolean }
 
+/**
+ * Por qué quedó en «revisar»: 'approval' = el agente pide aprobación por diseño (su `review`);
+ * 'verification' = el motor agotó las correcciones y la verificación sigue pendiente.
+ */
+export type ReviewKind = 'approval' | 'verification'
+
 export type RunOutcome = {
   result: RunResult
   output: AgentOutput | null
   /** Por qué necesita revisión humana (result = 'revisar'). */
   reviewReason: string | null
+  /** Solo con result = 'revisar': aprobación por diseño o verificación fallida. */
+  reviewKind: ReviewKind | null
   /** Mensaje seguro para mostrar (result = 'error'). */
   error: string | null
   steps: number
@@ -226,7 +234,7 @@ async function loop(
 
   const llmInfo = llm.info ?? null
   const fail = (error: string, steps: number, internalError?: unknown): RunOutcome => ({
-    result: 'error', output: null, reviewReason: null, error, steps, usage, tools, llm: llmInfo, internalError,
+    result: 'error', output: null, reviewReason: null, reviewKind: null, error, steps, usage, tools, llm: llmInfo, internalError,
   })
 
   /**
@@ -275,8 +283,12 @@ async function loop(
       return fail('No se pudo revisar el resultado del agente', step, error)
     }
     // Si tras los intentos sigue sin cuadrar, se entrega igual pero marcado para una persona.
-    if (verifyProblems.length) reviewReason = `Verificación pendiente: ${verifyProblems.slice(0, 3).join('; ')}`
-    return { result: reviewReason ? 'revisar' : 'ok', output, reviewReason, error: null, steps: step, usage, tools, llm: llmInfo }
+    let reviewKind: ReviewKind | null = reviewReason ? 'approval' : null
+    if (verifyProblems.length) {
+      reviewReason = `Verificación pendiente: ${verifyProblems.slice(0, 3).join('; ')}`
+      reviewKind = 'verification'
+    }
+    return { result: reviewReason ? 'revisar' : 'ok', output, reviewReason, reviewKind, error: null, steps: step, usage, tools, llm: llmInfo }
   }
 
   for (let step = 1; step <= maxSteps; step++) {

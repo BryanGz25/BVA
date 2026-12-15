@@ -5,7 +5,7 @@ export type { ChatMessage, ChatRequest, LlmClient, LlmConfig, LlmInfo, LlmRespon
 export {
   runAgent, systemPrompt, sanitizeInline, FINAL_TOOL, OUT_OF_TIME_ERROR, DEFAULT_MAX_STEPS, DEFAULT_MAX_TOOL_CALLS, DEFAULT_DEADLINE_MS, DEFAULT_MAX_TOTAL_TOKENS,
 } from './core/runner.js'
-export type { RunOptions, RunOutcome, ToolTrace } from './core/runner.js'
+export type { ReviewKind, RunOptions, RunOutcome, ToolTrace } from './core/runner.js'
 export { AGENTS, findAgent } from './catalog/index.js'
 export { AGENT_TIERS, MODEL_TIERS, tierOf } from './catalog/tiers.js'
 export { AGENT_FORMS, formOf } from './catalog/forms.js'

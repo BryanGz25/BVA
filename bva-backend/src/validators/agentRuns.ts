@@ -26,6 +26,14 @@ export const runListSchema = {
   limit: ((value) => Math.min(Math.max(Number(queryText(value, 3)) || 50, 1), 100)) satisfies FieldRule<number>,
 }
 
+/** GET /agent-runs/reliability?days=30 — cómo terminaron las ejecuciones (1 a 365 días). */
+export const reliabilitySchema = {
+  days: ((value) => {
+    const raw = pattern(/^\d{1,3}$/, 'Días no válidos')(value, {})
+    return Math.min(Math.max(Number(raw) || 30, 1), 365)
+  }) satisfies FieldRule<number>,
+}
+
 /** GET /admin/agent-runs?tenantId=&agent=&result=&before=&limit= — vista global de soporte. */
 export const adminRunListSchema = {
   ...runListSchema,

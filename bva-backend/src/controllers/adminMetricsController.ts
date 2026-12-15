@@ -2,6 +2,7 @@ import type { Request, Response } from 'express'
 import { Op, col, fn } from 'sequelize'
 import { Agent, AgentLicense, AgentRun, AgentSubscription, PageVisit, Subscription, Tenant, User } from '../models/index.js'
 import { todayIn } from '../utils/tenantData.js'
+import { reliabilityByAgent } from '../services/agentReliability.js'
 
 const ZONE = 'America/Costa_Rica'
 const DAY_MS = 86_400_000
@@ -108,6 +109,7 @@ async function ai(today: string) {
     AgentSubscription.count({ distinct: true, col: 'tenantId', where: { status: { [Op.in]: ['active', 'grace'] } } }),
     AgentRun.sum('promptTokens', { where: { executedAt: { [Op.gte]: since } } }),
   ])
+  const reliability = await reliabilityByAgent({ executedAt: { [Op.gte]: since } })
   const agentRows = byAgent as unknown as Array<{ agentId: unknown; total: unknown }>
   const agents = new Map(
     (await Agent.findAll({ where: { id: { [Op.in]: agentRows.map((r) => String(r.agentId)) } }, attributes: ['id', 'code', 'name'] })).map((a) => [String(a.id), a]),
@@ -119,6 +121,9 @@ async function ai(today: string) {
     runs30: runs,
     promptTokens30: num(tokens),
     byResult: Object.fromEntries((byResult as unknown as Array<{ result: string; total: unknown }>).map((r) => [r.result, num(r.total)])),
+    /** «revisar» separado en aprobación por diseño y verificación fallida. */
+    reliability: reliability.total,
+    reliabilityByAgent: reliability.byAgent,
     topAgents: agentRows.map((r) => {
       const agent = agents.get(String(r.agentId))
       return { code: agent?.code ?? String(r.agentId), name: agent?.name ?? String(r.agentId), runs: num(r.total) }

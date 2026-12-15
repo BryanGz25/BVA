@@ -35,6 +35,8 @@ export type AdminMetrics = {
     runs30: number
     promptTokens30: number
     byResult: Partial<Record<'ok' | 'revisar' | 'error', number>>
+    /** «revisar» separado: aprobación por diseño o verificación fallida (API desde 15/12/2026). */
+    reliability?: { total: number; ok: number; approval: number; verification: number; error: number }
     topAgents: { code: string; name: string; runs: number }[]
   }
   people: { active: number; activeLast7: number }

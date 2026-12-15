@@ -238,6 +238,13 @@ export const MIGRATIONS: readonly Migration[] = [
       await addColumn(q, 'agent_runs', 'model', { type: DataTypes.STRING(100), allowNull: true })
     },
   },
+  {
+    // «revisar» por aprobación (diseño) o por verificación fallida. Nullable: las anteriores se deducen.
+    id: '2026-12-15-02-agentes-tipo-revision',
+    up: async (q) => {
+      await addColumn(q, 'agent_runs', 'review_kind', { type: DataTypes.STRING(20), allowNull: true })
+    },
+  },
 ]
 
 class SchemaMigration extends Model {

@@ -65,6 +65,7 @@ export async function executeAgent({ tenant, agent, catalogEntry, body, platform
     result: outcome.result,
     output: outcome.output,
     reviewReason: outcome.reviewReason?.slice(0, 300) ?? null,
+    reviewKind: outcome.result === 'revisar' ? outcome.reviewKind : null,
     error: outcome.error?.slice(0, 300) ?? null,
     steps: outcome.steps,
     promptTokens: outcome.usage.promptTokens,

@@ -243,6 +243,7 @@ export function createWahaStore(config: WahaConfig): WahaAutomationStore {
           // los 90 días). Lo que entendió la IA queda en el mensaje del chat (intent, botNote, suggestedReply).
           output: null,
           reviewReason: result?.reviewReason?.slice(0, 300) ?? null,
+          reviewKind: result?.result === 'revisar' ? result.reviewKind : null,
           // El motivo real (cuota agotada, llave inválida…), no un mensaje genérico: así se diagnostica.
           error: !result ? 'No se pudo generar la respuesta de WhatsApp' : result.result === 'error' ? result.error ?? 'No se pudo generar la respuesta de WhatsApp' : null,
         })

@@ -5022,6 +5022,8 @@ export const adminLive = {
       runs: 'Ejecuciones (30 días)',
       okRate: 'Terminaron bien',
       review: 'Pidieron revisión',
+      approval: 'Esperan aprobación',
+      verification: 'Verificación pendiente',
       errors: 'Con error',
       topAgents: 'Agentes más usados',
       none: 'Ningún agente se ha ejecutado en 30 días.',

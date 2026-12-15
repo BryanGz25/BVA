@@ -14,6 +14,18 @@ export const AGENT_RUN_RESULTS = ['ok', 'revisar', 'error'] as const
 /** Quién disparó la ejecución: una persona en el panel, un token (n8n, integraciones) o el bot de WhatsApp. */
 /** Quién lo puso a trabajar: una persona en el panel, una automatización con token, el bot de WhatsApp o su horario. */
 export const AGENT_RUN_TRIGGERS = ['user', 'token', 'whatsapp', 'schedule'] as const
+/** Con result = 'revisar': aprobación pedida por diseño o verificación que el motor no logró cerrar. */
+export const AGENT_REVIEW_KINDS = ['approval', 'verification'] as const
+export type AgentReviewKind = (typeof AGENT_REVIEW_KINDS)[number]
+/** Así empieza el motivo cuando el motor agotó las correcciones (también en las filas sin review_kind). */
+export const VERIFICATION_PREFIX = 'Verificación pendiente'
+
+/** Tipo de revisión de una ejecución; las anteriores al 15/12/2026 se deducen por el motivo. */
+export function reviewKindOf(run: { result: string; reviewKind?: AgentReviewKind | null; reviewReason?: string | null }): AgentReviewKind | null {
+  if (run.result !== 'revisar') return null
+  if (run.reviewKind) return run.reviewKind
+  return run.reviewReason?.startsWith(VERIFICATION_PREFIX) ? 'verification' : 'approval'
+}
 /** Cómo nació una licencia: a mano (BVA), comprada, prueba gratuita o cortesía. */
 export const LICENSE_SOURCES = ['manual', 'paid', 'trial', 'courtesy'] as const
 export type LicenseSource = (typeof LICENSE_SOURCES)[number]
@@ -117,6 +129,7 @@ export class AgentRun extends Model<InferAttributes<AgentRun>, InferCreationAttr
   /** Parte de promptTokens servida desde la caché del proveedor (mucho más barata). */
   declare cacheHitTokens: CreationOptional<number>
   declare durationMs: number
+  declare reviewKind: CreationOptional<AgentReviewKind | null>
   declare provider: CreationOptional<string | null>
   declare model: CreationOptional<string | null>
   declare approvedBy: CreationOptional<Id | null>
@@ -135,6 +148,7 @@ export class AgentRun extends Model<InferAttributes<AgentRun>, InferCreationAttr
       result: this.result,
       output: this.output ?? null,
       reviewReason: this.reviewReason ?? null,
+      reviewKind: reviewKindOf(this),
       error: this.error ?? null,
       steps: this.steps,
       usage: { promptTokens: this.promptTokens, completionTokens: this.completionTokens, cacheHitTokens: this.cacheHitTokens ?? 0 },
@@ -235,6 +249,8 @@ export function initAgents(sequelize: Sequelize): void {
       completionTokens: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 },
       cacheHitTokens: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 },
       durationMs: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 },
+      /** Solo con result = 'revisar'. Null en las anteriores a 15/12/2026 (se deducen por el motivo). */
+      reviewKind: { type: DataTypes.STRING(20), allowNull: true, validate: { isIn: [[...AGENT_REVIEW_KINDS]] } },
       /** Host del proveedor de IA (sin URL ni llave) y modelo. Null en ejecuciones anteriores a 15/12/2026. */
       provider: { type: DataTypes.STRING(100), allowNull: true },
       model: { type: DataTypes.STRING(100), allowNull: true },

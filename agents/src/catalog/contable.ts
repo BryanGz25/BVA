@@ -41,9 +41,15 @@ export const contable: AgentDefinition = {
     // Las cifras salen de la base de datos, no de la IA.
     const data = callWith<SalesSummary>(memory, 'resumen_ventas', (a) => a.desde === memory.input.desde && a.hasta === memory.input.hasta)
     if (!data) return output
-    const alertas = [...(output.alertas as string[])]
-    if (data.truncated) alertas.push('El periodo tiene más pedidos de los que se pudieron sumar: revisar el reporte completo')
-    return { ...output, ingresos: Number(data.paidTotal), impuestos: Number(data.paidTax), pedidos: data.orders, alertas }
+    // Las alertas que calcula el código (datos incompletos) piden revisión; las que agrega la IA
+    // quedan visibles en `alertas` sin frenar el resultado.
+    const alertasSistema: string[] = []
+    if (data.truncated) alertasSistema.push('El periodo tiene más pedidos de los que se pudieron sumar: revisar el reporte completo')
+    const alertas = [...(output.alertas as string[]), ...alertasSistema]
+    return { ...output, ingresos: Number(data.paidTotal), impuestos: Number(data.paidTax), pedidos: data.orders, alertas, alertasSistema }
   },
-  review: (output) => ((output.alertas as string[]).length ? 'Hay alertas contables para revisar' : null),
+  review: (output) => {
+    const system = (output.alertasSistema as string[] | undefined) ?? []
+    return system.length ? system[0]! : null
+  },
 }
