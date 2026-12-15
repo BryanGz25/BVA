@@ -82,6 +82,8 @@
    */
   --animate-santa-fly: santa-fly 45s linear infinite both;
   --animate-santa-bob: santa-bob 1.4s ease-in-out infinite alternate;
+  /* Santa saluda con la mano libre. */
+  --animate-santa-wave: santa-wave 0.7s ease-in-out infinite alternate;
   --animate-santa-gallop: santa-gallop 0.45s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
   /* El cuerpo de cada reno sube y baja con el paso, y la cabeza cabecea al doble de lento. */
   --animate-reindeer-bound: reindeer-bound 0.45s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
@@ -114,12 +116,20 @@
     }
     30% {
       opacity: 1;
-      transform: translate3d(calc(100vw + 75%), -2vh, 0) rotate(-5deg);
+      transform: translate3d(calc(100vw + 80%), -2vh, 0) rotate(-5deg);
     }
     30.01%,
     100% {
       opacity: 0;
-      transform: translate3d(calc(100vw + 75%), -2vh, 0);
+      transform: translate3d(calc(100vw + 80%), -2vh, 0);
+    }
+  }
+  @keyframes santa-wave {
+    from {
+      transform: rotate(-14deg);
+    }
+    to {
+      transform: rotate(16deg);
     }
   }
   @keyframes santa-bob {

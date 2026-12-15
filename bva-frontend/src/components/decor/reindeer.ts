@@ -7,7 +7,7 @@ const HEAD = 'animate-reindeer-nod origin-bottom-left [transform-box:fill-box] m
 /**
  * Un reno al galope (dibujo propio), para el trineo de Santa. `hind` y `fore` son los retrasos del
  * galope de las patas de atrás y de adelante; `bound` el del salto del cuerpo, que va en ola a lo
- * largo de la fila. La cabeza cabecea al ritmo del paso. Usa los degradados `reindeer-fur` y `reindeer-head`
+ * largo de la fila. La cabeza cabecea al ritmo del paso; `lead` (el de adelante) lleva la nariz roja que alumbra. Usa los degradados `reindeer-fur` y `reindeer-head`
  * que define el <svg> del trineo.
  */
 @Component({
@@ -37,7 +37,13 @@ const HEAD = 'animate-reindeer-nod origin-bottom-left [transform-box:fill-box] m
     <svg:path d="M51 17L45 13L50 20Z" fill="#7A4E2D" />
     <svg:ellipse cx="56" cy="20" rx="7.5" ry="5" transform="rotate(15 56 20)" fill="url(#reindeer-head)" />
     <svg:ellipse cx="62" cy="22.5" rx="3.4" ry="2.6" fill="#C9935F" />
-    <svg:circle cx="64.6" cy="22" r="1.4" fill="#2B1A0E" />
+    @if (lead()) {
+      <svg:circle cx="64.8" cy="22" r="5" fill="#FF4D4D" opacity="0.45" class="animate-decor-twinkle motion-reduce:animate-none" />
+      <svg:circle cx="64.8" cy="22" r="2" fill="#E5262E" />
+      <svg:circle cx="64.2" cy="21.4" r="0.6" fill="#FFFFFF" opacity="0.8" />
+    } @else {
+      <svg:circle cx="64.6" cy="22" r="1.4" fill="#2B1A0E" />
+    }
     <svg:circle cx="55.5" cy="18.5" r="0.9" fill="#111111" />
     </svg:g>
     </svg:g>
@@ -47,6 +53,7 @@ export class Reindeer {
   readonly hind = input('0s')
   readonly fore = input('-0.22s')
   readonly bound = input('0s')
+  readonly lead = input(false)
   protected readonly legs = LEGS
   protected readonly body = BODY
   protected readonly head = HEAD
