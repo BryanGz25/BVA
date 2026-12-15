@@ -90,7 +90,7 @@
   --animate-banner-wave: banner-wave 1.3s ease-in-out infinite alternate;
   --animate-gift-drop: gift-drop 45s linear infinite both;
 
-  /* El 20 % del ciclo (9 s) cruza de izquierda a derecha subiendo un poco; el resto, fuera de la pantalla. */
+  /* El 30 % del ciclo (13,5 s) cruza de izquierda a derecha subiendo un poco; el resto, fuera de la pantalla. */
   /* Cada pieza entra (desliza y aparece), se mantiene y se apaga; el retraso de cada una las escalona. */
   @keyframes loader-piece {
     0% {
@@ -112,14 +112,14 @@
       opacity: 1;
       transform: translate3d(-100%, 3vh, 0) rotate(-2deg);
     }
-    20% {
+    30% {
       opacity: 1;
-      transform: translate3d(100vw, -2vh, 0) rotate(-5deg);
+      transform: translate3d(calc(100vw + 75%), -2vh, 0) rotate(-5deg);
     }
-    20.01%,
+    30.01%,
     100% {
       opacity: 0;
-      transform: translate3d(100vw, -2vh, 0);
+      transform: translate3d(calc(100vw + 75%), -2vh, 0);
     }
   }
   @keyframes santa-bob {

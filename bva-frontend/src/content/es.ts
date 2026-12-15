@@ -1234,7 +1234,7 @@ const owner = `${LEGAL.brand} (${LEGAL.company}, cédula ${LEGAL.idNumber}, con 
 export const decor = {
   legend: 'Decoración de temporada',
   /** Letrero que lleva el trineo de Santa en Navidad. */
-  santaBanner: 'Promoción navideña',
+  santaBanner: { top: 'PROMOCIÓN NAVIDEÑA', main: '¡Primer mes gratis!' },
   modes: {
     off: 'Sin decoración',
     auto: 'Según el calendario',

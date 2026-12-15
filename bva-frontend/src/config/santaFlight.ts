@@ -4,13 +4,13 @@
  * con el retraso justo para caer cuando el trineo pasa por su columna.
  *
  * Si se cambia CYCLE o FLIGHT, hay que ajustar los porcentajes de `santa-fly` y `gift-drop` en styles.css
- * (el cruce ocupa FLIGHT / CYCLE = 20 % del ciclo).
+ * (el cruce ocupa FLIGHT / CYCLE = 30 % del ciclo).
  */
 export const SANTA = {
   /** Cada cuántos segundos vuelve a pasar. */
   CYCLE: 45,
-  /** Cuánto tarda en cruzar la pantalla. */
-  FLIGHT: 9,
+  /** Cuánto tarda en cruzar la pantalla: despacio, para que se alcance a leer el letrero. */
+  FLIGHT: 13.5,
   /** Primera pasada: unos segundos después de abrir la página, no de golpe. */
   START: 4,
 } as const
@@ -20,10 +20,11 @@ export type Gift = { left: number; box: string; ribbon: string; size: number; de
 /**
  * Segundo en que el trineo (su saco) pasa sobre una columna `left` (% del ancho). El trineo entra
  * desde fuera de la pantalla: con los doce renos mide cerca del 28 % del ancho (380 px en 1366 px)
- * y el saco va en el primer 15 %, así que la cuenta empieza a −24 % y recorre 128 % del ancho.
+ * y el saco va en el primer 15 %, así que la cuenta empieza a −24 %. Sale del todo cuando también pasa
+ * el letrero de la cola (75 % del trineo, ~21 % de la pantalla): recorre 128 + 21 = 149 % del ancho.
  */
 export const ENTRY = 24
-export const SPAN = 128
+export const SPAN = 149
 export const passTime = (left: number) => SANTA.START + (SANTA.FLIGHT * (left + ENTRY)) / SPAN
 
 const GIFTS: readonly Omit<Gift, 'delay'>[] = [

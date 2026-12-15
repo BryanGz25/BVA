@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core'
-import { LucideAccessibility } from '@lucide/angular'
 import { useAccessibilityMenu } from '../../hooks/useAccessibilityMenu'
 import type { TextSize } from '../../context/accessibility'
 import { accessibility } from '../../content/es'
@@ -12,7 +11,6 @@ const SWITCH = 'flex min-h-11 w-full cursor-pointer items-center justify-between
  */
 @Component({
   selector: 'bva-accessibility-button',
-  imports: [LucideAccessibility],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents', '(keydown.escape)': 'menu.close()' },
   template: `
@@ -61,9 +59,14 @@ const SWITCH = 'flex min-h-11 w-full cursor-pointer items-center justify-between
         aria-controls="menu-accesibilidad"
         [attr.aria-label]="text.open"
         [attr.title]="text.open"
-        class="inline-flex size-12 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-blue text-white shadow-[0_10px_28px_-6px_rgba(47,91,255,0.6)] transition-transform duration-160 hover:-translate-y-0.5 active:scale-95"
+        class="inline-flex size-16 cursor-pointer items-center justify-center rounded-full bg-blue text-white shadow-[0_10px_28px_-6px_rgba(47,91,255,0.65)] transition-transform duration-160 ease-brand hover:-translate-y-1 active:scale-95"
       >
-        <svg lucideAccessibility aria-hidden="true" class="size-6"></svg>
+        <!-- Símbolo universal de accesibilidad: la figura con brazos y piernas abiertos dentro de un círculo. -->
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="size-8.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10.4" stroke-width="1.5" />
+          <circle cx="12" cy="6.4" r="1.75" fill="currentColor" stroke="none" />
+          <path d="M6.2 9.4Q12 10.9 17.8 9.4M12 10.4V13.9L8.9 18.6M12 13.9L15.1 18.6" stroke-width="2" />
+        </svg>
       </button>
     </div>
   `,

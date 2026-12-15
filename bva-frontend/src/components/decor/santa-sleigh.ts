@@ -36,9 +36,9 @@ const TRAIL = [
   { at: 'translate(-44 58) scale(0.6)', delay: '-0.8s' },
 ]
 /**
- * Santa en su trineo con el saco de regalos y sus doce renos al galope (dibujo propio, en SVG). Sobre
- * los renos ondea el letrero de la promoción, atado al trineo y al reno de adelante: no alarga el
- * trineo, así los regalos siguen cayendo a tiempo (config/santaFlight.ts).
+ * Santa en su trineo con el saco de regalos y sus doce renos al galope (dibujo propio, en SVG). El
+ * letrero de la promoción va remolcado en la cola del trineo, dibujado fuera del cuadro (a la
+ * izquierda): no cambia el tamaño del trineo, y config/santaFlight.ts cuenta su largo en el cruce.
  */
 @Component({
   selector: 'bva-santa-sleigh',
@@ -46,7 +46,7 @@ const TRAIL = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
-    <svg viewBox="-52 -46 584 146" class="block h-auto w-full overflow-visible drop-shadow-[0_6px_6px_rgb(0_0_0/0.35)]">
+    <svg viewBox="-52 0 584 100" class="block h-auto w-full overflow-visible drop-shadow-[0_6px_6px_rgb(0_0_0/0.35)]">
       <defs>
         <linearGradient id="santa-red" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="#EF3B44" />
@@ -68,12 +68,13 @@ const TRAIL = [
       @for (s of trail; track s.at) {
         <path [attr.transform]="s.at" [attr.d]="sparkle" fill="#FFF4C2" class="animate-decor-twinkle motion-reduce:animate-none" [style.animation-delay]="s.delay" />
       }
-      <!-- Letrero de la promoción, con sus dos cuerdas. -->
-      <path d="M118 36Q150 8 184 -14M505 18Q484 -2 444 -14" stroke="#E7B422" stroke-width="1.2" fill="none" />
-      <g class="animate-banner-wave origin-left [transform-box:fill-box] motion-reduce:animate-none">
-        <path d="M174 -42H444V-12H174L186 -27Z" fill="#C81E28" stroke="#F6C445" stroke-width="1.6" stroke-linejoin="round" />
-        <path d="M190 -38H440" stroke="#FFFFFF" stroke-opacity="0.25" stroke-width="2" />
-        <text x="315" y="-26.5" text-anchor="middle" dominant-baseline="middle" class="font-display" font-size="17" font-weight="700" fill="#FFFFFF" letter-spacing="0.4">{{ banner }}</text>
+      <!-- Letrero de la promoción remolcado en la cola del trineo, con sus dos cuerdas. -->
+      <path d="M16 60L-80 28M16 66L-80 82" stroke="#E7B422" stroke-width="1.3" fill="none" />
+      <g class="animate-banner-wave origin-right [transform-box:fill-box] motion-reduce:animate-none">
+        <path d="M-80 26H-420L-400 55L-420 84H-80Z" fill="#C81E28" stroke="#F6C445" stroke-width="1.8" stroke-linejoin="round" />
+        <path d="M-96 31H-396" stroke="#FFFFFF" stroke-opacity="0.25" stroke-width="2" />
+        <text x="-240" y="44" text-anchor="middle" dominant-baseline="middle" class="font-display" font-size="13" font-weight="600" fill="#F6C445" letter-spacing="1.6">{{ banner.top }}</text>
+        <text x="-240" y="66" text-anchor="middle" dominant-baseline="middle" class="font-display" font-size="23" font-weight="800" fill="#FFFFFF" letter-spacing="0.3">{{ banner.main }}</text>
       </g>
       <!-- Fila de atrás (más oscura y un poco más alta), sus riendas y luego la fila de adelante. -->
       @for (r of backRow; track r.at) {
