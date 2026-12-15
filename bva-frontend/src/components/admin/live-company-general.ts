@@ -5,7 +5,7 @@ import { LiveCompanyLegal } from './live-company-legal'
 import { BTN_LINE } from './live-ui'
 import type { useAdminTenant } from '../../hooks/useAdminTenants'
 import type { ApiTenant } from '../../services/adminTenantService'
-import { adminLive } from '../../content/es'
+import { adminAgentValue, adminLive } from '../../content/es'
 
 /** Datos de la empresa y módulos encendidos. */
 @Component({
@@ -17,6 +17,10 @@ import { adminLive } from '../../content/es'
     <div class="grid gap-6">
       <bva-admin-card [title]="text.edit">
         <bva-live-company-data [tenant]="tenant()" [busy]="api().busy()" (saved)="api().saveData($event)" />
+        <label class="mt-4 flex items-start gap-3 text-sm">
+          <input type="checkbox" [checked]="tenant().isTest === true" [disabled]="api().busy()" (change)="api().saveData({ isTest: tenant().isTest !== true })" class="mt-0.5 size-4 accent-blue" />
+          <span><span class="font-semibold">{{ value.markTest }}</span> <span class="block text-dim">{{ value.markTestHint }}</span></span>
+        </label>
       </bva-admin-card>
       <bva-admin-card [title]="text.legal.title" [lead]="text.legal.lead">
         <bva-live-company-legal [tenant]="tenant()" [busy]="api().busy()" (saved)="api().saveData($event)" />
@@ -43,4 +47,5 @@ export class LiveCompanyGeneral {
   readonly api = input.required<ReturnType<typeof useAdminTenant>>()
   protected readonly text = adminLive.detail
   protected readonly line = BTN_LINE
+  protected readonly value = adminAgentValue
 }

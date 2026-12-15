@@ -107,9 +107,12 @@ describe('tokens de agente', () => {
     expect(tokenState({ revokedAt: null, expiresAt: later })).toBe('active')
     expect(tokenState({ revokedAt: later, expiresAt: later })).toBe('revoked')
     expect(tokenState({ revokedAt: null, expiresAt: '2020-01-01' })).toBe('expired')
-    expect(panelRights('admin')).toEqual({ approve: true, tokens: true, seeOutput: true })
-    expect(panelRights('agent')).toEqual({ approve: false, tokens: false, seeOutput: true })
+    expect(panelRights('admin')).toEqual({ approve: true, tokens: true, value: true, seeOutput: true })
+    expect(panelRights('agent')).toEqual({ approve: false, tokens: false, value: false, seeOutput: true })
     expect(panelRights('viewer').seeOutput).toBe(false)
+    // El valor del mes y el precio de las licencias: solo owner y admin (como el servidor).
+    expect(panelRights('owner').value).toBe(true)
+    expect(panelRights('viewer').value).toBe(false)
   })
 })
 
