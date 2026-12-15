@@ -37,6 +37,8 @@ export type ApiTenant = TenantBilling & {
   statusReason?: string | null
   /** Solo en la lista: uso de los últimos 30 días. */
   usage?: TenantUsage
+  /** Empresa de prueba: /admin puede excluirla del valor de los agentes. */
+  isTest?: boolean
 }
 
 /** Datos legales y de contacto de la empresa (para facturar y escribirle). */
@@ -144,7 +146,7 @@ export const createTenant = async (input: NewTenant) =>
 export const fetchTenantOverview = async (id: Id, signal?: AbortSignal) =>
   (await getJson<{ overview: TenantOverview }>(`${tenantUrl(id)}/overview`, { ...withCookie, signal })).overview
 
-export type TenantChanges = Partial<Pick<ApiTenant, 'name' | 'industry' | 'primaryColor' | 'status' | 'statusReason'> & TenantLegal>
+export type TenantChanges = Partial<Pick<ApiTenant, 'name' | 'industry' | 'primaryColor' | 'status' | 'statusReason' | 'isTest'> & TenantLegal>
 
 export const updateTenant = (id: Id, changes: TenantChanges) =>
   patchJson(tenantUrl(id), changes, withCookie)

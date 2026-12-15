@@ -170,8 +170,26 @@ export type BookingResult = { citaId: string; servicio: string; fechaLocal: stri
 /** Resultado de reprogramar o cancelar: si falta poco para la cita, lo hace una persona. */
 export type AgendaChange = { hecho: boolean; requierePersona: boolean; motivo: string | null; cita: BookingResult | null }
 
-/** Huecos libres para un servicio. `servicio` null: no hay un servicio activo con ese nombre. */
-export type Availability = { servicio: string | null; duracionMin: number | null; huecos: AvailableSlot[] }
+/** Franjas del día, en hora local: mañana antes de las 12:00, tarde de 12:00 a 18:00, noche desde las 18:00. */
+export const DAY_PARTS = ['mañana', 'tarde', 'noche'] as const
+export type DayPart = (typeof DAY_PARTS)[number]
+
+/** Lo que pidió el cliente, en hora local: una hora («HH:MM», 24 h) o una franja. La hora manda sobre la franja. */
+export type SlotPreference = { hora: string | null; franja: DayPart | null }
+
+/**
+ * Huecos libres para un servicio. `servicio` null: no hay un servicio activo con ese nombre.
+ * Cada hueco es un horario distinto (varios profesionales libres a la misma hora cuentan una vez).
+ * `horariosLibres`: horarios libres en todo el rango, aunque la lista traiga solo algunos.
+ * `pedido`: la hora o franja que se pidió y si hay espacio en ella (null sin preferencia).
+ */
+export type Availability = {
+  servicio: string | null
+  duracionMin: number | null
+  huecos: AvailableSlot[]
+  horariosLibres?: number
+  pedido?: (SlotPreference & { hayEspacio: boolean }) | null
+}
 
 /** Salud de una empresa cliente de BVA. Solo cifras agregadas, nunca datos operativos. */
 export type ClientHealth = {
@@ -199,9 +217,10 @@ export interface AgentDataPort {
   searchCatalog(query: string | null, limit: number): Promise<CatalogItem[]>
   /**
    * Huecos libres de un servicio entre dos instantes, según el horario de atención, los días cerrados
-   * y las citas que ocupan la agenda. Opcionalmente de un profesional (por nombre).
+   * y las citas que ocupan la agenda. Opcionalmente de un profesional (por nombre) y cerca de una hora
+   * o dentro de una franja (hora local); sin preferencia, repartidos a lo largo de cada día.
    */
-  availableSlots(serviceName: string, fromUtc: Date, toUtc: Date, staffName?: string | null): Promise<Availability>
+  availableSlots(serviceName: string, fromUtc: Date, toUtc: Date, staffName?: string | null, preference?: SlotPreference | null): Promise<Availability>
   /** Agenda en un hueco (slotId de availableSlots). Crea al cliente con ese teléfono si no existe. */
   bookAppointment(booking: NewBooking): Promise<BookingResult>
   /** Mueve una cita de esos clientes (los del contacto verificado) a otro hueco. */

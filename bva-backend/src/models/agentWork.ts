@@ -169,6 +169,7 @@ export function initAgentWork(sequelize: Sequelize): void {
         { unique: true, fields: ['tenant_id', 'agent_code', 'entity_type', 'entity_id'], name: 'ux_agent_follow_ups' },
         { fields: ['tenant_id', 'status', 'chat_id'], name: 'ix_agent_follow_ups_chat' },
         { fields: ['status', 'last_sent_at'], name: 'ix_agent_follow_ups_due' },
+        { fields: ['tenant_id', 'agent_code', 'resolved_at'], name: 'ix_agent_follow_ups_month' },
       ],
     },
   )
@@ -190,7 +191,7 @@ export function initAgentWork(sequelize: Sequelize): void {
       underscored: true,
       updatedAt: false,
       tableName: 'agent_run_actions',
-      indexes: [{ unique: true, fields: ['run_id', 'action', 'item_key'], name: 'ux_agent_run_action' }, { fields: ['tenant_id', 'run_id'], name: 'ix_agent_run_action_tenant' }],
+      indexes: [{ unique: true, fields: ['run_id', 'action', 'item_key'], name: 'ux_agent_run_action' }, { fields: ['tenant_id', 'run_id'], name: 'ix_agent_run_action_tenant' }, { fields: ['tenant_id', 'action', 'created_at'], name: 'ix_agent_run_action_month' }],
     },
   )
 

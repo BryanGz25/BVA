@@ -4,6 +4,8 @@ import { createAgentToken, listAgentTokens, revokeAgentToken } from '../controll
 import { getRunActions, listSupplierInvoices, postRunAction, reviewSupplierInvoice, uploadSupplierXml } from '../controllers/agentWorkController.js'
 import { listSchedules, todayActivity, updateSchedule } from '../controllers/agentScheduleController.js'
 import { getAgentResults, postOutcome, postRemind } from '../controllers/agentResultsController.js'
+import { getAgentValue } from '../controllers/agentValueController.js'
+import { agentValueSchema } from '../validators/agentValue.js'
 import { verifyAgentAuth } from '../middlewares/verifyAgentAuth.js'
 import { makeLimiter, type RateLimitStoreFactory } from '../middlewares/rateLimiters.js'
 import { requireRole } from '../middlewares/requireRole.js'
@@ -28,6 +30,8 @@ export function createAgentRouter(store?: RateLimitStoreFactory) {
   router.use(verifyAgentAuth)
   router.get('/', listAgents)
   router.get('/catalog-status', getCatalogStatus)
+  // Valor del mes por agente: solo con sesión de owner o admin (un token de agente no tiene `req.user`).
+  router.get('/value', requireRole('owner', 'admin'), validateQuery(agentValueSchema), getAgentValue)
   router.post('/rag/ask', runLimiter, validateBody(agentInputSchema), askRag)
   router.post('/:slug/run', runLimiter, validateBody(agentInputSchema), runAgentHandler)
   return router

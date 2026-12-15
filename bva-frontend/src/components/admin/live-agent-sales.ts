@@ -8,18 +8,19 @@ import { LiveAgentSalesCourtesy } from './live-agent-sales-courtesy'
 import { AgentSalesSubscriptions } from './agent-sales-subscriptions'
 import { AgentSalesOrders } from './agent-sales-orders'
 import { AgentSalesUsage } from './agent-sales-usage'
+import { AgentValueAdmin } from './agent-value-admin'
 import { useAdminAgentSales } from '../../hooks/useAdminAgentSales'
 import { useAgentSalesFilters } from '../../hooks/useAgentSalesFilters'
 import { marginLabel, salesCompanies } from '../../utils/agentSales'
 import { money } from '../../utils/agentStore'
-import { adminAgentSales } from '../../content/es'
+import { adminAgentSales, adminAgentValue } from '../../content/es'
 
 /** Venta de agentes en tres pestañas: asignación (con cortesías), analítica y precios. */
 @Component({
   selector: 'bva-live-agent-sales',
   imports: [
     AdminCard, StatTiles, PanelState, SelectField, AgentAssignment, LiveAgentSalesProducts, LiveAgentSalesCourtesy, AgentSalesSubscriptions,
-    AgentSalesOrders, AgentSalesUsage,
+    AgentSalesOrders, AgentSalesUsage, AgentValueAdmin,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
@@ -66,6 +67,9 @@ import { adminAgentSales } from '../../content/es'
             @case ('prices') {
               <bva-live-agent-sales-products [a]="a" />
             }
+            @case ('value') {
+              <bva-agent-value-admin />
+            }
           }
         </div>
       </div>
@@ -82,11 +86,12 @@ export class LiveAgentSales {
   protected readonly a = useAdminAgentSales()
   protected readonly f = useAgentSalesFilters(() => this.initial())
   // Quien llega con un filtro de empresa (desde otra pantalla) viene a mirar cifras.
-  protected readonly view = linkedSignal<'assign' | 'analytics' | 'prices'>(() => (this.initial() ? 'analytics' : 'assign'))
+  protected readonly view = linkedSignal<'assign' | 'analytics' | 'prices' | 'value'>(() => (this.initial() ? 'analytics' : 'assign'))
   protected readonly tabs = [
     { id: 'assign' as const, label: adminAgentSales.tabs.assign },
     { id: 'analytics' as const, label: adminAgentSales.tabs.analytics },
     { id: 'prices' as const, label: adminAgentSales.tabs.prices },
+    { id: 'value' as const, label: adminAgentValue.tab },
   ]
   private readonly tiles = computed(() => {
     const s = this.a.data()?.summary

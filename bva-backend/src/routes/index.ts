@@ -36,6 +36,8 @@ import { createDeletionRequest, getMyTenant, listMyRequests, listUsers, myDeleti
 import { listDeletionRequests, resolveDeletionRequest } from '../controllers/adminGovernanceController.js'
 import { verifyToken } from '../middlewares/verifyToken.js'
 import { requireRole, requireSuperAdmin } from '../middlewares/requireRole.js'
+import { getPlatformAgentValue } from '../controllers/agentValueController.js'
+import { adminAgentValueSchema } from '../validators/agentValue.js'
 import { blockedIpGuard, noStore } from '../middlewares/httpSecurity.js'
 import { createRateLimiters, makeLimiter, type RateLimits, type RateLimitStoreFactory } from '../middlewares/rateLimiters.js'
 import { config } from '../config/env.js'
@@ -141,6 +143,7 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   admin.get('/dashboard', dashboard)
   admin.get('/metrics', metrics)
   admin.get('/agents/catalog-alerts', catalogAlertList)
+  admin.get('/agents/value', validateQuery(adminAgentValueSchema), getPlatformAgentValue)
   admin.get('/search', validateQuery(adminToolsV.searchSchema), search)
   admin.get('/export', validateQuery(adminToolsV.exportSchema), exportTable)
   admin.get('/emails', validateQuery(pageSchema), listBroadcasts)

@@ -62,6 +62,8 @@ export const tenantChangesSchema = partial({
   ...tenantFields,
   ...legalFields,
   status: ((value) => oneOf(value, TENANT_STATUSES, 'Estado')) satisfies FieldRule<(typeof TENANT_STATUSES)[number]>,
+  /** Empresa de prueba: se puede excluir de las cifras de la plataforma. */
+  isTest: ((value) => boolean(value, 'Empresa de prueba')) satisfies FieldRule<boolean>,
 })
 export const tenantChangesOptions = { check: someChange }
 

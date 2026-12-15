@@ -165,6 +165,7 @@ export function initWaha(sequelize: Sequelize): void {
         { fields: ['created_at'], name: 'ix_waha_created' },
         { fields: ['tenant_id', 'handled_at'], name: 'ix_waha_tenant_handled' },
         { fields: ['tenant_id', 'chat_id', 'id'], name: 'ix_waha_chat' },
+        { fields: ['tenant_id', 'created_at'], name: 'ix_waha_tenant_created' },
       ],
     },
   )

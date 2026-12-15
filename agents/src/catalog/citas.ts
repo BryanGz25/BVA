@@ -38,7 +38,7 @@ export const citas: AgentDefinition = {
     'Cada mensaje: saludo con el nombre, servicio, día y la hora de horaLocal (hora de la empresa; startsAt está en UTC, no lo uses para la hora), profesional si lo hay, y pedir que responda SÍ para confirmar o escriba para reprogramar. Máximo 3 líneas.',
     'Las citas scheduled sin teléfono van en sinContacto. Las canceladas, confirmadas o completadas no llevan mensaje.',
     'Las citas con porAprobar = true (esperan aprobación) o recienAgendada = true (el cliente ya recibió la confirmación en el chat) no llevan mensaje ni van en sinContacto.',
-    'Si tienes disponibilidad, consúltala como mucho una vez (el servicio más agendado de la fecha) y di en el resumen cuántos huecos libres quedan ese día. No la uses en los mensajes.',
+    'Si tienes disponibilidad, consúltala como mucho una vez (el servicio más agendado de la fecha, desde y hasta = la fecha, hora y franja en null) y di en el resumen cuántos horarios libres quedan ese día: usa horariosLibres, no el largo de la lista de huecos (la lista es solo una muestra). No la uses en los mensajes.',
   ].join('\n'),
   tools: [citasDelDia, disponibilidad],
   requiredTools: ['citas_del_dia'],

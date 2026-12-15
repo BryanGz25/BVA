@@ -18,6 +18,8 @@ test('migraciones: alteran una base con el esquema anterior, rellenan datos y no
   await q.removeIndex('security_blocks', 'uq_security_blocks_active_key')
   await q.removeColumn('security_blocks', 'active_key')
   await q.removeColumn('tenants', 'is_platform')
+  await q.removeColumn('tenants', 'is_test')
+  await q.removeIndex('waha_messages', 'ix_waha_tenant_created')
   await q.removeColumn('customers', 'created_by')
   for (const table of ['appointments', 'bookings', 'orders']) await q.removeColumn(table, 'assigned_to')
   await q.dropTable('dispatch_stops')
@@ -28,6 +30,9 @@ test('migraciones: alteran una base con el esquema anterior, rellenan datos y no
   assert.equal((await pendingMigrations(db)).length, MIGRATIONS.length)
   assert.equal((await migrate(db)).length, MIGRATIONS.length)
   assert.ok('is_platform' in (await q.describeTable(Tenant.tableName)))
+  // Valor de agentes: columna nullable (sin valor por defecto) e índice nuevos.
+  assert.equal((await q.describeTable(Tenant.tableName)).is_test!.allowNull, true)
+  assert.ok(((await q.showIndex('waha_messages')) as Array<{ name: string }>).some((i) => i.name === 'ix_waha_tenant_created'))
   assert.equal((await q.describeTable('customers')).created_by!.allowNull, true)
   for (const table of ['appointments', 'bookings', 'orders']) {
     assert.equal((await q.describeTable(table)).assigned_to!.allowNull, true)

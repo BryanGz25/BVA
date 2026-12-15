@@ -1,7 +1,7 @@
 import { AgentInputError, asObject, clip, oneOf, optionalText, s, text } from '../core/schema.js'
 import type { AgentDefinition, AgentInput, AgentOutput, RunMemory } from '../core/types.js'
 import { AGENDA_TOOLS, agendaToolsFor, bookedIn, changesIn, newAgendaSession, slotsIn, trackAppointments } from './agendaTools.js'
-import { buscarCatalogo, buscarClientes, disponibilidad, offeredSlots, citasDeCliente, phoneKey, registrarProspecto, verifiedCustomerTools, type VerifiedContact } from './tools.js'
+import { buscarCatalogo, buscarClientes, disponibilidad, offeredSlots, citasDeCliente, phoneKey, registrarProspecto, verifiedCustomerTools, type AvailabilityResult, type VerifiedContact } from './tools.js'
 
 const CHANNELS = ['web', 'whatsapp', 'correo', 'facebook', 'instagram'] as const
 const MAX_REPLY = 1_200
@@ -60,6 +60,7 @@ const toolsFor = (input: AgentInput) => {
  */
 export const APPOINTMENT_RULE = [
   'Si piden una cita o reserva, no la escales. Usa intencion = cita.',
+  'En disponibilidad pasa la hora (o la franja) que dijo la persona, y profesional solo si lo pidió: no sugieras uno. Si el aviso dice que a esa hora no hay espacio, díselo y ofrece los más cercanos de la lista.',
   'Si tienes agendar_cita: en este mensaje consulta disponibilidad (los slotId de mensajes anteriores ya no sirven) y ofrece como mucho 3 huecos con la fecha y la hora EXACTAS (horaLocal). Cuando la persona ya eligió uno, agéndalo con agendar_cita y su slotId; si no es cliente, pásale solo su nombre (pídeselo si no lo dio). Si el resultado dice porAprobar, di que le apartaste el espacio y que una persona se lo confirma. Para mover o cancelar, consulta citas_de_cliente y usa reprogramar_cita o cancelar_cita; si responden requierePersona, escala con ese motivo.',
   'Si solo tienes disponibilidad (sin agendar_cita), ofrece huecos con su hora exacta pero no los des por agendados.',
   'Si no tienes disponibilidad, no ofrezcas ni prometas horas, fechas ni disponibilidad.',
@@ -73,6 +74,10 @@ export const hasBooking = (memory: RunMemory) =>
 /** Horas escritas en la respuesta (09:30, 14:00). */
 const TIMES = /(?<![\d:])([01]?\d|2[0-3]):([0-5]\d)(?![\d:])/g
 const pad = (hhmm: string) => hhmm.padStart(5, '0')
+/** El cliente dijo una hora concreta: «15:00», «a las 3», «a la 1», «3 pm». */
+const ASKED_HOUR = /(?<![\d:])([01]?\d|2[0-3]):[0-5]\d(?![\d:])|\ba\s+las?\s+\d{1,2}\b|\b\d{1,2}\s*(?:am|pm|a\.\s?m\.|p\.\s?m\.)/i
+/** La respuesta dice que a esa hora no hay espacio. */
+const NO_ROOM = /\bno\b[^.?!\n]{0,40}\b(hay|tenemos|queda|quedan|est[aá]|contamos|podemos|tengo|alcanza)\b|ocupad|sin espacio|llen[oa]\b|no disponible/i
 
 /** Agente 6: responde el mensaje de un cliente y, si hace falta, registra un prospecto o escala. */
 export const atencion: AgentDefinition = {
@@ -170,8 +175,18 @@ export function attentionProblems(output: AgentOutput, memory: RunMemory, { canR
     if (agenda && !output.escalar && !booked.length && !changesIn(memory).length && !slotsIn(memory).length) {
       problems.push('Con agenda, una petición de cita lleva huecos de disponibilidad o una cita agendada: consulta disponibilidad.')
     }
-    // Solo horas que salieron de disponibilidad (o de una cita real del cliente).
+    // Hora pedida: se consulta con ella; si no hay espacio a esa hora, la respuesta lo dice.
+    const asked = memory.results<Partial<AvailabilityResult>>('disponibilidad').map((r) => r?.pedido).filter((p) => p && typeof p.hora === 'string')
+    if (agenda && slotsIn(memory).length && !asked.length && ASKED_HOUR.test(String(memory.input.mensaje ?? ''))) {
+      problems.push('La persona pidió una hora: consulta disponibilidad con hora (HH:MM en 24 h) para ver ese horario y los más cercanos.')
+    }
+    if (asked.some((p) => !p!.hayEspacio) && !NO_ROOM.test(String(output.respuesta))) {
+      problems.push(`A las ${asked.find((p) => !p!.hayEspacio)!.hora} no hay espacio: díselo a la persona y ofrece los horarios más cercanos de la lista.`)
+    }
+    // Solo horas que salieron de disponibilidad (o de una cita real del cliente). La hora pedida se
+    // puede nombrar (para decir que no hay).
     const offered = new Set([
+      ...asked.map((p) => pad(p!.hora!)),
       ...offeredSlots(memory).map((slot) => pad(slot.horaLocal)),
       ...booked.map((b) => pad(b.horaLocal)),
       ...memory.results<unknown[]>('citas_de_cliente').flatMap((rows) => (Array.isArray(rows) ? rows : [])).map((row) => pad(String((row as { horaLocal?: unknown }).horaLocal ?? ''))),
