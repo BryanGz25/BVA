@@ -272,6 +272,18 @@ export const MIGRATIONS: readonly Migration[] = [
       }
     },
   },
+  {
+    // Valor de los agentes por mes: empresas de prueba (nullable, sin valor por defecto) e índices para
+    // contar por empresa, tipo y fecha sin recorrer tablas enteras. Solo agrega.
+    id: '2026-12-16-01-valor-de-agentes',
+    up: async (q) => {
+      await addColumn(q, 'tenants', 'is_test', { type: DataTypes.BOOLEAN, allowNull: true })
+      await addIndex(q, 'agent_run_actions', 'ix_agent_run_action_month', ['tenant_id', 'action', 'created_at'])
+      await addIndex(q, 'agent_follow_ups', 'ix_agent_follow_ups_month', ['tenant_id', 'agent_code', 'resolved_at'])
+      await addIndex(q, 'waha_messages', 'ix_waha_tenant_created', ['tenant_id', 'created_at'])
+      await addIndex(q, 'audit_logs', 'ix_audit_tenant_action', ['tenant_id', 'action', 'created_at'])
+    },
+  },
 ]
 
 class SchemaMigration extends Model {

@@ -441,7 +441,7 @@ export function initSecurity(sequelize: Sequelize): void {
       underscored: true,
       tableName: 'audit_logs',
       updatedAt: false,
-      indexes: [{ fields: ['created_at'] }, { fields: ['tenant_id', 'created_at'] }, { fields: ['action', 'created_at'] }],
+      indexes: [{ fields: ['created_at'] }, { fields: ['tenant_id', 'created_at'] }, { fields: ['action', 'created_at'] }, { fields: ['tenant_id', 'action', 'created_at'], name: 'ix_audit_tenant_action' }],
       hooks: {
         beforeUpdate: () => {
           throw new Error('La bitácora no se puede modificar')

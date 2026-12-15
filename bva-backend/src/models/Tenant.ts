@@ -35,6 +35,11 @@ export class Tenant extends Model<InferAttributes<Tenant>, InferCreationAttribut
    * (`BVA_PLATFORM_TENANT_SLUG`), ver `services/platformTenant.ts`.
    */
   declare isPlatform: CreationOptional<boolean>
+  /**
+   * Empresa de prueba (demo, QA): las cifras de la plataforma (valor de agentes) pueden excluirla.
+   * Solo la marca el super administrador; null = empresa real.
+   */
+  declare isTest: CreationOptional<boolean | null>
   /** Datos legales y de cobro (factura electrónica): razón social, cédula jurídica o física. */
   declare legalName: CreationOptional<string | null>
   declare legalId: CreationOptional<string | null>
@@ -80,6 +85,7 @@ export function initTenant(sequelize: Sequelize): void {
       currency: CURRENCY,
       status: { type: DataTypes.ENUM(...TENANT_STATUSES), allowNull: false, defaultValue: 'trial' },
       isPlatform: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+      isTest: { type: DataTypes.BOOLEAN, allowNull: true },
       legalName: { type: DataTypes.STRING(150), allowNull: true },
       legalId: { type: DataTypes.STRING(30), allowNull: true },
       phone: { type: DataTypes.STRING(30), allowNull: true },
