@@ -60,7 +60,7 @@ import { usePageMeta } from '../hooks/usePageMeta'
             {{ live() ? liveText.liveNotice : text.offlineNotice }}
           </p>
           @if (live()) {
-            @defer (on immediate) { <bva-live-admin /> } @placeholder { <bva-page-loader /> }
+            @defer (on immediate) { <bva-live-admin (logout)="session.logout()" /> } @placeholder { <bva-page-loader /> }
           } @else {
             @defer (on immediate) { <bva-demo-admin /> } @placeholder { <bva-page-loader /> }
           }
