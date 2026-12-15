@@ -8,6 +8,8 @@ import type { Id } from '../models/shared.js'
 import { getExchangeRate, getWeather } from './externalData.js'
 import { sellableAgentCodes } from './agentCatalog.js'
 import { availableSlots } from './availability.js'
+import { bookAppointment, cancelAppointment, rescheduleAppointment } from './agendaBooking.js'
+import { agendaRules } from '../models/agenda.js'
 import { AgentProduct } from '../models/agentCommerce.js'
 import { config } from '../config/env.js'
 
@@ -146,6 +148,9 @@ export function createAgentDataPort(
     availableSlots(serviceName, fromUtc, toUtc, staffName) {
       return availableSlots(tenantId, timezone, serviceName, fromUtc, toUtc, staffName)
     },
+    bookAppointment: (booking) => bookAppointment(tenantId, timezone, booking),
+    rescheduleAppointment: (change) => rescheduleAppointment(tenantId, timezone, change),
+    cancelAppointment: (change) => cancelAppointment(tenantId, timezone, change),
     async salesSummary(from, to) {
       const rows = await Order.findAll({
         where: { tenantId, createdAt: between(from, to) },
@@ -173,8 +178,9 @@ export function createAgentDataPort(
     },
 
     async appointmentStats(from, to): Promise<CountSummary> {
-      const rows = await Appointment.findAll({ where: { tenantId, startsAt: between(from, to) }, attributes: ['status'], limit: MAX_ROWS })
-      return { total: rows.length, byStatus: countBy(rows, (a) => a.status) }
+      const rows = await Appointment.findAll({ where: { tenantId, startsAt: between(from, to) }, attributes: ['status', 'approvalUntil'], limit: MAX_ROWS })
+      // «por_aprobar»: las que agendó la IA y una persona aún no aprueba (aparte de «scheduled»).
+      return { total: rows.length, byStatus: countBy(rows, (a) => (a.status === 'scheduled' && a.approvalUntil ? 'por_aprobar' : a.status)) }
     },
 
     async listStaff() {
@@ -211,6 +217,8 @@ export function createAgentDataPort(
     },
 
     async appointmentsBetween(from, to) {
+      const { changeCutoffHours } = await agendaRules(tenantId)
+      const recentSince = Date.now() - changeCutoffHours * 3_600_000
       const rows = await Appointment.findAll({
         where: { tenantId, startsAt: between(from, to) },
         include: [
@@ -236,6 +244,9 @@ export function createAgentDataPort(
           staff: r.Staff?.fullName ?? null,
           customer: r.Customer.fullName,
           phone: r.Customer.phone ?? null,
+          porAprobar: a.status === 'scheduled' && Boolean(a.approvalUntil),
+          // El bot la agendó o la movió hace poco: el cliente ya tiene la confirmación en el chat.
+          recienAgendada: a.bookedVia === 'whatsapp' && a.updatedAt.getTime() >= recentSince,
         }
       })
     },

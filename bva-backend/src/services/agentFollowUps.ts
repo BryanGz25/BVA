@@ -119,14 +119,24 @@ export type ReplyOutcome = { text: string; status: 'confirmed' | 'cancelled' }
  * Si el cliente responde «sí» o «no» a la confirmación de su cita, la cita cambia sola y se le contesta.
  * Devuelve el texto de respuesta, o null si el mensaje no es una respuesta a una confirmación pendiente.
  */
+/** El mensaje de confirmación se guarda unos instantes después de marcar el envío. */
+const CONFIRMATION_ECHO_MS = 60_000
+
 export async function answerAppointmentReply(tenantId: string, chatId: string, text: string, now = new Date()): Promise<ReplyOutcome | null> {
   const intent = replyIntent(text)
   if (!intent) return null
+  // Solo la ÚLTIMA confirmación enviada a ese chat: un «sí» nunca confirma una cita vieja.
   const pending = await AgentFollowUp.findOne({
-    where: { tenantId, chatId, entityType: 'appointment', status: 'waiting', lastSentAt: { [Op.gte]: new Date(now.getTime() - REPLY_WINDOW_MS) } },
-    order: [['lastSentAt', 'DESC']],
+    where: { tenantId, chatId, entityType: 'appointment', lastSentAt: { [Op.gte]: new Date(now.getTime() - REPLY_WINDOW_MS) } },
+    order: [['lastSentAt', 'DESC'], ['id', 'DESC']],
   })
-  if (!pending) return null
+  if (!pending || pending.status !== 'waiting') return null
+  // Y solo si fue lo último que dijo el bot: si después habló de otra cosa (p. ej. ofreció huecos),
+  // el «sí» responde a eso y lo atiende la IA.
+  const laterOut = await WahaMessage.count({
+    where: { tenantId, chatId, direction: 'out', createdAt: { [Op.gt]: new Date(pending.lastSentAt.getTime() + CONFIRMATION_ECHO_MS) } },
+  })
+  if (laterOut) return null
   const appointment = await Appointment.findOne({
     where: { tenantId, id: pending.entityId, status: { [Op.in]: ['scheduled', 'confirmed'] }, startsAt: { [Op.gt]: now } },
   })

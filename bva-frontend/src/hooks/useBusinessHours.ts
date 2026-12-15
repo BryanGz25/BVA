@@ -6,7 +6,9 @@ import { formFromRows, rangesFromForm, type DayForm, type HoursRow } from '../ut
 import { crm } from '../content/es'
 
 export type Closure = { id: string; staffId: string | null; fromDate: string; toDate: string; reason: string | null }
-type HoursView = { timezone: string; configured: boolean; hours: HoursRow[]; closures: Closure[] }
+/** Reglas de las citas que agenda el bot (aprobación, plazo para cambios y topes). */
+export type AgendaRules = { bookingApproval: boolean; changeCutoffHours: number; approvalHoldHours: number; maxBotAppointments: number }
+type HoursView = { timezone: string; configured: boolean; hours: HoursRow[]; closures: Closure[]; settings?: AgendaRules }
 
 const text = crm.hours
 const problemOf = (e: unknown) => (e instanceof HttpError && e.detail ? e.detail : text.failed)
@@ -62,12 +64,32 @@ export function useBusinessHours() {
     }
   }
 
+  const rules = signal<AgendaRules | null>(null)
+  const rulesStatus = signal<{ kind: 'idle' | 'saving' | 'ok' | 'error'; message: string }>({ kind: 'idle', message: '' })
+  effect(() => {
+    const saved = view.data()?.settings ?? null
+    untracked(() => rules.set(saved))
+  })
+  const setRule = (patch: Partial<AgendaRules>) => rules.update((r) => (r ? { ...r, ...patch } : r))
+  const saveRules = async () => {
+    const current = rules()
+    if (!current) return
+    rulesStatus.set({ kind: 'saving', message: '' })
+    try {
+      await crmSend('PUT', '/agenda/settings', current)
+      rulesStatus.set({ kind: 'ok', message: text.rulesSaved })
+    } catch (e) {
+      rulesStatus.set({ kind: 'error', message: problemOf(e) })
+    }
+  }
+
   const people = computed(() => (staff.data()?.items ?? []).filter((p) => p.isActive))
   const nameOf = (staffId: string | null) => (staffId ? (people().find((p) => p.id === staffId)?.fullName ?? '') : text.company)
 
   return {
     view, people, nameOf, scope, days: days.asReadonly(), setDay, save, status: status.asReadonly(),
     closures: computed(() => view.data()?.closures ?? []), addClosure, removeClosure, closureError: closureError.asReadonly(),
+    rules: rules.asReadonly(), setRule, saveRules, rulesStatus: rulesStatus.asReadonly(),
   }
 }
 

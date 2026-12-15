@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { AdminCard } from '../admin/admin-card'
 import { PanelState } from '../panel/panel-state'
 import { CrmClosures } from './crm-closures'
+import { CrmAgendaRules } from './crm-agenda-rules'
 import { FIELD_INPUT_CLASS } from '../ui/formClasses'
 import { useBusinessHours } from '../../hooks/useBusinessHours'
 import { canDo } from '../../utils/crmAccess'
@@ -12,7 +13,7 @@ import { PRIMARY_BUTTON } from './crmClasses'
 /** Horario de atención por día (una o dos franjas), de la empresa o de un profesional, y los días cerrados. */
 @Component({
   selector: 'bva-crm-business-hours',
-  imports: [AdminCard, PanelState, CrmClosures],
+  imports: [AdminCard, PanelState, CrmClosures, CrmAgendaRules],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
@@ -67,6 +68,7 @@ import { PRIMARY_BUTTON } from './crmClasses'
       }
     </bva-admin-card>
     <bva-crm-closures [h]="h" [canEdit]="canEdit()" />
+    <bva-crm-agenda-rules [h]="h" [canEdit]="canEdit()" />
   `,
 })
 export class CrmBusinessHours {

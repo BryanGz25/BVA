@@ -5,6 +5,7 @@ import { Appointment, Service, Staff } from '../models/serviceModule.js'
 import { findOwned, resolveCustomer } from '../services/ownedRecords.js'
 import { FREE_STATUSES as FREE, assertStaffFree, bookableService, endOf } from '../services/agenda.js'
 import { csvLabel, sendCsv } from '../utils/csv.js'
+import { notifyApproval, settleApproval } from '../services/agendaApprovals.js'
 import { HttpError } from '../utils/httpError.js'
 import { escapeLike } from '../utils/sanitize.js'
 import { decimal, auditedWrite, entry, maskName, paged, personal, tenantActor, type TenantActor } from '../utils/tenantData.js'
@@ -28,6 +29,9 @@ const appointmentView = (actor: TenantActor, a: Row) => ({
   status: a.status,
   price: decimal(a.price),
   notes: personal(actor, a.notes ?? null),
+  /** La agendó la IA y espera aprobación hasta esa hora (null = no espera). */
+  approvalUntil: a.status === 'scheduled' ? (a.approvalUntil ?? null) : null,
+  bookedVia: a.bookedVia ?? null,
 })
 
 const INCLUDE = [
@@ -126,4 +130,21 @@ export async function cancelAppointment(req: Request, res: Response): Promise<vo
     return { result: row, entry: entry(actor, 'agenda.appointment.cancel', 'appointment', row.id) }
   })
   res.status(204).end()
+}
+
+/**
+ * POST /api/agenda/appointments/:id/approve | /reject — cita «por aprobar» que agendó la IA. Se
+ * avisa al cliente por WhatsApp (al rechazar, con otros horarios libres).
+ */
+export const approveAppointment = (req: Request, res: Response) => decide(req, res, true)
+export const rejectAppointment = (req: Request, res: Response) => decide(req, res, false)
+
+async function decide(req: Request, res: Response, approve: boolean): Promise<void> {
+  const actor = tenantActor(req)
+  const appointment = await auditedWrite(req, async (transaction) => {
+    const settled = await settleApproval(actor.tenantId, String(req.params.id), approve, transaction)
+    if (!settled) throw new HttpError(409, 'Esa cita ya no está por aprobar')
+    return { result: settled, entry: entry(actor, approve ? 'agenda.appointment.approve' : 'agenda.appointment.reject', 'appointment', settled.id) }
+  })
+  res.json({ notified: await notifyApproval(appointment, approve) })
 }

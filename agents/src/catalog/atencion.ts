@@ -1,5 +1,6 @@
 import { AgentInputError, asObject, clip, oneOf, optionalText, s, text } from '../core/schema.js'
 import type { AgentDefinition, AgentInput, AgentOutput, RunMemory } from '../core/types.js'
+import { AGENDA_TOOLS, agendaToolsFor, bookedIn, changesIn, newAgendaSession, slotsIn, trackAppointments } from './agendaTools.js'
 import { buscarCatalogo, buscarClientes, disponibilidad, offeredSlots, citasDeCliente, phoneKey, registrarProspecto, verifiedCustomerTools, type VerifiedContact } from './tools.js'
 
 const CHANNELS = ['web', 'whatsapp', 'correo', 'facebook', 'instagram'] as const
@@ -46,18 +47,28 @@ function parseVerifiedContact(raw: unknown): VerifiedContact | null {
  */
 const toolsFor = (input: AgentInput) => {
   const contact = input.contactoVerificado as VerifiedContact | null
-  return contact ? [...verifiedCustomerTools(contact), buscarCatalogo, disponibilidad, registrarProspecto] : [buscarCatalogo, disponibilidad, registrarProspecto]
+  // Una sesión por ejecución: solo los huecos y citas que la IA vio aquí se pueden tocar.
+  const session = newAgendaSession()
+  const agenda = agendaToolsFor(contact, session)
+  const customers = contact ? verifiedCustomerTools(contact).map((t) => (t.name === 'citas_de_cliente' ? trackAppointments(t, session) : t)) : []
+  return [...customers, buscarCatalogo, ...agenda, registrarProspecto]
 }
 
 /**
- * Citas: todavía no hay herramientas de agenda, así que la IA no ofrece horas ni disponibilidad y no
- * escala la petición: registra el prospecto (si la empresa tiene CRM) y avisa que una persona confirma.
+ * Citas. Con agenda (disponibilidad y agendar_cita) la IA agenda sola en un hueco libre. Sin agenda,
+ * no ofrece horas ni escala: registra el prospecto (si la empresa tiene CRM) y una persona confirma.
  */
 export const APPOINTMENT_RULE = [
   'Si piden una cita o reserva, no la escales. Usa intencion = cita.',
-  'Si tienes disponibilidad, consúltala y ofrece como mucho 3 huecos con la fecha y la hora EXACTAS que devolvió (horaLocal); no menciones otras horas. Si no la tienes, no ofrezcas ni prometas horas, fechas ni disponibilidad.',
-  'Aún no puedes agendar: si tienes registrar_prospecto y no es un cliente que ya existe, regístralo con el servicio que le interesa (y el horario que prefiere) en la nota, y dile que una persona de la empresa le confirma el horario.',
+  'Si tienes agendar_cita: en este mensaje consulta disponibilidad (los slotId de mensajes anteriores ya no sirven) y ofrece como mucho 3 huecos con la fecha y la hora EXACTAS (horaLocal). Cuando la persona ya eligió uno, agéndalo con agendar_cita y su slotId; si no es cliente, pásale solo su nombre (pídeselo si no lo dio). Si el resultado dice porAprobar, di que le apartaste el espacio y que una persona se lo confirma. Para mover o cancelar, consulta citas_de_cliente y usa reprogramar_cita o cancelar_cita; si responden requierePersona, escala con ese motivo.',
+  'Si solo tienes disponibilidad (sin agendar_cita), ofrece huecos con su hora exacta pero no los des por agendados.',
+  'Si no tienes disponibilidad, no ofrezcas ni prometas horas, fechas ni disponibilidad.',
+  'Sin agendar_cita: si tienes registrar_prospecto y no es un cliente que ya existe, regístralo con el servicio que le interesa (y el horario que prefiere) en la nota, y dile que una persona de la empresa le confirma el horario.',
 ].join(' ')
+
+/** Con agenda: la IA tuvo agendar_cita con contacto verificado (si no, rige la regla del paso 4). */
+export const hasBooking = (memory: RunMemory) =>
+  Boolean(memory.tools?.includes('agendar_cita') && (memory.input.contactoVerificado as VerifiedContact | null)?.telefono)
 
 /** Horas escritas en la respuesta (09:30, 14:00). */
 const TIMES = /(?<![\d:])([01]?\d|2[0-3]):([0-5]\d)(?![\d:])/g
@@ -107,7 +118,7 @@ export const atencion: AgentDefinition = {
     'Escala (escalar = true, con motivo) quejas, temas de salud o pagos, o cualquier cosa que no puedas resolver con los datos. Una petición de cita sola no se escala.',
   ].join('\n'),
   // Lista completa (documentación y tope del motor). Las de clientes vienen bloqueadas: toolsFor las cambia por las verificadas.
-  tools: [buscarClientes, citasDeCliente, buscarCatalogo, disponibilidad, registrarProspecto],
+  tools: [buscarClientes, citasDeCliente, buscarCatalogo, disponibilidad, ...AGENDA_TOOLS, registrarProspecto],
   toolsFor,
   output: s.object({
     respuesta: s.string('Mensaje listo para enviar al cliente'),
@@ -116,7 +127,7 @@ export const atencion: AgentDefinition = {
     motivoEscalamiento: s.nullableString(),
     prospectoId: s.nullableString(),
   }),
-  verify: (output, memory) => attentionProblems(output, memory, true),
+  verify: (output, memory) => attentionProblems(output, memory, { canRegister: true, agenda: hasBooking(memory) }),
   finalize: (output) => ({ ...output, motivoEscalamiento: output.escalar ? output.motivoEscalamiento : null }),
   review: (output) => (output.escalar ? `Escalado: ${String(output.motivoEscalamiento ?? 'sin motivo indicado')}` : null),
 }
@@ -127,8 +138,11 @@ const SERIOUS = /queja|reclam|molest|salud|m[eé]dic|dolor|sangr|urgen|emergen|p
 /** La respuesta da la cita por hecha (sin agenda real, solo una persona puede confirmarla). */
 const BOOKED = /\b(agendad[ao]s?|reservad[ao]s?|apartad[ao]s?|confirmad[ao]s?)\b/i
 
-/** Comprobaciones del agente de atención. `canRegister`: tiene registrar_prospecto (módulo CRM). */
-export function attentionProblems(output: AgentOutput, memory: RunMemory, canRegister: boolean): string[] {
+/**
+ * Comprobaciones del agente de atención. `canRegister`: tiene registrar_prospecto (módulo CRM);
+ * `agenda`: tiene disponibilidad y agendar_cita (módulo de citas y horario configurado).
+ */
+export function attentionProblems(output: AgentOutput, memory: RunMemory, { canRegister, agenda }: { canRegister: boolean; agenda: boolean }): string[] {
   const problems: string[] = []
   const created = memory.results<{ id: string }>('registrar_prospecto').map((r) => String(r.id))
   if (output.prospectoId !== null && !created.includes(String(output.prospectoId))) {
@@ -140,16 +154,26 @@ export function attentionProblems(output: AgentOutput, memory: RunMemory, canReg
   if (String(output.respuesta).length > MAX_REPLY) problems.push(`La respuesta pasa de ${MAX_REPLY} caracteres: acórtala`)
   if (!String(output.respuesta).trim()) problems.push('La respuesta no puede ir vacía')
   if (output.intencion === 'cita') {
-    if (output.escalar && !SERIOUS.test(String(output.motivoEscalamiento ?? ''))) {
+    // Se escala solo lo serio, o un cambio que por el plazo hace una persona (lo dijo la herramienta).
+    const needsPerson = changesIn(memory).some((c) => c.requierePersona)
+    if (output.escalar && !needsPerson && !SERIOUS.test(String(output.motivoEscalamiento ?? ''))) {
       problems.push('Una petición de cita no se escala: escalar = false. Di que una persona confirma el horario (solo se escalan quejas, salud y pagos).')
     }
-    // Una cita real del cliente (citas_de_cliente) sí puede estar confirmada.
-    if (BOOKED.test(String(output.respuesta)) && !memory.results('citas_de_cliente').length) {
-      problems.push('No des la cita por agendada ni confirmada: di que una persona de la empresa le confirma el horario.')
+    const booked = [...bookedIn(memory), ...changesIn(memory).flatMap((c) => (c.hecho && c.cita ? [c.cita] : []))]
+    const confirmed = booked.some((b) => !b.porAprobar)
+    // Una cita real del cliente (citas_de_cliente) o una que agendó en esta ejecución sí puede estar agendada.
+    if (BOOKED.test(String(output.respuesta)) && !confirmed && !memory.results('citas_de_cliente').length) {
+      problems.push(booked.length
+        ? 'La cita quedó por aprobar: no la des por confirmada; di que le apartaste el espacio y que una persona se lo confirma.'
+        : 'No des la cita por agendada ni confirmada: di que una persona de la empresa le confirma el horario.')
+    }
+    if (agenda && !output.escalar && !booked.length && !changesIn(memory).length && !slotsIn(memory).length) {
+      problems.push('Con agenda, una petición de cita lleva huecos de disponibilidad o una cita agendada: consulta disponibilidad.')
     }
     // Solo horas que salieron de disponibilidad (o de una cita real del cliente).
     const offered = new Set([
       ...offeredSlots(memory).map((slot) => pad(slot.horaLocal)),
+      ...booked.map((b) => pad(b.horaLocal)),
       ...memory.results<unknown[]>('citas_de_cliente').flatMap((rows) => (Array.isArray(rows) ? rows : [])).map((row) => pad(String((row as { horaLocal?: unknown }).horaLocal ?? ''))),
     ])
     const written = [...String(output.respuesta).matchAll(TIMES)].map((m) => pad(`${m[1]}:${m[2]}`))
@@ -160,9 +184,16 @@ export function attentionProblems(output: AgentOutput, memory: RunMemory, canReg
         : 'No ofrezcas horas sin consultar disponibilidad: di que una persona le confirma el horario.')
     }
     const knownCustomer = memory.results<unknown[]>('buscar_clientes').some((rows) => Array.isArray(rows) && rows.length > 0)
-    if (canRegister && !output.escalar && !knownCustomer && !memory.results('registrar_prospecto').length) {
+    if (canRegister && !agenda && !output.escalar && !knownCustomer && !memory.results('registrar_prospecto').length) {
       problems.push('Registra la petición con registrar_prospecto (el servicio que le interesa en la nota) y pon su id en prospectoId.')
     }
+  }
+  // Agenda: lo que pide una persona (falta poco para la cita) se escala; nunca sin contacto verificado.
+  if (changesIn(memory).some((c) => c.requierePersona) && !output.escalar) {
+    problems.push('Mover o cancelar esa cita lo hace una persona (falta poco): escalar = true con el motivo que devolvió la herramienta.')
+  }
+  if (bookedIn(memory).length && !(memory.input.contactoVerificado as VerifiedContact | null)?.telefono) {
+    problems.push('No se agenda sin contacto verificado.')
   }
   return problems
 }

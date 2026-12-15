@@ -1,3 +1,4 @@
+import { recordBotEffects } from './agentBotActions.js'
 import { AgentInputError, runAgent, type AgentDefinition } from 'bva-agents'
 import { config } from '../config/env.js'
 import { AgentRun, TenantModule, type Agent, type Tenant } from '../models/index.js'
@@ -78,6 +79,7 @@ export async function executeAgent({ tenant, agent, catalogEntry, body, platform
     provider: outcome.llm?.provider ?? null,
     model: outcome.llm?.model ?? null,
   })
+  await recordBotEffects(tenant.id, run.id, outcome.effects ?? [])
   run.agent = catalogEntry
   return run
 }

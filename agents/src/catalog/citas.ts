@@ -17,6 +17,9 @@ const dayAppointments = (memory: Parameters<NonNullable<AgentDefinition['verify'
  * Confirmación de citas: prepara el mensaje para cada cita del día (por defecto, mañana).
  * No envía nada: el envío lo hace n8n o una persona con los mensajes que entrega.
  */
+/** Lleva confirmación: agendada, sin aprobación pendiente y no agendada hace poco por el bot. */
+const needsConfirmation = (a: AppointmentDetail) => a.status === 'scheduled' && !a.porAprobar && !a.recienAgendada
+
 export const citas: AgentDefinition = {
   code: 'citas',
   slug: 'appointments',
@@ -34,6 +37,7 @@ export const citas: AgentDefinition = {
     'Tu tarea: consultar citas_del_dia con la fecha de la entrada y preparar un mensaje de confirmación por cada cita en estado scheduled.',
     'Cada mensaje: saludo con el nombre, servicio, día y la hora de horaLocal (hora de la empresa; startsAt está en UTC, no lo uses para la hora), profesional si lo hay, y pedir que responda SÍ para confirmar o escriba para reprogramar. Máximo 3 líneas.',
     'Las citas scheduled sin teléfono van en sinContacto. Las canceladas, confirmadas o completadas no llevan mensaje.',
+    'Las citas con porAprobar = true (esperan aprobación) o recienAgendada = true (el cliente ya recibió la confirmación en el chat) no llevan mensaje ni van en sinContacto.',
     'Si tienes disponibilidad, consúltala como mucho una vez (el servicio más agendado de la fecha) y di en el resumen cuántos huecos libres quedan ese día. No la uses en los mensajes.',
   ].join('\n'),
   tools: [citasDelDia, disponibilidad],
@@ -46,7 +50,7 @@ export const citas: AgentDefinition = {
   verify(output, memory) {
     const data = dayAppointments(memory)
     if (!data) return [`Consulta citas_del_dia con la fecha ${memory.input.fecha}`]
-    const pending = data.filter((a) => a.status === 'scheduled')
+    const pending = data.filter(needsConfirmation)
     const messages = output.mensajes as Message[]
     const noContact = output.sinContacto as NoContact[]
     const used = [...messages.map((m) => m.citaId), ...noContact.map((n) => n.citaId)]
@@ -71,10 +75,12 @@ export const citas: AgentDefinition = {
   finalize(output, memory) {
     // Nombre y teléfono salen de la base de datos, nunca de lo que escribió la IA.
     const byId = new Map((dayAppointments(memory) ?? []).map((a) => [a.id, a]))
+    // En código: nunca una confirmación doble ni de una cita que aún no se aprueba.
+    const confirmable = (id: string) => { const a = byId.get(id); return a ? needsConfirmation(a) : true }
     return {
       ...output,
-      mensajes: (output.mensajes as Message[]).map((m) => ({ ...m, cliente: byId.get(m.citaId)?.customer ?? m.cliente, telefono: byId.get(m.citaId)?.phone ?? m.telefono })),
-      sinContacto: (output.sinContacto as NoContact[]).map((n) => ({ ...n, cliente: byId.get(n.citaId)?.customer ?? n.cliente })),
+      mensajes: (output.mensajes as Message[]).filter((m) => confirmable(m.citaId)).map((m) => ({ ...m, cliente: byId.get(m.citaId)?.customer ?? m.cliente, telefono: byId.get(m.citaId)?.phone ?? m.telefono })),
+      sinContacto: (output.sinContacto as NoContact[]).filter((n) => confirmable(n.citaId)).map((n) => ({ ...n, cliente: byId.get(n.citaId)?.customer ?? n.cliente })),
     }
   },
   review: (output) =>

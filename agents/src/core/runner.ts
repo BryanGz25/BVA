@@ -26,7 +26,15 @@ export type ToolTrace = { name: string; ok: boolean }
  */
 export type ReviewKind = 'approval' | 'verification'
 
+/** Herramientas que cambian datos: su resultado se entrega al backend para registrar la acción. */
+export const EFFECT_TOOLS = new Set(['agendar_cita', 'reprogramar_cita', 'cancelar_cita', 'registrar_prospecto'])
+
+/** Lo que una herramienta cambió de verdad (aunque la ejecución termine en error o en revisión). */
+export type RunEffect = { tool: string; result: unknown }
+
 export type RunOutcome = {
+  /** Cambios hechos por herramientas (agendar, mover, cancelar, registrar prospecto). Sin texto de la conversación. */
+  effects?: RunEffect[]
   result: RunResult
   output: AgentOutput | null
   /** Por qué necesita revisión humana (result = 'revisar'). */
@@ -216,6 +224,7 @@ async function loop(
 ): Promise<RunOutcome> {
   const usage: LlmUsage = { promptTokens: 0, completionTokens: 0, cacheHitTokens: 0 }
   const tools: ToolTrace[] = []
+  const effects: RunEffect[] = []
   const usable = activeTools(agent, input, ctx)
   const llmTools = toLlmTools(agent, usable)
   const byName = new Map(usable.map((tool) => [tool.name, tool]))
@@ -223,6 +232,7 @@ async function loop(
   const memory: RunMemory = {
     input,
     now: ctx.now,
+    tools: usable.map((tool) => tool.name),
     calls: [],
     results: <T>(tool: string) => memory.calls.filter((c) => c.tool === tool).map((c) => c.result as T),
   }
@@ -235,7 +245,7 @@ async function loop(
 
   const llmInfo = llm.info ?? null
   const fail = (error: string, steps: number, internalError?: unknown): RunOutcome => ({
-    result: 'error', output: null, reviewReason: null, reviewKind: null, error, steps, usage, tools, llm: llmInfo, internalError,
+    result: 'error', output: null, reviewReason: null, reviewKind: null, error, steps, usage, tools, effects, llm: llmInfo, internalError,
   })
 
   /**
@@ -289,7 +299,7 @@ async function loop(
       reviewReason = `Verificación pendiente: ${verifyProblems.slice(0, 3).join('; ')}`
       reviewKind = 'verification'
     }
-    return { result: reviewReason ? 'revisar' : 'ok', output, reviewReason, reviewKind, error: null, steps: step, usage, tools, llm: llmInfo }
+    return { result: reviewReason ? 'revisar' : 'ok', output, reviewReason, reviewKind, error: null, steps: step, usage, tools, effects, llm: llmInfo }
   }
 
   for (let step = 1; step <= maxSteps; step++) {
@@ -377,6 +387,7 @@ async function loop(
         const result = await withinDeadline(tool.execute(args, ctx, signal), signal)
         cache.set(key, result)
         memory.calls.push({ tool: tool.name, args, result })
+        if (EFFECT_TOOLS.has(tool.name)) effects.push({ tool: tool.name, result })
         tools.push({ name: tool.name, ok: true })
         replyData(result)
       } catch (error) {

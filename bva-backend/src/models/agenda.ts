@@ -37,7 +37,55 @@ export class BusinessClosure extends Model<InferAttributes<BusinessClosure>, Inf
   declare updatedAt: CreationOptional<Date>
 }
 
+/**
+ * Reglas de la agenda que decide la empresa (una fila por empresa; sin fila, los valores por defecto).
+ * Todas las columnas son opcionales: null = el valor por defecto de `AGENDA_DEFAULTS`.
+ */
+export class AgendaSettings extends Model<InferAttributes<AgendaSettings>, InferCreationAttributes<AgendaSettings>> {
+  declare id: CreationOptional<Id>
+  declare tenantId: Id
+  /** La IA agenda «por aprobar»: la cita ocupa el hueco y una persona la aprueba o la rechaza. */
+  declare bookingApproval: CreationOptional<boolean | null>
+  /** Horas mínimas antes de la cita para que la IA reprograme o cancele sola. */
+  declare changeCutoffHours: CreationOptional<number | null>
+  /** Horas que una cita «por aprobar» guarda el hueco (vence antes si faltan 2 horas para la cita). */
+  declare approvalHoldHours: CreationOptional<number | null>
+  /** Citas futuras activas que puede tener un cliente que creó el bot. */
+  declare maxBotAppointments: CreationOptional<number | null>
+  declare updatedBy: CreationOptional<Id | null>
+  declare createdAt: CreationOptional<Date>
+  declare updatedAt: CreationOptional<Date>
+}
+
+export type AgendaRules = { bookingApproval: boolean; changeCutoffHours: number; approvalHoldHours: number; maxBotAppointments: number }
+export const AGENDA_DEFAULTS: Readonly<AgendaRules> = Object.freeze({ bookingApproval: false, changeCutoffHours: 24, approvalHoldHours: 12, maxBotAppointments: 2 })
+
+/** Reglas efectivas de la empresa. */
+export async function agendaRules(tenantId: Id): Promise<AgendaRules> {
+  const row = await AgendaSettings.findOne({ where: { tenantId } })
+  return {
+    bookingApproval: row?.bookingApproval ?? AGENDA_DEFAULTS.bookingApproval,
+    changeCutoffHours: row?.changeCutoffHours ?? AGENDA_DEFAULTS.changeCutoffHours,
+    approvalHoldHours: row?.approvalHoldHours ?? AGENDA_DEFAULTS.approvalHoldHours,
+    maxBotAppointments: row?.maxBotAppointments ?? AGENDA_DEFAULTS.maxBotAppointments,
+  }
+}
+
 export function initAgenda(sequelize: Sequelize): void {
+  AgendaSettings.init(
+    {
+      id: primaryKey,
+      tenantId: foreignKey(),
+      bookingApproval: { type: DataTypes.BOOLEAN, allowNull: true },
+      changeCutoffHours: { type: DataTypes.SMALLINT.UNSIGNED, allowNull: true },
+      approvalHoldHours: { type: DataTypes.SMALLINT.UNSIGNED, allowNull: true },
+      maxBotAppointments: { type: DataTypes.TINYINT.UNSIGNED, allowNull: true },
+      updatedBy: foreignKey(true),
+      createdAt: DataTypes.DATE(3),
+      updatedAt: DataTypes.DATE(3),
+    },
+    { sequelize, underscored: true, tableName: 'agenda_settings', indexes: [{ unique: true, fields: ['tenant_id'], name: 'uq_agenda_settings_tenant' }] },
+  )
   BusinessHours.init(
     {
       id: primaryKey,

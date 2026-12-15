@@ -118,7 +118,11 @@ export async function availableSlots(
     BusinessHours.findAll({ where: { tenantId }, order: [['opensAt', 'ASC']] }),
     BusinessClosure.findAll({ where: { tenantId, fromDate: { [Op.lte]: days.at(-1)! }, toDate: { [Op.gte]: days[0]! } } }),
     Appointment.findAll({
-      where: { tenantId, status: { [Op.notIn]: FREE_STATUSES }, startsAt: { [Op.lt]: to }, endsAt: { [Op.gt]: start } },
+      // Las citas «por aprobar» ocupan el hueco hasta que vence su plazo.
+      where: {
+        tenantId, status: { [Op.notIn]: FREE_STATUSES }, startsAt: { [Op.lt]: to }, endsAt: { [Op.gt]: start },
+        [Op.or]: [{ approvalUntil: null }, { approvalUntil: { [Op.gt]: now } }],
+      },
       attributes: ['staffId', 'startsAt', 'endsAt'],
     }),
   ])

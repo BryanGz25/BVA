@@ -138,3 +138,11 @@ export const closureOptions = {
     if (days > MAX_CLOSURE_DAYS) throw bad('Un cierre abarca como máximo un año')
   },
 }
+
+/** PUT /agenda/settings — reglas de la agenda que decide la empresa (todas obligatorias). */
+export const agendaSettingsSchema = {
+  bookingApproval: ((value) => boolean(value, 'Agendar con aprobación')) satisfies FieldRule<boolean>,
+  changeCutoffHours: ((value) => integer(value, 'Horas mínimas para mover o cancelar', 0, 168)) satisfies FieldRule<number>,
+  approvalHoldHours: ((value) => integer(value, 'Horas que se guarda una cita por aprobar', 1, 72)) satisfies FieldRule<number>,
+  maxBotAppointments: ((value) => integer(value, 'Citas próximas por cliente nuevo del bot', 1, 10)) satisfies FieldRule<number>,
+}

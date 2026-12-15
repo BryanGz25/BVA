@@ -4047,7 +4047,7 @@ export const crm = {
   },
   lines: { label: 'Productos', product: 'Producto', quantity: 'Cantidad', add: '+ Agregar producto', remove: 'Quitar', stock: (n: number) => `quedan ${n}` },
   /** Estados en femenino (citas, reservas y cuentas por cobrar). */
-  feminineValues: { cancelled: 'Anulada', paid: 'Pagada' } as Record<string, string>,
+  feminineValues: { cancelled: 'Anulada', paid: 'Pagada', pending_approval: 'Por aprobar' } as Record<string, string>,
   values: {
     active: 'Activo', inactive: 'Inactivo', low: 'Stock bajo',
     new: 'Nuevo', contacted: 'Contactado', qualified: 'Calificado', won: 'Ganado', lost: 'Perdido',
@@ -4082,6 +4082,7 @@ export const crm = {
   actions: {
     edit: 'Editar', detail: 'Ver ficha', lines: 'Ver detalle', movements: 'Movimientos', deactivate: 'Desactivar', delete: 'Eliminar',
     convert: 'Pasar a cliente', confirmIt: 'Confirmar', complete: 'Completada', noShow: 'No asistió', reschedule: 'Reprogramar',
+    approveIt: 'Aprobar', rejectIt: 'Rechazar',
     cancelIt: 'Anular', checkIn: 'Registrar llegada', checkOut: 'Registrar salida', stock: 'Mover inventario', pay: 'Marcar pagado',
     ship: 'Marcar enviado', deliver: 'Marcar entregado', refund: 'Reembolsar', payment: 'Registrar abono', depart: 'Salir a ruta',
     failed: 'No se entregó', retry: 'Reprogramar entrega', changeStatus: 'Cambiar estado',
@@ -4091,6 +4092,7 @@ export const crm = {
     deactivate: '¿Desactivar este cliente? Su historial se conserva.',
     delete: '¿Eliminar este prospecto? No se puede deshacer.',
     cancel: '¿Anular este registro?',
+    reject: '¿Rechazar esta cita? Se le avisa al cliente por WhatsApp con otros horarios libres.',
     refund: '¿Reembolsar el pedido? Los productos vuelven al inventario.',
     cancelOrder: '¿Anular el pedido? Los productos vuelven al inventario.',
     deletePost: '¿Eliminar esta publicación? No se puede deshacer.',
@@ -4119,6 +4121,8 @@ export const crm = {
   row: {
     value: (v: string) => `Valor estimado: ${v}`,
     duration: (min: number) => `${min} minutos`,
+    approvalUntil: (when: string) => `La agendó el bot por WhatsApp: apruébela o recházela antes de ${when} (si no, se libera el horario).`,
+    byBot: 'Agendada por el bot de WhatsApp',
     guests: (n: number) => (n === 1 ? '1 huésped' : `${n} huéspedes`),
     nights: (n: number) => (n === 1 ? '1 noche' : `${n} noches`),
     capacity: (n: number) => `Hasta ${n} personas`,
@@ -4165,6 +4169,14 @@ export const crm = {
     noClosures: 'No hay días cerrados próximos.',
     badRange: '«Hasta» debe ser igual o posterior a «Desde».',
     failed: 'No se pudo guardar. Revise los datos e intente de nuevo.',
+    rules: 'Citas que agenda el bot',
+    rulesLead: 'Cómo agenda, mueve y cancela citas el agente de atención por WhatsApp.',
+    approval: 'Agendar con aprobación: el bot aparta el horario y una persona aprueba o rechaza la cita.',
+    cutoff: 'Horas mínimas antes de la cita para que el bot la mueva o cancele solo (si falta menos, lo hace una persona)',
+    hold: 'Horas que se guarda una cita por aprobar (vence antes si faltan 2 horas para la cita)',
+    maxBot: 'Citas próximas que puede tener un cliente nuevo creado por el bot',
+    saveRules: 'Guardar reglas',
+    rulesSaved: 'Reglas guardadas.',
   },
   availability: {
     title: 'Disponibilidad', lead: 'Elija llegada y salida para ver qué está libre.', search: 'Consultar', free: 'Libre', busy: 'Ocupada',

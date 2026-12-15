@@ -5,10 +5,12 @@ export type { ChatMessage, ChatRequest, LlmClient, LlmConfig, LlmInfo, LlmRespon
 export {
   runAgent, systemPrompt, sanitizeInline, FINAL_TOOL, OUT_OF_TIME_ERROR, DEFAULT_MAX_STEPS, DEFAULT_MAX_TOOL_CALLS, DEFAULT_DEADLINE_MS, DEFAULT_MAX_TOTAL_TOKENS,
 } from './core/runner.js'
-export type { ReviewKind, RunOptions, RunOutcome, ToolTrace } from './core/runner.js'
+export type { ReviewKind, RunEffect, RunOptions, RunOutcome, ToolTrace } from './core/runner.js'
+export { EFFECT_TOOLS } from './core/runner.js'
 export { AGENTS, findAgent } from './catalog/index.js'
 export { CATALOG_EMPTY_NOTICE, CATALOG_NO_MATCH_NOTICE, catalogScore, catalogTerms, fold, rankCatalog } from './core/catalogSearch.js'
-export { catalogRows, disponibilidad, MAX_AVAILABILITY_DAYS, offeredSlots } from './catalog/tools.js'
+export { AGENDA_TOOL_NAMES, agendaToolsFor, bookedIn, changesIn, newAgendaSession, slotsIn } from './catalog/agendaTools.js'
+export { catalogRows, disponibilidad, MAX_AVAILABILITY_DAYS, offeredSlots, phoneKey } from './catalog/tools.js'
 export type { AvailabilityResult } from './catalog/tools.js'
 export type { CatalogResult } from './catalog/tools.js'
 export { AGENT_TIERS, MODEL_TIERS, tierOf } from './catalog/tiers.js'
@@ -19,5 +21,5 @@ export { estimateCosts, costUsd, hasPrice, baseTokens, PROVIDER_PRICES, USAGE_PR
 export type { AgentCostEstimate, PricedModel, TokenUsage, UsageProfile } from './pricing.js'
 export { createWahaClient, receiveWahaWebhook, WAHA_MEDIA_TEXT } from './waha.js'
 export type { WahaInbox, WahaIncomingMessage, WahaReceiveOptions, WahaWebhookResult } from './waha.js'
-export { runWahaAutomation, WAHA_APPOINTMENT_NOTE, WAHA_HOLDING_TEXT, WAHA_TIMEOUT_NOTE, DEFAULT_WAHA_DEADLINE_MS } from './waha-agent.js'
+export { runWahaAutomation, WAHA_APPOINTMENT_NOTE, WAHA_APPROVAL_NOTE, WAHA_BOOKED_NOTE, WAHA_EXPIRED_NOTE, WAHA_HOLDING_TEXT, WAHA_TIMEOUT_NOTE, DEFAULT_WAHA_DEADLINE_MS } from './waha-agent.js'
 export type { ChatTurn, WahaRunOptions, WahaAgentAccess, WahaAiDetail, WahaAutomationOutcome, WahaAutomationRule, WahaAutomationStore } from './waha-agent.js'

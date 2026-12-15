@@ -28,7 +28,7 @@ const sameContact = (customer: CustomerInfo, contact: VerifiedContact): boolean 
  * Clientes cuyo teléfono o correo coincide EXACTAMENTE con el contacto verificado. La búsqueda del
  * puerto es aproximada (LIKE), así que se filtra en código: nunca sale la ficha de otra persona.
  */
-async function verifiedCustomers(ctx: AgentContext, contact: VerifiedContact): Promise<CustomerInfo[]> {
+export async function verifiedCustomers(ctx: AgentContext, contact: VerifiedContact): Promise<CustomerInfo[]> {
   const queries = new Set<string>()
   const phone = phoneKey(contact.telefono)
   if (phone) {

@@ -54,6 +54,18 @@ export const data: AgentDataPort = {
       ],
     }
   },
+  async bookAppointment(booking) {
+    calls.push(`bookAppointment:${booking.slotId}:${booking.phone}:${booking.name ?? ''}`)
+    return { citaId: '77', servicio: 'Limpieza dental', fechaLocal: '2026-11-26', horaLocal: '09:00', profesional: 'Dra. Vargas', porAprobar: false }
+  },
+  async rescheduleAppointment(change) {
+    calls.push(`rescheduleAppointment:${change.customerIds.join(',')}:${change.appointmentId}:${change.slotId}`)
+    return { hecho: true, requierePersona: false, motivo: null, cita: { citaId: change.appointmentId, servicio: 'Limpieza dental', fechaLocal: '2026-11-26', horaLocal: '10:30', profesional: 'Dra. Vargas', porAprobar: false } }
+  },
+  async cancelAppointment(change) {
+    calls.push(`cancelAppointment:${change.customerIds.join(',')}:${change.appointmentId}`)
+    return { hecho: true, requierePersona: false, motivo: null, cita: null }
+  },
   async searchCatalog(query) {
     calls.push(`searchCatalog:${query}`)
     return [{ kind: 'service', name: 'Limpieza dental', description: null, price: '25000.00', currency: 'CRC', detail: '45 min' }]

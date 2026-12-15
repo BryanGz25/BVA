@@ -1,5 +1,5 @@
 import { Op, UniqueConstraintError } from 'sequelize'
-import { createWahaClient, receiveWahaWebhook, runWahaAutomation, WAHA_HOLDING_TEXT, type ChatTurn, type WahaAgentAccess, type WahaAutomationStore, type WahaInbox, type WahaIncomingMessage } from 'bva-agents'
+import { AGENDA_TOOL_NAMES, createWahaClient, receiveWahaWebhook, runWahaAutomation, WAHA_HOLDING_TEXT, type ChatTurn, type WahaAgentAccess, type WahaAutomationStore, type WahaInbox, type WahaIncomingMessage } from 'bva-agents'
 import type { WahaConfig } from '../config/waha.js'
 import { config as appConfig } from '../config/env.js'
 import { Agent, AgentLicense, AgentRun, Tenant } from '../models/index.js'
@@ -14,6 +14,7 @@ import { getLlmClient } from './agentService.js'
 import { isPlatformTenant } from './platformTenant.js'
 import { isBotPaused, isKnownOutgoing, recordOutgoing, setBotPaused } from './wahaOutbox.js'
 import { answerAppointmentReply } from './agentFollowUps.js'
+import { recordBotEffects } from './agentBotActions.js'
 
 /** Respuestas con IA por empresa y por minuto: un chat insistente no dispara el gasto. */
 export const WAHA_RUNS_PER_MINUTE = 20
@@ -92,8 +93,8 @@ export function wahaTools(modules: readonly string[], agent: BotAgent = 'atencio
     'buscar_catalogo',
     ...(modules.includes('crm') ? ['buscar_clientes', 'registrar_prospecto'] : []),
     ...(modules.includes('appointments') ? ['citas_de_cliente'] : []),
-    // Huecos libres: solo con el módulo de citas y el horario de atención configurado.
-    ...(agenda ? ['disponibilidad'] : []),
+    // Agenda (huecos, agendar, mover, cancelar): solo con el módulo de citas y el horario configurado.
+    ...(agenda ? ['disponibilidad', ...AGENDA_TOOL_NAMES] : []),
   ]
 }
 
@@ -239,7 +240,7 @@ export function createWahaStore(config: WahaConfig): WahaAutomationStore {
     async recordRun(message, result, durationMs) {
       try {
         const agent = await Agent.findOne({ where: { code: runCode } })
-        await AgentRun.create({ tenantId: message.tenantId, agentId: agent!.id, trigger: 'whatsapp',
+        const run = await AgentRun.create({ tenantId: message.tenantId, agentId: agent!.id, trigger: 'whatsapp',
           inputSummary: 'Consulta recibida por WhatsApp', result: result?.result ?? 'error',
           steps: result?.steps ?? 0, promptTokens: result?.usage.promptTokens ?? 0,
           completionTokens: result?.usage.completionTokens ?? 0, cacheHitTokens: result?.usage.cacheHitTokens ?? 0, durationMs,
@@ -252,6 +253,8 @@ export function createWahaStore(config: WahaConfig): WahaAutomationStore {
           // El motivo real (cuota agotada, llave inválida…), no un mensaje genérico: así se diagnostica.
           error: !result ? 'No se pudo generar la respuesta de WhatsApp' : result.result === 'error' ? result.error ?? 'No se pudo generar la respuesta de WhatsApp' : null,
         })
+        // Lo que hizo el agente solo (agendar, mover, cancelar, registrar prospecto): ids, sin texto del chat.
+        await recordBotEffects(message.tenantId, run.id, result?.effects ?? [])
       } catch (error) {
         await releaseRun(reservation)
         throw error

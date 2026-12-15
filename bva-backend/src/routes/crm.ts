@@ -1,9 +1,9 @@
 import { requireActiveSubscription } from '../middlewares/requireActiveSubscription.js'
-import { createClosure, deleteClosure, getBusinessHours, setBusinessHours } from '../controllers/businessHoursController.js'
+import { createClosure, deleteClosure, getBusinessHours, setAgendaSettings, setBusinessHours } from '../controllers/businessHoursController.js'
 import { addStop, listStops, reorderStops, setStopStatus } from '../controllers/logisticsStopsController.js'
 import { Router, type RequestHandler } from 'express'
 import { createService, createStaff, listServices, listStaff, updateService, updateStaff } from '../controllers/agendaCatalogController.js'
-import { cancelAppointment, createAppointment, listAppointments, updateAppointment } from '../controllers/appointmentController.js'
+import { approveAppointment, cancelAppointment, createAppointment, listAppointments, rejectAppointment, updateAppointment } from '../controllers/appointmentController.js'
 import { mySubscription } from '../controllers/billingController.js'
 import { createCustomer, deactivateCustomer, getCustomer, listCustomers, lookupCustomers, updateCustomer } from '../controllers/crmCustomerController.js'
 import { convertLead, convertRequest, createLead, deleteLead, leadFunnel, listLeads, updateLead } from '../controllers/crmLeadController.js'
@@ -78,6 +78,9 @@ crmRouter.get('/agenda/hours', agenda, read, getBusinessHours)
 crmRouter.put('/agenda/hours', agenda, manage, requireActiveSubscription, validateBody(agendaV.hoursSchema), setBusinessHours)
 crmRouter.post('/agenda/closures', agenda, manage, requireActiveSubscription, validateBody(agendaV.closureSchema, agendaV.closureOptions), createClosure)
 crmRouter.delete('/agenda/closures/:id', agenda, manage, requireActiveSubscription, deleteClosure)
+crmRouter.put('/agenda/settings', agenda, manage, requireActiveSubscription, validateBody(agendaV.agendaSettingsSchema), setAgendaSettings)
+crmRouter.post('/agenda/appointments/:id/approve', agenda, write, requireActiveSubscription, approveAppointment)
+crmRouter.post('/agenda/appointments/:id/reject', agenda, write, requireActiveSubscription, rejectAppointment)
 
 const tourism = requireModule('tourism')
 crmRouter.get('/tourism/properties', tourism, read, listProperties)

@@ -4,15 +4,19 @@ import { WAHA_UNANSWERED, WahaChat, WahaMessage, type WahaSenderKind } from '../
 import type { Id } from '../models/shared.js'
 import { logger } from '../utils/logger.js'
 import { config } from '../config/env.js'
-import { WAHA_APPOINTMENT_NOTE } from 'bva-agents'
+import { WAHA_APPOINTMENT_NOTE, WAHA_APPROVAL_NOTE, WAHA_EXPIRED_NOTE } from 'bva-agents'
+
+/** Notas del bot que dejan el mensaje por atender aunque el bot ya haya contestado. */
+export const WAHA_FOLLOW_UP_NOTES = [WAHA_APPOINTMENT_NOTE, WAHA_APPROVAL_NOTE, WAHA_EXPIRED_NOTE] as const
 
 /** Mensajes del cliente que el bot no respondió y nadie marcó atendidos todavía. */
 export const toAttendWhere = (tenantId: string): WhereOptions => ({
   tenantId,
   direction: 'in',
   handledAt: null,
-  // Sin respuesta, o pide una cita: el bot contestó que una persona confirma el horario.
-  [Op.or]: [{ status: { [Op.in]: [...WAHA_UNANSWERED] } }, { status: 'sent', botNote: WAHA_APPOINTMENT_NOTE }],
+  // Sin respuesta, o pide una cita: el bot contestó que una persona confirma el horario; o una cita
+  // quedó por aprobar, o venció sin aprobarse.
+  [Op.or]: [{ status: { [Op.in]: [...WAHA_UNANSWERED] } }, { botNote: { [Op.in]: [...WAHA_FOLLOW_UP_NOTES] } }],
 })
 
 /**

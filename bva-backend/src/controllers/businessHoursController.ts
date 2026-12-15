@@ -1,12 +1,12 @@
 import type { Request, Response } from 'express'
 import { Op } from 'sequelize'
-import { BusinessClosure, BusinessHours } from '../models/agenda.js'
+import { AgendaSettings, agendaRules, BusinessClosure, BusinessHours } from '../models/agenda.js'
 import { Staff } from '../models/serviceModule.js'
 import { findOwned } from '../services/ownedRecords.js'
 import { addDays, auditedWrite, entry, tenantActor, todayIn } from '../utils/tenantData.js'
 import { validated } from '../middlewares/validateRequest.js'
 import { Tenant } from '../models/index.js'
-import type { closureSchema, hoursSchema } from '../validators/agenda.js'
+import type { agendaSettingsSchema, closureSchema, hoursSchema } from '../validators/agenda.js'
 
 const hoursView = (h: BusinessHours) => ({ id: String(h.id), staffId: h.staffId ? String(h.staffId) : null, weekday: h.weekday, opensAt: h.opensAt, closesAt: h.closesAt })
 const closureView = (c: BusinessClosure) => ({ id: String(c.id), staffId: c.staffId ? String(c.staffId) : null, fromDate: c.fromDate, toDate: c.toDate, reason: c.reason ?? null })
@@ -20,7 +20,20 @@ export async function getBusinessHours(req: Request, res: Response): Promise<voi
     BusinessHours.findAll({ where: { tenantId: actor.tenantId }, order: [['weekday', 'ASC'], ['opensAt', 'ASC']] }),
     BusinessClosure.findAll({ where: { tenantId: actor.tenantId, toDate: { [Op.gte]: addDays(todayIn(timezone), -30) } }, order: [['fromDate', 'ASC']], limit: 200 }),
   ])
-  res.json({ timezone, configured: hours.length > 0, hours: hours.map(hoursView), closures: closures.map(closureView) })
+  res.json({ timezone, configured: hours.length > 0, hours: hours.map(hoursView), closures: closures.map(closureView), settings: await agendaRules(actor.tenantId) })
+}
+
+/** PUT /api/agenda/settings — aprobación, plazo para mover o cancelar y topes del bot. */
+export async function setAgendaSettings(req: Request, res: Response): Promise<void> {
+  const actor = tenantActor(req)
+  const data = validated<typeof agendaSettingsSchema>(res)
+  await auditedWrite(req, async (transaction) => {
+    const current = await AgendaSettings.findOne({ where: { tenantId: actor.tenantId }, transaction, lock: transaction.LOCK.UPDATE })
+    if (current) await current.update({ ...data, updatedBy: actor.userId }, { transaction })
+    else await AgendaSettings.create({ ...data, tenantId: actor.tenantId, updatedBy: actor.userId }, { transaction })
+    return { result: null, entry: entry(actor, 'agenda.settings.set', 'tenant', actor.tenantId, data) }
+  })
+  res.json({ settings: await agendaRules(actor.tenantId) })
 }
 
 /** PUT /api/agenda/hours — reemplaza todas las franjas de la empresa o de un profesional. */
