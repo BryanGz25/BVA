@@ -86,7 +86,7 @@ export function useLoginForm() {
         await second.begin(reply.kind === 'mfa' ? 'verify' : 'setup')
         return
       }
-      enter(false)
+      enter(reply.kind === 'admin')
     } catch (error) {
       status.set('error')
       message.set(failureText(error, { invalid: text.form.invalid, tooMany: text.form.tooMany, network: text.form.network }))
