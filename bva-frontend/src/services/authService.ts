@@ -15,8 +15,6 @@ export type LoginReply =
   | { kind: 'mfa' }
   /** …o configurarla por primera vez. */
   | { kind: 'mfa_setup' }
-  /** Solo en la computadora de desarrollo (DEV_SKIP_ADMIN_MFA del backend): el equipo de BVA ya entró. */
-  | { kind: 'admin' }
 
 /**
  * Inicia sesión con el correo y la contraseña; el servidor decide si es un cliente o el equipo de BVA.
@@ -26,12 +24,12 @@ export async function login({ email, password, tenantSlug }: LoginRequest): Prom
   const body = { email: email.trim(), password }
   if (tenantSlug === null) {
     const step = (await postJson(`${API_URL}/admin/auth/login`, body, { credentials: 'include' })) as { kind?: string } | null
-    return step?.kind === 'admin' ? { kind: 'admin' } : step?.kind === 'mfa_setup' ? { kind: 'mfa_setup' } : { kind: 'mfa' }
+    return step?.kind === 'mfa_setup' ? { kind: 'mfa_setup' } : { kind: 'mfa' }
   }
   const reply = (await postJson(`${API_URL}/auth/login`, tenantSlug ? { ...body, tenantSlug } : body, {
     credentials: 'include',
   })) as LoginReply | null
-  return reply?.kind === 'choose' || reply?.kind === 'mfa' || reply?.kind === 'mfa_setup' || reply?.kind === 'admin' ? reply : { kind: 'user' }
+  return reply?.kind === 'choose' || reply?.kind === 'mfa' || reply?.kind === 'mfa_setup' ? reply : { kind: 'user' }
 }
 
 /* ───────────── Segundo factor del equipo de BVA ───────────── */

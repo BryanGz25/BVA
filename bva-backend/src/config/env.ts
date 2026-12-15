@@ -1,5 +1,4 @@
 import 'dotenv/config'
-import { skipsAdminMfa } from '../utils/devAdminLogin.js'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parsePayments } from './payments.js'
@@ -95,10 +94,6 @@ if (googleSet === 3 && isProduction && !googleValues.redirectUri!.startsWith('ht
 // Llave que cifra los secretos del autenticador (TOTP) de los super administradores. En producción
 // es obligatoria y propia; en desarrollo, si falta, se deriva de JWT_SECRET (como el seguimiento).
 const mfaKeyRaw = process.env.MFA_ENCRYPTION_KEY?.trim() || null
-// Las pruebas (node --test) la ignoran siempre: el .env de esta computadora no cambia lo que prueban.
-const devSkipFlag = process.env.NODE_TEST_CONTEXT ? undefined : process.env.DEV_SKIP_ADMIN_MFA
-if (isProduction && devSkipFlag) throw new Error('DEV_SKIP_ADMIN_MFA no se permite en producción')
-const devSkipAdminMfa = skipsAdminMfa({ flag: devSkipFlag, isProduction, dbHost: process.env.DB_HOST })
 if (isProduction && !mfaKeyRaw) throw new Error('Falta la variable de entorno MFA_ENCRYPTION_KEY (revisa .env.example)')
 if (mfaKeyRaw && mfaKeyRaw.length < 32) throw new Error('MFA_ENCRYPTION_KEY debe tener al menos 32 caracteres')
 const mfaKeyMaterial = mfaKeyRaw ?? `mfa:${jwtSecret}`
@@ -135,8 +130,6 @@ export const config = Object.freeze({
   trackingSecret,
   /** Cifrado de los secretos TOTP en la base (`utils/secretBox.ts`). Nunca sale del servidor. */
   mfaKeyMaterial,
-  /** Solo pruebas locales: el super administrador entra sin la app autenticadora (utils/devAdminLogin.ts). */
-  devSkipAdminMfa,
   /** Google: enabled solo si hay las tres variables. El secreto nunca sale del servidor. */
   google: Object.freeze({
     enabled: googleSet === 3,

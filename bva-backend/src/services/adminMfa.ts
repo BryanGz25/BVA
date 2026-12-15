@@ -4,7 +4,6 @@ import { LoginChallenge, MfaRecoveryCode } from '../models/authFlows.js'
 import { SuperAdmin } from '../models/SuperAdmin.js'
 import { AuditLog, Session, SecurityBlock } from '../models/security.js'
 import { HttpError } from '../utils/httpError.js'
-import { config } from '../config/env.js'
 import { completeLogin, recordLoginFailure, anonymousContext, type LoginAccount, type LoginInput } from '../utils/loginFlow.js'
 import { matchesPassword } from '../utils/password.js'
 import { hashRecoveryCode, isRecoveryCodeShape, newRecoveryCode, RECOVERY_CODE_COUNT } from '../utils/recoveryCodes.js'
@@ -25,7 +24,7 @@ import {
 export const SECOND_FACTOR_FAILED = 'El código no es válido o ya venció. Vuelva a iniciar sesión.'
 const ISSUER = 'BVA Business Solutions'
 
-export type AdminLoginStep = { kind: 'mfa'; method: 'totp' } | { kind: 'mfa_setup' } | { kind: 'admin' }
+export type AdminLoginStep = { kind: 'mfa'; method: 'totp' } | { kind: 'mfa_setup' }
 
 const accountOf = (admin: SuperAdmin): LoginAccount => ({
   id: admin.id,
@@ -45,13 +44,6 @@ const inputOf = (admin: SuperAdmin): LoginInput => ({
 
 /** La contraseña ya es correcta: no se abre sesión. Se pide el segundo factor (o se configura por primera vez). */
 export async function beginAdminLogin(req: Request, res: Response, admin: SuperAdmin): Promise<AdminLoginStep> {
-  if (config.devSkipAdminMfa) {
-    // Solo en la computadora de desarrollo (utils/devAdminLogin.ts): la contraseña ya pasó por verifyCredentials.
-    await completeLogin(req, res, { ...inputOf(admin), account: accountOf(admin) }, 'password')
-    admin.lastLoginAt = new Date()
-    await admin.save()
-    return { kind: 'admin' }
-  }
   if (admin.totpEnabledAt) {
     const { token, row } = await createChallenge({ purpose: 'admin_totp', subjectKind: 'super_admin', subjectId: admin.id, ttlMs: TOTP_TTL_MS })
     setChallenge(res, token, row)
