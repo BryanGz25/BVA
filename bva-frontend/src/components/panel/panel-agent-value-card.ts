@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core'
 import type { AgentValue } from '../../services/agentValueService'
-import { comparison, hoursLabel, phrases, setupLines } from '../../utils/agentValue'
+import { approximateNotes, comparison, hoursLabel, phrases, setupLines } from '../../utils/agentValue'
 import { money } from '../../utils/agentStore'
 import { agentValue } from '../../content/es'
 
@@ -36,6 +36,9 @@ import { agentValue } from '../../content/es'
         @if (compare(); as c) {
           <p class="m-0 text-xs text-dim">{{ c }}</p>
         }
+        @for (why of notes(); track why) {
+          <p class="m-0 text-xs text-dim">* {{ why }}</p>
+        }
       } @else {
         <div role="note" class="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
           @if (setup().length) {
@@ -61,6 +64,7 @@ export class PanelAgentValueCard {
   protected readonly hours = computed(() => hoursLabel(this.agent().minutesSaved))
   protected readonly compare = computed(() => comparison(this.agent().code, this.agent().metrics, this.agent().previous.metrics))
   protected readonly setup = computed(() => setupLines(this.agent().setup))
+  protected readonly notes = computed(() => approximateNotes(this.agent().metrics))
   protected readonly price = computed(() => {
     const p = this.agent().price
     return p ? this.text.price(money(p.total)) : this.text.priceNone

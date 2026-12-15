@@ -4,7 +4,7 @@ import { INPUT } from './live-ui'
 import { PanelState } from '../panel/panel-state'
 import { AgentValueIdle } from './agent-value-idle'
 import { useAdminAgentValue } from '../../hooks/useAgentValue'
-import { hoursLabel, phrases, thisMonth } from '../../utils/agentValue'
+import { hoursLabel, isLoss, phrases, thisMonth } from '../../utils/agentValue'
 import { money } from '../../utils/agentStore'
 import { adminAgentValue } from '../../content/es'
 
@@ -45,7 +45,7 @@ import { adminAgentValue } from '../../content/es'
             <td>{{ r.hours }}</td>
             <td>{{ text.reliability(r.runs.ok, r.runs.total) }}</td>
             <td>{{ money(r.aiCost) }}</td>
-            <td>{{ r.price ? money(r.price) : '—' }}</td>
+            <td>{{ r.revenue ? money(r.revenue) : r.noRevenue }}</td>
             <td [class]="r.negative ? 'font-semibold text-error' : ''">{{ r.margin ? money(r.margin) : '—' }}</td>
           </ng-template>
         </bva-admin-table>
@@ -69,7 +69,8 @@ export class AgentValueAdmin {
       ...r,
       summary: phrases(r.code, r.metrics).slice(0, 2).join(' · ') || this.text.noValue,
       hours: hoursLabel(r.minutesSaved) ?? '—',
-      negative: r.margin !== null && Number(r.margin) < 0,
+      negative: isLoss(r),
+      noRevenue: this.text.noRevenue(r.licenseSource ? (this.text.sources[r.licenseSource] ?? r.licenseSource) : this.text.noLicense),
     })),
   )
   protected readonly idle = computed(() => {

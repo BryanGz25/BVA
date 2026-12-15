@@ -21,10 +21,13 @@ export const MINUTES_PER_ACTION = Object.freeze({
   chatResolved: 3,
 })
 
-/** Qué cifra de cada agente vale cuántos minutos (cifra → clave de MINUTES_PER_ACTION). */
+/**
+ * Qué cifra de cada agente vale cuántos minutos (cifra → clave de MINUTES_PER_ACTION). Las conversaciones
+ * suman solo si en ese chat y día el agente no hizo ya otra acción con minutos (`chatsResolvedAlone`).
+ */
 export const MINUTES_OF: Readonly<Record<string, Readonly<Record<string, keyof typeof MINUTES_PER_ACTION>>>> = Object.freeze({
-  atencion: { booked: 'appointmentBooked', moved: 'appointmentChanged', cancelled: 'appointmentChanged', leadsCaptured: 'leadCaptured', chatsResolved: 'chatResolved' },
-  rag: { leadsCaptured: 'leadCaptured', chatsResolved: 'chatResolved' },
+  atencion: { booked: 'appointmentBooked', moved: 'appointmentChanged', cancelled: 'appointmentChanged', leadsCaptured: 'leadCaptured', chatsResolvedAlone: 'chatResolved' },
+  rag: { leadsCaptured: 'leadCaptured', chatsResolvedAlone: 'chatResolved' },
   citas: { confirmed: 'appointmentConfirmed' },
   cobros: { reminders: 'paymentReminder' },
   facturas: { invoices: 'supplierInvoice' },

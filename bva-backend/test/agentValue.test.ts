@@ -88,10 +88,12 @@ before(async () => {
   await tenant('bva', { isPlatform: true })
   await tenant('demo', { isTest: true })
 
-  const license = (slug: string, code: string, from = new Date(NOW.getTime() - 90 * DAY)) =>
-    m.AgentLicense.create({ tenantId: ids[slug]!, agentId: agentId[code]!, activeFrom: from })
-  for (const code of ['atencion', 'citas', 'cobros', 'ventas', 'logistica', 'facturas', 'rrhh', 'inventario']) await license('clinica', code)
-  await license('otra', 'atencion')
+  const license = (slug: string, code: string, source = 'manual', from = new Date(NOW.getTime() - 90 * DAY)) =>
+    m.AgentLicense.create({ tenantId: ids[slug]!, agentId: agentId[code]!, activeFrom: from, source } as never)
+  await license('clinica', 'atencion', 'paid')
+  await license('clinica', 'citas', 'courtesy')
+  for (const code of ['cobros', 'ventas', 'logistica', 'facturas', 'rrhh', 'inventario']) await license('clinica', code)
+  await license('otra', 'atencion', 'trial')
   await license('bva', 'atencion')
   await license('demo', 'atencion')
 
@@ -150,6 +152,10 @@ before(async () => {
   await message('5063', cr('2026-12-05'), 'in', 'customer', 'sent')
   await message('5063', cr('2026-12-05', '10:05'), 'out', 'person', 'sent')
   await message('5064', cr('2026-12-05'), 'in', 'customer', 'pending')
+  // Solapes: el chat de Laura el día que el bot le agendó la cita, y un chat el día de un recordatorio de
+  // cobro. Cuentan como conversaciones, pero sus minutos ya los sumó la cita o el recordatorio.
+  await message('50688887777', cr('2026-12-03', '09:55'), 'in', 'customer', 'sent')
+  await message('50677776666', cr('2026-12-09', '15:00'), 'in', 'customer', 'sent')
 
   // Citas: confirmada, cancelada a tiempo, no llegó (no cuenta), y la movida por el bot tras el aviso.
   const confirmedAppt = await appointment('confirmed', null)
@@ -166,7 +172,7 @@ before(async () => {
   // Cobros. R1: recordatorios del 2, 5 y 9 (anotados en la bitácora); abonos el 1 (antes: no), el 8 y el 9.
   const receivable = (number: string) => m.Receivable.create({ tenantId: ids.clinica!, customerId: customer.id, number, issuedAt: '2026-11-01', dueDate: '2026-11-20', amount: '100000.00' } as never)
   const [r1, r2, r3] = [await receivable('F-1'), await receivable('F-2'), await receivable('F-3')]
-  const c1 = await followUp('cobros', 'receivable', r1.id, { attempts: 3, createdAt: cr('2026-12-02'), lastSentAt: cr('2026-12-09'), currency: 'CRC' })
+  const c1 = await followUp('cobros', 'receivable', r1.id, { attempts: 3, createdAt: cr('2026-12-02'), lastSentAt: cr('2026-12-09'), currency: 'CRC', chatId: '50677776666@c.us' })
   for (const [attempt, day] of [[1, '2026-12-02'], [2, '2026-12-05'], [3, '2026-12-09']] as const) {
     await audit('clinica', REMINDER_SENT_ACTION, 'agent_follow_up', String(c1.id), cr(day), { attempt, at: cr(day).toISOString() })
   }
@@ -262,11 +268,15 @@ test('atención: citas hechas (sin pendientes ni rechazadas), prospectos ganados
   assert.equal(v('cancelled'), 1)
   assert.equal(v('leadsCaptured'), 2, 'L1 y L6 (06:00 UTC del 1/12 es diciembre en Costa Rica); L5 es noviembre')
   assert.equal(v('leadsWon'), 2, 'L1 una vez aunque se actualizó y convirtió; L2; no L3 (ganado antes) ni L4 (no lo captó el agente)')
-  assert.deepEqual(metric(atencion.metrics, 'wonValue'), { key: 'wonValue', value: 150000, currency: 'CRC' })
-  assert.equal(v('chatsResolved'), 2)
+  // Ganados y conversaciones: aproximados (solo se ve lo marcado desde el panel; chat por día sin enlace exacto).
+  assert.deepEqual(metric(atencion.metrics, 'wonValue'), { key: 'wonValue', value: 150000, currency: 'CRC', approximate: true })
+  assert.equal(metric(atencion.metrics, 'leadsWon')!.approximate, true)
+  assert.deepEqual(metric(atencion.metrics, 'chatsResolved'), { key: 'chatsResolved', value: 4, approximate: true })
   assert.equal(v('chatsHuman'), 2)
   assert.deepEqual(atencion.runs, { total: 3, ok: 1, approval: 0, verification: 1, error: 1 })
-  // 2×4 + 1×3 + 1×3 + 2×3 + 2×3 (los ganados en ₡ no suman tiempo)
+  // Solo 2 conversaciones suman minutos: la de la cita (3/12) y la del recordatorio (9/12) ya los sumaron.
+  assert.equal(v('chatsResolvedAlone'), 2)
+  // 2×4 citas + 1×3 movida + 1×3 cancelada + 2×3 prospectos + 2×3 conversaciones solas (₡ no suma tiempo)
   assert.equal(atencion.minutesSaved, 26)
 })
 
@@ -402,7 +412,18 @@ test('/admin: valor, fiabilidad, costo de IA y margen; sin BVA ni pruebas por de
   const view = await platformAgentValue('2026-12', { excludePlatform: true, excludeTest: true }, NOW)
   const atencion = view.rows.find((r) => r.tenantId === ids.clinica && r.code === 'atencion')!
   assert.ok(Number(atencion.aiCost) > 0)
+  // Licencia pagada: ingreso = precio sin IVA, margen = ingreso − costo de IA.
+  assert.equal(atencion.licenseSource, 'paid')
+  assert.equal(atencion.revenue, atencion.price)
   assert.equal(atencion.margin, (Number(atencion.price) - Number(atencion.aiCost)).toFixed(2))
+  // Cortesía, prueba o manual: sin ingreso ni margen (no es una pérdida), solo su origen y su costo de IA.
+  for (const [tenant, code, source] of [[ids.clinica, 'citas', 'courtesy'], [ids.otra, 'atencion', 'trial'], [ids.clinica, 'cobros', 'manual']] as const) {
+    const row = view.rows.find((r) => r.tenantId === tenant && r.code === code)!
+    assert.equal(row.licenseSource, source)
+    assert.equal(row.revenue, null)
+    assert.equal(row.margin, null)
+    assert.match(row.aiCost, /^\d+\.\d{2}$/)
+  }
   assert.equal(atencion.runs.error, 1)
   assert.equal(metric(atencion.metrics, 'booked')!.value, 2)
   // Sin uso en 30 días: rrhh, citas, cobros, ventas de la clínica (sin ejecuciones) y atención de «otra» (hace 40 días).
@@ -444,6 +465,6 @@ test('sin N+1: las mismas consultas con 1 empresa que con 3 de la misma zona', a
   const one = await count([ref('clinica')])
   const three = await count([ref('clinica'), ref('otra'), ref('demo')])
   assert.equal(three, one)
-  assert.ok(one <= 17, `consultas por grupo: ${one}`)
+  assert.ok(one <= 21, `consultas por grupo: ${one}`)
   t.diagnostic(`consultas por grupo de empresas y periodo: ${one}`)
 })

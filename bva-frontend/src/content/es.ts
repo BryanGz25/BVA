@@ -6034,7 +6034,13 @@ export const agentValue = {
     pipeline: (amount: string) => `${amount} en juego`,
   } as Record<string, (amount: string) => string>,
   note: (days: number) =>
-    `Los montos son pagos y ventas registrados en su panel, no ganancia. Un pago cuenta para Cobros si llega hasta ${days} días después de un recordatorio del agente. «Aproximado»: a algunos recordatorios antiguos les falta la fecha, así que la cifra puede quedarse corta.`,
+    `Los montos son pagos y ventas registrados en su panel, no ganancia. Un pago cuenta para Cobros si llega hasta ${days} días después de un recordatorio del agente. «Aproximado»: la cifra puede quedarse corta; cada tarjeta dice por qué.`,
+  /** Por qué una cifra es aproximada (se muestra en la tarjeta que la tiene). */
+  why: {
+    chats: 'Conversaciones: se cuentan por chat y día, sin un enlace exacto con cada respuesta del agente.',
+    reminders: 'Cobros: a los recordatorios enviados antes de que se anotara cada envío les falta la fecha.',
+    leads: 'Prospectos ganados: solo cuentan los marcados como ganados en su panel; lo que se cierra por fuera no se ve.',
+  },
 }
 
 /** /admin › Venta de agentes › Valor: lo que genera cada licencia, su fiabilidad, costo y margen. */
@@ -6047,7 +6053,9 @@ export const adminAgentValue = {
   includeTest: 'Incluir empresas de prueba',
   markTest: 'Empresa de prueba',
   markTestHint: 'Demo o QA: se puede excluir del valor de los agentes en Venta de agentes › Valor.',
-  head: ['Empresa', 'Agente', 'Valor del mes', 'Tiempo (estimado)', 'Fiabilidad', 'Costo de IA', 'Precio sin IVA', 'Margen'],
+  head: ['Empresa', 'Agente', 'Valor del mes', 'Tiempo (estimado)', 'Fiabilidad', 'Costo de IA', 'Ingreso sin IVA', 'Margen'],
+  noRevenue: (source: string) => `${source} · sin ingreso`,
+  noLicense: 'Sin licencia activa',
   empty: 'Sin licencias ni actividad en ese mes.',
   failed: 'No pudimos cargar el valor de los agentes.',
   noValue: 'Sin resultados',
@@ -6060,5 +6068,5 @@ export const adminAgentValue = {
   idleEmpty: 'Todas las licencias activas se usaron en los últimos días.',
   never: 'Nunca',
   sources: { manual: 'Manual', paid: 'Pagada', trial: 'Prueba', courtesy: 'Cortesía' } as Record<string, string>,
-  marginNote: 'Margen = precio de lista sin IVA − costo de IA estimado del mes. Una cortesía o una prueba no paga la licencia: ahí el margen real es solo el costo, en negativo.',
+  marginNote: 'Ingreso y margen solo de licencias pagadas: precio sin IVA − costo de IA estimado del mes. Las de prueba, cortesía o manuales no suman ingreso: se ve su origen y su costo de IA.',
 }

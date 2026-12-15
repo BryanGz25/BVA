@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { comparison, hoursLabel, metricPhrase, monthName, orderedMetrics, phrases, setupLines } from './agentValue'
+import { approximateNotes, comparison, hoursLabel, isLoss, metricPhrase, monthName, orderedMetrics, phrases, setupLines } from './agentValue'
+import { agentValue } from '../content/es'
 
 describe('valor de los agentes', () => {
   it('cifras en orden, sin ceros, con montos y «aproximado»', () => {
@@ -36,6 +37,23 @@ describe('valor de los agentes', () => {
     expect(lines).toHaveLength(4)
     expect(lines[0]).toContain('Comercio')
     expect(lines.join(' ')).toContain('horario de atención')
+  })
+
+  it('dice por qué es aproximada cada cifra, una vez por motivo', () => {
+    expect(approximateNotes([{ key: 'booked', value: 3 }])).toEqual([])
+    expect(approximateNotes([
+      { key: 'wonValue', value: 1, currency: 'CRC', approximate: true },
+      { key: 'leadsWon', value: 1, approximate: true },
+      { key: 'chatsResolved', value: 4, approximate: true },
+    ])).toEqual([agentValue.why.chats, agentValue.why.leads])
+    expect(approximateNotes([{ key: 'recovered', value: 1, currency: 'CRC', approximate: true }, { key: 'reminders', value: 2, approximate: true }])).toEqual([agentValue.why.reminders])
+  })
+
+  it('margen: solo una licencia pagada en negativo es pérdida', () => {
+    expect(isLoss({ revenue: '10000.00', margin: '-5.00' })).toBe(true)
+    expect(isLoss({ revenue: '10000.00', margin: '9995.00' })).toBe(false)
+    // Prueba o cortesía: sin ingreso ni margen, nunca en rojo.
+    expect(isLoss({ revenue: null, margin: null })).toBe(false)
   })
 
   it('nombre del mes sin correrse por la zona horaria', () => {

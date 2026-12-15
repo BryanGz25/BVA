@@ -45,6 +45,9 @@ export type PlatformValueRow = {
   runs: Reliability
   aiCost: string
   price: string | null
+  /** Solo licencias pagadas: precio sin IVA. Prueba, cortesía o manual: null (sin ingreso). */
+  revenue: string | null
+  /** revenue − aiCost; null sin ingreso. */
   margin: string | null
 }
 

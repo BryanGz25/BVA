@@ -75,3 +75,15 @@ export const localMoment = (iso: string, timezone: string) =>
 
 /** Mes en curso (AAAA-MM) en el navegador: tope del selector (el servidor valida con la zona de la empresa). */
 export const thisMonth = (now = new Date()) => now.toLocaleDateString('en-CA').slice(0, 7)
+
+const WHY: Readonly<Record<string, keyof typeof text.why>> = { chatsResolved: 'chats', recovered: 'reminders', reminders: 'reminders', leadsWon: 'leads', wonValue: 'leads' }
+
+/** Por qué son aproximadas las cifras de una tarjeta (una nota por motivo, sin repetir). */
+export function approximateNotes(metrics: readonly ValueMetric[]): string[] {
+  const reasons = new Set(metrics.filter((m) => m.approximate && WHY[m.key]).map((m) => WHY[m.key]!))
+  return (['chats', 'reminders', 'leads'] as const).filter((r) => reasons.has(r)).map((r) => text.why[r])
+}
+
+/** Pérdida real: solo una licencia pagada (con ingreso) cuyo margen es negativo. Prueba o cortesía, nunca. */
+export const isLoss = (row: { revenue: string | null; margin: string | null }) =>
+  row.revenue !== null && row.margin !== null && Number(row.margin) < 0

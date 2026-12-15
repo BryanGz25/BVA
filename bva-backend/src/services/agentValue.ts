@@ -1,9 +1,9 @@
 import { Op, col, fn } from 'sequelize'
-import { AGENTS, costUsd, localClock, localDate, zonedMidnight, zonedTime } from 'bva-agents'
+import { AGENTS, costUsd, localClock, localDate, phoneKey, zonedMidnight, zonedTime } from 'bva-agents'
 import { config } from '../config/env.js'
 import { ATTRIBUTION_DAYS, IDLE_LICENSE_DAYS, MINUTES_OF, MINUTES_PER_ACTION } from '../config/agentValue.js'
 import {
-  Agent, AgentFollowUp, AgentLicense, AgentProduct, AgentRun, AgentRunAction, AgentSchedule, Appointment, AuditLog, Lead,
+  Agent, AgentFollowUp, AgentLicense, AgentProduct, AgentRun, AgentRunAction, AgentSchedule, Appointment, AuditLog, Customer, Lead,
   SupplierInvoice, Tenant, WahaMessage, WahaSession,
 } from '../models/index.js'
 import { VERIFICATION_PREFIX } from '../models/agents.js'
@@ -189,31 +189,88 @@ async function actionsOf(ctx: Ctx): Promise<Array<{ tenant: string; code: string
   })
 }
 
-/** Atención y logística a partir de las acciones; las citas «por aprobar» solo cuentan ya aprobadas. */
-async function countActions(ctx: Ctx, actions: Awaited<ReturnType<typeof actionsOf>>): Promise<void> {
-  const booked = actions.filter((a) => a.action === 'appointment_booked')
-  const approved = booked.length
-    ? new Set((await Appointment.findAll({
-      where: { tenantId: { [Op.in]: ctx.ids }, id: { [Op.in]: [...new Set(booked.map((a) => a.itemKey))] }, approvalUntil: null },
-      attributes: ['id', 'tenantId'],
-    })).map((a) => `${a.tenantId}|${a.id}`))
-    : new Set<string>()
+type Counted = { tenant: string; kind: 'appointment' | 'lead'; itemKey: string; at: Date }
+type ApptRef = { id: unknown; tenantId: unknown; customerId: unknown; approvalUntil: Date | null }
+
+/**
+ * Atención y logística a partir de las acciones; las citas «por aprobar» solo cuentan ya aprobadas.
+ * Devuelve los chats-día (empresa|teléfono|día local) donde el agente ya ganó minutos con una acción.
+ */
+async function countActions(ctx: Ctx, actions: Awaited<ReturnType<typeof actionsOf>>): Promise<Set<string>> {
+  const apptIds = [...new Set(actions.filter((a) => a.action.startsWith('appointment_')).map((a) => a.itemKey))]
+  const appointments = apptIds.length
+    ? ((await Appointment.findAll({
+      where: { tenantId: { [Op.in]: ctx.ids }, id: { [Op.in]: apptIds } },
+      attributes: ['id', 'tenantId', 'customerId', 'approvalUntil'],
+      raw: true,
+    })) as unknown as ApptRef[])
+    : []
+  const apptOf = new Map(appointments.map((a) => [`${a.tenantId}|${a.id}`, a]))
   const seen = new Set<string>()
+  const counted: Counted[] = []
   for (const a of actions) {
     const key = `${a.tenant}|${a.itemKey}`
     if (a.action === 'appointment_booked') {
       // Pendiente de aprobación, rechazada o vencida: no se hizo. Cada cita cuenta una vez.
-      if (!approved.has(key) || seen.has(`b|${key}`)) continue
+      const appt = apptOf.get(key)
+      if (!appt || appt.approvalUntil !== null || seen.has(`b|${key}`)) continue
       seen.add(`b|${key}`)
       ctx.board.add(a.tenant, a.code, 'booked')
-    } else if (a.action === 'appointment_moved') ctx.board.add(a.tenant, a.code, 'moved')
-    else if (a.action === 'appointment_cancelled') ctx.board.add(a.tenant, a.code, 'cancelled')
-    else if (a.action === 'lead_captured') {
+      counted.push({ tenant: a.tenant, kind: 'appointment', itemKey: a.itemKey, at: a.at })
+    } else if (a.action === 'appointment_moved' || a.action === 'appointment_cancelled') {
+      ctx.board.add(a.tenant, a.code, a.action === 'appointment_moved' ? 'moved' : 'cancelled')
+      counted.push({ tenant: a.tenant, kind: 'appointment', itemKey: a.itemKey, at: a.at })
+    } else if (a.action === 'lead_captured') {
       if (seen.has(`l|${key}`)) continue
       seen.add(`l|${key}`)
       ctx.board.add(a.tenant, a.code, 'leadsCaptured')
+      counted.push({ tenant: a.tenant, kind: 'lead', itemKey: a.itemKey, at: a.at })
     } else if (a.action === 'assign_dispatches') ctx.board.add(a.tenant, a.code, 'dispatches', Math.max(0, Math.trunc(num(a.ref))))
   }
+  return actionChats(ctx, counted, apptOf)
+}
+
+/** Chat-día de cada cita o prospecto que ya sumó minutos: por el teléfono del cliente (como las aprobaciones). */
+async function actionChats(ctx: Ctx, counted: readonly Counted[], apptOf: Map<string, ApptRef>): Promise<Set<string>> {
+  const out = new Set<string>()
+  if (!counted.length) return out
+  const leadIds = [...new Set(counted.filter((c) => c.kind === 'lead').map((c) => c.itemKey))]
+  const leads = leadIds.length
+    ? ((await Lead.findAll({ where: { tenantId: { [Op.in]: ctx.ids }, id: { [Op.in]: leadIds } }, attributes: ['id', 'tenantId', 'customerId', 'phone'], raw: true })) as unknown as Array<{ id: unknown; tenantId: unknown; customerId: unknown; phone: string | null }>)
+    : []
+  const leadOf = new Map(leads.map((l) => [`${l.tenantId}|${l.id}`, l]))
+  const customerIds = [...new Set([
+    ...counted.filter((c) => c.kind === 'appointment').map((c) => apptOf.get(`${c.tenant}|${c.itemKey}`)?.customerId),
+    ...leads.filter((l) => !l.phone).map((l) => l.customerId),
+  ].filter((id) => id !== null && id !== undefined).map(String))]
+  const customers = customerIds.length
+    ? ((await Customer.findAll({ where: { tenantId: { [Op.in]: ctx.ids }, id: { [Op.in]: customerIds } }, attributes: ['id', 'tenantId', 'phone'], raw: true })) as unknown as Array<{ id: unknown; tenantId: unknown; phone: string | null }>)
+    : []
+  const phoneOf = new Map(customers.map((c) => [`${c.tenantId}|${c.id}`, c.phone]))
+  for (const c of counted) {
+    const lead = c.kind === 'lead' ? leadOf.get(`${c.tenant}|${c.itemKey}`) : undefined
+    const customerId = c.kind === 'appointment' ? apptOf.get(`${c.tenant}|${c.itemKey}`)?.customerId : lead?.customerId
+    const phone = lead?.phone || (customerId != null ? phoneOf.get(`${c.tenant}|${customerId}`) : null)
+    const key = phoneKey(phone)
+    if (key.length >= 7) out.add(`${c.tenant}|${key}|${localDate(c.at, ctx.timezone)}`)
+  }
+  return out
+}
+
+/** Chats-día donde un agente envió un recordatorio o recibió una confirmación (ya suman sus minutos). */
+async function followUpChats(ctx: Ctx): Promise<Set<string>> {
+  const rows = (await AgentFollowUp.findAll({
+    where: { tenantId: { [Op.in]: ctx.ids }, chatId: { [Op.ne]: null }, [Op.or]: [{ createdAt: range(ctx) }, { lastSentAt: range(ctx) }, { resolvedAt: range(ctx) }] },
+    attributes: ['tenantId', 'chatId', 'createdAt', 'lastSentAt', 'resolvedAt'],
+    raw: true,
+  })) as unknown as Array<{ tenantId: unknown; chatId: string; createdAt: Date; lastSentAt: Date; resolvedAt: Date | null }>
+  const out = new Set<string>()
+  for (const r of rows) {
+    const key = phoneKey(r.chatId)
+    if (key.length < 7) continue
+    for (const at of [r.createdAt, r.lastSentAt, r.resolvedAt]) if (at) out.add(`${r.tenantId}|${key}|${localDate(new Date(at), ctx.timezone)}`)
+  }
+  return out
 }
 
 /**
@@ -221,7 +278,7 @@ async function countActions(ctx: Ctx, actions: Awaited<ReturnType<typeof actions
  * equipo escribió; con persona si algo quedó para revisar, falló o el equipo escribió. Van al agente
  * que atendió el WhatsApp de la empresa ese mes (atención o preguntas frecuentes).
  */
-async function countConversations(ctx: Ctx): Promise<void> {
+async function countConversations(ctx: Ctx, counted: Promise<Set<string>>): Promise<void> {
   const botRuns = (await AgentRun.findAll({
     attributes: ['tenantId', 'agentId', [fn('COUNT', col('id')), 'total']],
     where: { tenantId: { [Op.in]: ctx.ids }, executedAt: range(ctx), trigger: 'whatsapp' },
@@ -235,18 +292,22 @@ async function countConversations(ctx: Ctx): Promise<void> {
     const current = bot.get(String(r.tenantId))
     if (!current || num(r.total) > current.total) bot.set(String(r.tenantId), { code, total: num(r.total) })
   }
-  if (!bot.size) return
+  if (!bot.size) {
+    await counted
+    return
+  }
   const messages = (await WahaMessage.findAll({
     where: { tenantId: { [Op.in]: [...bot.keys()] }, createdAt: range(ctx) },
     attributes: ['tenantId', 'chatId', 'direction', 'sender', 'status', 'createdAt'],
     raw: true,
   })) as unknown as Array<{ tenantId: unknown; chatId: string; direction: string; sender: string; status: string; createdAt: Date }>
-  const days = new Map<string, { tenant: string; customer: boolean; answered: boolean; human: boolean }>()
+  const [actionDays, followUpDays] = await Promise.all([counted, followUpChats(ctx)])
+  const days = new Map<string, { tenant: string; chat: string; day: string; customer: boolean; answered: boolean; human: boolean }>()
   for (const m of messages) {
     const tenant = String(m.tenantId)
     const day = localDate(new Date(m.createdAt), ctx.timezone)
     const key = `${tenant}|${m.chatId}|${day}`
-    const d = days.get(key) ?? { tenant, customer: false, answered: false, human: false }
+    const d = days.get(key) ?? { tenant, chat: m.chatId, day, customer: false, answered: false, human: false }
     days.set(key, d)
     if (m.direction === 'in') {
       d.customer = true
@@ -258,7 +319,15 @@ async function countConversations(ctx: Ctx): Promise<void> {
     if (!d.customer) continue
     const code = bot.get(d.tenant)!.code
     if (d.human) ctx.board.add(d.tenant, code, 'chatsHuman')
-    else if (d.answered) ctx.board.add(d.tenant, code, 'chatsResolved')
+    else if (d.answered) {
+      ctx.board.add(d.tenant, code, 'chatsResolved')
+      // Sin enlace exacto chat ↔ ejecución: chat por día y el bot que más atendió (aproximado).
+      ctx.board.approximate(d.tenant, code, 'chatsResolved')
+      // Si en ese chat y día el agente ya ganó minutos (cita, prospecto, recordatorio, confirmación),
+      // la conversación no suma otros: ninguna acción cuenta dos veces en el tiempo ahorrado.
+      const chatDay = `${d.tenant}|${phoneKey(d.chat)}|${d.day}`
+      if (!actionDays.has(chatDay) && !followUpDays.has(chatDay)) ctx.board.add(d.tenant, code, 'chatsResolvedAlone')
+    }
   }
 }
 
@@ -300,6 +369,9 @@ async function countLeadsWon(ctx: Ctx): Promise<void> {
     const tenant = key.split('|')[0]!
     ctx.board.add(tenant, code, 'leadsWon')
     ctx.board.add(tenant, code, 'wonValue', valueOf.get(key)!, ctx.currency.get(tenant) ?? 'CRC')
+    // Solo se ve el «ganado» marcado desde el panel: lo que se cierra por fuera no queda registrado.
+    ctx.board.approximate(tenant, code, 'leadsWon')
+    ctx.board.approximate(tenant, code, 'wonValue', ctx.currency.get(tenant) ?? 'CRC')
   }
 }
 
@@ -451,7 +523,8 @@ export async function valueFor(tenants: readonly TenantRef[], start: Date, end: 
     start, end, board: new Board(), codeOf: await codeMap(),
   }
   const actions = await actionsOf(ctx)
-  const [runs] = await Promise.all([runsOf(ctx), countActions(ctx, actions), countConversations(ctx), countLeadsWon(ctx), countFollowUps(ctx, actions), countCollections(ctx), countInvoices(ctx)])
+  const counted = countActions(ctx, actions)
+  const [runs] = await Promise.all([runsOf(ctx), counted, countConversations(ctx, counted), countLeadsWon(ctx), countFollowUps(ctx, actions), countCollections(ctx), countInvoices(ctx)])
   for (const t of tenants) {
     const byCode = new Map<string, CoreValue>()
     for (const code of new Set([...ctx.board.codes(t.id), ...(runs.get(t.id)?.keys() ?? [])])) {
@@ -648,8 +721,10 @@ export async function platformAgentValue(month: string | null | undefined, filte
         runs: v?.runs ?? { total: 0, ok: 0, approval: 0, verification: 0, error: 0 },
         aiCost: cost.toFixed(2),
         price: price?.price ?? null,
-        // Margen contra el precio de lista sin IVA (una cortesía o prueba no lo paga: ver licenseSource).
-        margin: price ? (Number(price.price) - cost).toFixed(2) : null,
+        // Ingreso real: solo una licencia pagada aporta su precio (sin IVA). Prueba, cortesía o manual: sin
+        // ingreso ni margen; se ve su origen y su costo de IA.
+        revenue: license?.source === 'paid' && price ? price.price : null,
+        margin: license?.source === 'paid' && price ? (Number(price.price) - cost).toFixed(2) : null,
       })
     }
   }
