@@ -6,6 +6,7 @@ import { useSidebarMenu } from '../../hooks/useSidebarMenu'
 import { useUid } from '../../hooks/useUid'
 import { groupTabs } from '../../utils/sidebarGroups'
 import { sidebar as text } from '../../content/es'
+import { useActiveInView } from '../../hooks/useActiveInView'
 
 export type SidebarTab = { id: string; label: string; group?: string }
 
@@ -24,7 +25,7 @@ const HEADING = 'px-3 pt-2 pb-1 text-xs font-semibold tracking-wide text-dim upp
   host: {
     '(keydown.escape)': 'menu.closeMenu()',
     class:
-      'sticky top-[calc(var(--spacing-header)+var(--spacing-panelbar))] z-20 -mx-gutter block bg-canvas/90 px-gutter py-2 backdrop-blur-md transition-colors duration-300 lg:top-[calc(var(--spacing-header)+var(--spacing-panelbar)+1.5rem)] lg:mx-0 lg:max-h-[calc(100dvh-var(--spacing-header)-var(--spacing-panelbar)-3rem)] lg:self-start lg:overflow-y-auto lg:bg-transparent lg:px-0 lg:py-0 lg:backdrop-blur-none',
+      'sticky top-[calc(var(--spacing-header)+var(--spacing-panelbar))] z-20 -mx-gutter block bg-canvas/90 px-gutter py-2 backdrop-blur-md transition-colors duration-300 lg:top-[calc(var(--spacing-header)+var(--spacing-panelbar)+1.5rem)] lg:mx-0 lg:max-h-[calc(100dvh-var(--spacing-header)-var(--spacing-panelbar)-3rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-gutter:stable] lg:[scrollbar-color:transparent_transparent] lg:hover:[scrollbar-color:var(--color-edge)_transparent] lg:focus-within:[scrollbar-color:var(--color-edge)_transparent] lg:bg-transparent lg:px-0 lg:py-0 lg:backdrop-blur-none',
   },
   template: `
     <nav [attr.aria-label]="label()">
@@ -116,6 +117,10 @@ export class AdminSidebar {
   protected readonly current = computed(() => this.tabs().find((t) => t.id === this.active()))
   protected readonly currentIcon = computed(() => PANEL_ICONS[this.current()?.id ?? ''])
   protected readonly menu = useSidebarMenu(() => this.current()?.group)
+  constructor() {
+    // La barra del menú solo aparece al pasar el cursor; la sección activa siempre queda a la vista.
+    useActiveInView(() => this.active())
+  }
   protected hasItem(items: readonly SidebarTab[]) {
     return items.some((t) => t.id === this.active())
   }

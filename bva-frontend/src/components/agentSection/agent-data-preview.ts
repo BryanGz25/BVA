@@ -1,14 +1,20 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core'
 import { CrmRowItem } from '../crm/crm-row-item'
+import { AgentAgenda } from './agent-agenda'
+import { AgentAging } from './agent-aging'
+import { AgentStock } from './agent-stock'
 import { BTN_LINE } from '../admin/live-ui'
 import { useAgentPreviews } from '../../hooks/useAgentPreviews'
 import type { AgentSectionCode } from '../../utils/tenantPanel'
 import { agentSections } from '../../content/es'
 
-/** Los datos de la empresa con los que trabaja el agente, en listas cortas que llevan a su módulo. */
+/**
+ * Lo que hace el agente, con los datos de la empresa: la agenda de la semana (citas), lo que le deben
+ * (cobros), las existencias (inventario) o una lista corta. Cada bloque lleva a su módulo.
+ */
 @Component({
   selector: 'bva-agent-data-preview',
-  imports: [CrmRowItem],
+  imports: [CrmRowItem, AgentAgenda, AgentAging, AgentStock],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'grid gap-4 empty:hidden' },
   template: `
@@ -26,14 +32,21 @@ import { agentSections } from '../../content/es'
             <p class="text-sm text-error">{{ text.dataError }}</p>
           }
           @default {
-            @if (list.rows.length === 0) {
-              <p class="text-sm text-dim">{{ text.dataEmpty }}</p>
-            } @else {
-              <ul class="m-0 grid list-none gap-2 p-0 md:grid-cols-2">
-                @for (row of list.rows; track row.id) {
-                  <li class="contents"><bva-crm-row-item [resource]="list.preview.resource" [row]="row" [actions]="[]" /></li>
+            @switch (list.preview.view) {
+              @case ('agenda') { <bva-agent-agenda [rows]="list.rows" /> }
+              @case ('aging') { <bva-agent-aging [rows]="list.rows" /> }
+              @case ('stock') { <bva-agent-stock [rows]="list.rows" /> }
+              @default {
+                @if (list.rows.length === 0) {
+                  <p class="text-sm text-dim">{{ text.dataEmpty }}</p>
+                } @else {
+                  <ul class="m-0 grid list-none gap-2 p-0 md:grid-cols-2">
+                    @for (row of list.rows; track row.id) {
+                      <li class="contents"><bva-crm-row-item [resource]="list.preview.resource" [row]="row" [actions]="[]" /></li>
+                    }
+                  </ul>
                 }
-              </ul>
+              }
             }
           }
         }

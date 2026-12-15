@@ -3,8 +3,8 @@ import { SantaSleigh } from './santa-sleigh'
 import { SANTA, SANTA_GIFTS } from '../../config/santaFlight'
 
 /**
- * Navidad: cada 45 s Santa cruza la parte alta de la pantalla con sus doce renos y va soltando regalos
- * que caen girando. Es solo CSS (config/santaFlight.ts explica cómo se sincroniza); va dentro de la
+ * Navidad: cada 45 s Santa cruza la parte alta de la pantalla con sus doce renos y el letrero de la
+ * promoción navideña, y va soltando regalos que caen girando. Es solo CSS (config/santaFlight.ts explica cómo se sincroniza); va dentro de la
  * capa de partículas, así que no se puede tocar, los lectores de pantalla lo ignoran y con
  * «reducir movimiento» no aparece.
  */
@@ -15,7 +15,7 @@ import { SANTA, SANTA_GIFTS } from '../../config/santaFlight'
   host: { class: 'contents' },
   template: `
     <div
-      class="absolute top-[calc(var(--spacing-header)+0.25rem)] left-0 w-[240px] animate-santa-fly opacity-0 sm:w-[380px]"
+      class="absolute top-[calc(var(--spacing-header)+1.75rem)] left-0 w-[320px] animate-santa-fly opacity-0 sm:w-[380px]"
       [style.animation-delay.s]="santa.START"
       [style.animation-duration.s]="santa.CYCLE"
     >
@@ -25,7 +25,7 @@ import { SANTA, SANTA_GIFTS } from '../../config/santaFlight'
     </div>
     @for (g of gifts; track g.left) {
       <span
-        [class]="'absolute top-[calc(var(--spacing-header)+1.5rem)] animate-gift-drop opacity-0 sm:top-[calc(var(--spacing-header)+2.5rem)] ' + (g.mobile ? '' : 'max-sm:hidden')"
+        [class]="'absolute top-[calc(var(--spacing-header)+5rem)] animate-gift-drop opacity-0 sm:top-[calc(var(--spacing-header)+6.25rem)] ' + (g.mobile ? '' : 'max-sm:hidden')"
         [style.left.%]="g.left"
         [style.animation-delay.s]="g.delay"
         [style.animation-duration.s]="santa.CYCLE"

@@ -24,6 +24,8 @@ export function useAgentSection(agent: () => PanelAgent | null) {
   const lastRun = signal<AgentRunView | null>(null)
   const quotaExhausted = signal(false)
   const state = signal<{ status: 'idle' | 'sending' | 'ok' | 'error'; message: string }>({ status: 'idle', message: '' })
+  /** Ventana emergente de un pedido: se abre al enviarlo y muestra el avance y luego el resultado. */
+  const popup = signal(false)
 
   const fields = computed(() => agent()?.form ?? [])
   const code = computed(() => agent()?.code ?? null)
@@ -37,6 +39,7 @@ export function useAgentSection(agent: () => PanelAgent | null) {
     advanced.set(!(current.form ?? []).length)
     lastRun.set(null)
     selectedId.set(null)
+    popup.set(false)
     state.set({ status: 'idle', message: '' })
   })
 
@@ -86,6 +89,7 @@ export function useAgentSection(agent: () => PanelAgent | null) {
     }
     quotaExhausted.set(false)
     state.set({ status: 'sending', message: '' })
+    popup.set(true)
     try {
       const result = await runAgent(slug, prepared.body)
       lastRun.set(result)
@@ -139,6 +143,8 @@ export function useAgentSection(agent: () => PanelAgent | null) {
     approve,
     approving: approving.asReadonly(),
     approveError: approveError.asReadonly(),
+    popup: popup.asReadonly(),
+    closePopup: () => popup.set(false),
   }
 }
 

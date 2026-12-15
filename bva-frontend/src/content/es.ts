@@ -1026,6 +1026,19 @@ export const seo = {
     'Diseño de páginas web, automatización y agentes de inteligencia artificial para pymes de Costa Rica. Pago mensual en colones, SINPE Móvil y respuesta en 1 día hábil.',
 }
 
+/** Botón de accesibilidad (abajo a la derecha, en todo el sitio). */
+export const accessibility = {
+  open: 'Opciones de accesibilidad',
+  title: 'Accesibilidad',
+  text: 'Tamaño del texto',
+  sizes: ['Normal', 'Grande', 'Muy grande'],
+  contrast: 'Alto contraste',
+  motion: 'Reducir movimiento',
+  links: 'Subrayar enlaces',
+  reset: 'Restablecer',
+  close: 'Cerrar',
+}
+
 /** Encabezado, menú, pie de página y botón de WhatsApp. */
 export const layout = {
   skipToContent: 'Saltar al contenido',
@@ -1220,6 +1233,8 @@ const owner = `${LEGAL.brand} (${LEGAL.company}, cédula ${LEGAL.idNumber}, con 
 /** Decoración de temporada de las páginas públicas (web de BVA y páginas de las empresas). */
 export const decor = {
   legend: 'Decoración de temporada',
+  /** Letrero que lleva el trineo de Santa en Navidad. */
+  santaBanner: 'Promoción navideña',
   modes: {
     off: 'Sin decoración',
     auto: 'Según el calendario',
@@ -5795,9 +5810,39 @@ export const agentSections = {
   missingAction: (module: string) => `Para usar el resultado (guardar o enviar) necesita el módulo de ${module}.`,
   askModule: 'Ver módulos',
   dataTitle: 'Sus datos que usa este agente',
-  dataEmpty: 'Todavía no hay datos aquí. El agente trabaja con lo que usted registre.',
+  dataEmpty: 'Todavía no hay datos.',
   dataError: 'No pudimos cargar estos datos.',
   openModule: 'Abrir el módulo',
+  views: {
+    agenda: {
+      title: 'Agenda de la semana',
+      summary: (total: number) => (total === 1 ? '1 cita' : `${total} citas`),
+      noPhone: (n: number) => (n === 1 ? '1 sin teléfono' : `${n} sin teléfono`),
+      awaiting: (n: number) => (n === 1 ? '1 por aprobar' : `${n} por aprobar`),
+      today: 'Hoy',
+      free: 'Libre',
+      noPhoneTag: 'Sin teléfono',
+      awaitingTag: 'Por aprobar',
+    },
+    aging: {
+      title: 'Lo que le deben',
+      total: 'Vencido',
+      days: (n: number) => (n === 1 ? '1 día' : `${n} días`),
+      tones: { soft: 'Recordatorio amable', firm: 'Mensaje firme', formal: 'Aviso formal' } as Record<string, string>,
+      empty: 'Nadie le debe con atraso.',
+    },
+    stock: {
+      title: 'Existencias',
+      units: (n: number) => (n === 1 ? '1 unidad' : `${n} unidades`),
+      out: 'Agotado',
+      empty: 'Ningún producto está por agotarse.',
+    },
+  },
+  popup: {
+    title: (name: string) => `Pedido a ${name}`,
+    working: 'Trabajando con los datos de su empresa…',
+    close: 'Cerrar',
+  },
   runTitle: 'Ponerlo a trabajar',
   notConfigured: 'La IA todavía no está configurada en el servidor de BVA. Escríbanos por Soporte.',
   cannotRun: 'Su rol puede ver esta sección, pero no ejecutar este agente.',
@@ -5839,26 +5884,26 @@ export const agentSections = {
   },
   rag: {
     title: 'Respuestas automáticas por WhatsApp',
-    text: 'Con su número de WhatsApp conectado, este agente responde solo las preguntas de sus clientes con los precios y datos de su catálogo. Lo que no sabe lo deja para una persona.',
+    text: 'Responde solo en su WhatsApp con los precios de su catálogo. Lo que no sabe lo pasa a una persona.',
     open: 'Ver WhatsApp',
   },
   auto: {
     title: 'Trabajo automático',
-    on: 'Encendido: trabaja solo en su horario, sin que nadie lo apriete.',
-    off: 'Apagado: solo trabaja cuando alguien lo pone a trabajar.',
+    on: 'Encendido',
+    off: 'Apagado',
     turnOn: 'Encender',
     turnOff: 'Apagar',
     saving: 'Guardando…',
     when: 'Horario',
     next: 'Próximo turno',
     last: 'Último turno',
-    never: 'Todavía no le ha tocado trabajar solo.',
+    never: 'Aún no',
     seeResult: 'Ver el resultado',
     manageOnly: 'Solo una persona dueña o administradora puede encenderlo o apagarlo.',
     failed: 'No se pudo guardar el cambio.',
     whatsappTitle: 'Enviar por WhatsApp sin revisión',
-    whatsappOn: 'Encendido: envía los mensajes solo a los clientes que ya le escribieron a su número. A los demás los deja listos aquí.',
-    whatsappOff: 'Apagado: deja los mensajes listos aquí para que una persona los envíe.',
+    whatsappOn: 'Encendido: les escribe solo a quienes ya le escribieron a su número.',
+    whatsappOff: 'Apagado: los mensajes quedan aquí para que usted los envíe.',
     whatsappWarn: 'Los mensajes salen a sus clientes sin que nadie los lea antes. Enciéndalo solo si confía en el resultado.',
     statuses: { ok: 'Listo', revisar: 'Para revisar', error: 'No terminó', skipped: 'No trabajó' } as Record<string, string>,
     manual: 'Este agente trabaja cuando usted se lo pide.',
@@ -5871,7 +5916,6 @@ export const agentSections = {
   },
   results: {
     title: 'Resultado de este mes',
-    lead: 'Lo que logró el agente desde el día 1, contado con los datos de su empresa.',
     metrics: {
       recovered: 'Recuperado',
       paid: 'Cuentas pagadas',
@@ -5954,7 +5998,6 @@ export const agentSections = {
   },
   manual: {
     title: 'Pedir algo especial',
-    lead: 'El agente ya trabaja solo. Úselo aquí solo si necesita algo puntual, fuera de su horario.',
     open: 'Mostrar',
   },
   activity: {

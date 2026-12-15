@@ -19,6 +19,8 @@ export type AgentPreview = {
   module: string
   /** Pestaña del panel donde se administran. */
   tab: string
+  /** Cómo se ve: la agenda de la semana, la antigüedad de las deudas, las existencias o una lista corta. */
+  view?: 'agenda' | 'aging' | 'stock'
 }
 
 const catalog: AgentPreview[] = [
@@ -29,14 +31,14 @@ const catalog: AgentPreview[] = [
 export const AGENT_PREVIEWS: Readonly<Record<AgentSectionCode, readonly AgentPreview[]>> = Object.freeze({
   atencion: catalog,
   rag: catalog,
-  citas: [{ resource: appointments, query: 'limit=6', title: 'Citas de los próximos 7 días', module: 'appointments', tab: 'agenda' }],
+  citas: [{ resource: appointments, query: 'limit=100', title: 'Agenda de la semana', module: 'appointments', tab: 'agenda', view: 'agenda' }],
   reservas: [
     { resource: properties, query: 'limit=6', title: 'Sus propiedades', module: 'tourism', tab: 'reservas' },
     { resource: bookings, query: 'limit=6', title: 'Últimas reservas', module: 'tourism', tab: 'reservas' },
   ],
   ventas: [{ resource: leads, query: 'limit=6', title: 'Sus prospectos', module: 'crm', tab: 'clientes' }],
-  cobros: [{ resource: receivables, query: 'status=overdue&limit=6', title: 'Cuentas vencidas', module: 'commerce', tab: 'cobros' }],
-  inventario: [{ resource: products, query: 'status=low&limit=6', title: 'Productos con pocas existencias', module: 'commerce', tab: 'ventas' }],
+  cobros: [{ resource: receivables, query: 'status=overdue&limit=20', title: 'Lo que le deben', module: 'commerce', tab: 'cobros', view: 'aging' }],
+  inventario: [{ resource: products, query: 'status=low&limit=12', title: 'Existencias por agotarse', module: 'commerce', tab: 'ventas', view: 'stock' }],
   logistica: [{ resource: dispatches, query: 'limit=6', title: 'Despachos', module: 'commerce', tab: 'logistica' }],
   facturas: [],
   contable: [{ resource: orders, query: 'limit=6', title: 'Últimos pedidos', module: 'commerce', tab: 'ventas' }],

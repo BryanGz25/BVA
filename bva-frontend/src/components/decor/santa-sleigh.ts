@@ -1,13 +1,20 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core'
 import { SPARKLE_PATH } from './decorPaths'
 import { Reindeer } from './reindeer'
+import { decor } from '../../content/es'
 
 /**
  * Doce renos: seis parejas en fila, cada pareja un poco más alta que la anterior, como tirando
  * hacia arriba. La fila de atrás va corrida y más oscura para dar profundidad. Las parejas
- * alternan el paso del galope.
+ * alternan el paso del galope y el salto del cuerpo corre en ola de la primera a la última.
  */
-const PAIRS = [0, 1, 2, 3, 4, 5].map((i) => ({ x: 140 + i * 62, y: 28 - i * 2.6, phase: i % 2 ? '-0.22s' : '0s', front: i % 2 ? '0s' : '-0.22s' }))
+const PAIRS = [0, 1, 2, 3, 4, 5].map((i) => ({
+  x: 140 + i * 62,
+  y: 28 - i * 2.6,
+  phase: i % 2 ? '-0.22s' : '0s',
+  front: i % 2 ? '0s' : '-0.22s',
+  bound: `-${(i * 0.075).toFixed(3)}s`,
+}))
 const FRONT_ROW = PAIRS.map((p) => ({ ...p, at: `translate(${p.x} ${p.y.toFixed(1)})` }))
 const BACK_ROW = PAIRS.map((p) => ({ ...p, at: `translate(${p.x + 10} ${(p.y - 7).toFixed(1)})`, phase: p.front, front: p.phase }))
 /** Riendas de la mano de Santa al arnés de cada reno (con una leve caída entre uno y otro). */
@@ -28,14 +35,18 @@ const TRAIL = [
   { at: 'translate(-32 68) scale(0.9)', delay: '-1s' },
   { at: 'translate(-44 58) scale(0.6)', delay: '-0.8s' },
 ]
-/** Santa en su trineo con el saco de regalos y sus doce renos al galope (dibujo propio, en SVG). */
+/**
+ * Santa en su trineo con el saco de regalos y sus doce renos al galope (dibujo propio, en SVG). Sobre
+ * los renos ondea el letrero de la promoción, atado al trineo y al reno de adelante: no alarga el
+ * trineo, así los regalos siguen cayendo a tiempo (config/santaFlight.ts).
+ */
 @Component({
   selector: 'bva-santa-sleigh',
   imports: [Reindeer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
-    <svg viewBox="-52 0 584 100" class="block h-auto w-full overflow-visible drop-shadow-[0_6px_6px_rgb(0_0_0/0.35)]">
+    <svg viewBox="-52 -46 584 146" class="block h-auto w-full overflow-visible drop-shadow-[0_6px_6px_rgb(0_0_0/0.35)]">
       <defs>
         <linearGradient id="santa-red" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="#EF3B44" />
@@ -57,14 +68,21 @@ const TRAIL = [
       @for (s of trail; track s.at) {
         <path [attr.transform]="s.at" [attr.d]="sparkle" fill="#FFF4C2" class="animate-decor-twinkle motion-reduce:animate-none" [style.animation-delay]="s.delay" />
       }
+      <!-- Letrero de la promoción, con sus dos cuerdas. -->
+      <path d="M118 36Q150 8 184 -14M505 18Q484 -2 444 -14" stroke="#E7B422" stroke-width="1.2" fill="none" />
+      <g class="animate-banner-wave origin-left [transform-box:fill-box] motion-reduce:animate-none">
+        <path d="M174 -42H444V-12H174L186 -27Z" fill="#C81E28" stroke="#F6C445" stroke-width="1.6" stroke-linejoin="round" />
+        <path d="M190 -38H440" stroke="#FFFFFF" stroke-opacity="0.25" stroke-width="2" />
+        <text x="315" y="-26.5" text-anchor="middle" dominant-baseline="middle" class="font-display" font-size="17" font-weight="700" fill="#FFFFFF" letter-spacing="0.4">{{ banner }}</text>
+      </g>
       <!-- Fila de atrás (más oscura y un poco más alta), sus riendas y luego la fila de adelante. -->
       @for (r of backRow; track r.at) {
-        <g bva-reindeer [attr.transform]="r.at" [hind]="r.phase" [fore]="r.front" class="brightness-[0.78] saturate-[0.9]"></g>
+        <g bva-reindeer [attr.transform]="r.at" [hind]="r.phase" [fore]="r.front" [bound]="r.bound" class="brightness-[0.78] saturate-[0.9]"></g>
       }
       <path [attr.d]="backReins" stroke="#D9A92E" stroke-width="0.9" stroke-opacity="0.8" fill="none" />
       <path [attr.d]="frontReins" stroke="#F6C445" stroke-width="1.2" fill="none" />
       @for (r of frontRow; track r.at) {
-        <g bva-reindeer [attr.transform]="r.at" [hind]="r.phase" [fore]="r.front"></g>
+        <g bva-reindeer [attr.transform]="r.at" [hind]="r.phase" [fore]="r.front" [bound]="r.bound"></g>
       }
       <!-- Saco de regalos detrás de Santa. -->
       <path d="M18 50C11 32 22 18 36 20C47 21 51 34 46 50Z" fill="#7A4E2D" />
@@ -104,4 +122,5 @@ export class SantaSleigh {
   protected readonly backReins = reins(BACK_ROW.map((r) => ({ x: r.x + 10, y: r.y - 7 })))
   protected readonly trail = TRAIL
   protected readonly sparkle = SPARKLE_PATH
+  protected readonly banner = decor.santaBanner
 }

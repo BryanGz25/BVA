@@ -5,6 +5,7 @@ import { SiteFooter } from './site-footer'
 import { ErrorScreen } from './error-screen'
 import { CookieNotice } from './cookie-notice'
 import { WhatsappButton } from '../contact/whatsapp-button'
+import { AccessibilityButton } from './accessibility-button'
 import { SiteBackground } from '../three/site-background'
 import { useHashScroll } from '../../hooks/useHashScroll'
 import { useLocation } from '../../hooks/useRouter'
@@ -25,7 +26,7 @@ import { useSiteDecor } from '../../hooks/useSiteDecor'
  */
 @Component({
   selector: 'bva-public-layout',
-  imports: [RouterOutlet, SiteHeader, SiteFooter, ErrorScreen, CookieNotice, WhatsappButton, SiteBackground, PageLoader, Skeleton, SeasonalDecor],
+  imports: [RouterOutlet, SiteHeader, SiteFooter, ErrorScreen, CookieNotice, WhatsappButton, AccessibilityButton, SiteBackground, PageLoader, Skeleton, SeasonalDecor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex min-h-screen flex-col' },
   template: `
@@ -59,6 +60,7 @@ import { useSiteDecor } from '../../hooks/useSiteDecor'
       }
     }
     <bva-whatsapp-button />
+    <bva-accessibility-button />
     <bva-cookie-notice />
   `,
 })

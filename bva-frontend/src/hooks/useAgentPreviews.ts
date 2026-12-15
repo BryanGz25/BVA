@@ -6,7 +6,7 @@ import type { AgentSectionCode } from '../utils/tenantPanel'
 
 export type PreviewState = { preview: AgentPreview; rows: CrmRow[]; status: 'loading' | 'ok' | 'error' }
 
-/** Cuántas filas muestra cada lista: es un vistazo, el detalle está en el módulo. */
+/** Cuántas filas muestra cada lista corta: es un vistazo, el detalle está en el módulo. Las vistas (agenda, deudas, existencias) usan todas. */
 const ROWS = 6
 
 /**
@@ -25,7 +25,7 @@ export function useAgentPreviews(code: () => AgentSectionCode | null, modules: (
     onCleanup(() => controller.abort())
     previews.forEach((preview, index) => {
       crmGet<CrmPage>(`${preview.resource.path}?${preview.query}`, controller.signal)
-        .then((page) => !controller.signal.aborted && update(index, { rows: (page.items ?? []).slice(0, ROWS), status: 'ok' }))
+        .then((page) => !controller.signal.aborted && update(index, { rows: preview.view ? (page.items ?? []) : (page.items ?? []).slice(0, ROWS), status: 'ok' }))
         .catch(() => !controller.signal.aborted && update(index, { rows: [], status: 'error' }))
     })
   })

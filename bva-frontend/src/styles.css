@@ -82,7 +82,12 @@
    */
   --animate-santa-fly: santa-fly 45s linear infinite both;
   --animate-santa-bob: santa-bob 1.4s ease-in-out infinite alternate;
-  --animate-santa-gallop: santa-gallop 0.45s ease-in-out infinite alternate;
+  --animate-santa-gallop: santa-gallop 0.45s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+  /* El cuerpo de cada reno sube y baja con el paso, y la cabeza cabecea al doble de lento. */
+  --animate-reindeer-bound: reindeer-bound 0.45s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+  --animate-reindeer-nod: reindeer-nod 0.9s ease-in-out infinite alternate;
+  /* El letrero de la promoción ondea con el viento. */
+  --animate-banner-wave: banner-wave 1.3s ease-in-out infinite alternate;
   --animate-gift-drop: gift-drop 45s linear infinite both;
 
   /* El 20 % del ciclo (9 s) cruza de izquierda a derecha subiendo un poco; el resto, fuera de la pantalla. */
@@ -124,10 +129,34 @@
   }
   @keyframes santa-gallop {
     from {
-      transform: rotate(-22deg);
+      transform: rotate(-26deg);
     }
     to {
-      transform: rotate(18deg);
+      transform: rotate(22deg);
+    }
+  }
+  @keyframes reindeer-bound {
+    from {
+      transform: translateY(1.5px) rotate(2deg);
+    }
+    to {
+      transform: translateY(-3px) rotate(-3deg);
+    }
+  }
+  @keyframes reindeer-nod {
+    from {
+      transform: rotate(-5deg);
+    }
+    to {
+      transform: rotate(6deg);
+    }
+  }
+  @keyframes banner-wave {
+    from {
+      transform: skewY(-1.5deg) translateY(0);
+    }
+    to {
+      transform: skewY(1.5deg) translateY(-2px);
     }
   }
   /* El regalo sale del trineo, sigue un poco hacia adelante, gira y cae hasta el suelo (~5 s). */
@@ -503,6 +532,49 @@
   [data-panel-theme='dark'] *,
   .bg-ink * {
     scrollbar-color: rgba(244, 244, 245, 0.22) transparent;
+  }
+
+  /* Paneles (empresa y administración): la barra de la página sigue el tema del panel, sin el canal
+     blanco sobre el fondo oscuro. */
+  html:has([data-panel-theme]) {
+    scrollbar-color: #a1a1aa #f4f4f5;
+  }
+  html:has([data-panel-theme='dark']) {
+    color-scheme: dark;
+    scrollbar-color: #3f3f46 #0a0a0b;
+  }
+
+  /* Botón de accesibilidad (context/accessibility.ts): cada opción es un atributo en <html>. */
+  html[data-a11y-text='1'] {
+    font-size: 112.5%;
+  }
+  html[data-a11y-text='2'] {
+    font-size: 125%;
+  }
+  html[data-a11y-links] a {
+    text-decoration-line: underline;
+    text-underline-offset: 0.2em;
+  }
+  html[data-a11y-contrast] {
+    --color-muted: #27272a;
+    --color-muted-on-dark: #e4e4e7;
+    --color-line: #71717a;
+    --panel-dim: #27272a;
+    --panel-edge: #71717a;
+  }
+  html[data-a11y-contrast] [data-panel-theme='dark'] {
+    --panel-dim: #e4e4e7;
+    --panel-edge: #a1a1aa;
+  }
+  html[data-a11y-motion] {
+    scroll-behavior: auto;
+  }
+  html[data-a11y-motion] *,
+  html[data-a11y-motion] *::before,
+  html[data-a11y-motion] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 
   body {
