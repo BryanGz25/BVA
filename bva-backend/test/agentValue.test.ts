@@ -51,14 +51,18 @@ async function userCookie(tenant: string, role: 'owner' | 'admin' | 'agent' | 'v
   }
 }
 
-async function adminCookie() {
-  const admin = await m.SuperAdmin.createAdmin({ email: 'lectura@bva.cr', fullName: 'Lectura', password: 'ClaveSegura2026', adminRole: 'readonly' }, { rounds: 4 })
+async function adminCookie(adminRole: 'readonly' | 'support' = 'readonly') {
+  const admin = await m.SuperAdmin.createAdmin({ email: `${adminRole}@bva.cr`, fullName: adminRole, password: 'ClaveSegura2026', adminRole }, { rounds: 4 })
   const session = await m.Session.start({ kind: 'super_admin', subjectId: String(admin.id), tenantId: null, ip: '127.0.0.1', userAgent: 'test' })
   return `${config.session.cookieName}=${signSessionToken({ subjectId: String(admin.id), sessionId: session.id, kind: 'super_admin', tenantId: null, role: 'super_admin' }, session.expiresAt, config.jwt)}`
 }
 
-async function get(path: string, headers: Record<string, string>) {
-  const response = await fetch(`${url}${path}`, { headers: { origin: config.corsOrigins[0]!, ...headers } })
+async function get(path: string, headers: Record<string, string>, init: { method?: string; body?: unknown } = {}) {
+  const response = await fetch(`${url}${path}`, {
+    method: init.method ?? 'GET',
+    headers: { origin: config.corsOrigins[0]!, ...(init.body === undefined ? {} : { 'content-type': 'application/json' }), ...headers },
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+  })
   const text = await response.text()
   return { status: response.status, text, body: (text ? JSON.parse(text) : null) as any }
 }
@@ -94,6 +98,7 @@ before(async () => {
   for (const role of ['owner', 'admin', 'agent', 'viewer'] as const) auth[role] = (await userCookie('clinica', role)).cookie
   auth.otra = (await userCookie('otra', 'owner')).cookie
   auth.super = await adminCookie()
+  auth.support = await adminCookie('support')
   const owner = await m.User.findOne({ where: { email: 'owner@clinica.cr' } })
   const generated = generateAgentToken()
   token = generated.token
@@ -406,4 +411,39 @@ test('/admin: valor, fiabilidad, costo de IA y margen; sin BVA ni pruebas por de
   assert.ok(idle.includes(`${ids.clinica}:rrhh`))
   assert.ok(!idle.includes(`${ids.clinica}:atencion`))
   assert.ok(!idle.some((i) => i.startsWith(`${ids.bva}:`)), 'BVA excluida')
+})
+
+test('/admin: el equipo con permiso marca una empresa de prueba (y sale de las cifras por defecto)', async () => {
+  const path = `/api/admin/tenants/${ids.otra}`
+  assert.equal((await get(path, { cookie: auth.super! }, { method: 'PATCH', body: { isTest: true } })).status, 403, 'solo lectura no cambia nada')
+  const marked = await get(path, { cookie: auth.support! }, { method: 'PATCH', body: { isTest: true } })
+  assert.equal(marked.status, 200)
+  assert.equal(marked.body.tenant.isTest, true)
+  const view = await platformAgentValue('2026-12', { excludePlatform: true, excludeTest: true }, NOW)
+  assert.ok(!view.rows.some((r) => r.tenantId === ids.otra))
+  assert.equal((await get(path, { cookie: auth.support! }, { method: 'PATCH', body: { isTest: 'si' } })).status, 400)
+  await get(path, { cookie: auth.support! }, { method: 'PATCH', body: { isTest: false } })
+})
+
+test('sin N+1: las mismas consultas con 1 empresa que con 3 de la misma zona', async (t) => {
+  const { current } = periodsFor('2026-12', tz, NOW)
+  let queries = 0
+  // `options.logging` existe en tiempo de ejecución aunque los tipos de Sequelize no lo publiquen.
+  const options = (db as unknown as { options: { logging: unknown } }).options
+  const count = async (refs: ReturnType<typeof ref>[]) => {
+    queries = 0
+    options.logging = () => { queries++ }
+    try {
+      await valueFor(refs, current.start, current.end)
+    } finally {
+      options.logging = false
+    }
+    return queries
+  }
+  await count([ref('clinica')]) // calienta el catálogo de agentes (una vez por proceso)
+  const one = await count([ref('clinica')])
+  const three = await count([ref('clinica'), ref('otra'), ref('demo')])
+  assert.equal(three, one)
+  assert.ok(one <= 17, `consultas por grupo: ${one}`)
+  t.diagnostic(`consultas por grupo de empresas y periodo: ${one}`)
 })
