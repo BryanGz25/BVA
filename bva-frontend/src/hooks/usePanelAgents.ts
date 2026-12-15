@@ -4,6 +4,7 @@ import { useSearchParams } from './useRouter'
 import {
   fetchAgentRuns,
   fetchAgents,
+  fetchCatalogStatus,
   runAgent,
   type AgentRunView,
   type PanelAgent,
@@ -21,6 +22,8 @@ export function usePanelAgents() {
   const agents = signal<PanelAgent[]>([])
   const quotaExhausted = signal(false)
   const configured = signal(false)
+  /** Sin productos ni servicios activos (null: no se sabe, p. ej. un servidor viejo). */
+  const catalogEmpty = signal<boolean | null>(null)
   const runs = signal<AgentRunView[]>([])
   const loading = signal(true)
   const error = signal(false)
@@ -41,8 +44,10 @@ export function usePanelAgents() {
     onCleanup(() => controller.abort())
     loading.set(true)
     error.set(false)
-    Promise.all([fetchAgents(controller.signal), fetchAgentRuns(controller.signal)])
-      .then(([catalog, list]) => {
+    // El estado del catálogo es un aviso: si falla, el resto carga igual.
+    Promise.all([fetchAgents(controller.signal), fetchAgentRuns(controller.signal), fetchCatalogStatus(controller.signal).catch(() => null)])
+      .then(([catalog, list, status]) => {
+        catalogEmpty.set(status ? status.empty : null)
         // Primero los que tiene la empresa: es lo que más le interesa ver.
         agents.set([...catalog.agents].sort((a, b) => Number(b.licensed) - Number(a.licensed)))
         configured.set(catalog.configured)
@@ -151,6 +156,8 @@ export function usePanelAgents() {
     agents: agents.asReadonly(),
     licensed: computed(() => agents().filter((x) => x.licensed)),
     configured: configured.asReadonly(),
+    /** Sin catálogo y con algún agente con licencia que lo usa: el panel lo avisa. */
+    catalogWarning: computed(() => catalogEmpty() === true && agents().some((x) => x.licensed && CATALOG_AGENTS.includes(x.code))),
     runs: runs.asReadonly(),
     loading: loading.asReadonly(),
     error: error.asReadonly(),
@@ -171,6 +178,9 @@ export function usePanelAgents() {
     approveError: approveError.asReadonly(),
   }
 }
+
+/** Agentes que responden con el catálogo (como en el backend). */
+const CATALOG_AGENTS = ['atencion', 'rag', 'ventas', 'redes', 'multimedia']
 
 export type PanelAgentsState = ReturnType<typeof usePanelAgents>
 

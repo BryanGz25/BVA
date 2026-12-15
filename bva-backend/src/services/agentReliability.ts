@@ -7,7 +7,7 @@ import { VERIFICATION_PREFIX } from '../models/agents.js'
  * pide por diseño (aprobación) de la que queda porque el motor no logró verificar el resultado.
  */
 export type Reliability = { total: number; ok: number; approval: number; verification: number; error: number }
-export type AgentReliability = Reliability & { code: string }
+export type AgentReliability = Reliability & { code: string; name: string }
 
 const empty = (): Reliability => ({ total: 0, ok: 0, approval: 0, verification: 0, error: 0 })
 const num = (value: unknown) => Number(value ?? 0) || 0
@@ -52,13 +52,14 @@ export async function reliabilityByAgent(where: WhereOptions): Promise<{ total: 
     byId.set(id, counts)
   }
   const agents = byId.size
-    ? new Map((await Agent.findAll({ where: { id: { [Op.in]: [...byId.keys()] } }, attributes: ['id', 'code'] })).map((a) => [String(a.id), a.code]))
-    : new Map<string, string>()
+    ? new Map((await Agent.findAll({ where: { id: { [Op.in]: [...byId.keys()] } }, attributes: ['id', 'code', 'name'] })).map((a) => [String(a.id), a]))
+    : new Map<string, Agent>()
   const total = empty()
   const byAgent: AgentReliability[] = []
   for (const [id, counts] of byId) {
     for (const key of Object.keys(total) as Array<keyof Reliability>) total[key] += counts[key]
-    byAgent.push({ code: agents.get(id) ?? id, ...counts })
+    const agent = agents.get(id)
+    byAgent.push({ code: agent?.code ?? id, name: agent?.name ?? id, ...counts })
   }
   byAgent.sort((a, b) => b.total - a.total || a.code.localeCompare(b.code))
   return { total, byAgent }

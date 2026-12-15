@@ -1,11 +1,14 @@
 import { computed, signal } from '@angular/core'
 import { useAction, useResource, type ActionState } from './useResource'
 import { fetchFinance, fetchSystem, sendSmtpTest } from '../services/adminOpsService'
-import { fetchMetrics } from '../services/adminInsightsService'
+import { fetchCatalogAlerts, fetchMetrics } from '../services/adminInsightsService'
 import { adminLive } from '../content/es'
 
 /** Métricas del negocio para el inicio del panel de BVA. Se llama en un contexto de inyección. */
 export const useAdminMetrics = () => useResource(fetchMetrics)
+
+/** Empresas que trabajan con el catálogo vacío. */
+export const useCatalogAlerts = () => useResource(fetchCatalogAlerts)
 
 /** Finanzas: MRR, bajas y cuentas por cobrar, con la moneda elegida (CRC primero). */
 export function useAdminFinance() {

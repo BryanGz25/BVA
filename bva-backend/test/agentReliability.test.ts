@@ -74,8 +74,8 @@ test('las filas viejas sin review_kind se deducen por el motivo; ok y error no l
 test('el conteo separa ok, aprobación, verificación fallida y error, por agente y sin mezclar empresas', async () => {
   const { total, byAgent } = await reliabilityByAgent({ tenantId: tenantA })
   assert.deepEqual(total, { total: 7, ok: 2, approval: 2, verification: 2, error: 1 })
-  assert.deepEqual(byAgent.find((a) => a.code === 'rag'), { code: 'rag', total: 4, ok: 1, approval: 0, verification: 2, error: 1 })
-  assert.deepEqual(byAgent.find((a) => a.code === 'redes'), { code: 'redes', total: 3, ok: 1, approval: 2, verification: 0, error: 0 })
+  assert.deepEqual(byAgent.find((a) => a.code === 'rag'), { code: 'rag', name: (await m.Agent.findOne({ where: { code: 'rag' } }))!.name, total: 4, ok: 1, approval: 0, verification: 2, error: 1 })
+  assert.deepEqual(byAgent.find((a) => a.code === 'redes'), { code: 'redes', name: (await m.Agent.findOne({ where: { code: 'redes' } }))!.name, total: 3, ok: 1, approval: 2, verification: 0, error: 0 })
 
   const all = await reliabilityByAgent({})
   assert.deepEqual(all.total, { total: 9, ok: 2, approval: 2, verification: 3, error: 2 })

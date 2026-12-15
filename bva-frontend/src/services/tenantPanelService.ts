@@ -121,6 +121,11 @@ export type AgentRunView = {
 export const fetchAgents = (signal?: AbortSignal) =>
   getJson<{ agents: PanelAgent[]; configured: boolean }>(`${API_URL}/agents`, { ...withCookie, signal })
 
+/** Productos y servicios activos; `empty` sin ninguno (en BVA cuentan también los agentes que vende). */
+export type CatalogStatus = { services: number; products: number; agents?: number; empty: boolean }
+
+export const fetchCatalogStatus = (signal?: AbortSignal) => getJson<CatalogStatus>(`${API_URL}/agents/catalog-status`, { ...withCookie, signal })
+
 export const fetchAgentRuns = async (signal?: AbortSignal) =>
   (await getJson<{ runs: AgentRunView[] }>(`${API_URL}/agent-runs?limit=20`, { ...withCookie, signal })).runs
 
