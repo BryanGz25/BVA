@@ -1,6 +1,7 @@
 import { AgentInputError, runAgent, type AgentDefinition } from 'bva-agents'
 import { config } from '../config/env.js'
-import { AgentRun, type Agent, type Tenant } from '../models/index.js'
+import { AgentRun, TenantModule, type Agent, type Tenant } from '../models/index.js'
+import { agendaReady } from './availability.js'
 import type { Id } from '../models/shared.js'
 import { HttpError } from '../utils/httpError.js'
 import { logger } from '../utils/logger.js'
@@ -47,6 +48,8 @@ export async function executeAgent({ tenant, agent, catalogEntry, body, platform
       timezone: tenant.timezone,
       now,
       data: createAgentDataPort(tenant.id, { platform, timezone: tenant.timezone }),
+      // La agenda (disponibilidad) solo con el módulo de citas y el horario configurado.
+      capabilities: { agenda: await agendaReady(tenant.id, await TenantModule.enabledKeys(tenant.id)) },
     },
     llm,
     { deadlineMs: config.agents.runDeadlineMs },

@@ -1,7 +1,7 @@
 import { callWith, duplicates, listOf, mentionsTime, unknownIds } from '../core/checks.js'
 import { asObject, clip, dateOrDefault, oneOf, s } from '../core/schema.js'
 import type { AgentDefinition, AppointmentDetail } from '../core/types.js'
-import { citasDelDia } from './tools.js'
+import { citasDelDia, disponibilidad } from './tools.js'
 
 const CHANNELS = ['whatsapp', 'correo'] as const
 
@@ -34,8 +34,9 @@ export const citas: AgentDefinition = {
     'Tu tarea: consultar citas_del_dia con la fecha de la entrada y preparar un mensaje de confirmación por cada cita en estado scheduled.',
     'Cada mensaje: saludo con el nombre, servicio, día y la hora de horaLocal (hora de la empresa; startsAt está en UTC, no lo uses para la hora), profesional si lo hay, y pedir que responda SÍ para confirmar o escriba para reprogramar. Máximo 3 líneas.',
     'Las citas scheduled sin teléfono van en sinContacto. Las canceladas, confirmadas o completadas no llevan mensaje.',
+    'Si tienes disponibilidad, consúltala como mucho una vez (el servicio más agendado de la fecha) y di en el resumen cuántos huecos libres quedan ese día. No la uses en los mensajes.',
   ].join('\n'),
-  tools: [citasDelDia],
+  tools: [citasDelDia, disponibilidad],
   requiredTools: ['citas_del_dia'],
   output: s.object({
     mensajes: s.array(s.object({ citaId: s.string(), cliente: s.string(), telefono: s.string(), mensaje: s.string() })),

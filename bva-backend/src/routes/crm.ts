@@ -1,4 +1,5 @@
 import { requireActiveSubscription } from '../middlewares/requireActiveSubscription.js'
+import { createClosure, deleteClosure, getBusinessHours, setBusinessHours } from '../controllers/businessHoursController.js'
 import { addStop, listStops, reorderStops, setStopStatus } from '../controllers/logisticsStopsController.js'
 import { Router, type RequestHandler } from 'express'
 import { createService, createStaff, listServices, listStaff, updateService, updateStaff } from '../controllers/agendaCatalogController.js'
@@ -73,6 +74,10 @@ crmRouter.patch('/agenda/services/:id', agenda, manage, requireActiveSubscriptio
 crmRouter.get('/agenda/staff', agenda, read, listStaff)
 crmRouter.post('/agenda/staff', agenda, manage, requireActiveSubscription, validateBody(agendaV.newStaffSchema), createStaff)
 crmRouter.patch('/agenda/staff/:id', agenda, manage, requireActiveSubscription, validateBody(agendaV.staffChangesSchema), updateStaff)
+crmRouter.get('/agenda/hours', agenda, read, getBusinessHours)
+crmRouter.put('/agenda/hours', agenda, manage, requireActiveSubscription, validateBody(agendaV.hoursSchema), setBusinessHours)
+crmRouter.post('/agenda/closures', agenda, manage, requireActiveSubscription, validateBody(agendaV.closureSchema, agendaV.closureOptions), createClosure)
+crmRouter.delete('/agenda/closures/:id', agenda, manage, requireActiveSubscription, deleteClosure)
 
 const tourism = requireModule('tourism')
 crmRouter.get('/tourism/properties', tourism, read, listProperties)

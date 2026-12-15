@@ -1,5 +1,5 @@
-import { AgentInputError, dateRange, integer, localClock, localRange, oneOf, optionalText, s, text } from '../core/schema.js'
-import type { AgentContext, CatalogItem, CustomerInfo, RunMemory, ToolDefinition } from '../core/types.js'
+import { AgentInputError, addLocalDays, dateRange, integer, isoDate, localClock, localDate, localRange, oneOf, optionalText, s, text, zonedMidnight } from '../core/schema.js'
+import type { AgentContext, AvailableSlot, Availability, CatalogItem, CustomerInfo, RunMemory, ToolDefinition } from '../core/types.js'
 import { CATALOG_EMPTY_NOTICE, CATALOG_NO_MATCH_NOTICE, catalogScore, catalogTerms } from '../core/catalogSearch.js'
 
 /**
@@ -96,6 +96,53 @@ export const citasDeCliente: ToolDefinition = {
   parameters: s.object({ dias: s.integer('Días hacia adelante (1 a 90)') }, ['dias']),
   execute: needsVerifiedContact,
 }
+
+/* ---------- Agenda: huecos libres (solo con módulo de citas y horario configurado) ---------- */
+
+/** Días que puede abarcar una consulta de disponibilidad. */
+export const MAX_AVAILABILITY_DAYS = 14
+
+/** Lo que entrega `disponibilidad` a la IA (todo en hora local de la empresa). */
+export type AvailabilityResult = Availability & { desde: string; hasta: string; aviso?: string }
+
+export const disponibilidad: ToolDefinition = {
+  name: 'disponibilidad',
+  requires: 'agenda',
+  description:
+    'Huecos libres para un servicio según el horario de atención, los días cerrados y las citas ya agendadas. Fechas y horas en hora local de la empresa. Ofrece solo estos huecos, con su fecha y hora exactas.',
+  parameters: s.object(
+    {
+      servicio: s.string('Nombre del servicio, como aparece en buscar_catalogo'),
+      desde: s.nullableString('Primer día AAAA-MM-DD (hora local) o null para hoy'),
+      hasta: s.nullableString(`Último día AAAA-MM-DD (máximo ${MAX_AVAILABILITY_DAYS} días) o null para una semana`),
+      profesional: s.nullableString('Nombre del profesional, o null para cualquiera'),
+    },
+    ['servicio', 'desde', 'hasta', 'profesional'],
+  ),
+  async execute(args, ctx): Promise<AvailabilityResult> {
+    const service = text(args.servicio, 'el servicio', { max: 120 })
+    const staff = optionalText(args.profesional, 'el profesional', { max: 150 })
+    const today = localDate(ctx.now, ctx.timezone)
+    const asked = args.desde === null || args.desde === undefined || args.desde === '' ? today : (isoDate(args.desde, 'desde'), String(args.desde))
+    // Un día pasado no tiene huecos: se empieza hoy.
+    const from = asked < today ? today : asked
+    const to = args.hasta === null || args.hasta === undefined || args.hasta === '' ? addLocalDays(from, 6) : (isoDate(args.hasta, 'hasta'), String(args.hasta))
+    if (to < from) throw new AgentInputError('hasta debe ser igual o posterior a desde')
+    if (to > addLocalDays(from, MAX_AVAILABILITY_DAYS - 1)) throw new AgentInputError(`Consulta como máximo ${MAX_AVAILABILITY_DAYS} días`)
+    const start = zonedMidnight(from, ctx.timezone)
+    const result = await ctx.data.availableSlots(service, start < ctx.now ? ctx.now : start, zonedMidnight(addLocalDays(to, 1), ctx.timezone), staff)
+    const aviso = result.servicio === null
+      ? 'No hay un servicio activo con ese nombre: búscalo con buscar_catalogo y usa su nombre exacto.'
+      : result.huecos.length === 0
+        ? 'No hay huecos libres en esas fechas: prueba otras fechas o di que una persona le ofrece opciones.'
+        : undefined
+    return { ...result, desde: from, hasta: to, ...(aviso ? { aviso } : {}) }
+  },
+}
+
+/** Huecos que devolvió `disponibilidad` en esta ejecución. */
+export const offeredSlots = (memory: RunMemory): AvailableSlot[] =>
+  memory.results<Partial<AvailabilityResult>>('disponibilidad').flatMap((r) => (Array.isArray(r?.huecos) ? r.huecos : []))
 
 /** Lo que entrega `buscar_catalogo` a la IA. */
 export type CatalogResult = { resultados: CatalogItem[]; coincidencias: boolean; catalogoVacio: boolean; aviso?: string }

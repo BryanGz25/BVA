@@ -7,6 +7,7 @@ import {
 import type { Id } from '../models/shared.js'
 import { getExchangeRate, getWeather } from './externalData.js'
 import { sellableAgentCodes } from './agentCatalog.js'
+import { availableSlots } from './availability.js'
 import { AgentProduct } from '../models/agentCommerce.js'
 import { config } from '../config/env.js'
 
@@ -142,6 +143,9 @@ export function createAgentDataPort(
       return [...(await find([], limit)), ...offers].slice(0, limit)
     },
 
+    availableSlots(serviceName, fromUtc, toUtc, staffName) {
+      return availableSlots(tenantId, timezone, serviceName, fromUtc, toUtc, staffName)
+    },
     async salesSummary(from, to) {
       const rows = await Order.findAll({
         where: { tenantId, createdAt: between(from, to) },

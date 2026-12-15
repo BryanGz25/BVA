@@ -36,6 +36,7 @@ const empty: AgentDataPort = {
   findCustomers: async () => [],
   customerAppointments: async () => [],
   searchCatalog: async () => [],
+  availableSlots: async () => ({ servicio: null, duracionMin: null, huecos: [] }),
   salesSummary: async (from, to) => ({
     from: from.toISOString(), to: to.toISOString(), orders: 0, paidSubtotal: '0.00', paidTax: '0.00', paidTotal: '0.00',
     byStatus: {}, byPaymentMethod: {}, truncated: false,
@@ -114,6 +115,19 @@ const clinica: Partial<AgentDataPort> = {
     return (found.length ? found : CLINIC_CATALOG).slice(0, limit)
   },
   listStaff: async () => CLINIC_STAFF,
+  // Agenda de ejemplo: de lunes a viernes, 08:00 a 17:00 (Costa Rica), un hueco cada hora y media.
+  availableSlots: async (serviceName, from, to) => {
+    const service = CLINIC_CATALOG.find((item) => item.kind === 'service' && fold(item.name).includes(fold(serviceName).split(/\s+/)[0] ?? ''))
+    if (!service) return { servicio: null, duracionMin: null, huecos: [] }
+    const huecos = []
+    for (let day = localDay(from); day <= localDay(new Date(to.getTime() - 1)) && huecos.length < 6; day = localDay(new Date(`${day}T18:00:00Z`), 1)) {
+      if ([0, 6].includes(new Date(`${day}T12:00:00Z`).getUTCDay())) continue
+      for (const hora of ['08:00', '09:30', '11:00', '14:00', '15:30']) {
+        if (huecos.length < 6) huecos.push({ slotId: `demo-${day}-${hora}`, fechaLocal: day, horaLocal: hora, profesional: CLINIC_STAFF[0]?.fullName ?? null })
+      }
+    }
+    return { servicio: service.name, duracionMin: 45, huecos }
+  },
   createLead: async () => ({ id: '9001' }),
   leadFunnel: async (from, to) => {
     const total = Math.round(daysBetween(from, to) * 0.9) + 3

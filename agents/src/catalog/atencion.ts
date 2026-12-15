@@ -1,6 +1,6 @@
 import { AgentInputError, asObject, clip, oneOf, optionalText, s, text } from '../core/schema.js'
 import type { AgentDefinition, AgentInput, AgentOutput, RunMemory } from '../core/types.js'
-import { buscarCatalogo, buscarClientes, citasDeCliente, phoneKey, registrarProspecto, verifiedCustomerTools, type VerifiedContact } from './tools.js'
+import { buscarCatalogo, buscarClientes, disponibilidad, offeredSlots, citasDeCliente, phoneKey, registrarProspecto, verifiedCustomerTools, type VerifiedContact } from './tools.js'
 
 const CHANNELS = ['web', 'whatsapp', 'correo', 'facebook', 'instagram'] as const
 const MAX_REPLY = 1_200
@@ -46,15 +46,22 @@ function parseVerifiedContact(raw: unknown): VerifiedContact | null {
  */
 const toolsFor = (input: AgentInput) => {
   const contact = input.contactoVerificado as VerifiedContact | null
-  return contact ? [...verifiedCustomerTools(contact), buscarCatalogo, registrarProspecto] : [buscarCatalogo, registrarProspecto]
+  return contact ? [...verifiedCustomerTools(contact), buscarCatalogo, disponibilidad, registrarProspecto] : [buscarCatalogo, disponibilidad, registrarProspecto]
 }
 
 /**
  * Citas: todavía no hay herramientas de agenda, así que la IA no ofrece horas ni disponibilidad y no
  * escala la petición: registra el prospecto (si la empresa tiene CRM) y avisa que una persona confirma.
  */
-export const APPOINTMENT_RULE =
-  'Si piden una cita o reserva, no la escales y no ofrezcas ni prometas horas, fechas ni disponibilidad: si tienes registrar_prospecto y no es un cliente que ya existe, regístralo con el servicio que le interesa en la nota, y dile que una persona de la empresa le confirma el horario. Usa intencion = cita.'
+export const APPOINTMENT_RULE = [
+  'Si piden una cita o reserva, no la escales. Usa intencion = cita.',
+  'Si tienes disponibilidad, consúltala y ofrece como mucho 3 huecos con la fecha y la hora EXACTAS que devolvió (horaLocal); no menciones otras horas. Si no la tienes, no ofrezcas ni prometas horas, fechas ni disponibilidad.',
+  'Aún no puedes agendar: si tienes registrar_prospecto y no es un cliente que ya existe, regístralo con el servicio que le interesa (y el horario que prefiere) en la nota, y dile que una persona de la empresa le confirma el horario.',
+].join(' ')
+
+/** Horas escritas en la respuesta (09:30, 14:00). */
+const TIMES = /(?<![\d:])([01]?\d|2[0-3]):([0-5]\d)(?![\d:])/g
+const pad = (hhmm: string) => hhmm.padStart(5, '0')
 
 /** Agente 6: responde el mensaje de un cliente y, si hace falta, registra un prospecto o escala. */
 export const atencion: AgentDefinition = {
@@ -100,7 +107,7 @@ export const atencion: AgentDefinition = {
     'Escala (escalar = true, con motivo) quejas, temas de salud o pagos, o cualquier cosa que no puedas resolver con los datos. Una petición de cita sola no se escala.',
   ].join('\n'),
   // Lista completa (documentación y tope del motor). Las de clientes vienen bloqueadas: toolsFor las cambia por las verificadas.
-  tools: [buscarClientes, citasDeCliente, buscarCatalogo, registrarProspecto],
+  tools: [buscarClientes, citasDeCliente, buscarCatalogo, disponibilidad, registrarProspecto],
   toolsFor,
   output: s.object({
     respuesta: s.string('Mensaje listo para enviar al cliente'),
@@ -139,6 +146,18 @@ export function attentionProblems(output: AgentOutput, memory: RunMemory, canReg
     // Una cita real del cliente (citas_de_cliente) sí puede estar confirmada.
     if (BOOKED.test(String(output.respuesta)) && !memory.results('citas_de_cliente').length) {
       problems.push('No des la cita por agendada ni confirmada: di que una persona de la empresa le confirma el horario.')
+    }
+    // Solo horas que salieron de disponibilidad (o de una cita real del cliente).
+    const offered = new Set([
+      ...offeredSlots(memory).map((slot) => pad(slot.horaLocal)),
+      ...memory.results<unknown[]>('citas_de_cliente').flatMap((rows) => (Array.isArray(rows) ? rows : [])).map((row) => pad(String((row as { horaLocal?: unknown }).horaLocal ?? ''))),
+    ])
+    const written = [...String(output.respuesta).matchAll(TIMES)].map((m) => pad(`${m[1]}:${m[2]}`))
+    const invented = written.filter((time) => !offered.has(time))
+    if (invented.length) {
+      problems.push(offered.size
+        ? `Las horas ${invented.join(', ')} no salieron de disponibilidad: ofrece solo la horaLocal de los huecos devueltos.`
+        : 'No ofrezcas horas sin consultar disponibilidad: di que una persona le confirma el horario.')
     }
     const knownCustomer = memory.results<unknown[]>('buscar_clientes').some((rows) => Array.isArray(rows) && rows.length > 0)
     if (canRegister && !output.escalar && !knownCustomer && !memory.results('registrar_prospecto').length) {

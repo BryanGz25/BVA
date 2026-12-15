@@ -155,6 +155,23 @@ export function zonedMidnight(day: string, timezone: string): Date {
   return new Date(guess.getTime() - zoneOffsetMinutes(first, timezone) * 60_000)
 }
 
+/** Suma días a una fecha AAAA-MM-DD. */
+export const addLocalDays = (day: string, days: number): string =>
+  new Date(new Date(`${day}T00:00:00.000Z`).getTime() + days * DAY_MS).toISOString().slice(0, 10)
+
+/**
+ * Instante UTC de `day` a la hora local `hhmm` («09:30», hasta «24:00») en la zona de la empresa.
+ * Como `zonedMidnight`, corrige en dos pasadas si la zona cambia de horario ese día.
+ */
+export function zonedTime(day: string, hhmm: string, timezone: string): Date {
+  const match = /^(\d{2}):(\d{2})$/.exec(hhmm)
+  if (!match) throw new AgentInputError(`Hora no válida: ${hhmm}`)
+  const minutes = Number(match[1]) * 60 + Number(match[2])
+  const guess = new Date(new Date(`${day}T00:00:00.000Z`).getTime() + minutes * 60_000)
+  const first = new Date(guess.getTime() - zoneOffsetMinutes(guess, timezone) * 60_000)
+  return new Date(guess.getTime() - zoneOffsetMinutes(first, timezone) * 60_000)
+}
+
 /**
  * Rango [desde, hasta] inclusivo de días LOCALES de la empresa → [from, to) en instantes UTC.
  * "El 25" en Costa Rica va del 25 a las 00:00 al 26 a las 00:00 hora de Costa Rica (06:00 UTC).

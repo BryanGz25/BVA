@@ -11,10 +11,11 @@ import type { TenantRole } from '../../services/tenantPanelService'
 import type { CrmResource } from '../../utils/crm'
 import type { CrmTab } from '../../utils/crmTabs'
 import { CrmAvailability } from './crm-availability'
+import { CrmBusinessHours } from './crm-business-hours'
 import { CrmPlan } from './crm-plan'
 import { CrmResourceView } from './crm-resource-view'
 
-type View = { id: string; label: string; resource?: CrmResource; extra?: 'funnel' | 'lowStock'; custom?: 'availability' }
+type View = { id: string; label: string; resource?: CrmResource; extra?: 'funnel' | 'lowStock'; custom?: 'availability' | 'hours' }
 
 const view = (resource: CrmResource, extra?: 'funnel' | 'lowStock'): View => ({
   id: resource.key,
@@ -25,7 +26,7 @@ const view = (resource: CrmResource, extra?: 'funnel' | 'lowStock'): View => ({
 
 const VIEWS: Record<Exclude<CrmTab, 'plan'>, View[]> = {
   clientes: [view(customers), view(leads, 'funnel')],
-  agenda: [view(appointments), view(services), view(staff)],
+  agenda: [view(appointments), view(services), view(staff), { id: 'hours', label: crm.hours.title, custom: 'hours' }],
   reservas: [view(bookings), { id: 'availability', label: crm.availability.title, custom: 'availability' }, view(properties)],
   ventas: [view(orders), view(products, 'lowStock')],
   cobros: [view(receivables)],
@@ -36,7 +37,7 @@ const VIEWS: Record<Exclude<CrmTab, 'plan'>, View[]> = {
 /** Contenido de una pestaña de los módulos operativos. */
 @Component({
   selector: 'bva-crm-panel',
-  imports: [PanelState, CrmAvailability, CrmPlan, CrmResourceView],
+  imports: [PanelState, CrmAvailability, CrmBusinessHours, CrmPlan, CrmResourceView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
@@ -61,6 +62,9 @@ const VIEWS: Record<Exclude<CrmTab, 'plan'>, View[]> = {
           @if (current(); as c) {
             @if (c.custom === 'availability') {
               @defer (on immediate) { <bva-crm-availability /> } @placeholder { <bva-panel-state [loading]="true" [error]="false" /> }
+            }
+            @if (c.custom === 'hours') {
+              @defer (on immediate) { <bva-crm-business-hours [role]="role()" /> } @placeholder { <bva-panel-state [loading]="true" [error]="false" /> }
             }
             @if (c.resource) {
               <!-- La llave recrea la lista (y su estado, incluidas las alertas) al cambiar de apartado. -->

@@ -81,3 +81,60 @@ export const appointmentListOptions = {
     if (to.getTime() - from.getTime() > 370 * 86_400_000) throw bad('El rango máximo es de un año')
   },
 }
+
+/* ───────────── Horario de atención y días cerrados ───────────── */
+
+/** «HH:MM» de 00:00 a 24:00. */
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$|^24:00$/
+const minutesOf = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))
+export const MAX_DAY_RANGES = 21
+
+export type DayRange = { weekday: number; opensAt: string; closesAt: string }
+
+/** Franjas de la semana: día 0 (domingo) a 6, abre antes de cerrar, sin traslapes en el mismo día. */
+export const daysRule: FieldRule<DayRange[]> = (raw) => {
+  if (!Array.isArray(raw)) throw bad('Envíe las franjas del horario')
+  if (raw.length > MAX_DAY_RANGES) throw bad(`Como máximo ${MAX_DAY_RANGES} franjas por semana`)
+  const ranges = raw.map((item, index) => {
+    const row = (item ?? {}) as Record<string, unknown>
+    const label = `Franja ${index + 1}`
+    const weekday = integer(row.weekday, `${label}: día`, 0, 6)
+    const opensAt = String(row.opensAt ?? '')
+    const closesAt = String(row.closesAt ?? '')
+    if (!HHMM.test(opensAt) || opensAt === '24:00') throw bad(`${label}: la hora de apertura debe tener el formato HH:MM`)
+    if (!HHMM.test(closesAt)) throw bad(`${label}: la hora de cierre debe tener el formato HH:MM`)
+    if (minutesOf(closesAt) <= minutesOf(opensAt)) throw bad(`${label}: debe cerrar después de abrir`)
+    return { weekday, opensAt, closesAt }
+  })
+  for (let day = 0; day <= 6; day++) {
+    const same = ranges.filter((r) => r.weekday === day).sort((a, b) => minutesOf(a.opensAt) - minutesOf(b.opensAt))
+    for (let i = 1; i < same.length; i++) {
+      if (minutesOf(same[i]!.opensAt) < minutesOf(same[i - 1]!.closesAt)) throw bad('Dos franjas del mismo día se traslapan')
+    }
+  }
+  return ranges
+}
+
+/** PUT /agenda/hours: reemplaza el horario de la empresa (staffId null) o de un profesional. */
+export const hoursSchema = {
+  staffId: ((value) => optionalRefId(value, 'Profesional') ?? null) satisfies FieldRule<string | null>,
+  days: daysRule,
+}
+
+/** Un cierre abarca como máximo un año. */
+export const MAX_CLOSURE_DAYS = 366
+
+/** POST /agenda/closures */
+export const closureSchema = {
+  fromDate: ((value) => dayValue(value, 'Desde')) satisfies FieldRule<string>,
+  toDate: ((value) => dayValue(value, 'Hasta')) satisfies FieldRule<string>,
+  staffId: ((value) => optionalRefId(value, 'Profesional') ?? null) satisfies FieldRule<string | null>,
+  reason: ((value) => optionalText(value, 'Motivo', 120)) satisfies FieldRule<string | null | undefined>,
+}
+export const closureOptions = {
+  check: ({ fromDate, toDate }: { fromDate: string; toDate: string }) => {
+    if (toDate < fromDate) throw bad('«Hasta» debe ser igual o posterior a «Desde»')
+    const days = (new Date(`${toDate}T00:00:00Z`).getTime() - new Date(`${fromDate}T00:00:00Z`).getTime()) / 86_400_000 + 1
+    if (days > MAX_CLOSURE_DAYS) throw bad('Un cierre abarca como máximo un año')
+  },
+}

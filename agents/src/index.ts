@@ -1,5 +1,5 @@
 export * from './core/types.js'
-export { AgentInputError, validate, clip } from './core/schema.js'
+export { AgentInputError, validate, clip, addLocalDays, localClock, localDate, zonedMidnight, zonedTime } from './core/schema.js'
 export { createLlmClient, DEFAULT_LLM, LlmError, REASONING_EFFORTS, providerErrorDetail, providerHost, retryAfterMs } from './core/llm.js'
 export type { ChatMessage, ChatRequest, LlmClient, LlmConfig, LlmInfo, LlmResponse, LlmTool, LlmUsage, ReasoningEffort, ToolCall } from './core/llm.js'
 export {
@@ -8,7 +8,8 @@ export {
 export type { ReviewKind, RunOptions, RunOutcome, ToolTrace } from './core/runner.js'
 export { AGENTS, findAgent } from './catalog/index.js'
 export { CATALOG_EMPTY_NOTICE, CATALOG_NO_MATCH_NOTICE, catalogScore, catalogTerms, fold, rankCatalog } from './core/catalogSearch.js'
-export { catalogRows } from './catalog/tools.js'
+export { catalogRows, disponibilidad, MAX_AVAILABILITY_DAYS, offeredSlots } from './catalog/tools.js'
+export type { AvailabilityResult } from './catalog/tools.js'
 export type { CatalogResult } from './catalog/tools.js'
 export { AGENT_TIERS, MODEL_TIERS, tierOf } from './catalog/tiers.js'
 export { AGENT_FORMS, formOf } from './catalog/forms.js'

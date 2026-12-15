@@ -107,10 +107,11 @@ const toLlmTools = (agent: AgentDefinition, tools: ToolDefinition[]): LlmTool[] 
 ]
 
 /** Herramientas de esta entrada: `toolsFor` solo puede reducir o reemplazar por nombre, nunca agregar. */
-const activeTools = (agent: AgentDefinition, input: AgentInput): ToolDefinition[] => {
-  if (!agent.toolsFor) return agent.tools
+const activeTools = (agent: AgentDefinition, input: AgentInput, ctx: AgentContext): ToolDefinition[] => {
+  const ready = (tool: ToolDefinition) => !tool.requires || ctx.capabilities?.[tool.requires] === true
+  if (!agent.toolsFor) return agent.tools.filter(ready)
   const allowed = new Set(agent.tools.map((tool) => tool.name))
-  return agent.toolsFor(input).filter((tool) => allowed.has(tool.name))
+  return agent.toolsFor(input).filter((tool) => allowed.has(tool.name) && ready(tool))
 }
 
 /** Acepta JSON con cercos de markdown (```json ... ```), que algunos modelos agregan. */
@@ -215,7 +216,7 @@ async function loop(
 ): Promise<RunOutcome> {
   const usage: LlmUsage = { promptTokens: 0, completionTokens: 0, cacheHitTokens: 0 }
   const tools: ToolTrace[] = []
-  const usable = activeTools(agent, input)
+  const usable = activeTools(agent, input, ctx)
   const llmTools = toLlmTools(agent, usable)
   const byName = new Map(usable.map((tool) => [tool.name, tool]))
   const cache = new Map<string, unknown>()

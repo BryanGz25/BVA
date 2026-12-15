@@ -151,6 +151,12 @@ export type ExchangeRate = { date: string; buy: number; sell: number; source: st
 export type WeatherDay = { date: string; summary: string; tempMax: number; tempMin: number; rainProbability: number | null }
 export type WeatherReport = { place: string; region: string | null; days: WeatherDay[] }
 
+/** Hueco libre de la agenda, en hora LOCAL de la empresa. `slotId` es opaco, de esta empresa y caduca en minutos. */
+export type AvailableSlot = { slotId: string; fechaLocal: string; horaLocal: string; profesional: string | null }
+
+/** Huecos libres para un servicio. `servicio` null: no hay un servicio activo con ese nombre. */
+export type Availability = { servicio: string | null; duracionMin: number | null; huecos: AvailableSlot[] }
+
 /** Salud de una empresa cliente de BVA. Solo cifras agregadas, nunca datos operativos. */
 export type ClientHealth = {
   tenant: string
@@ -175,6 +181,11 @@ export interface AgentDataPort {
   findCustomers(query: string, limit: number): Promise<CustomerInfo[]>
   customerAppointments(customerId: string, from: Date, days: number): Promise<AppointmentInfo[]>
   searchCatalog(query: string | null, limit: number): Promise<CatalogItem[]>
+  /**
+   * Huecos libres de un servicio entre dos instantes, según el horario de atención, los días cerrados
+   * y las citas que ocupan la agenda. Opcionalmente de un profesional (por nombre).
+   */
+  availableSlots(serviceName: string, fromUtc: Date, toUtc: Date, staffName?: string | null): Promise<Availability>
   salesSummary(from: Date, to: Date): Promise<SalesSummary>
   leadFunnel(from: Date, to: Date): Promise<CountSummary>
   appointmentStats(from: Date, to: Date): Promise<CountSummary>
@@ -207,6 +218,11 @@ export type AgentContext = {
   timezone: string
   now: Date
   data: AgentDataPort
+  /**
+   * Lo que la empresa tiene listo, lo decide el backend: `agenda` = módulo de citas y horario de
+   * atención configurado. Una herramienta con `requires` no existe si falta su capacidad.
+   */
+  capabilities?: { agenda?: boolean }
 }
 
 /* ---------- Definición de herramientas y agentes ---------- */
@@ -220,6 +236,8 @@ export type ToolDefinition = {
    * a la herramienta aunque no lo respete, pero conviene pasarlo a cualquier llamada de red.
    */
   execute(args: Record<string, unknown>, ctx: AgentContext, signal?: AbortSignal): Promise<unknown>
+  /** Capacidad que necesita: sin ella la herramienta no se le ofrece a la IA. */
+  requires?: 'agenda'
 }
 
 export type AgentInput = Record<string, unknown>

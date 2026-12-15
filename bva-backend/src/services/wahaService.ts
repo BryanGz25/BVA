@@ -9,6 +9,7 @@ import { reserveRun, releaseRun, type RunReservation } from './agentQuota.js'
 import { HttpError } from '../utils/httpError.js'
 import { logger } from '../utils/logger.js'
 import { createAgentDataPort } from './agentDataPort.js'
+import { agendaReady } from './availability.js'
 import { getLlmClient } from './agentService.js'
 import { isPlatformTenant } from './platformTenant.js'
 import { isBotPaused, isKnownOutgoing, recordOutgoing, setBotPaused } from './wahaOutbox.js'
@@ -85,12 +86,14 @@ export const WAHA_HOLDING_EVERY_MS = 6 * 3_600_000
  * ver la ficha del cliente con el CRM; sus próximas citas con la agenda. Las de clientes solo
  * responden por el número verificado del chat (lo asegura el agente, no la IA).
  */
-export function wahaTools(modules: readonly string[], agent: BotAgent = 'atencion'): string[] {
+export function wahaTools(modules: readonly string[], agent: BotAgent = 'atencion', { agenda = false } = {}): string[] {
   if (agent === 'rag') return ['buscar_catalogo']
   return [
     'buscar_catalogo',
     ...(modules.includes('crm') ? ['buscar_clientes', 'registrar_prospecto'] : []),
     ...(modules.includes('appointments') ? ['citas_de_cliente'] : []),
+    // Huecos libres: solo con el módulo de citas y el horario de atención configurado.
+    ...(agenda ? ['disponibilidad'] : []),
   ]
 }
 
@@ -173,6 +176,7 @@ async function authorize(config: WahaConfig, tenantId: string, session: string):
     if (!modules.includes('ai_agents') || !found) return null
     agent = found.code
   }
+  const agenda = await agendaReady(tenant.id, modules)
   return {
     context: {
       tenantId: String(tenant.id),
@@ -181,9 +185,10 @@ async function authorize(config: WahaConfig, tenantId: string, session: string):
       timezone: tenant.timezone,
       now,
       data: createAgentDataPort(tenant.id, { timezone: tenant.timezone, platformCatalog: isPlatformTenant(tenant) }),
+      capabilities: { agenda },
     },
     role: WAHA_ROLES[owner.purpose],
-    allowedTools: wahaTools(modules, agent),
+    allowedTools: wahaTools(modules, agent, { agenda }),
   }
 }
 
