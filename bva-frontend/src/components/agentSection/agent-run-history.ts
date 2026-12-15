@@ -23,7 +23,7 @@ const RESULT_TONE: Record<string, string> = {
     }
     <ul class="m-0 grid list-none gap-2 p-0">
       @for (r of s().runs(); track r.id) {
-        <li class="grid gap-1 rounded-md border p-3 text-sm sm:grid-cols-[9rem_1fr_auto] sm:items-center sm:gap-3" [class]="s().selected()?.id === r.id ? 'border-blue' : 'border-edge'">
+        <li class="grid gap-1 rounded-md border p-3 text-sm sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:items-center sm:gap-3" [class]="s().selected()?.id === r.id ? 'border-blue' : 'border-edge'">
           <span class="text-xs text-dim">{{ moment(r.executedAt) }}</span>
           <span class="min-w-0 wrap-break-word">
             {{ r.inputSummary }}

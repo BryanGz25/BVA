@@ -17,7 +17,7 @@ type Bars = Extract<DemoBlock, { kind: 'bars' }>
       <div class="grid gap-3 md:grid-cols-2">
         @for (card of block.cards; track $index) {
           <article class="flex flex-col gap-2 rounded-md border border-line bg-white p-4">
-            <div class="flex items-start justify-between gap-2">
+            <div class="flex flex-wrap items-start justify-between gap-2">
               <h5 class="m-0 text-[0.95rem] leading-snug font-semibold">{{ card.title }}</h5>
               @if (card.badge; as badge) {
                 <span [class]="'shrink-0 rounded-full px-2.5 py-0.5 text-[0.7rem] font-bold ' + tone[badge.tone].chip">{{ badge.text }}</span>

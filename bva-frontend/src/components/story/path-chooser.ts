@@ -37,7 +37,7 @@ const LINKS: Record<PathCard['id'], string> = {
                     </span>
                   }
                   @case ('modular') {
-                    <span aria-hidden="true" class="grid h-16 w-24 grid-cols-[35%_1fr] overflow-hidden rounded-md border border-line">
+                    <span aria-hidden="true" class="grid h-16 w-24 grid-cols-[35%_minmax(0,1fr)] overflow-hidden rounded-md border border-line">
                       <span class="flex flex-col gap-1 bg-ink p-1"><span class="h-1.5 rounded-sm bg-blue"></span><span class="h-1.5 rounded-sm bg-white/20"></span><span class="h-1.5 rounded-sm bg-white/20"></span></span>
                       <span class="flex items-end gap-0.5 bg-mist p-1.5"><span class="h-1/2 flex-1 bg-blue/70"></span><span class="h-3/4 flex-1 bg-blue/70"></span><span class="h-full flex-1 bg-blue"></span></span>
                     </span>

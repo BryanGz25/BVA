@@ -17,7 +17,7 @@ import { panel } from '../../content/es'
   template: `
     <bva-admin-card [title]="text.title" [lead]="text.lead">
       <form novalidate class="grid gap-4 p-0.5" (submit)="$event.preventDefault(); form.submit()">
-        <div class="grid items-end gap-3 sm:grid-cols-[1fr_auto]">
+        <div class="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
           <bva-text-input id="brand-color" name="primaryColor" [label]="text.color" [maxlength]="7" [(value)]="form.color" />
           <input type="color" [attr.aria-label]="text.picker" [value]="preview()" (input)="form.color.set($any($event.target).value)" class="h-12 w-20 cursor-pointer rounded-md border border-edge bg-surface" />
         </div>

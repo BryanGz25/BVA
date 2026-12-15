@@ -20,7 +20,7 @@ import { BADGE_TONE, PRIMARY_BUTTON } from './crmClasses'
         @if (s.rate() !== undefined) {
           <p class="text-sm font-semibold">{{ text.occupancy(percent(s.rate()!)) }}</p>
         }
-        <form (submit)="$event.preventDefault(); s.search()" class="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <form (submit)="$event.preventDefault(); s.search()" class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
           <bva-field id="availability-from" [label]="fields.checkIn">
             <input id="availability-from" type="date" [value]="s.from()" (input)="s.from.set($any($event.target).value)" [class]="inputClass" />
           </bva-field>

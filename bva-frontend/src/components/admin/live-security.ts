@@ -27,7 +27,7 @@ import { adminLive } from '../../content/es'
             </li>
           }
         </ul>
-        <form novalidate (submit)="block($event)" class="mt-5 grid items-end gap-3 border-t border-edge pt-4 sm:grid-cols-[12rem_1fr_auto]">
+        <form novalidate (submit)="block($event)" class="mt-5 grid items-end gap-3 border-t border-edge pt-4 sm:grid-cols-[12rem_minmax(0,1fr)_auto]">
           <h3 class="text-sm font-semibold sm:col-span-3">{{ text.manualTitle }}</h3>
           <bva-input-field [label]="text.ip" [value]="s.ip()" (changed)="s.setIp($event)" />
           <bva-input-field [label]="text.reason" [value]="s.reason()" (changed)="s.setReason($event)" />

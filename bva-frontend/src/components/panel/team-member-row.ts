@@ -16,7 +16,7 @@ const DATE = new Intl.DateTimeFormat('es-CR', { day: 'numeric', month: 'short', 
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'grid gap-2 rounded-md border border-edge p-3 text-sm' },
   template: `
-    <div class="grid gap-1 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-center sm:gap-4">
+    <div class="grid gap-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] sm:items-center sm:gap-4">
       <span class="font-semibold wrap-break-word">
         {{ member().fullName }}
         @if (isSelf()) {

@@ -19,7 +19,7 @@ import { panel } from '../../content/es'
       } @else if (c.chats()!.length === 0) {
         <p class="m-0 rounded-md border border-dashed border-edge p-6 text-center text-sm text-dim">{{ text.empty }}</p>
       } @else {
-        <div class="grid h-[70vh] min-h-96 overflow-hidden rounded-md border border-edge md:grid-cols-[18rem_1fr]">
+        <div class="grid h-[70vh] min-h-96 overflow-hidden rounded-md border border-edge md:grid-cols-[18rem_minmax(0,1fr)]">
           <nav [attr.aria-label]="text.list" [class]="(c.selected() ? 'hidden md:block' : 'block') + ' min-h-0 overflow-y-auto border-edge md:border-r'">
             <bva-whatsapp-chat-list [c]="c" />
           </nav>

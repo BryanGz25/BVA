@@ -20,7 +20,7 @@ const INPUT_CLASS =
     <ul class="m-0 flex list-none flex-col gap-3 p-0">
       @for (item of draft().items; track $index; let index = $index) {
         @let n = index + 1;
-        <li class="grid animate-[rise_320ms_var(--ease-brand)_both] grid-cols-[1fr_8.5rem_auto] items-center gap-2 max-[420px]:grid-cols-[1fr_auto]">
+        <li class="grid animate-[rise_320ms_var(--ease-brand)_both] grid-cols-[minmax(0,1fr)_8.5rem_auto] items-center gap-2 max-[420px]:grid-cols-[minmax(0,1fr)_auto]">
           <input [attr.aria-label]="fields.itemName(n)" [placeholder]="fields.itemName(n)" [value]="item.name" [attr.aria-invalid]="!!error() && !item.name.trim()" (input)="actions().setItem(index, { name: val($event) })" [class]="inputClass" />
           <input [attr.aria-label]="fields.itemPrice(n)" placeholder="₡0" [value]="item.price" (input)="actions().setItem(index, { price: val($event) })" [class]="inputClass + ' max-[420px]:order-3 max-[420px]:col-span-2'" />
           <button

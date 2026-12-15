@@ -27,7 +27,7 @@ const DATE = new Intl.DateTimeFormat('es-CR', { day: 'numeric', month: 'long', y
       @if (session().tenant(); as tenant) {
         <div class="grid gap-6">
           <bva-admin-card [title]="text.greeting(user.fullName)" [lead]="text.lead">
-            <div class="grid grid-cols-[auto_1fr] items-center gap-4 rounded-md bg-subtle p-4">
+            <div class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 rounded-md bg-subtle p-4">
               <span aria-hidden="true" class="grid size-14 place-items-center rounded-md font-display text-xl font-bold text-white" [style.background]="tenant.primaryColor">{{ initial(tenant.name) }}</span>
               <div class="flex min-w-0 flex-col gap-1">
                 <span class="text-xs font-semibold tracking-wide text-dim uppercase">{{ text.company }}</span>

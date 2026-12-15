@@ -23,7 +23,7 @@ const text = panel.whatsapp.connection
           <p class="m-0 text-sm text-dim" aria-live="polite">{{ text.starting }}</p>
         }
         @case ('SCAN_QR_CODE') {
-          <div class="grid gap-3 text-sm text-fg sm:grid-cols-[auto_1fr] sm:items-start">
+          <div class="grid gap-3 text-sm text-fg sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start">
             <div class="grid size-64 place-items-center rounded-md border border-edge bg-white p-2">
               @if (c().qr(); as qr) {
                 <img [src]="qr" [alt]="text.qrAlt" class="size-full" />

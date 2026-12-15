@@ -7,7 +7,7 @@ import { ChangeDetectionStrategy, Component, computed, input, model } from '@ang
 @Component({
   selector: 'bva-checkbox',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'grid grid-cols-[24px_1fr] gap-3 text-[0.925rem]', '[attr.id]': 'null' },
+  host: { class: 'grid grid-cols-[24px_minmax(0,1fr)] gap-3 text-[0.925rem]', '[attr.id]': 'null' },
   template: `
     <input
       [id]="id()"

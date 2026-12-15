@@ -22,7 +22,7 @@ import { journey } from '../../content/es'
       @for (step of text.steps; track step.id; let i = $index; let last = $last) {
         @let now = current() === i;
         @let done = current() !== undefined && i < (current() ?? 0);
-        <li class="grid grid-cols-[2rem_1fr] gap-x-3" [attr.aria-current]="now ? 'step' : null">
+        <li class="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3" [attr.aria-current]="now ? 'step' : null">
           <div class="flex flex-col items-center">
             <span
               [class]="

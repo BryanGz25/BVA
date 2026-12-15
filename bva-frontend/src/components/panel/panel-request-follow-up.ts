@@ -51,7 +51,7 @@ import { panel, panelExtras } from '../../content/es'
             </li>
           }
         </ul>
-        <form novalidate (submit)="$event.preventDefault(); f.addNote()" class="grid items-end gap-2 sm:grid-cols-[1fr_auto]">
+        <form novalidate (submit)="$event.preventDefault(); f.addNote()" class="grid items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
           <label class="flex flex-col gap-1 text-xs font-semibold">
             {{ text.note }}
             <textarea rows="2" maxlength="2000" [value]="f.note()" (input)="f.note.set($any($event.target).value)" [class]="input + ' py-2'"></textarea>

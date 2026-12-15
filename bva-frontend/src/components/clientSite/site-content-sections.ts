@@ -7,7 +7,7 @@ import type { SiteStyle } from './siteStyles'
 @Component({
   selector: 'bva-site-about',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class]': '"grid gap-6 bg-white @2xl:grid-cols-[1.2fr_1fr] " + style().section' },
+  host: { '[class]': '"grid gap-6 bg-white @2xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] " + style().section' },
   template: `
     <div class="flex flex-col gap-3">
       <span [class]="style().eyebrow">{{ text.aboutEyebrow }}</span>

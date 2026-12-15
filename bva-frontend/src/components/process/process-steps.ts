@@ -16,7 +16,7 @@ import { effect } from '@angular/core'
         #stepItem
         role="listitem"
         [class]="
-          'grid grid-cols-[64px_1fr] gap-4 border-t border-line-dark py-12 transition-opacity duration-400 ease-brand max-[860px]:opacity-100 motion-reduce:opacity-100 ' +
+          'grid grid-cols-[64px_minmax(0,1fr)] gap-4 border-t border-line-dark py-12 transition-opacity duration-400 ease-brand max-[860px]:opacity-100 motion-reduce:opacity-100 ' +
           (index === activeStep() ? 'opacity-100' : 'opacity-[0.45]')
         "
         [attr.aria-current]="index === activeStep() ? 'step' : null"

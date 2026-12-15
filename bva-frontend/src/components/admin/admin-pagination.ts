@@ -24,7 +24,7 @@ export function pageList(page: number, pages: number): (number | '…')[] {
   template: `
     <nav [attr.aria-label]="text.label" class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-edge pt-4">
       <p class="text-xs text-dim">{{ text.range(from(), to(), total()) }}</p>
-      <div class="flex items-center gap-1">
+      <div class="flex flex-wrap items-center gap-1">
         <button type="button" (click)="changed.emit(page() - 1)" [disabled]="page() === 1" [class]="button + ' text-dim hover:bg-subtle hover:text-fg'">‹ {{ text.previous }}</button>
         @for (p of list(); track $index) {
           @if (p === '…') {

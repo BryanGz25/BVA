@@ -41,7 +41,7 @@ import { adminLive } from '../../content/es'
             </li>
           }
         </ul>
-        <form novalidate (submit)="add($event)" class="grid items-end gap-2 sm:grid-cols-[1fr_auto]">
+        <form novalidate (submit)="add($event)" class="grid items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
           <bva-input-field [label]="text.note" [value]="r.note()" (changed)="r.setNote($event)" />
           <button type="submit" [disabled]="r.busy() || !r.note().trim()" [class]="main + ' min-h-10'">{{ text.addNote }}</button>
         </form>

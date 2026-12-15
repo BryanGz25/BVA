@@ -16,7 +16,7 @@ const { visits: text } = adminLive.metrics
   host: { class: 'grid gap-4' },
   template: `
     <bva-stat-tiles [items]="tiles()" />
-    <div class="grid gap-6 rounded-xl border border-edge bg-surface p-5 shadow-sm transition-colors duration-300 lg:grid-cols-[2fr_1fr_1fr]">
+    <div class="grid gap-6 rounded-xl border border-edge bg-surface p-5 shadow-sm transition-colors duration-300 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
       <bva-line-chart [title]="text.chartTitle" [labels]="days()" [series]="series()" [xLabel]="text.tableDay" [formatLabel]="shortDay" [empty]="text.none" />
       <bva-rank-list [title]="text.topPages" [empty]="text.none" [items]="pages()" />
       <bva-rank-list [title]="text.topSites" [empty]="text.none" [items]="sites()" />

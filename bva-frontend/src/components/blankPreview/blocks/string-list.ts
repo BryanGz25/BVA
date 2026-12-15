@@ -14,7 +14,7 @@ const INPUT =
     <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
       <legend class="mb-1 text-[0.9rem] font-semibold">{{ label() }}</legend>
       @for (value of items(); track $index; let i = $index) {
-        <div class="grid grid-cols-[1fr_auto] items-center gap-2">
+        <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
           <input [id]="idPrefix() + '-' + i" [attr.aria-label]="label() + ' ' + (i + 1)" [value]="value" (input)="changed.emit(edit(i, $event))" [class]="inputClass" />
           <button
             type="button"

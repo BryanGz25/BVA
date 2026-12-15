@@ -6,7 +6,7 @@ import { useCellLabels } from '../../hooks/useCellLabels'
 
 /** En pantallas angostas cada fila es una tarjeta: «columna · dato», uno debajo del otro, sin desplazarse de lado. */
 const CARD_TABLE = 'max-md:block max-md:min-w-0'
-const CARD_BODY = 'max-lg:[&_td]:pr-3 max-md:grid max-md:gap-3 max-md:[&_td]:py-0 max-md:[&_td]:pr-0'
+const CARD_BODY = 'max-xl:[&_td]:pr-3 max-md:grid max-md:gap-3 max-md:[&_td]:py-0 max-md:[&_td]:pr-0'
 const CARD_ROW = 'max-md:grid max-md:gap-2 max-md:rounded-lg max-md:border max-md:border-edge max-md:p-3 max-md:last:border'
 const CARD_CELL =
   'max-md:[&>td]:grid max-md:[&>td]:grid-cols-[minmax(0,6.5rem)_minmax(0,1fr)] max-md:[&>td]:items-center max-md:[&>td]:justify-items-start max-md:[&>td]:gap-3 max-md:[&>td]:wrap-anywhere ' +
@@ -81,7 +81,7 @@ export class Badge {
         <thead class="max-md:sr-only">
           <tr class="border-b border-edge text-xs tracking-wide text-dim uppercase">
             @for (h of head(); track $index) {
-              <th class="py-2 pr-4 font-semibold max-lg:pr-3">{{ h }}</th>
+              <th class="py-2 pr-4 font-semibold max-xl:pr-3">{{ h }}</th>
             }
           </tr>
         </thead>

@@ -31,7 +31,7 @@ const NAV = 'min-h-10 cursor-pointer rounded-md border border-edge px-3 font-sem
       @if (!r.loading() && !r.error() && items().length > 0) {
         <ul class="m-0 grid list-none gap-3 p-0">
           @for (item of items(); track item.id) {
-            <li class="grid gap-2 rounded-md border border-edge p-4 md:grid-cols-[9rem_14rem_1fr_auto] md:items-start md:gap-4">
+            <li class="grid gap-2 rounded-md border border-edge p-4 md:grid-cols-[9rem_14rem_minmax(0,1fr)_auto] md:items-start md:gap-4">
               <span class="text-xs text-dim">{{ date(item.createdAt) }}</span>
               <span class="flex min-w-0 flex-col text-sm">
                 <span class="font-semibold">{{ item.name }}</span>

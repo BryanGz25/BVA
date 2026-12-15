@@ -31,7 +31,7 @@ import { panelExtras } from '../../content/es'
         <p class="mt-4 text-sm text-dim">{{ text.noAgents }}</p>
       } @else {
         <form novalidate (submit)="$event.preventDefault(); t.create()" class="mt-4 grid gap-3 border-t border-edge pt-4">
-          <div class="grid gap-3 sm:grid-cols-[1fr_10rem]">
+          <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
             <bva-input-field [label]="text.name" [value]="t.form().name" (changed)="t.change('name', $event)" />
             <bva-input-field [label]="text.days" type="number" [value]="t.form().days" (changed)="t.change('days', $event)" />
           </div>

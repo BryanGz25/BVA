@@ -21,11 +21,11 @@ import { useReducedMotion } from '../../../context/motion'
         aria-hidden="true"
       >
         <bva-demo-topbar [pressed]="frame().click" />
-        <div class="grid min-h-[30em] grid-cols-[11em_1fr] max-[760px]:grid-cols-1">
+        <div class="grid min-h-[30em] grid-cols-[11em_minmax(0,1fr)] max-[760px]:grid-cols-1">
           <bva-demo-sidebar [active]="frame().menu" />
           <div class="flex flex-col gap-[1em] p-[1.4em]">
             <bva-demo-stats [values]="frame().stats" />
-            <div class="grid flex-1 grid-cols-[2fr_1fr] gap-[1em] max-[760px]:grid-cols-1">
+            <div class="grid flex-1 grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-[1em] max-[760px]:grid-cols-1">
               <bva-demo-board [column]="frame().card" [done]="frame().done" />
               <bva-demo-chart [bars]="frame().bars" />
             </div>

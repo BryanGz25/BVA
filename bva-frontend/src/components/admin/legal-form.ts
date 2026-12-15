@@ -12,7 +12,7 @@ import { adminLive } from '../../content/es'
   host: { class: 'block' },
   template: `
     <form novalidate (submit)="submit($event)" class="grid gap-3">
-      <div class="grid gap-3 sm:grid-cols-[12rem_1fr]">
+      <div class="grid gap-3 sm:grid-cols-[12rem_minmax(0,1fr)]">
         <bva-input-field [label]="text.version" [value]="l().form().version" (changed)="l().change('version', $event)" />
         <bva-input-field [label]="text.titleField" [value]="l().form().title" (changed)="l().change('title', $event)" />
       </div>

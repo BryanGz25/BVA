@@ -64,7 +64,7 @@ export class BlankVisual {
 @Component({
   selector: 'bva-modular-visual',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'grid h-full grid-cols-[38%_1fr]' },
+  host: { class: 'grid h-full grid-cols-[38%_minmax(0,1fr)]' },
   template: `
     <div class="flex flex-col gap-1.5 bg-ink p-3 text-white">
       <span class="mb-2 text-[0.7rem] font-semibold tracking-widest text-muted-on-dark uppercase">{{ visual.panelTitle }}</span>

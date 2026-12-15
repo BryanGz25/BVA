@@ -10,7 +10,7 @@ import { adminLive } from '../../content/es'
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <form novalidate (submit)="submit($event)" class="grid items-end gap-3 sm:grid-cols-[1fr_12rem_10rem_auto]">
+    <form novalidate (submit)="submit($event)" class="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_10rem_auto]">
       <bva-input-field [label]="form.name" [value]="name()" (changed)="name.set($event)" />
       <bva-select-field [label]="form.industry" [value]="industry()" (changed)="industry.set($event)">
         @for (o of industries; track o[0]) {

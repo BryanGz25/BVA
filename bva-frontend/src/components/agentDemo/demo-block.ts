@@ -48,9 +48,17 @@ type Of<K extends DemoBlock['kind']> = Extract<DemoBlock, { kind: K }>
         @if (v.table(); as b) {
           <h4 class="m-0 text-xs font-semibold tracking-wide text-muted uppercase">{{ b.label }}</h4>
           <div class="overflow-x-auto rounded-md border border-line">
-            <table class="w-full border-collapse text-left text-[0.85rem]">
-              <thead class="bg-mist text-[0.72rem] text-muted uppercase"><tr>@for (h of b.head; track $index) { <th class="px-3 py-2 font-semibold">{{ h }}</th> }</tr></thead>
-              <tbody>@for (row of b.rows; track $index) { <tr class="border-t border-line">@for (cell of row; track $index) { <td class="px-3 py-2">{{ cell }}</td> }</tr> }</tbody>
+            <!-- En celular cada fila se apila: «columna … dato», sin desplazarse de lado. -->
+            <table class="w-full border-collapse text-left text-[0.85rem] max-sm:block">
+              <thead class="bg-mist text-[0.72rem] text-muted uppercase max-sm:sr-only"><tr>@for (h of b.head; track $index) { <th class="px-3 py-2 font-semibold">{{ h }}</th> }</tr></thead>
+              <tbody class="max-sm:block">@for (row of b.rows; track $index; let first = $first) {
+                <tr [class]="'border-line max-sm:block max-sm:py-1.5 ' + (first ? 'border-t max-sm:border-t-0' : 'border-t')">@for (cell of row; track $index; let c = $index) {
+                  <td class="px-3 py-2 max-sm:flex max-sm:justify-between max-sm:gap-3 max-sm:py-1 max-sm:text-right">
+                    <span class="text-left text-[0.72rem] text-muted uppercase sm:hidden">{{ b.head[c] }}</span>
+                    <span class="min-w-0 wrap-break-word">{{ cell }}</span>
+                  </td>
+                }</tr>
+              }</tbody>
             </table>
           </div>
         }

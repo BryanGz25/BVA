@@ -50,7 +50,7 @@ import { pricing } from '../../content/es'
           </bva-plan-card>
         </div>
 
-        <div class="grid grid-cols-[1fr_auto] items-start gap-6 rounded-lg border border-line bg-white p-6 max-[860px]:grid-cols-1">
+        <div class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-6 rounded-lg border border-line bg-white p-6 max-[860px]:grid-cols-1">
           <bva-benefit-list [benefits]="table.benefits()" />
           <p class="max-w-104 text-[0.85rem] text-muted">{{ note }}</p>
         </div>

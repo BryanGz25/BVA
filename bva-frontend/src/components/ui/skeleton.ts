@@ -77,7 +77,7 @@ const TONE: Record<SkeletonTone, string> = {
                 </div>
               }
               @case ('form') {
-                <div class="mt-6 grid grid-cols-[1.4fr_1fr] gap-10 max-[860px]:grid-cols-1">
+                <div class="mt-6 grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-10 max-[860px]:grid-cols-1">
                   <div class="flex flex-col gap-4">
                     @for (i of four; track i) {
                       <div [class]="bone() + ' h-12'"></div>

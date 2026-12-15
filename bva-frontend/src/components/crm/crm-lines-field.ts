@@ -13,7 +13,7 @@ import { SMALL_BUTTON } from './crmClasses'
   template: `
     <p class="mb-2 text-[0.9rem] font-semibold">{{ label() }}</p>
     @for (line of lines(); track $index; let index = $index) {
-      <div class="grid grid-cols-[1fr_5.5rem] gap-2 sm:grid-cols-[1fr_7rem_auto]">
+      <div class="grid grid-cols-[minmax(0,1fr)_5.5rem] gap-2 sm:grid-cols-[minmax(0,1fr)_7rem_auto]">
         <select [id]="id() + '-' + index" [attr.aria-label]="text.product + ' ' + (index + 1)" (change)="update(index, { productId: $any($event.target).value })" [class]="inputClass">
           <option value="" [selected]="line.productId === ''">{{ choose }}</option>
           @for (p of products(); track p.id) {
