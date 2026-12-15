@@ -85,7 +85,7 @@ const TAB_LABELS: Record<string, string> = { ...panel.tabs, ...crm.tabs, perfil:
         <p class="mt-3 text-xs text-dim">{{ text.sessionNote }}</p>
 
         <div class="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
-          <bva-admin-sidebar [tabs]="sidebarTabs()" [active]="current()" [label]="text.nav" (selected)="setTab($any($event))" />
+          <bva-admin-sidebar [tabs]="sidebarTabs()" [active]="current()" [label]="text.nav" (selected)="setTab($any($event))" [logoutLabel]="text.logout" (logout)="session.logout()" />
           @for (key of [current()]; track key) {
             <div class="min-w-0 animate-panel-in">
               @switch (current()) {

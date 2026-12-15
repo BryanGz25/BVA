@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed } from '@angular/core'
+import { ChangeDetectionStrategy, Component, computed, output } from '@angular/core'
 import { PanelState } from '../panel/panel-state'
 import { AdminShell } from './admin-shell'
 import { AdminDeletions } from './admin-deletions'
@@ -27,7 +27,7 @@ import { LiveTeam } from './live-team'
 import { LiveTickets } from './live-tickets'
 import { useAdminRoute } from '../../hooks/useAdminRoute'
 import type { Id } from '../../services/adminTenantService'
-import { adminLive } from '../../content/es'
+import { admin, adminLive } from '../../content/es'
 
 /**
  * Panel conectado al servidor: la sección sale de la URL (/admin/pagos?filtro=pending), así recargar,
@@ -43,7 +43,7 @@ import { adminLive } from '../../content/es'
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
-    <bva-admin-shell [tabs]="tabs" [current]="tab()" (tab)="route.open($event)">
+    <bva-admin-shell [tabs]="tabs" [current]="tab()" (tab)="route.open($event)" [logoutLabel]="logoutLabel" (logout)="logout.emit()">
       <!-- Al cambiar de sección (o de filtro) la sección se vuelve a crear, como si fuera nueva. -->
       @for (v of [view()]; track v) {
         @switch (v.tab) {
@@ -81,6 +81,9 @@ import { adminLive } from '../../content/es'
   `,
 })
 export class LiveAdmin {
+  /** «Cerrar sesión» del menú lateral: la sesión la maneja la página. */
+  readonly logout = output<void>()
+  protected readonly logoutLabel = admin.logout
   protected readonly tabs = adminLive.tabs
   protected readonly route = useAdminRoute()
   protected readonly tab = computed(() => {

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core'
-import { LucideChevronDown, LucideDynamicIcon } from '@lucide/angular'
+import { LucideChevronDown, LucideDynamicIcon, LucideLogOut } from '@lucide/angular'
 import { SidebarItem } from './sidebar-item'
 import { PANEL_ICONS } from '../../config/panelIcons'
 import { useSidebarMenu } from '../../hooks/useSidebarMenu'
@@ -16,11 +16,12 @@ const HEADING = 'px-3 pt-2 pb-1 text-xs font-semibold tracking-wide text-dim upp
  * Menú de secciones de un panel (BVA o cliente), fijo bajo la barra del panel. En computadora los
  * grupos arrancan abiertos y cada uno se puede cerrar (vuelve a abrirse al entrar a una de sus
  * secciones); en celular un botón despliega la cuadrícula con todas las secciones, sin deslizar.
- * La sección activa usa el color de acento (azul de BVA o el color de marca del cliente).
+ * La sección activa usa el color de acento (azul de BVA o el color de marca del cliente). Con
+ * `logoutLabel`, al final va «Cerrar sesión», siempre a mano aunque se baje en la página.
  */
 @Component({
   selector: 'bva-admin-sidebar',
-  imports: [SidebarItem, LucideChevronDown, LucideDynamicIcon],
+  imports: [SidebarItem, LucideChevronDown, LucideDynamicIcon, LucideLogOut],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(keydown.escape)': 'menu.closeMenu()',
@@ -62,6 +63,9 @@ const HEADING = 'px-3 pt-2 pb-1 text-xs font-semibold tracking-wide text-dim upp
                 </ul>
               </div>
             }
+            @if (logoutLabel()) {
+              <button type="button" (click)="logout.emit()" class="flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-md px-3 text-left text-sm font-semibold text-dim hover:bg-subtle hover:text-fg border-t border-edge"><svg lucideLogOut aria-hidden="true" class="size-4"></svg>{{ logoutLabel() }}</button>
+            }
           </div>
         }
       </div>
@@ -101,6 +105,11 @@ const HEADING = 'px-3 pt-2 pb-1 text-xs font-semibold tracking-wide text-dim upp
             }
           </li>
         }
+        @if (logoutLabel()) {
+          <li class="mt-1 border-t border-edge pt-1">
+            <button type="button" (click)="logout.emit()" class="flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-md px-3 text-left text-sm font-semibold text-dim hover:bg-subtle hover:text-fg"><svg lucideLogOut aria-hidden="true" class="size-4"></svg>{{ logoutLabel() }}</button>
+          </li>
+        }
       </ul>
     </nav>
   `,
@@ -110,6 +119,9 @@ export class AdminSidebar {
   readonly active = input.required<string>()
   readonly label = input.required<string>()
   readonly selected = output<string>()
+  /** Texto de «Cerrar sesión»; vacío = sin botón (p. ej. la demostración sin servidor). */
+  readonly logoutLabel = input('')
+  readonly logout = output<void>()
   protected readonly text = text
   protected readonly heading = HEADING
   protected readonly panelId = useUid('secciones')
