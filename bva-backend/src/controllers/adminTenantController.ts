@@ -24,6 +24,7 @@ const tenantView = (tenant: Tenant) => ({
   country: tenant.country,
   status: tenant.status,
   isPlatform: tenant.isPlatform === true,
+  isTest: tenant.isTest === true,
   legalName: tenant.legalName ?? null,
   legalId: tenant.legalId ?? null,
   phone: tenant.phone ?? null,

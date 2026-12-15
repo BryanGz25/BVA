@@ -71,7 +71,8 @@ export const canManageMember = (role: TenantRole, memberRole: TenantRole): boole
 /** Qué puede hacer cada rol con los agentes (el servidor aplica los mismos permisos). */
 export const panelRights = (role: TenantRole) => {
   const manages = role === 'owner' || role === 'admin'
-  return { approve: manages, tokens: manages, seeOutput: role !== 'viewer' }
+  // value: el valor del mes y el precio de las licencias (GET /agents/value), como en el servidor.
+  return { approve: manages, tokens: manages, value: manages, seeOutput: role !== 'viewer' }
 }
 
 export type TokenState = 'active' | 'revoked' | 'expired'

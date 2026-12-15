@@ -7,6 +7,7 @@ import { PanelAgentNotice } from './panel-agent-notice'
 import { PanelAgentRuns } from './panel-agent-runs'
 import { PanelAgentStore } from './panel-agent-store'
 import { PanelAgentTokens } from './panel-agent-tokens'
+import { PanelAgentValue } from './panel-agent-value'
 import { usePanelAgents } from '../../hooks/usePanelAgents'
 import { PATHS } from '../../routing/paths'
 import type { TenantRole } from '../../services/tenantPanelService'
@@ -20,10 +21,13 @@ import { agentStore, panel } from '../../content/es'
  */
 @Component({
   selector: 'bva-panel-agents',
-  imports: [AdminCard, Button, PanelState, PanelAgentForm, PanelAgentNotice, PanelAgentRuns, PanelAgentStore, PanelAgentTokens],
+  imports: [AdminCard, Button, PanelState, PanelAgentForm, PanelAgentNotice, PanelAgentRuns, PanelAgentStore, PanelAgentTokens, PanelAgentValue],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'grid gap-6' },
   template: `
+    @if (value()) {
+      <bva-panel-agent-value />
+    }
     @if (role() !== 'agent') {
       <bva-panel-agent-store [role]="role()" [company]="company()" (changed)="a.reload()" />
     }
@@ -76,4 +80,5 @@ export class PanelAgents {
   protected readonly agentsPath = PATHS.agents
   protected readonly a = usePanelAgents()
   protected readonly tokens = computed(() => panelRights(this.role()).tokens)
+  protected readonly value = computed(() => panelRights(this.role()).value)
 }
