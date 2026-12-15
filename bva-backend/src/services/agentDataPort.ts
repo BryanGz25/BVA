@@ -145,8 +145,8 @@ export function createAgentDataPort(
       return [...(await find([], limit)), ...offers].slice(0, limit)
     },
 
-    availableSlots(serviceName, fromUtc, toUtc, staffName) {
-      return availableSlots(tenantId, timezone, serviceName, fromUtc, toUtc, staffName)
+    availableSlots(serviceName, fromUtc, toUtc, staffName, preference) {
+      return availableSlots(tenantId, timezone, serviceName, fromUtc, toUtc, staffName, new Date(), preference ?? null)
     },
     bookAppointment: (booking) => bookAppointment(tenantId, timezone, booking),
     rescheduleAppointment: (change) => rescheduleAppointment(tenantId, timezone, change),

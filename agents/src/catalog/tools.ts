@@ -1,5 +1,5 @@
 import { AgentInputError, addLocalDays, dateRange, integer, isoDate, localClock, localDate, localRange, oneOf, optionalText, s, text, zonedMidnight } from '../core/schema.js'
-import type { AgentContext, AvailableSlot, Availability, CatalogItem, CustomerInfo, RunMemory, ToolDefinition } from '../core/types.js'
+import { DAY_PARTS, type AgentContext, type AvailableSlot, type Availability, type CatalogItem, type CustomerInfo, type DayPart, type RunMemory, type ToolDefinition } from '../core/types.js'
 import { CATALOG_EMPTY_NOTICE, CATALOG_NO_MATCH_NOTICE, catalogScore, catalogTerms } from '../core/catalogSearch.js'
 
 /**
@@ -105,23 +105,64 @@ export const MAX_AVAILABILITY_DAYS = 14
 /** Lo que entrega `disponibilidad` a la IA (todo en hora local de la empresa). */
 export type AvailabilityResult = Availability & { desde: string; hasta: string; aviso?: string }
 
+const HOUR = /^([01]?\d|2[0-3]):([0-5]\d)$/
+
+/** Hora preferida «HH:MM» (24 h) o null. Acepta «9:00» y la devuelve como «09:00». */
+export function preferredHour(raw: unknown): string | null {
+  if (raw === null || raw === undefined || raw === '') return null
+  const match = typeof raw === 'string' ? HOUR.exec(raw.trim()) : null
+  if (!match) throw new AgentInputError('hora debe ser HH:MM en formato de 24 horas (por ejemplo 15:00) o null')
+  return `${match[1]!.padStart(2, '0')}:${match[2]}`
+}
+
+/** Franja «mañana», «tarde» o «noche» (sin importar tildes ni mayúsculas) o null. */
+export function preferredPart(raw: unknown): DayPart | null {
+  if (raw === null || raw === undefined || raw === '') return null
+  const key = typeof raw === 'string' ? raw.trim().toLowerCase().replace('manana', 'mañana') : ''
+  const found = DAY_PARTS.find((part) => part === key)
+  if (!found) throw new AgentInputError('franja debe ser mañana, tarde, noche o null')
+  return found
+}
+
+/** Franja de una hora local «HH:MM»: mañana antes de las 12:00, tarde hasta las 18:00, noche después. */
+export const partOfDay = (hhmm: string): DayPart => (hhmm < '12:00' ? 'mañana' : hhmm < '18:00' ? 'tarde' : 'noche')
+
+/** Qué decirle a la IA según lo que devolvió la agenda. */
+function availabilityNotice(result: Availability): string | undefined {
+  if (result.servicio === null) return 'No hay un servicio activo con ese nombre: búscalo con buscar_catalogo y usa su nombre exacto.'
+  if (result.huecos.length === 0) return 'No hay huecos libres en esas fechas: prueba otras fechas o di que una persona le ofrece opciones.'
+  const asked = result.pedido
+  if (asked?.hora && !asked.hayEspacio) {
+    return `A las ${asked.hora} no hay espacio. Dile eso y ofrécele los horarios más cercanos de la lista (antes y después).`
+  }
+  if (asked?.franja && !asked.hayEspacio) {
+    return `En la ${asked.franja} no hay espacio en esas fechas. Dile eso y ofrécele otros horarios de la lista.`
+  }
+  return undefined
+}
+
 export const disponibilidad: ToolDefinition = {
   name: 'disponibilidad',
   requires: 'agenda',
   description:
-    'Huecos libres para un servicio según el horario de atención, los días cerrados y las citas ya agendadas. Fechas y horas en hora local de la empresa. Ofrece solo estos huecos, con su fecha y hora exactas.',
+    'Huecos libres de un servicio (horario de atención, días cerrados y citas ya agendadas), en hora local de la empresa; cada hueco es un horario distinto. Con hora: ese horario y los más cercanos; con franja: los de esa parte del día; sin ellas: repartidos en el día. Ofrece solo estos huecos, con su fecha y hora exactas.',
   parameters: s.object(
     {
       servicio: s.string('Nombre del servicio, como aparece en buscar_catalogo'),
       desde: s.nullableString('Primer día AAAA-MM-DD (hora local) o null para hoy'),
       hasta: s.nullableString(`Último día AAAA-MM-DD (máximo ${MAX_AVAILABILITY_DAYS} días) o null para una semana`),
-      profesional: s.nullableString('Nombre del profesional, o null para cualquiera'),
+      profesional: s.nullableString('Profesional, solo si la persona lo pidió; si no, null'),
+      hora: s.nullableString('Hora pedida, HH:MM en 24 h (3 de la tarde = 15:00), o null'),
+      franja: s.nullableString('mañana, tarde o noche si la pidió sin hora; si no, null'),
     },
-    ['servicio', 'desde', 'hasta', 'profesional'],
+    ['servicio', 'desde', 'hasta', 'profesional', 'hora', 'franja'],
   ),
   async execute(args, ctx): Promise<AvailabilityResult> {
     const service = text(args.servicio, 'el servicio', { max: 120 })
     const staff = optionalText(args.profesional, 'el profesional', { max: 150 })
+    const hora = preferredHour(args.hora)
+    // La hora manda: con hora, la franja no se usa.
+    const franja = hora ? null : preferredPart(args.franja)
     const today = localDate(ctx.now, ctx.timezone)
     const asked = args.desde === null || args.desde === undefined || args.desde === '' ? today : (isoDate(args.desde, 'desde'), String(args.desde))
     // Un día pasado no tiene huecos: se empieza hoy.
@@ -130,12 +171,9 @@ export const disponibilidad: ToolDefinition = {
     if (to < from) throw new AgentInputError('hasta debe ser igual o posterior a desde')
     if (to > addLocalDays(from, MAX_AVAILABILITY_DAYS - 1)) throw new AgentInputError(`Consulta como máximo ${MAX_AVAILABILITY_DAYS} días`)
     const start = zonedMidnight(from, ctx.timezone)
-    const result = await ctx.data.availableSlots(service, start < ctx.now ? ctx.now : start, zonedMidnight(addLocalDays(to, 1), ctx.timezone), staff)
-    const aviso = result.servicio === null
-      ? 'No hay un servicio activo con ese nombre: búscalo con buscar_catalogo y usa su nombre exacto.'
-      : result.huecos.length === 0
-        ? 'No hay huecos libres en esas fechas: prueba otras fechas o di que una persona le ofrece opciones.'
-        : undefined
+    const preference = hora || franja ? { hora, franja } : null
+    const result = await ctx.data.availableSlots(service, start < ctx.now ? ctx.now : start, zonedMidnight(addLocalDays(to, 1), ctx.timezone), staff, preference)
+    const aviso = availabilityNotice(result)
     return { ...result, desde: from, hasta: to, ...(aviso ? { aviso } : {}) }
   },
 }

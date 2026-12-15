@@ -4,7 +4,7 @@
  */
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { Op } from 'sequelize'
-import { addLocalDays, fold, localClock, rankCatalog, zonedTime, type Availability, type AvailableSlot } from 'bva-agents'
+import { addLocalDays, fold, localClock, partOfDay, rankCatalog, zonedTime, type Availability, type AvailableSlot, type SlotPreference } from 'bva-agents'
 import { config } from '../config/env.js'
 import { BusinessClosure, BusinessHours } from '../models/agenda.js'
 import { Appointment, Service, Staff } from '../models/serviceModule.js'
@@ -17,7 +17,7 @@ export const SLOT_STEP_MIN = 30
 export const SLOT_TTL_MS = 15 * 60_000
 /** No se ofrece un hueco que empiece en menos de 30 minutos. */
 export const SLOT_LEAD_MS = 30 * 60_000
-/** Huecos por consulta y por día (así la lista no se llena con un solo día). */
+/** Horarios distintos por consulta y por día (así la lista no se llena con un solo día). Ver pickTimes. */
 export const MAX_SLOTS = 20
 export const MAX_SLOTS_PER_DAY = 6
 
@@ -92,10 +92,12 @@ const overlaps = (a: Interval, b: Interval) => a.start < b.end && b.start < a.en
 /**
  * Huecos libres de un servicio. Profesionales: los activos (o el que se pidió por nombre); cada uno
  * usa su propio horario si lo tiene, si no el de la empresa. Sin profesionales, la empresa atiende
- * de a una cita a la vez.
+ * de a una cita a la vez. Varios profesionales libres a la misma hora cuentan como un solo horario.
+ * `preference`: hora o franja que pidió el cliente (hora local); sin ella, horarios repartidos en el día.
  */
 export async function availableSlots(
   tenantId: Id, timezone: string, serviceName: string, from: Date, to: Date, staffName: string | null | undefined, now = new Date(),
+  preference: SlotPreference | null = null,
 ): Promise<Availability> {
   const service = await findBookableService(tenantId, serviceName)
   if (!service) return { servicio: null, duracionMin: null, huecos: [] }
@@ -128,45 +130,89 @@ export async function availableSlots(
   ])
   const companyHours = hours.filter((h) => h.staffId === null || h.staffId === undefined)
 
-  const slots: Array<AvailableSlot & { at: number }> = []
+  // Un horario libre por instante: si varios profesionales están libres, se asigna el que tiene
+  // menos citas ese día (y, a igualdad, por nombre). Así la lista nunca repite una hora.
+  const byTime = new Map<number, FreeTime>()
   for (const day of days) {
     for (const resource of resources) {
       const own = resource.id ? hours.filter((h) => String(h.staffId) === resource.id) : []
       const ranges = (own.length ? own : companyHours).filter((h) => h.weekday === weekdayOf(day))
       const closed = closures.some((c) => c.fromDate <= day && c.toDate >= day && (c.staffId === null || c.staffId === undefined || String(c.staffId) === resource.id))
-      if (closed) continue
+      if (closed || !ranges.length) continue
       // Sin profesionales, cualquier cita ocupa la agenda; con profesionales, solo las suyas.
-      const taken = busy
-        .filter((a) => (resource.id === null ? true : String(a.staffId) === resource.id))
-        .map((a) => ({ start: a.startsAt.getTime(), end: a.endsAt.getTime() }))
+      const mine = busy.filter((a) => (resource.id === null ? true : String(a.staffId) === resource.id))
+      const taken = mine.map((a) => ({ start: a.startsAt.getTime(), end: a.endsAt.getTime() }))
+      const load = mine.filter((a) => localClock(a.startsAt.toISOString(), timezone).fecha === day).length
       for (const range of ranges) {
         const open = zonedTime(day, range.opensAt, timezone).getTime()
         const close = zonedTime(day, range.closesAt, timezone).getTime()
         for (let at = open; at + durationMs <= close; at += SLOT_STEP_MIN * 60_000) {
           if (at < start.getTime() || at >= to.getTime()) continue
           if (taken.some((t) => overlaps(t, { start: at, end: at + durationMs }))) continue
+          const current = byTime.get(at)
+          if (current && (current.load < load || (current.load === load && String(current.resource.name).localeCompare(String(resource.name), 'es') <= 0))) continue
           const local = localClock(new Date(at).toISOString(), timezone)
-          slots.push({
-            at,
-            slotId: encodeSlot({ tenantId: String(tenantId), serviceId: String(service.id), staffId: resource.id, startsAt: new Date(at) }, now),
-            fechaLocal: local.fecha,
-            horaLocal: local.hora,
-            profesional: resource.name,
-          })
+          byTime.set(at, { at, fecha: local.fecha, hora: local.hora, resource, load })
         }
       }
     }
   }
-  // Por hora; por día, como mucho MAX_SLOTS_PER_DAY, y en total MAX_SLOTS.
-  slots.sort((a, b) => a.at - b.at || String(a.profesional).localeCompare(String(b.profesional), 'es'))
-  const perDay = new Map<string, number>()
-  const huecos: AvailableSlot[] = []
-  for (const { at: _at, ...slot } of slots) {
-    const used = perDay.get(slot.fechaLocal) ?? 0
-    if (used >= MAX_SLOTS_PER_DAY) continue
-    perDay.set(slot.fechaLocal, used + 1)
-    huecos.push(slot)
-    if (huecos.length === MAX_SLOTS) break
+  const free = [...byTime.values()].sort((a, b) => a.at - b.at)
+  const { chosen, pedido } = pickTimes(free, preference ?? null)
+  const huecos: AvailableSlot[] = chosen.map((t) => ({
+    slotId: encodeSlot({ tenantId: String(tenantId), serviceId: String(service.id), staffId: t.resource.id, startsAt: new Date(t.at) }, now),
+    fechaLocal: t.fecha,
+    horaLocal: t.hora,
+    profesional: t.resource.name,
+  }))
+  return { servicio: service.name, duracionMin: service.durationMin, huecos, horariosLibres: free.length, pedido }
+}
+
+/** Un horario libre (ya con el profesional asignado). */
+export type FreeTime = { at: number; fecha: string; hora: string; resource: Resource; load: number }
+
+const minutesOf = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))
+
+/** Hasta `k` elementos repartidos de punta a punta (el primero, el último y los del medio a igual distancia). */
+export function spread<T>(items: readonly T[], k: number): T[] {
+  if (items.length <= k) return [...items]
+  if (k <= 1) return items.slice(0, k)
+  const picked = new Set<number>()
+  for (let i = 0; i < k; i++) picked.add(Math.round((i * (items.length - 1)) / (k - 1)))
+  return [...picked].sort((a, b) => a - b).map((i) => items[i]!)
+}
+
+/**
+ * Elige qué horarios ver de cada día (como mucho MAX_SLOTS_PER_DAY por día y MAX_SLOTS en total),
+ * en orden de hora:
+ * - con hora: los más cercanos a esa hora (antes y después), con ella primero si está libre;
+ * - con franja: los de esa parte del día, repartidos; si no hay ninguno, repartidos en todo el día;
+ * - sin preferencia: repartidos de la apertura al cierre (no solo los primeros).
+ * `pedido.hayEspacio` dice si la hora (o franja) pedida tiene algún horario libre en el rango.
+ */
+export function pickTimes(free: readonly FreeTime[], preference: SlotPreference | null): { chosen: FreeTime[]; pedido: Availability['pedido'] } {
+  const days = new Map<string, FreeTime[]>()
+  for (const t of free) days.set(t.fecha, [...(days.get(t.fecha) ?? []), t])
+  const hora = preference?.hora ?? null
+  const franja = hora ? null : preference?.franja ?? null
+  const inPart = franja ? free.filter((t) => partOfDay(t.hora) === franja) : []
+  const hayEspacio = hora ? free.some((t) => t.hora === hora) : franja ? inPart.length > 0 : true
+
+  const chosen: FreeTime[] = []
+  for (const list of days.values()) {
+    let picked: FreeTime[]
+    if (hora) {
+      const target = minutesOf(hora)
+      picked = [...list]
+        .sort((a, b) => Math.abs(minutesOf(a.hora) - target) - Math.abs(minutesOf(b.hora) - target) || a.at - b.at)
+        .slice(0, MAX_SLOTS_PER_DAY)
+    } else if (franja && inPart.length) {
+      picked = spread(list.filter((t) => partOfDay(t.hora) === franja), MAX_SLOTS_PER_DAY)
+    } else {
+      picked = spread(list, MAX_SLOTS_PER_DAY)
+    }
+    chosen.push(...picked.sort((a, b) => a.at - b.at))
+    if (chosen.length >= MAX_SLOTS) break
   }
-  return { servicio: service.name, duracionMin: service.durationMin, huecos }
+  return { chosen: chosen.slice(0, MAX_SLOTS), pedido: hora || franja ? { hora, franja, hayEspacio } : null }
 }
