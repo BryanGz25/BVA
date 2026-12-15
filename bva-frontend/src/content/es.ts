@@ -5837,6 +5837,24 @@ export const agentSections = {
       out: 'Agotado',
       empty: 'Ningún producto está por agotarse.',
     },
+    posts: {
+      stages: { draft: 'Borradores', in_review: 'En revisión', approved: 'Aprobadas', rejected: 'Rechazadas' } as Record<string, string>,
+      noDate: 'Sin fecha de salida',
+      none: '—',
+      empty: 'Todavía no hay publicaciones. Pídale al agente unas ideas.',
+    },
+    media: {
+      missing: (n: number) => (n === 1 ? '1 publicación sin imagen' : `${n} publicaciones sin imagen`),
+      complete: 'Todas tienen imagen o video.',
+      kinds: { image: 'Imagen', video: 'Video', none: 'Falta imagen' } as Record<string, string>,
+      empty: 'Todavía no hay publicaciones para ilustrar.',
+    },
+    knowledge: {
+      ready: (ready: number, total: number) => `${ready} de ${total} listos para responder`,
+      gaps: { price: 'Sin precio', description: 'Sin descripción' } as Record<string, string>,
+      ok: 'Completo',
+      empty: 'El catálogo está vacío: el asistente no tiene con qué responder.',
+    },
   },
   popup: {
     title: (name: string) => `Pedido a ${name}`,

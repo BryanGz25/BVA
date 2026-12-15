@@ -2,7 +2,9 @@ import type { CrmRow } from './crm'
 
 /**
  * Lo que hace cada agente, en forma de vista: la agenda de la semana (citas), la antigüedad de lo que
- * le deben (cobros) y el nivel de existencias (inventario). Funciones puras sobre las filas del CRM.
+ * le deben (cobros), el nivel de existencias (inventario), las publicaciones por etapa (redes), sus
+ * imágenes (multimedia) y lo que el asistente sabe del catálogo (base de conocimiento). Funciones puras
+ * sobre las filas del CRM.
  */
 
 const ZONE = 'America/Costa_Rica'
@@ -97,4 +99,67 @@ export function stockLevels(rows: readonly CrmRow[], ceiling = 10): StockItem[] 
       return { id: row.id, name: text(row, 'name'), sku: text(row, 'sku'), stock, level: Math.min(stock / ceiling, 1), out: stock === 0 }
     })
     .sort((a, b) => a.stock - b.stock)
+}
+
+/** Redes: el camino de cada publicación, de borrador a aprobada. Las aprobadas, por fecha de salida. */
+export const POST_STAGES = ['draft', 'in_review', 'approved', 'rejected'] as const
+export type PostStage = (typeof POST_STAGES)[number]
+export type PostCard = { id: CrmRow['id']; title: string; network: string; when: string; time: number }
+export type PostColumn = { stage: PostStage; items: PostCard[] }
+
+export function postBoard(rows: readonly CrmRow[], timeZone = ZONE): PostColumn[] {
+  const cards = (stage: PostStage) =>
+    rows
+      .filter((row) => row['status'] === stage)
+      .map((row) => {
+        const at = new Date(text(row, 'scheduledFor'))
+        const valid = Boolean(row['scheduledFor']) && !Number.isNaN(at.getTime())
+        return {
+          id: row.id,
+          title: text(row, 'title'),
+          network: text(row, 'network'),
+          when: valid ? at.toLocaleString('es-CR', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone }) : '',
+          time: valid ? at.getTime() : Number.POSITIVE_INFINITY,
+        }
+      })
+      .sort((a, b) => a.time - b.time)
+  return POST_STAGES.map((stage) => ({ stage, items: cards(stage) }))
+}
+
+/** Multimedia: qué publicaciones ya tienen imagen o video y cuáles no (esas primero). Las rechazadas no cuentan. */
+export type MediaKind = 'image' | 'video' | 'none'
+export type MediaCard = { id: CrmRow['id']; title: string; network: string; status: string; kind: MediaKind }
+
+const VIDEO = /\.(mp4|mov|webm|m4v)(\?|$)|youtube\.com|youtu\.be|vimeo\.com|tiktok\.com/i
+
+export function mediaGallery(rows: readonly CrmRow[]) {
+  const items: MediaCard[] = rows
+    .filter((row) => row['status'] !== 'rejected')
+    .map((row) => {
+      const url = text(row, 'mediaUrl').trim()
+      const kind: MediaKind = !url ? 'none' : VIDEO.test(url) ? 'video' : 'image'
+      return { id: row.id, title: text(row, 'title'), network: text(row, 'network'), status: text(row, 'status'), kind }
+    })
+    .sort((a, b) => Number(b.kind === 'none') - Number(a.kind === 'none'))
+  return { items, missing: items.filter((item) => item.kind === 'none').length }
+}
+
+/**
+ * Base de conocimiento: el asistente responde solo con el catálogo. Un producto o servicio sin precio
+ * o sin descripción es una pregunta que no podrá contestar bien; esos van primero.
+ */
+export type KnowledgeGap = 'price' | 'description'
+export type KnowledgeItem = { id: CrmRow['id']; name: string; gaps: KnowledgeGap[] }
+
+export function knowledgeReadiness(rows: readonly CrmRow[]) {
+  const items: KnowledgeItem[] = rows
+    .map((row) => {
+      const gaps: KnowledgeGap[] = []
+      if (!(Number(row['price']) > 0)) gaps.push('price')
+      if (text(row, 'description').trim().length < 12) gaps.push('description')
+      return { id: row.id, name: text(row, 'name'), gaps }
+    })
+    .sort((a, b) => b.gaps.length - a.gaps.length)
+  const ready = items.filter((item) => item.gaps.length === 0).length
+  return { items, ready, total: items.length, share: items.length ? ready / items.length : 0 }
 }

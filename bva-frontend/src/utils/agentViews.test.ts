@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agendaSummary, agendaWeek, debtAging, stockLevels } from './agentViews'
+import { agendaSummary, agendaWeek, debtAging, knowledgeReadiness, mediaGallery, postBoard, stockLevels } from './agentViews'
 
 // 15 dic 2026, 10:00 en Costa Rica (UTC−6).
 const NOW = new Date('2026-12-15T16:00:00Z')
@@ -64,5 +64,37 @@ describe('existencias', () => {
       ['Pasta', 0.4, false],
       ['Cepillo', 1, false],
     ])
+  })
+})
+
+describe('redes, multimedia y base de conocimiento', () => {
+  const posts = [
+    { id: 1, title: 'Promo', network: 'instagram', status: 'approved', scheduledFor: '2026-12-20T16:00:00Z', mediaUrl: 'https://x.cr/a.jpg' },
+    { id: 2, title: 'Antes', network: 'facebook', status: 'approved', scheduledFor: '2026-12-18T16:00:00Z', mediaUrl: 'https://x.cr/v.mp4' },
+    { id: 3, title: 'Idea', network: 'tiktok', status: 'draft' },
+    { id: 4, title: 'No', network: 'facebook', status: 'rejected' },
+  ]
+
+  it('agrupa las publicaciones por etapa y ordena las aprobadas por fecha de salida', () => {
+    const board = postBoard(posts)
+    expect(board.map((c) => c.stage)).toEqual(['draft', 'in_review', 'approved', 'rejected'])
+    expect(board[2]!.items.map((i) => i.id)).toEqual([2, 1])
+    expect(board[0]!.items[0]).toMatchObject({ id: 3, when: '' })
+  })
+
+  it('pone primero lo que no tiene imagen y deja fuera las rechazadas', () => {
+    const gallery = mediaGallery(posts)
+    expect(gallery.items.map((i) => [i.id, i.kind])).toEqual([[3, 'none'], [1, 'image'], [2, 'video']])
+    expect(gallery.missing).toBe(1)
+  })
+
+  it('marca lo que el asistente no sabrá contestar: sin precio o sin descripción', () => {
+    const k = knowledgeReadiness([
+      { id: 1, name: 'Limpieza', price: 25000, description: 'Limpieza dental completa con flúor' },
+      { id: 2, name: 'Blanqueamiento', price: 0, description: '' },
+      { id: 3, name: 'Revisión', price: 15000, description: 'Corta' },
+    ])
+    expect(k.items.map((i) => [i.id, i.gaps])).toEqual([[2, ['price', 'description']], [3, ['description']], [1, []]])
+    expect(k).toMatchObject({ ready: 1, total: 3 })
   })
 })

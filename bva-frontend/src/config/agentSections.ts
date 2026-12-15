@@ -19,8 +19,8 @@ export type AgentPreview = {
   module: string
   /** Pestaña del panel donde se administran. */
   tab: string
-  /** Cómo se ve: la agenda de la semana, la antigüedad de las deudas, las existencias o una lista corta. */
-  view?: 'agenda' | 'aging' | 'stock'
+  /** Cómo se ve: agenda, deudas, existencias, publicaciones por etapa, imágenes, lo que sabe el asistente o una lista corta. */
+  view?: 'agenda' | 'aging' | 'stock' | 'posts' | 'media' | 'knowledge'
 }
 
 const catalog: AgentPreview[] = [
@@ -30,7 +30,10 @@ const catalog: AgentPreview[] = [
 
 export const AGENT_PREVIEWS: Readonly<Record<AgentSectionCode, readonly AgentPreview[]>> = Object.freeze({
   atencion: catalog,
-  rag: catalog,
+  rag: [
+    { resource: services, query: 'status=active&limit=50', title: 'Lo que sabe de sus servicios', module: 'appointments', tab: 'agenda', view: 'knowledge' },
+    { resource: products, query: 'status=active&limit=50', title: 'Lo que sabe de sus productos', module: 'commerce', tab: 'ventas', view: 'knowledge' },
+  ],
   citas: [{ resource: appointments, query: 'limit=100', title: 'Agenda de la semana', module: 'appointments', tab: 'agenda', view: 'agenda' }],
   reservas: [
     { resource: properties, query: 'limit=6', title: 'Sus propiedades', module: 'tourism', tab: 'reservas' },
@@ -49,8 +52,8 @@ export const AGENT_PREVIEWS: Readonly<Record<AgentSectionCode, readonly AgentPre
   ],
   rrhh: [{ resource: staff, query: 'limit=6', title: 'Su personal', module: 'appointments', tab: 'agenda' }],
   cumplimiento: [],
-  redes: [{ resource: socialPosts, query: 'limit=6', title: 'Sus publicaciones', module: 'campaigns', tab: 'redes' }],
-  multimedia: [{ resource: socialPosts, query: 'limit=6', title: 'Sus publicaciones', module: 'campaigns', tab: 'redes' }],
+  redes: [{ resource: socialPosts, query: 'limit=40', title: 'Sus publicaciones, de la idea a la red', module: 'campaigns', tab: 'redes', view: 'posts' }],
+  multimedia: [{ resource: socialPosts, query: 'limit=24', title: 'Imágenes de sus publicaciones', module: 'campaigns', tab: 'redes', view: 'media' }],
 })
 
 /** Pestaña del panel de cada módulo, para el enlace «abrir el módulo» de un aviso. */

@@ -3,6 +3,9 @@ import { CrmRowItem } from '../crm/crm-row-item'
 import { AgentAgenda } from './agent-agenda'
 import { AgentAging } from './agent-aging'
 import { AgentStock } from './agent-stock'
+import { AgentPosts } from './agent-posts'
+import { AgentMedia } from './agent-media'
+import { AgentKnowledge } from './agent-knowledge'
 import { BTN_LINE } from '../admin/live-ui'
 import { useAgentPreviews } from '../../hooks/useAgentPreviews'
 import type { AgentSectionCode } from '../../utils/tenantPanel'
@@ -10,11 +13,12 @@ import { agentSections } from '../../content/es'
 
 /**
  * Lo que hace el agente, con los datos de la empresa: la agenda de la semana (citas), lo que le deben
- * (cobros), las existencias (inventario) o una lista corta. Cada bloque lleva a su módulo.
+ * (cobros), las existencias (inventario), las publicaciones por etapa (redes), sus imágenes
+ * (multimedia), lo que el asistente sabe del catálogo (base de conocimiento) o una lista corta. Cada bloque lleva a su módulo.
  */
 @Component({
   selector: 'bva-agent-data-preview',
-  imports: [CrmRowItem, AgentAgenda, AgentAging, AgentStock],
+  imports: [CrmRowItem, AgentAgenda, AgentAging, AgentStock, AgentPosts, AgentMedia, AgentKnowledge],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'grid gap-4 empty:hidden' },
   template: `
@@ -36,6 +40,9 @@ import { agentSections } from '../../content/es'
               @case ('agenda') { <bva-agent-agenda [rows]="list.rows" /> }
               @case ('aging') { <bva-agent-aging [rows]="list.rows" /> }
               @case ('stock') { <bva-agent-stock [rows]="list.rows" /> }
+              @case ('posts') { <bva-agent-posts [rows]="list.rows" /> }
+              @case ('media') { <bva-agent-media [rows]="list.rows" /> }
+              @case ('knowledge') { <bva-agent-knowledge [rows]="list.rows" /> }
               @default {
                 @if (list.rows.length === 0) {
                   <p class="text-sm text-dim">{{ text.dataEmpty }}</p>
