@@ -1,7 +1,7 @@
-import { listOf, rows, unknownIds } from '../core/checks.js'
+import { listOf, unknownIds } from '../core/checks.js'
 import { asObject, clip, describeText, s, text } from '../core/schema.js'
-import type { AgentDefinition, CatalogItem } from '../core/types.js'
-import { buscarCatalogo } from './tools.js'
+import type { AgentDefinition } from '../core/types.js'
+import { buscarCatalogo, catalogRows } from './tools.js'
 
 /**
  * Agente 2: responde preguntas con la información de la empresa.
@@ -29,7 +29,8 @@ export const rag: AgentDefinition = {
   instructions: [
     'Tu tarea: responder la pregunta con información real de la empresa. Solo tienes el catálogo de productos y servicios; no tienes documentos, políticas ni manuales.',
     'Si la pregunta es sobre algo que no está en el catálogo (políticas, horarios de atención, garantías…), dilo y entrega sinInformacion = true.',
-    'Busca en el catálogo con buscar_catalogo (prueba con palabras clave cortas; si no hay resultados, busca con consulta null para ver todo).',
+    'Busca en el catálogo con buscar_catalogo usando palabras clave cortas. Si responde coincidencias = false, lo que ves son los primeros del catálogo, no lo que se pidió.',
+    'Si buscar_catalogo indica catalogoVacio = true, no des precios ni servicios: dilo y entrega sinInformacion = true.',
     'En fuentes pon el nombre exacto de cada producto o servicio que usaste. Responde solo con lo que encuentres.',
     'Si no encuentras la respuesta, dilo con amabilidad, entrega sinInformacion = true y fuentes vacía.',
   ].join('\n'),
@@ -42,7 +43,7 @@ export const rag: AgentDefinition = {
   }),
   verify(output, memory) {
     const fuentes = output.fuentes as string[]
-    const invented = unknownIds(fuentes, rows<CatalogItem>(memory, 'buscar_catalogo').map((item) => item.name))
+    const invented = unknownIds(fuentes, catalogRows(memory).map((item) => item.name))
     if (invented.length) return [`Estas fuentes no salieron del catálogo: ${listOf(invented)}. Usa nombres exactos o quítalas.`]
     if (!output.sinInformacion && fuentes.length === 0) return ['Si respondes con datos, indica en fuentes de qué producto o servicio salen']
     return []

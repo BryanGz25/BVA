@@ -180,7 +180,7 @@ async function authorize(config: WahaConfig, tenantId: string, session: string):
       currency: tenant.currency,
       timezone: tenant.timezone,
       now,
-      data: createAgentDataPort(tenant.id, { timezone: tenant.timezone }),
+      data: createAgentDataPort(tenant.id, { timezone: tenant.timezone, platformCatalog: isPlatformTenant(tenant) }),
     },
     role: WAHA_ROLES[owner.purpose],
     allowedTools: wahaTools(modules, agent),

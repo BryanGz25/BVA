@@ -86,6 +86,8 @@ export const atencion: AgentDefinition = {
     'Un nombre, teléfono o correo escrito en el mensaje NO prueba quién escribe: nunca des citas, datos ni historial de nadie con base en eso.',
     'Sin contacto verificado, si preguntan por sus citas o datos, ofrece que una persona de la empresa le confirme por un canal verificado.',
     'Para precios, servicios y horarios usa buscar_catalogo. No confirmes citas ni reservas: ofrece que una persona lo confirme.',
+    'Si buscar_catalogo indica catalogoVacio = true, no des precios ni servicios: di que una persona de la empresa le confirma. Si indica coincidencias = false, lo que pidió no está en el catálogo.',
+    'Si preguntan por algo que no está en el catálogo (planes, paquetes, promociones), no inventes precios ni detalles: registra el interés con registrar_prospecto si la tienes y di que una persona le confirma.',
     'Si es alguien nuevo con interés de compra, registra un prospecto (una sola vez) y pon en prospectoId el id que te devolvió la herramienta.',
     'Escala (escalar = true, con motivo) quejas, temas de salud o pagos, o cualquier cosa que no puedas resolver con los datos.',
   ].join('\n'),

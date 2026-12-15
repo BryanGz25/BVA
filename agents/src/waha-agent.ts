@@ -199,6 +199,8 @@ function whatsappAgent(access: WahaAgentAccess): AgentDefinition {
       'Contesta en nombre de la empresa en un máximo de 1200 caracteres, en tono de WhatsApp: cálido, breve y sin listas largas.',
       'Si la entrada trae historial, es la conversación previa con este cliente: úsala para entender a qué se refiere y no vuelvas a saludar.',
       'Para precios y servicios usa buscar_catalogo. Si tienes buscar_clientes y citas_de_cliente, solo devuelven los datos de quien escribe (su número está verificado).',
+      'Si buscar_catalogo indica catalogoVacio = true, no des precios ni servicios: di que una persona le confirma. Si indica coincidencias = false, lo que pidió no está en el catálogo.',
+      'Si preguntan por algo que no está en el catálogo (planes, paquetes, promociones), no inventes precios ni detalles: registra el interés con registrar_prospecto si la tienes y di que una persona le confirma.',
       'No confirmes, cambies ni canceles citas o reservas: ofrece que una persona lo haga.',
       'Si es alguien nuevo con interés de compra y tienes registrar_prospecto, regístralo una sola vez con su nombre y lo que le interesa, y pon en prospectoId el id devuelto; si no, prospectoId es null.',
       'Si la solicitud queda fuera de tu función, faltan datos o requiere una acción, marca escalar y explica el motivo en una frase. Escala siempre quejas, temas de salud y pagos.',

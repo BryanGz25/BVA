@@ -3,6 +3,7 @@ import { Op, col, fn } from 'sequelize'
 import { Agent, AgentLicense, AgentRun, AgentSubscription, PageVisit, Subscription, Tenant, User } from '../models/index.js'
 import { todayIn } from '../utils/tenantData.js'
 import { reliabilityByAgent } from '../services/agentReliability.js'
+import { catalogAlerts } from '../services/catalogStatus.js'
 
 const ZONE = 'America/Costa_Rica'
 const DAY_MS = 86_400_000
@@ -146,4 +147,9 @@ export async function metrics(_req: Request, res: Response): Promise<void> {
   const today = todayIn(ZONE)
   const [v, s, a, p] = await Promise.all([visits(today), subscriptions(today), ai(today), people()])
   res.json({ today, visits: v, subscriptions: s, ai: a, people: p })
+}
+
+/** GET /admin/agents/catalog-alerts — empresas con bot o agentes de catálogo y sin productos ni servicios. */
+export async function catalogAlertList(_req: Request, res: Response): Promise<void> {
+  res.json({ tenants: await catalogAlerts() })
 }

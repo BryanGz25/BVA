@@ -19,6 +19,7 @@ import { validated, validatedQuery } from '../middlewares/validateRequest.js'
 import type { agentInputSchema } from '../validators/agents.js'
 import type { reliabilitySchema, runListSchema } from '../validators/agentRuns.js'
 import { reliabilityByAgent } from '../services/agentReliability.js'
+import { catalogStatus } from '../services/catalogStatus.js'
 
 /** Área del colaborador (rol `agent`); para los demás roles y los tokens no se filtra por área. */
 async function callerArea(caller: AgentCaller): Promise<UserArea | null> {
@@ -35,6 +36,14 @@ const inCallerArea = (caller: AgentCaller, area: UserArea | null, agent: AgentDe
  * GET /api/agents — catálogo para la plataforma: qué agentes existen, cuáles tiene licencia
  * la empresa y cuáles puede ejecutar quien pregunta.
  */
+/**
+ * GET /api/agents/catalog-status — productos y servicios activos de la empresa. Con el catálogo
+ * vacío, atención y preguntas frecuentes no pueden dar precios: el panel lo avisa.
+ */
+export async function getCatalogStatus(req: Request, res: Response): Promise<void> {
+  res.json(await catalogStatus(req.agentCaller!.tenantId))
+}
+
 export async function listAgents(req: Request, res: Response): Promise<void> {
   const caller = req.agentCaller!
   const [licensed, tenant, area, modules] = await Promise.all([

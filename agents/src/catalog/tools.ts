@@ -1,5 +1,6 @@
 import { AgentInputError, dateRange, integer, localClock, localRange, oneOf, optionalText, s, text } from '../core/schema.js'
-import type { AgentContext, CustomerInfo, ToolDefinition } from '../core/types.js'
+import type { AgentContext, CatalogItem, CustomerInfo, RunMemory, ToolDefinition } from '../core/types.js'
+import { CATALOG_EMPTY_NOTICE, CATALOG_NO_MATCH_NOTICE, catalogScore, catalogTerms } from '../core/catalogSearch.js'
 
 /**
  * Herramientas que comparten los agentes. Todas pasan por el puerto de datos del backend,
@@ -96,11 +97,34 @@ export const citasDeCliente: ToolDefinition = {
   execute: needsVerifiedContact,
 }
 
+/** Lo que entrega `buscar_catalogo` a la IA. */
+export type CatalogResult = { resultados: CatalogItem[]; coincidencias: boolean; catalogoVacio: boolean; aviso?: string }
+
 export const buscarCatalogo: ToolDefinition = {
   name: 'buscar_catalogo',
-  description: 'Busca productos y servicios de la empresa con precio. Sin consulta devuelve los primeros del catálogo.',
-  parameters: s.object({ consulta: s.nullableString('Palabra clave o null para ver el catálogo') }, ['consulta']),
-  execute: (args, ctx) => ctx.data.searchCatalog(optionalText(args.consulta, 'la consulta', { max: 120 }), 15),
+  description:
+    'Busca productos y servicios de la empresa con precio, por palabras clave. Si nada coincide o no hay consulta, devuelve los primeros del catálogo. Avisa si la empresa no tiene catálogo.',
+  parameters: s.object({ consulta: s.nullableString('Palabras clave (por ejemplo "limpieza dental") o null para ver el catálogo') }, ['consulta']),
+  async execute(args, ctx): Promise<CatalogResult> {
+    const query = optionalText(args.consulta, 'la consulta', { max: 120 })
+    const items = await ctx.data.searchCatalog(query, 15)
+    // Sin coincidencias, la búsqueda devuelve los primeros activos: una lista vacía es un catálogo vacío.
+    if (!items.length) return { resultados: [], coincidencias: false, catalogoVacio: true, aviso: CATALOG_EMPTY_NOTICE }
+    const terms = catalogTerms(query)
+    const matched = terms.length === 0 || items.some((item) => catalogScore(item, terms) > 0)
+    return matched
+      ? { resultados: items, coincidencias: true, catalogoVacio: false }
+      : { resultados: items, coincidencias: false, catalogoVacio: false, aviso: CATALOG_NO_MATCH_NOTICE }
+  },
+}
+
+/** Productos y servicios que devolvió `buscar_catalogo` en la ejecución (acepta el formato viejo, una lista). */
+export function catalogRows(memory: RunMemory): CatalogItem[] {
+  return memory.results<unknown>('buscar_catalogo').flatMap((result) => {
+    if (Array.isArray(result)) return result as CatalogItem[]
+    const rows = (result as Partial<CatalogResult> | null)?.resultados
+    return Array.isArray(rows) ? rows : []
+  })
 }
 
 export const resumenVentas: ToolDefinition = {
