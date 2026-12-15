@@ -1,6 +1,7 @@
 import { Op, type Transaction } from 'sequelize'
-import { AgentFollowUp, AgentSchedule, Appointment, Customer, Lead, Receivable, Tenant, WahaMessage } from '../models/index.js'
+import { AgentFollowUp, AgentSchedule, Appointment, AuditLog, Customer, Lead, Receivable, Tenant, WahaMessage } from '../models/index.js'
 import type { FollowUpEntity } from '../models/agentWork.js'
+import { systemContext } from '../utils/audit.js'
 import { HttpError } from '../utils/httpError.js'
 import { logger } from '../utils/logger.js'
 import { sendFromAgent, sendFromPanel } from './wahaChats.js'
@@ -25,6 +26,23 @@ const REPLY_WINDOW_MS = 3 * DAY_MS
 
 export type TrackedEntity = { type: FollowUpEntity; id: string; customerName: string }
 
+/** Acción de bitácora de cada recordatorio de cobro enviado (para la ventana de atribución del valor). */
+export const REMINDER_SENT_ACTION = 'agent_follow_up.sent'
+
+/**
+ * Anota en la bitácora que salió un recordatorio de cobro: solo ids, número de intento y hora (sin
+ * texto ni nombre). Si no se puede anotar, el envío sigue igual: solo se pierde la fecha para la cifra.
+ */
+async function logReminder(f: Pick<AgentFollowUp, 'id' | 'tenantId' | 'agentCode' | 'attempts'>, now: Date, transaction?: Transaction): Promise<void> {
+  if (f.agentCode !== 'cobros') return
+  try {
+    const entry = { action: REMINDER_SENT_ACTION, tenantId: f.tenantId, entityType: 'agent_follow_up', entityId: f.id, metadata: { attempt: f.attempts, at: now.toISOString() } }
+    await AuditLog.record(systemContext('Agente de cobros'), entry, transaction)
+  } catch (error) {
+    logger.warn('no se pudo anotar el recordatorio en la bitácora', { error, followUpId: String(f.id) })
+  }
+}
+
 /** Anota (o suma un intento a) el seguimiento de lo que se le envió al cliente. */
 export async function trackFollowUp(tenantId: string, agentCode: string, entity: TrackedEntity, chatId: string | null, now: Date, transaction?: Transaction): Promise<void> {
   const where = { tenantId, agentCode, entityType: entity.type, entityId: entity.id }
@@ -33,6 +51,7 @@ export async function trackFollowUp(tenantId: string, agentCode: string, entity:
     // Otro envío del mismo día (reintento, otra pestaña) no cuenta como un intento más.
     if (existing.status !== 'waiting' || now.getTime() - existing.lastSentAt.getTime() < DAY_MS / 2) return
     await existing.update({ attempts: existing.attempts + 1, lastSentAt: now, chatId: chatId ?? existing.chatId }, { transaction })
+    await logReminder(existing, now, transaction)
     return
   }
   let baseline: string | null = null
@@ -42,7 +61,8 @@ export async function trackFollowUp(tenantId: string, agentCode: string, entity:
     baseline = account?.paidAmount ?? '0.00'
     currency = account?.currency ?? 'CRC'
   }
-  await AgentFollowUp.create({ ...where, customerName: entity.customerName.slice(0, 200), chatId, lastSentAt: now, baseline, currency }, { transaction })
+  const created = await AgentFollowUp.create({ ...where, customerName: entity.customerName.slice(0, 200), chatId, lastSentAt: now, baseline, currency }, { transaction })
+  await logReminder(created, now, transaction)
 }
 
 /* ───────────── En qué terminó cada seguimiento ───────────── */
@@ -196,6 +216,7 @@ export async function autoRemind(now = new Date()): Promise<number> {
         break
       }
       await f.update({ attempts: f.attempts + 1, lastSentAt: now })
+      await logReminder(f, now)
       sent++
     }
   }
