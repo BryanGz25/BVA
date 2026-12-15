@@ -18,5 +18,5 @@ export { estimateCosts, costUsd, hasPrice, baseTokens, PROVIDER_PRICES, USAGE_PR
 export type { AgentCostEstimate, PricedModel, TokenUsage, UsageProfile } from './pricing.js'
 export { createWahaClient, receiveWahaWebhook, WAHA_MEDIA_TEXT } from './waha.js'
 export type { WahaInbox, WahaIncomingMessage, WahaReceiveOptions, WahaWebhookResult } from './waha.js'
-export { runWahaAutomation, WAHA_HOLDING_TEXT, WAHA_TIMEOUT_NOTE, DEFAULT_WAHA_DEADLINE_MS } from './waha-agent.js'
+export { runWahaAutomation, WAHA_APPOINTMENT_NOTE, WAHA_HOLDING_TEXT, WAHA_TIMEOUT_NOTE, DEFAULT_WAHA_DEADLINE_MS } from './waha-agent.js'
 export type { ChatTurn, WahaRunOptions, WahaAgentAccess, WahaAiDetail, WahaAutomationOutcome, WahaAutomationRule, WahaAutomationStore } from './waha-agent.js'

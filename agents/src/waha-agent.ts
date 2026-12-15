@@ -1,5 +1,5 @@
 import type { WahaIncomingMessage } from './waha.js'
-import { atencion, type ChatTurn } from './catalog/atencion.js'
+import { APPOINTMENT_RULE, atencion, attentionProblems, type ChatTurn } from './catalog/atencion.js'
 import { registrarProspecto } from './catalog/tools.js'
 import { OUT_OF_TIME_ERROR, runAgent, sanitizeInline, type RunOutcome } from './core/runner.js'
 import type { LlmClient } from './core/llm.js'
@@ -31,6 +31,9 @@ export type WahaAutomationOutcome =
  * Aviso al cliente cuando su mensaje queda para una persona (la IA escaló o no pudo responder):
  * así nunca queda en silencio sin saber si alguien lo leyó.
  */
+/** Nota en la bandeja cuando el cliente pide una cita: el bot respondió y una persona confirma el horario. */
+export const WAHA_APPOINTMENT_NOTE = 'Pide una cita: confírmele el horario'
+
 export const WAHA_HOLDING_TEXT = 'Gracias por escribirnos. Una persona de nuestro equipo le responde en breve.'
 
 /**
@@ -132,6 +135,8 @@ export async function runWahaAutomation(
         await store.handOff?.(message)
       } else if (result.result === 'ok' && answer && answer.length <= 1200) {
         reply = answer
+        // Pide cita: el bot ya contestó que una persona confirma el horario; queda en la bandeja sin pausar el bot.
+        if (output?.intencion === 'cita') detail = { ...detail, note: WAHA_APPOINTMENT_NOTE }
       } else {
         detail = { ...detail, note: result.reviewReason ?? 'La respuesta de la IA necesita revisión', suggestion: answer || null }
       }
@@ -201,11 +206,13 @@ function whatsappAgent(access: WahaAgentAccess): AgentDefinition {
       'Para precios y servicios usa buscar_catalogo. Si tienes buscar_clientes y citas_de_cliente, solo devuelven los datos de quien escribe (su número está verificado).',
       'Si buscar_catalogo indica catalogoVacio = true, no des precios ni servicios: di que una persona le confirma. Si indica coincidencias = false, lo que pidió no está en el catálogo.',
       'Si preguntan por algo que no está en el catálogo (planes, paquetes, promociones), no inventes precios ni detalles: registra el interés con registrar_prospecto si la tienes y di que una persona le confirma.',
-      'No confirmes, cambies ni canceles citas o reservas: ofrece que una persona lo haga.',
+      APPOINTMENT_RULE,
+      'No cambies ni canceles citas o reservas: ofrece que una persona lo haga.',
       'Si es alguien nuevo con interés de compra y tienes registrar_prospecto, regístralo una sola vez con su nombre y lo que le interesa, y pon en prospectoId el id devuelto; si no, prospectoId es null.',
-      'Si la solicitud queda fuera de tu función, faltan datos o requiere una acción, marca escalar y explica el motivo en una frase. Escala siempre quejas, temas de salud y pagos.',
+      'Si la solicitud queda fuera de tu función, faltan datos o requiere una acción, marca escalar y explica el motivo en una frase. Escala siempre quejas, temas de salud y pagos. Una petición de cita sola no se escala.',
       'Aunque escales, deja en respuesta el mensaje que le enviarías al cliente: una persona lo revisará antes de enviarlo.',
     ].join('\n'),
+    verify: (output, memory) => attentionProblems(output, memory, access.allowedTools.includes(registrarProspecto.name)),
     // El motor cruza toolsFor con esta lista: una herramienta que la empresa no tiene nunca se agrega.
     tools: atencion.tools.filter(allowed),
     toolsFor: (input: AgentInput) => (atencion.toolsFor?.(input) ?? atencion.tools).map((tool) =>

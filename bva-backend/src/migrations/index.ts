@@ -245,6 +245,13 @@ export const MIGRATIONS: readonly Migration[] = [
       await addColumn(q, 'agent_runs', 'review_kind', { type: DataTypes.STRING(20), allowNull: true })
     },
   },
+  {
+    // Cuándo se pausó el bot en un chat: la pausa automática vence. Sin valor (filas viejas) cuenta updated_at.
+    id: '2026-12-15-03-whatsapp-pausa-vence',
+    up: async (q) => {
+      await addColumn(q, 'waha_chats', 'paused_at', { type: DataTypes.DATE(3), allowNull: true })
+    },
+  },
 ]
 
 class SchemaMigration extends Model {

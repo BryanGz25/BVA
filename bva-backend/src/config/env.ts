@@ -223,6 +223,11 @@ export const config = Object.freeze({
     /** Tope de una respuesta del bot de WhatsApp: el cliente espera en el chat. */
     whatsappDeadlineMs: integer('AGENTS_WHATSAPP_DEADLINE_MS', 45_000, 5_000, 120_000),
     /**
+     * Horas que el bot calla en un chat después de pasarlo a una persona, o después de que una
+     * persona escribió en él. Si nadie respondió, vuelve a contestar al vencer.
+     */
+    whatsappPauseHours: integer('AGENTS_WHATSAPP_PAUSE_HOURS', 2, 1, 168),
+    /**
      * Tiempo máximo de una ejecución pedida por HTTP. Cloudflare (nube naranja) corta a los 100 s
      * con un 524: por debajo de eso el cliente siempre recibe la respuesta, y una ejecución que se
      * pasa termina en error y se devuelve al cupo en vez de cobrarse sin que nadie la vea.
