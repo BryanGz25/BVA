@@ -1,11 +1,11 @@
 import { Op, col, fn } from 'sequelize'
 import { createWahaClient } from 'bva-agents'
 import { config } from '../config/env.js'
-import { WahaChat, WahaMessage } from '../models/waha.js'
+import { WahaMessage } from '../models/waha.js'
 import type { Id } from '../models/shared.js'
 import { HttpError } from '../utils/httpError.js'
 import { ownerOfSession, type WahaSender } from './wahaService.js'
-import { recordOutgoing, setBotPaused, toAttendWhere } from './wahaOutbox.js'
+import { pausedChats, recordOutgoing, setBotPaused, toAttendWhere } from './wahaOutbox.js'
 
 /** Chats que muestra la lista (los de actividad más reciente) y mensajes por página. */
 export const CHAT_LIST_LIMIT = 60
@@ -55,7 +55,7 @@ export async function listChats(tenantId: Id): Promise<ChatSummary[]> {
       order: [['id', 'DESC']],
       limit: 1000,
     }),
-    WahaChat.findAll({ where: { tenantId, chatId: chatIds, botPaused: true } }),
+    pausedChats(tenantId, chatIds),
     WahaMessage.findAll({
       attributes: ['chatId', 'intent'],
       where: { tenantId, chatId: chatIds, direction: 'in', intent: { [Op.ne]: null } },
@@ -67,7 +67,7 @@ export async function listChats(tenantId: Id): Promise<ChatSummary[]> {
   const countOf = new Map(pending.map((p) => [p.chatId, Number(p.count)]))
   const nameOf = new Map<string, string>()
   for (const m of named) if (!nameOf.has(m.chatId) && m.contactName) nameOf.set(m.chatId, m.contactName)
-  const pausedSet = new Set(paused.map((c) => c.chatId))
+  const pausedSet = paused
   const intentOf = new Map<string, string>()
   for (const m of intents) if (!intentOf.has(m.chatId) && m.intent) intentOf.set(m.chatId, m.intent)
   return groups.flatMap(({ chatId }) => {
@@ -93,7 +93,7 @@ export async function chatMessages(tenantId: Id, chatId: string, before?: string
   })
   if (!rows.length && !before) throw new HttpError(404, 'Chat no encontrado')
   return {
-    botPaused: (await WahaChat.count({ where: { tenantId, chatId, botPaused: true } })) > 0,
+    botPaused: (await pausedChats(tenantId, [chatId])).size > 0,
     messages: rows.reverse().map((m) => ({
       id: String(m.id),
       direction: m.direction,

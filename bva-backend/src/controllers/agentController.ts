@@ -17,7 +17,9 @@ import { companyUser } from '../utils/companyUser.js'
 import type { AgentCaller } from '../types/express.js'
 import { validated, validatedQuery } from '../middlewares/validateRequest.js'
 import type { agentInputSchema } from '../validators/agents.js'
-import type { runListSchema } from '../validators/agentRuns.js'
+import type { reliabilitySchema, runListSchema } from '../validators/agentRuns.js'
+import { reliabilityByAgent } from '../services/agentReliability.js'
+import { catalogStatus } from '../services/catalogStatus.js'
 
 /** Área del colaborador (rol `agent`); para los demás roles y los tokens no se filtra por área. */
 async function callerArea(caller: AgentCaller): Promise<UserArea | null> {
@@ -34,6 +36,14 @@ const inCallerArea = (caller: AgentCaller, area: UserArea | null, agent: AgentDe
  * GET /api/agents — catálogo para la plataforma: qué agentes existen, cuáles tiene licencia
  * la empresa y cuáles puede ejecutar quien pregunta.
  */
+/**
+ * GET /api/agents/catalog-status — productos y servicios activos de la empresa. Con el catálogo
+ * vacío, atención y preguntas frecuentes no pueden dar precios: el panel lo avisa.
+ */
+export async function getCatalogStatus(req: Request, res: Response): Promise<void> {
+  res.json(await catalogStatus(req.agentCaller!.tenantId))
+}
+
 export async function listAgents(req: Request, res: Response): Promise<void> {
   const caller = req.agentCaller!
   const [licensed, tenant, area, modules] = await Promise.all([
@@ -116,6 +126,18 @@ export async function runAgentHandler(req: Request, res: Response): Promise<void
  * GET /api/agent-runs?agent=facturas&result=revisar&limit=50&before=123
  * Bitácora. Owner, admin y auditor (viewer) ven la de la empresa; un colaborador solo las suyas.
  */
+/**
+ * GET /api/agent-runs/reliability?days=30 — fiabilidad de los agentes de la empresa: terminaron bien,
+ * pidieron aprobación por diseño, quedaron con verificación pendiente o fallaron.
+ */
+export async function getReliability(req: Request, res: Response): Promise<void> {
+  const user = companyUser(req)
+  const { days } = validatedQuery<typeof reliabilitySchema>(res)
+  const since = new Date(Date.now() - days * 86_400_000)
+  const { total, byAgent } = await reliabilityByAgent({ tenantId: user.tenantId, executedAt: { [Op.gte]: since } })
+  res.json({ since, days, total, byAgent })
+}
+
 export async function listRuns(req: Request, res: Response): Promise<void> {
   const user = companyUser(req)
   const { agent, result, limit: pageSize, before } = validatedQuery<typeof runListSchema>(res)

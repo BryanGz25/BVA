@@ -33,6 +33,9 @@ import { agentStore, panel } from '../../content/es'
         @if (a.licensed().length === 0 && a.agents().length > 0) {
           <bva-panel-agent-notice [moduleOn]="modules().includes('ai_agents')" [company]="company()" />
         }
+        @if (a.catalogWarning()) {
+          <p role="status" class="mb-4 rounded-md border border-warning/40 bg-warning/10 p-4 text-sm">{{ text.catalogEmpty }}</p>
+        }
         <p class="mb-3 text-sm text-dim">{{ text.count(a.licensed().length, a.agents().length) }}</p>
         <ul class="m-0 grid list-none gap-3 p-0 md:grid-cols-2">
           @for (agent of a.agents(); track agent.code) {

@@ -50,6 +50,13 @@ export class Appointment extends Model<InferAttributes<Appointment>, InferCreati
   declare createdAt: CreationOptional<Date>
   declare updatedAt: CreationOptional<Date>
   declare assignedTo: CreationOptional<Id | null>
+  /**
+   * Cita «por aprobar» (la agendó la IA con el interruptor de aprobación encendido): ocupa el hueco
+   * hasta este instante. Null = no espera aprobación.
+   */
+  declare approvalUntil: CreationOptional<Date | null>
+  /** Quién la agendó cuando no fue una persona del panel: «whatsapp» (el bot). Null = el panel. */
+  declare bookedVia: CreationOptional<string | null>
 }
 
 export function initServiceModule(sequelize: Sequelize): void {
@@ -104,6 +111,8 @@ export function initServiceModule(sequelize: Sequelize): void {
       },
       price: money(),
       notes: { type: DataTypes.TEXT, allowNull: true },
+      approvalUntil: { type: DataTypes.DATE(3), allowNull: true },
+      bookedVia: { type: DataTypes.STRING(20), allowNull: true },
       createdAt: DataTypes.DATE(3),
       updatedAt: DataTypes.DATE(3),
     },

@@ -29,7 +29,7 @@ Límites para que ninguna ejecución se quede pegada ni se dispare el costo (`Ru
 | `deadlineMs` | 150 000 | `error`. Es el total de la ejecución: `llm.chat()` y `tool.execute()` reciben un `AbortSignal` y, si no lo respetan, el motor deja de esperarlos |
 | `maxTotalTokens` | 300 000 (entrada + salida, acumulado) | `error`, con el consumo registrado |
 
-Además hay reintentos ante saturación del proveedor (se cortan si se acaba el tiempo) y, en el penúltimo paso, un aviso a la IA para que entregue. Una respuesta cortada por el límite de salida (`finish_reason: 'length'`) termina con un error de respuesta truncada. Una consulta repetida con los mismos datos se responde de memoria.
+Además hay reintentos ante saturación o falla temporal del proveedor (429, 500, 502, 503, 504): respetan `Retry-After` (tope 20 s) y, si no viene, esperan 2 s, 6 s y 15 s con ±20 % al azar; si la espera no cabe en el tiempo que queda, se entrega de una vez el error real. Los errores guardan el código HTTP y el motivo que da el proveedor en su respuesta (nunca la petición). Cada corrección (formato, herramientas obligatorias o verificación) gasta uno de los 2 intentos; agotados, un formato inválido o una entrega sin consultar terminan en error y una verificación pendiente queda en «revisar». En el penúltimo paso se le avisa a la IA que entregue. Una respuesta cortada por el límite de salida (`finish_reason: 'length'`) termina con un error de respuesta truncada. Una consulta repetida con los mismos datos se responde de memoria.
 
 Una herramienta que ya había empezado a escribir (por ejemplo `registrar_prospecto`) puede terminar después del corte si el puerto de datos no atiende la señal.
 

@@ -75,7 +75,14 @@ export type NewLead = {
 export type AgentRunStats = { total: number; byResult: Record<string, number>; byAgent: Record<string, number> }
 
 /** Cita con el contacto del cliente (para confirmarla). */
-export type AppointmentDetail = AppointmentInfo & { customer: string; phone: string | null }
+export type AppointmentDetail = AppointmentInfo & {
+  customer: string
+  phone: string | null
+  /** Cita «por aprobar»: todavía no se le confirma al cliente. */
+  porAprobar?: boolean
+  /** La agendó hace poco el bot de WhatsApp: el cliente ya recibió la confirmación en el chat. */
+  recienAgendada?: boolean
+}
 
 export type StaleLead = {
   id: string
@@ -151,6 +158,21 @@ export type ExchangeRate = { date: string; buy: number; sell: number; source: st
 export type WeatherDay = { date: string; summary: string; tempMax: number; tempMin: number; rainProbability: number | null }
 export type WeatherReport = { place: string; region: string | null; days: WeatherDay[] }
 
+/** Hueco libre de la agenda, en hora LOCAL de la empresa. `slotId` es opaco, de esta empresa y caduca en minutos. */
+export type AvailableSlot = { slotId: string; fechaLocal: string; horaLocal: string; profesional: string | null }
+
+/** Cita que agenda la IA: el cliente sale del número verificado del chat, nunca de la IA. */
+export type NewBooking = { slotId: string; phone: string; name: string | null; notes: string | null }
+
+/** Cita agendada o movida, en hora local. `porAprobar`: una persona la aprueba antes de confirmarla. */
+export type BookingResult = { citaId: string; servicio: string; fechaLocal: string; horaLocal: string; profesional: string | null; porAprobar: boolean }
+
+/** Resultado de reprogramar o cancelar: si falta poco para la cita, lo hace una persona. */
+export type AgendaChange = { hecho: boolean; requierePersona: boolean; motivo: string | null; cita: BookingResult | null }
+
+/** Huecos libres para un servicio. `servicio` null: no hay un servicio activo con ese nombre. */
+export type Availability = { servicio: string | null; duracionMin: number | null; huecos: AvailableSlot[] }
+
 /** Salud de una empresa cliente de BVA. Solo cifras agregadas, nunca datos operativos. */
 export type ClientHealth = {
   tenant: string
@@ -175,6 +197,17 @@ export interface AgentDataPort {
   findCustomers(query: string, limit: number): Promise<CustomerInfo[]>
   customerAppointments(customerId: string, from: Date, days: number): Promise<AppointmentInfo[]>
   searchCatalog(query: string | null, limit: number): Promise<CatalogItem[]>
+  /**
+   * Huecos libres de un servicio entre dos instantes, según el horario de atención, los días cerrados
+   * y las citas que ocupan la agenda. Opcionalmente de un profesional (por nombre).
+   */
+  availableSlots(serviceName: string, fromUtc: Date, toUtc: Date, staffName?: string | null): Promise<Availability>
+  /** Agenda en un hueco (slotId de availableSlots). Crea al cliente con ese teléfono si no existe. */
+  bookAppointment(booking: NewBooking): Promise<BookingResult>
+  /** Mueve una cita de esos clientes (los del contacto verificado) a otro hueco. */
+  rescheduleAppointment(change: { customerIds: string[]; appointmentId: string; slotId: string }): Promise<AgendaChange>
+  /** Cancela una cita de esos clientes (los del contacto verificado). */
+  cancelAppointment(change: { customerIds: string[]; appointmentId: string; reason: string | null }): Promise<AgendaChange>
   salesSummary(from: Date, to: Date): Promise<SalesSummary>
   leadFunnel(from: Date, to: Date): Promise<CountSummary>
   appointmentStats(from: Date, to: Date): Promise<CountSummary>
@@ -207,6 +240,11 @@ export type AgentContext = {
   timezone: string
   now: Date
   data: AgentDataPort
+  /**
+   * Lo que la empresa tiene listo, lo decide el backend: `agenda` = módulo de citas y horario de
+   * atención configurado. Una herramienta con `requires` no existe si falta su capacidad.
+   */
+  capabilities?: { agenda?: boolean }
 }
 
 /* ---------- Definición de herramientas y agentes ---------- */
@@ -220,6 +258,8 @@ export type ToolDefinition = {
    * a la herramienta aunque no lo respete, pero conviene pasarlo a cualquier llamada de red.
    */
   execute(args: Record<string, unknown>, ctx: AgentContext, signal?: AbortSignal): Promise<unknown>
+  /** Capacidad que necesita: sin ella la herramienta no se le ofrece a la IA. */
+  requires?: 'agenda'
 }
 
 export type AgentInput = Record<string, unknown>
@@ -271,6 +311,8 @@ export type AgentDefinition = {
 export type RunMemory = {
   input: AgentInput
   now: Date
+  /** Herramientas que tuvo la IA en esta ejecución (tras módulos, capacidades y contacto). */
+  tools?: readonly string[]
   calls: Array<{ tool: string; args: Record<string, unknown>; result: unknown }>
   /** Resultados exitosos de una herramienta, en orden. */
   results<T = unknown>(tool: string): T[]

@@ -1,5 +1,7 @@
+import { AgentInputError } from 'bva-agents'
 import type {
   AgentDataPort,
+  BookingResult,
   ClientHealth,
   DispatchInfo,
   FleetInfo,
@@ -32,10 +34,23 @@ const daysBetween = (from: Date, to: Date) => Math.max(1, Math.round((to.getTime
 const fold = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 /** Todo lo que un agente puede pedir, vacío. Cada empresa de ejemplo reemplaza lo suyo. */
+/** Cita de ejemplo a partir de un slotId de la agenda de demostración. */
+function demoBooking(slotId: string, citaId: string): BookingResult {
+  const match = /^demo-(\d{4}-\d{2}-\d{2})-(\d{2}:\d{2})$/.exec(slotId)
+  if (!match) throw new AgentInputError('Ese hueco no existe: consulta disponibilidad de nuevo')
+  return { citaId, servicio: 'Limpieza dental', fechaLocal: match[1]!, horaLocal: match[2]!, profesional: CLINIC_STAFF[0]?.fullName ?? null, porAprobar: false }
+}
+
 const empty: AgentDataPort = {
   findCustomers: async () => [],
   customerAppointments: async () => [],
   searchCatalog: async () => [],
+  availableSlots: async () => ({ servicio: null, duracionMin: null, huecos: [] }),
+  bookAppointment: async () => {
+    throw new AgentInputError('La empresa de ejemplo no tiene agenda')
+  },
+  rescheduleAppointment: async () => ({ hecho: false, requierePersona: true, motivo: 'La empresa de ejemplo no tiene agenda', cita: null }),
+  cancelAppointment: async () => ({ hecho: false, requierePersona: true, motivo: 'La empresa de ejemplo no tiene agenda', cita: null }),
   salesSummary: async (from, to) => ({
     from: from.toISOString(), to: to.toISOString(), orders: 0, paidSubtotal: '0.00', paidTax: '0.00', paidTotal: '0.00',
     byStatus: {}, byPaymentMethod: {}, truncated: false,
@@ -114,6 +129,23 @@ const clinica: Partial<AgentDataPort> = {
     return (found.length ? found : CLINIC_CATALOG).slice(0, limit)
   },
   listStaff: async () => CLINIC_STAFF,
+  // Agenda de ejemplo: de lunes a viernes, 08:00 a 17:00 (Costa Rica), un hueco cada hora y media.
+  availableSlots: async (serviceName, from, to) => {
+    const service = CLINIC_CATALOG.find((item) => item.kind === 'service' && fold(item.name).includes(fold(serviceName).split(/\s+/)[0] ?? ''))
+    if (!service) return { servicio: null, duracionMin: null, huecos: [] }
+    const huecos = []
+    for (let day = localDay(from); day <= localDay(new Date(to.getTime() - 1)) && huecos.length < 6; day = localDay(new Date(`${day}T18:00:00Z`), 1)) {
+      if ([0, 6].includes(new Date(`${day}T12:00:00Z`).getUTCDay())) continue
+      for (const hora of ['08:00', '09:30', '11:00', '14:00', '15:30']) {
+        if (huecos.length < 6) huecos.push({ slotId: `demo-${day}-${hora}`, fechaLocal: day, horaLocal: hora, profesional: CLINIC_STAFF[0]?.fullName ?? null })
+      }
+    }
+    return { servicio: service.name, duracionMin: 45, huecos }
+  },
+  // Demostración: responde como si agendara, sin guardar nada (los slotId son «demo-fecha-hora»).
+  bookAppointment: async ({ slotId }) => demoBooking(slotId, '9101'),
+  rescheduleAppointment: async ({ appointmentId, slotId }) => ({ hecho: true, requierePersona: false, motivo: null, cita: demoBooking(slotId, appointmentId) }),
+  cancelAppointment: async () => ({ hecho: true, requierePersona: false, motivo: null, cita: null }),
   createLead: async () => ({ id: '9001' }),
   leadFunnel: async (from, to) => {
     const total = Math.round(daysBetween(from, to) * 0.9) + 3

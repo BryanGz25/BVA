@@ -9,6 +9,7 @@ import { migrate, pendingMigrations } from './migrations/index.js'
 import { runMaintenance } from './services/maintenance.js'
 import { runAgentScheduleTick } from './services/agentScheduler.js'
 import { runFollowUpTick } from './services/agentFollowUps.js'
+import { expireApprovals } from './services/agendaApprovals.js'
 import { ensurePlatformTenant } from './services/platformTenant.js'
 import { logger } from './utils/logger.js'
 import { createShutdown } from './utils/shutdown.js'
@@ -49,6 +50,8 @@ async function start(): Promise<void> {
     : setInterval(() => {
         void runAgentScheduleTick().catch((error: unknown) => logger.error('fallo del horario de agentes', { error }))
         void runFollowUpTick().catch((error: unknown) => logger.error('fallo del seguimiento de agentes', { error }))
+        // Citas «por aprobar» vencidas: se libera el hueco y se avisa al cliente y al equipo.
+        void expireApprovals().catch((error: unknown) => logger.error('fallo al vencer citas por aprobar', { error }))
       }, 60_000)
   schedule?.unref()
 

@@ -110,9 +110,8 @@ export const cobros: AgentDefinition = {
       recordatorios: (output.recordatorios as Reminder[]).map((r) => ({ ...r, cliente: byId.get(r.cuentaId)?.customer ?? r.cliente })),
     }
   },
-  review(output) {
-    if ((output.recordatorios as Array<{ tono: string }>).some((r) => r.tono === 'firme')) return 'Hay recordatorios en tono firme: revisar antes de enviar'
-    const avisos = output.avisos as string[]
-    return avisos.length ? avisos[0] : null
-  },
+  // Solo el tono firme pide aprobación. Los avisos (cuentas que no se listaron, montos sin convertir)
+  // son informativos: quedan visibles en `avisos` sin frenar el resultado.
+  review: (output) =>
+    (output.recordatorios as Array<{ tono: string }>).some((r) => r.tono === 'firme') ? 'Hay recordatorios en tono firme: revisar antes de enviar' : null,
 }

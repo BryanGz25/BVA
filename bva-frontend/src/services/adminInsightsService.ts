@@ -35,12 +35,22 @@ export type AdminMetrics = {
     runs30: number
     promptTokens30: number
     byResult: Partial<Record<'ok' | 'revisar' | 'error', number>>
+    /** «revisar» separado: aprobación por diseño o verificación fallida (API desde 15/12/2026). */
+    reliability?: { total: number; ok: number; approval: number; verification: number; error: number }
+    /** La misma división por agente (API desde 15/12/2026). */
+    reliabilityByAgent?: { code: string; name?: string; total: number; ok: number; approval: number; verification: number; error: number }[]
     topAgents: { code: string; name: string; runs: number }[]
   }
   people: { active: number; activeLast7: number }
 }
 
 export const fetchMetrics = (signal?: AbortSignal) => getJson<AdminMetrics>(`${base}/metrics`, { ...withCookie, signal })
+
+/** Empresa con bot o agentes de catálogo y sin ningún producto ni servicio activo. */
+export type CatalogAlert = { tenantId: string; name: string; slug: string; whatsapp: boolean; agents: string[] }
+
+export const fetchCatalogAlerts = async (signal?: AbortSignal) =>
+  (await getJson<{ tenants: CatalogAlert[] }>(`${base}/agents/catalog-alerts`, { ...withCookie, signal })).tenants
 
 export type MailPurpose = 'service' | 'marketing'
 export type MailRole = 'owner' | 'admin' | 'agent' | 'viewer'

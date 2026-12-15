@@ -44,11 +44,29 @@ export type ChatRequest = {
   temperature?: number
   /** Se aborta cuando se acaba el tiempo de la ejecución: corta la petición y los reintentos. */
   signal?: AbortSignal
+  /**
+   * Momento (ms desde epoch) en que vence la ejecución. Si la espera antes de un reintento no
+   * cabe en lo que queda, no se espera: se entrega de una vez el error real del proveedor.
+   */
+  deadline?: number
 }
+
+/** Proveedor (solo el host, nunca la URL completa ni la llave) y modelo, para la bitácora. */
+export type LlmInfo = { provider: string; model: string }
 
 export interface LlmClient {
   chat(request: ChatRequest): Promise<LlmResponse>
+  /** Opcional: los clientes simulados de las pruebas no lo traen. */
+  readonly info?: LlmInfo
 }
+
+/**
+ * Esfuerzo de razonamiento (`reasoning_effort` del formato OpenAI). Lo aceptan Gemini (minimal, low,
+ * medium, high; en Gemini 3 no se puede apagar) y DeepSeek (low, high, max). Sin valor no se envía
+ * y cada proveedor usa su nivel por defecto.
+ */
+export const REASONING_EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'max'] as const
+export type ReasoningEffort = (typeof REASONING_EFFORTS)[number]
 
 /**
  * Modo pensamiento de DeepSeek (viene encendido por defecto en su API):
@@ -67,6 +85,12 @@ export type LlmConfig = {
   thinking?: ThinkingMode
   /** Límite de tokens de salida por llamada. */
   maxTokens?: number
+  /** Si viene, se envía como `reasoning_effort`. Sin valor, no se envía (comportamiento de siempre). */
+  reasoningEffort?: ReasoningEffort
+  /** Esperas antes de cada reintento ante saturación o falla temporal. Por defecto 2 s, 6 s y 15 s. */
+  retryDelaysMs?: readonly number[]
+  /** Tope de la espera que pide el proveedor con Retry-After. Por defecto 20 s. */
+  maxRetryAfterMs?: number
   /** Inyectable para pruebas. */
   fetch?: typeof fetch
 }
@@ -77,9 +101,11 @@ export const DEFAULT_LLM = Object.freeze({
   model: 'deepseek-flash',
   timeoutMs: 90_000,
   maxTokens: 4_096,
+  retryDelaysMs: Object.freeze([2_000, 6_000, 15_000]),
+  maxRetryAfterMs: 20_000,
 })
 
-/** Falla del proveedor. El mensaje es seguro para mostrar; nunca incluye la llave. */
+/** Falla del proveedor. El mensaje es seguro para mostrar; nunca incluye la llave ni la petición. */
 export class LlmError extends Error {
   readonly status?: number
   constructor(message: string, status?: number) {
@@ -90,8 +116,74 @@ export class LlmError extends Error {
 }
 
 const RETRYABLE = new Set([429, 500, 502, 503, 504])
-const MAX_ATTEMPTS = 3
 const OUT_OF_TIME = 'Se acabó el tiempo de la ejecución del agente'
+const MAX_PROVIDER_DETAIL = 200
+
+/** Lo que pase por una llave (sk-…, AIza…, Bearer …) se tapa antes de guardar un mensaje del proveedor. */
+const redact = (text: string) =>
+  text
+    .replace(/\b(sk|pk|rk)-[A-Za-z0-9_-]{8,}/g, '[llave]')
+    .replace(/\bAIza[0-9A-Za-z_-]{20,}/g, '[llave]')
+    .replace(/Bearer\s+\S+/gi, 'Bearer [llave]')
+
+/**
+ * Motivo que da el proveedor en el cuerpo de su RESPUESTA de error: `{ error: { message, code } }`
+ * (formato OpenAI y DeepSeek) o `[{ error: {...} }]` (Gemini). Solo el mensaje y el código, sin
+ * saltos de línea ni caracteres de control, recortado. Nunca se toca el cuerpo de la petición.
+ */
+export function providerErrorDetail(raw: string): string | null {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    return null
+  }
+  const root = Array.isArray(parsed) ? parsed[0] : parsed
+  const error = root && typeof root === 'object' ? (root as { error?: unknown }).error : undefined
+  if (!error || typeof error !== 'object') return typeof error === 'string' ? clean(error) : null
+  const { message, code, status, type } = error as Record<string, unknown>
+  const label = [code, status ?? type].filter((v) => typeof v === 'string' || typeof v === 'number').map(String)
+  const text = typeof message === 'string' ? message : ''
+  const detail = [label.join(' '), text].filter(Boolean).join(': ')
+  return detail ? clean(detail) : null
+}
+
+const clean = (text: string) => {
+  const flat = redact(text).replace(/[\p{Cc}\p{Cf}]+/gu, ' ').replace(/\s+/g, ' ').trim()
+  return flat.length > MAX_PROVIDER_DETAIL ? `${flat.slice(0, MAX_PROVIDER_DETAIL - 1)}…` : flat
+}
+
+/** Mensaje por código HTTP: distingue petición rechazada, llave, saldo, modelo y saturación. */
+function statusMessage(status: number): string {
+  if (status === 400) return 'El proveedor de IA rechazó la petición'
+  if (status === 401 || status === 403) return 'La llave del proveedor de IA no es válida o no tiene permiso'
+  if (status === 402) return 'La cuenta del proveedor de IA no tiene saldo'
+  if (status === 404) return 'El proveedor de IA no encontró el modelo configurado'
+  if (status === 429) return 'El proveedor de IA está saturado o se agotó la cuota; intenta en unos minutos'
+  if (status >= 500) return 'El proveedor de IA tuvo una falla temporal'
+  return 'El proveedor de IA respondió con un error'
+}
+
+/** Espera pedida en Retry-After (segundos o fecha HTTP), o null si no viene o no se entiende. */
+export function retryAfterMs(header: string | null, now = Date.now()): number | null {
+  if (!header) return null
+  const value = header.trim()
+  if (/^\d+(\.\d+)?$/.test(value)) return Math.round(Number(value) * 1_000)
+  const at = Date.parse(value)
+  return Number.isNaN(at) ? null : Math.max(0, at - now)
+}
+
+/** ±20 % al azar, para que varias ejecuciones saturadas no reintenten todas al mismo tiempo. */
+const jitter = (ms: number) => Math.round(ms * (0.8 + Math.random() * 0.4))
+
+/** Host del proveedor, sin ruta, usuario ni consulta (la llave nunca va en la URL, pero por si acaso). */
+export function providerHost(baseUrl: string): string {
+  try {
+    return new URL(baseUrl).host
+  } catch {
+    return 'desconocido'
+  }
+}
 
 /** Espera que se corta si se aborta la ejecución. */
 const wait = (ms: number, signal?: AbortSignal) =>
@@ -139,7 +231,20 @@ export function createLlmClient(config: LlmConfig): LlmClient {
   const timeoutMs = config.timeoutMs ?? DEFAULT_LLM.timeoutMs
   const thinking = config.thinking ?? (baseUrl.includes('deepseek.com') ? 'disabled' : 'omit')
   const maxTokens = config.maxTokens ?? DEFAULT_LLM.maxTokens
+  const reasoningEffort = config.reasoningEffort
+  const delays = config.retryDelaysMs ?? DEFAULT_LLM.retryDelaysMs
+  const maxRetryAfterMs = config.maxRetryAfterMs ?? DEFAULT_LLM.maxRetryAfterMs
   const doFetch = config.fetch ?? fetch
+  const info: LlmInfo = Object.freeze({ provider: providerHost(baseUrl), model })
+
+  /** Espera antes del reintento n.º `retry` (0, 1, 2…), o null si no cabe en el tiempo que queda. */
+  const nextDelay = (retry: number, response: Response | null, deadline?: number): number | null => {
+    const asked = response ? retryAfterMs(response.headers.get('retry-after')) : null
+    const delay = asked !== null ? Math.min(asked, maxRetryAfterMs) : jitter(delays[retry]!)
+    // Esperar y reintentar sin tiempo para la respuesta solo cambiaría el motivo real por «se acabó el tiempo».
+    if (deadline !== undefined && Date.now() + delay >= deadline) return null
+    return delay
+  }
 
   async function send(body: string, signal?: AbortSignal): Promise<Response> {
     if (signal?.aborted) throw new LlmError(OUT_OF_TIME)
@@ -159,42 +264,42 @@ export function createLlmClient(config: LlmConfig): LlmClient {
   }
 
   return {
-    async chat({ messages, tools, temperature = 0.2, signal }) {
+    info,
+    async chat({ messages, tools, temperature = 0.2, signal, deadline }) {
       const body = JSON.stringify({
         model,
         messages,
         max_tokens: maxTokens,
         ...(thinking === 'omit' ? { temperature } : { thinking: { type: thinking } }),
         ...(thinking === 'disabled' ? { temperature } : {}),
+        ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}),
         ...(tools.length ? { tools, tool_choice: 'auto' } : {}),
       })
 
-      // Reintentos con espera creciente ante saturación o fallas temporales (1 s, 3 s).
+      // Reintentos ante saturación o fallas temporales: Retry-After si viene; si no, 2 s, 6 s y 15 s.
       let response: Response | undefined
-      for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+      for (let retry = 0; ; retry++) {
+        const last = retry >= delays.length
         try {
           response = await send(body, signal)
         } catch (error) {
-          if (attempt === MAX_ATTEMPTS || signal?.aborted) throw error
-          await wait(attempt === 1 ? 1_000 : 3_000, signal)
+          if (last || signal?.aborted) throw error
+          const delay = nextDelay(retry, null, deadline)
+          if (delay === null) throw error
+          await wait(delay, signal)
           continue
         }
-        if (!RETRYABLE.has(response.status) || attempt === MAX_ATTEMPTS) break
-        await wait(attempt === 1 ? 1_000 : 3_000, signal)
+        if (!RETRYABLE.has(response.status) || last) break
+        const delay = nextDelay(retry, response, deadline)
+        if (delay === null) break
+        await response.body?.cancel().catch(() => undefined)
+        await wait(delay, signal)
       }
       if (!response!.ok) {
         const status = response!.status
-        const message =
-          status === 401 || status === 403
-            ? 'La llave del proveedor de IA no es válida'
-            : status === 402
-              ? 'La cuenta del proveedor de IA no tiene saldo'
-              : status === 429
-                ? 'El proveedor de IA está saturado; intenta en unos minutos'
-                : status === 400
-                  ? 'El proveedor de IA rechazó la petición (revisa el modelo configurado)'
-                  : `El proveedor de IA respondió con error ${status}`
-        throw new LlmError(message, status)
+        // Solo el cuerpo de la RESPUESTA del proveedor (su motivo), nunca la petición.
+        const detail = providerErrorDetail(await response!.text().catch(() => ''))
+        throw new LlmError(`${statusMessage(status)} (HTTP ${status}${detail ? `: ${detail}` : ''})`, status)
       }
 
       const data = (await response!.json().catch(() => null)) as {

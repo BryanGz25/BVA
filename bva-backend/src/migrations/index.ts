@@ -6,6 +6,7 @@ import { DispatchStop } from '../models/logistics.js'
 import { AGENT_RUN_TRIGGERS, LICENSE_SOURCES } from '../models/agents.js'
 import { GATEWAYS } from '../models/agentCommerce.js'
 import { PAYMENT_METHODS } from '../models/billing.js'
+import { AGENT_ACTIONS } from '../models/agentWork.js'
 
 /**
  * Migraciones versionadas. `sequelize.sync()` crea tablas que faltan pero nunca altera las que ya
@@ -227,6 +228,48 @@ export const MIGRATIONS: readonly Migration[] = [
     up: async (q) => {
       await addColumn(q, 'staff', 'monthly_salary', { type: DataTypes.DECIMAL(14, 2), allowNull: true })
       await addColumn(q, 'staff', 'hired_on', { type: DataTypes.DATEONLY, allowNull: true })
+    },
+  },
+  {
+    // Proveedor (solo el host) y modelo de cada ejecución, para comparar proveedores en la bitácora.
+    // Nullable: las ejecuciones anteriores quedan sin dato.
+    id: '2026-12-15-01-agentes-proveedor-modelo',
+    up: async (q) => {
+      await addColumn(q, 'agent_runs', 'provider', { type: DataTypes.STRING(100), allowNull: true })
+      await addColumn(q, 'agent_runs', 'model', { type: DataTypes.STRING(100), allowNull: true })
+    },
+  },
+  {
+    // «revisar» por aprobación (diseño) o por verificación fallida. Nullable: las anteriores se deducen.
+    id: '2026-12-15-02-agentes-tipo-revision',
+    up: async (q) => {
+      await addColumn(q, 'agent_runs', 'review_kind', { type: DataTypes.STRING(20), allowNull: true })
+    },
+  },
+  {
+    // Cuándo se pausó el bot en un chat: la pausa automática vence. Sin valor (filas viejas) cuenta updated_at.
+    id: '2026-12-15-03-whatsapp-pausa-vence',
+    up: async (q) => {
+      await addColumn(q, 'waha_chats', 'paused_at', { type: DataTypes.DATE(3), allowNull: true })
+    },
+  },
+  {
+    // Citas que agenda la IA: «por aprobar» (hasta cuándo guardan el hueco) y por dónde llegaron.
+    id: '2026-12-15-04-citas-agendadas-por-ia',
+    up: async (q) => {
+      await addColumn(q, 'appointments', 'approval_until', { type: DataTypes.DATE(3), allowNull: true })
+      await addColumn(q, 'appointments', 'booked_via', { type: DataTypes.STRING(20), allowNull: true })
+    },
+  },
+  {
+    // Acciones que hace solo el agente (agendar, mover, cancelar, registrar un prospecto): sin persona.
+    id: '2026-12-15-05-acciones-del-agente',
+    up: async (q) => {
+      await widenEnum(q, 'agent_run_actions', 'action', AGENT_ACTIONS, 'appointment_booked')
+      if (await hasTable(q, 'agent_run_actions')) {
+        const userId = (await q.describeTable('agent_run_actions')).user_id
+        if (userId && !userId.allowNull) await q.changeColumn('agent_run_actions', 'user_id', { type: DataTypes.BIGINT.UNSIGNED, allowNull: true })
+      }
     },
   },
 ]

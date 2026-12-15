@@ -1,18 +1,51 @@
 import { Op } from 'sequelize'
-import type { AgentDataPort, ClientHealth, CountSummary } from 'bva-agents'
+import { catalogTerms, findAgent, rankCatalog, type AgentDataPort, type CatalogItem, type ClientHealth, type CountSummary } from 'bva-agents'
 import {
   Agent, AgentLicense, AgentRun, Appointment, Booking, Customer, Dispatch, Driver, Lead, Order, OrderItem, Product,
   Property, Receivable, Service, Staff, Subscription, Tenant, User, Vehicle,
 } from '../models/index.js'
 import type { Id } from '../models/shared.js'
 import { getExchangeRate, getWeather } from './externalData.js'
+import { sellableAgentCodes } from './agentCatalog.js'
+import { availableSlots } from './availability.js'
+import { bookAppointment, cancelAppointment, rescheduleAppointment } from './agendaBooking.js'
+import { agendaRules } from '../models/agenda.js'
+import { AgentProduct } from '../models/agentCommerce.js'
+import { config } from '../config/env.js'
 
 /** Máximo de filas que se suman en memoria por consulta (evita reportes que tumben el servidor). */
 const MAX_ROWS = 20_000
 const PAID = new Set(['paid', 'shipped', 'delivered'])
 
-/** Escapa los comodines de LIKE para que la búsqueda sea literal. */
-const likeTerm = (query: string) => `%${query.replace(/[\\%_]/g, '\\$&')}%`
+/** Candidatos por tipo antes de ordenar por coincidencias. */
+const CATALOG_CANDIDATES = 100
+const serviceItem = (sv: Service): CatalogItem => ({
+  kind: 'service', name: sv.name, description: sv.description ?? null, price: sv.price, currency: sv.currency, detail: `${sv.durationMin} min`,
+})
+const productItem = (p: Product): CatalogItem => ({
+  kind: 'product', name: p.name, description: p.description ?? null, price: p.price, currency: p.currency, detail: `${p.stock} en existencia`,
+})
+/**
+ * Agentes que vende BVA, como su catálogo: activos y vendibles (sin los internos), con el precio de
+ * la tienda (`agent_products`, sin IVA) y las ejecuciones incluidas. Los planes no tienen todavía
+ * una fuente en el backend: no se listan.
+ */
+async function bvaAgentOffers(): Promise<CatalogItem[]> {
+  const sellable = sellableAgentCodes()
+  const rows = await AgentProduct.findAll({ where: { kind: 'agent', isActive: true, code: { [Op.in]: sellable } }, order: [['name', 'ASC']] })
+  const tax = config.payments.taxRate
+  return rows.map((p) => ({
+    kind: 'service',
+    name: p.name,
+    description: findAgent(p.code)?.description ?? null,
+    price: p.price,
+    currency: p.currency,
+    detail: `Licencia mensual de un agente de IA, más IVA (${tax} %). Incluye ${p.includedRuns} ejecuciones al mes`,
+  }))
+}
+
+/** Escapa la barra invertida, % y _ del texto del usuario: en LIKE son comodines. */
+export const likeTerm = (query: string) => `%${query.replace(/[\\%_]/g, '\\$&')}%`
 const cents = (value: string | number | null | undefined) => Math.round(Number(value ?? 0) * 100)
 const money = (value: number) => (value / 100).toFixed(2)
 const countBy = <T>(rows: T[], key: (row: T) => string) =>
@@ -30,6 +63,12 @@ const OPEN_LEAD = ['new', 'contacted', 'qualified']
 export type AgentDataPortOptions = {
   /** true solo para la empresa de BVA: habilita el resumen de clientes (cifras agregadas). */
   platform?: boolean
+  /**
+   * true solo para la empresa de BVA: su catálogo suma los agentes que vende (agent_products, el
+   * mismo precio que muestra la tienda). Aparte de `platform` para que el bot de WhatsApp de BVA
+   * vea el catálogo sin habilitar el resumen de clientes.
+   */
+  platformCatalog?: boolean
   /** Zona de la empresa, para calcular "hoy" en cobros. */
   timezone?: string
 }
@@ -40,7 +79,7 @@ export type AgentDataPortOptions = {
  */
 export function createAgentDataPort(
   tenantId: Id,
-  { platform = false, timezone = 'America/Costa_Rica' }: AgentDataPortOptions = {},
+  { platform = false, platformCatalog = platform, timezone = 'America/Costa_Rica' }: AgentDataPortOptions = {},
 ): AgentDataPort {
   return {
     async findCustomers(query, limit) {
@@ -80,22 +119,38 @@ export function createAgentDataPort(
       })
     },
 
+    /**
+     * Busca por palabras (no la frase completa) y ordena por cuántas coinciden en nombre y
+     * descripción. Si ninguna coincide o no hay consulta, devuelve los primeros activos: así una
+     * lista vacía significa que la empresa no tiene catálogo.
+     */
     async searchCatalog(query, limit) {
-      const text = query ? { [Op.or]: [{ name: { [Op.like]: likeTerm(query) } }, { description: { [Op.like]: likeTerm(query) } }] } : {}
-      const [services, products] = await Promise.all([
-        Service.findAll({ where: { tenantId, isActive: true, ...text }, limit, order: [['name', 'ASC']] }),
-        Product.findAll({ where: { tenantId, isActive: true, ...text }, limit, order: [['name', 'ASC']] }),
-      ])
-      return [
-        ...services.map((sv) => ({
-          kind: 'service' as const, name: sv.name, description: sv.description ?? null, price: sv.price, currency: sv.currency, detail: `${sv.durationMin} min`,
-        })),
-        ...products.map((p) => ({
-          kind: 'product' as const, name: p.name, description: p.description ?? null, price: p.price, currency: p.currency, detail: `${p.stock} en existencia`,
-        })),
-      ].slice(0, limit)
+      const find = async (terms: string[], max: number) => {
+        const text = terms.length
+          ? { [Op.or]: terms.flatMap((t) => [{ name: { [Op.like]: likeTerm(t) } }, { description: { [Op.like]: likeTerm(t) } }]) }
+          : {}
+        const [services, products] = await Promise.all([
+          Service.findAll({ where: { tenantId, isActive: true, ...text }, limit: max, order: [['name', 'ASC']] }),
+          Product.findAll({ where: { tenantId, isActive: true, ...text }, limit: max, order: [['name', 'ASC']] }),
+        ])
+        return [...services.map(serviceItem), ...products.map(productItem)]
+      }
+      // BVA: los agentes que vende, filtrados en memoria (son pocos).
+      const offers = platformCatalog ? await bvaAgentOffers() : []
+      const terms = catalogTerms(query)
+      if (terms.length) {
+        const ranked = rankCatalog([...(await find(terms, CATALOG_CANDIDATES)), ...offers], terms)
+        if (ranked.length) return ranked.slice(0, limit)
+      }
+      return [...(await find([], limit)), ...offers].slice(0, limit)
     },
 
+    availableSlots(serviceName, fromUtc, toUtc, staffName) {
+      return availableSlots(tenantId, timezone, serviceName, fromUtc, toUtc, staffName)
+    },
+    bookAppointment: (booking) => bookAppointment(tenantId, timezone, booking),
+    rescheduleAppointment: (change) => rescheduleAppointment(tenantId, timezone, change),
+    cancelAppointment: (change) => cancelAppointment(tenantId, timezone, change),
     async salesSummary(from, to) {
       const rows = await Order.findAll({
         where: { tenantId, createdAt: between(from, to) },
@@ -123,8 +178,9 @@ export function createAgentDataPort(
     },
 
     async appointmentStats(from, to): Promise<CountSummary> {
-      const rows = await Appointment.findAll({ where: { tenantId, startsAt: between(from, to) }, attributes: ['status'], limit: MAX_ROWS })
-      return { total: rows.length, byStatus: countBy(rows, (a) => a.status) }
+      const rows = await Appointment.findAll({ where: { tenantId, startsAt: between(from, to) }, attributes: ['status', 'approvalUntil'], limit: MAX_ROWS })
+      // «por_aprobar»: las que agendó la IA y una persona aún no aprueba (aparte de «scheduled»).
+      return { total: rows.length, byStatus: countBy(rows, (a) => (a.status === 'scheduled' && a.approvalUntil ? 'por_aprobar' : a.status)) }
     },
 
     async listStaff() {
@@ -161,6 +217,8 @@ export function createAgentDataPort(
     },
 
     async appointmentsBetween(from, to) {
+      const { changeCutoffHours } = await agendaRules(tenantId)
+      const recentSince = Date.now() - changeCutoffHours * 3_600_000
       const rows = await Appointment.findAll({
         where: { tenantId, startsAt: between(from, to) },
         include: [
@@ -186,6 +244,9 @@ export function createAgentDataPort(
           staff: r.Staff?.fullName ?? null,
           customer: r.Customer.fullName,
           phone: r.Customer.phone ?? null,
+          porAprobar: a.status === 'scheduled' && Boolean(a.approvalUntil),
+          // El bot la agendó o la movió hace poco: el cliente ya tiene la confirmación en el chat.
+          recienAgendada: a.bookedVia === 'whatsapp' && a.updatedAt.getTime() >= recentSince,
         }
       })
     },

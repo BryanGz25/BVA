@@ -102,6 +102,17 @@ const mfaKeyMaterial = mfaKeyRaw ?? `mfa:${jwtSecret}`
 // volumen persistente y con respaldo.
 const filesDir = resolve(process.env.FILES_DIR?.trim() || fileURLToPath(new URL('../../storage/files', import.meta.url)))
 
+const REASONING_EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'max'] as const
+type ReasoningEffort = (typeof REASONING_EFFORTS)[number]
+
+/** Sin valor no se envía `reasoning_effort` y el proveedor usa su nivel por defecto. */
+function parseReasoningEffort(value: string | undefined): ReasoningEffort | undefined {
+  const clean = value?.trim()
+  if (!clean) return undefined
+  if ((REASONING_EFFORTS as readonly string[]).includes(clean)) return clean as ReasoningEffort
+  throw new Error(`AGENTS_LLM_REASONING_EFFORT debe ser uno de: ${REASONING_EFFORTS.join(', ')}`)
+}
+
 function parseThinking(value: string | undefined): 'disabled' | 'enabled' | 'omit' | undefined {
   if (value === undefined || value === '') return undefined
   if (value === 'disabled' || value === 'enabled' || value === 'omit') return value
@@ -204,6 +215,18 @@ export const config = Object.freeze({
     }),
     /** disabled (recomendado para agentes), enabled u omit (proveedores que no conocen el parámetro). */
     thinking: parseThinking(process.env.AGENTS_LLM_THINKING),
+    /**
+     * Esfuerzo de razonamiento (`reasoning_effort`). Gemini: minimal, low, medium o high (en Gemini 3
+     * no se apaga). DeepSeek: low, high o max. Vacío: no se envía (comportamiento de siempre).
+     */
+    reasoningEffort: parseReasoningEffort(process.env.AGENTS_LLM_REASONING_EFFORT),
+    /** Tope de una respuesta del bot de WhatsApp: el cliente espera en el chat. */
+    whatsappDeadlineMs: integer('AGENTS_WHATSAPP_DEADLINE_MS', 45_000, 5_000, 120_000),
+    /**
+     * Horas que el bot calla en un chat después de pasarlo a una persona, o después de que una
+     * persona escribió en él. Si nadie respondió, vuelve a contestar al vencer.
+     */
+    whatsappPauseHours: integer('AGENTS_WHATSAPP_PAUSE_HOURS', 2, 1, 168),
     /**
      * Tiempo máximo de una ejecución pedida por HTTP. Cloudflare (nube naranja) corta a los 100 s
      * con un 524: por debajo de eso el cliente siempre recibe la respuesta, y una ejecución que se

@@ -10,6 +10,11 @@ const activeField: CrmField = { name: 'isActive', label: f.isActive, type: 'bool
 const staffSource: CrmField = { name: 'staffId', label: f.staffId, type: 'select', source: { path: '/agenda/staff', label: (r) => str(r, 'fullName') } }
 const startsAt: CrmField = { name: 'startsAt', label: f.startsAt, type: 'datetime', required: true }
 const open = (r: CrmRow) => r.status === 'scheduled' || r.status === 'confirmed'
+/** La agendó el bot con aprobación y todavía nadie la aprueba ni la rechaza. */
+const awaiting = (r: CrmRow) => r.status === 'scheduled' && Boolean(r.approvalUntil)
+const approval = (id: string, label: string, path: string, confirm?: string): CrmAction => ({
+  id, label, access: 'write', kind: 'send', method: 'POST', when: awaiting, confirm, path: (r) => `/agenda/appointments/${r.id}/${path}`,
+})
 
 const appointmentStep = (id: string, label: string, status: string, when: CrmAction['when']): CrmAction => ({
   id, label, access: 'write', kind: 'send', method: 'PATCH', body: { status }, path: (r) => `/agenda/appointments/${r.id}`, when,
@@ -24,8 +29,13 @@ export const appointments: CrmResource = {
   dates: 'instant',
   csv: true,
   title: (r) => `${moment(r.startsAt)} · ${str(r, 'customer')}`,
-  details: (r) => [str(r, 'service'), str(r, 'staff'), str(r, 'customerPhone'), money(r.price), str(r, 'notes')],
-  badge: (r) => ({ value: str(r, 'status'), tone: r.status === 'completed' ? 'ok' : open(r) ? 'info' : 'off' }),
+  details: (r) => [
+    str(r, 'service'), str(r, 'staff'), str(r, 'customerPhone'), money(r.price), str(r, 'notes'),
+    awaiting(r) ? row.approvalUntil(moment(r.approvalUntil)) : r.bookedVia === 'whatsapp' ? row.byBot : '',
+  ],
+  badge: (r) => (awaiting(r)
+    ? { value: 'pending_approval', tone: 'warn' }
+    : { value: str(r, 'status'), tone: r.status === 'completed' ? 'ok' : open(r) ? 'info' : 'off' }),
   create: {
     access: 'write',
     fields: [
@@ -37,7 +47,9 @@ export const appointments: CrmResource = {
     ],
   },
   actions: [
-    appointmentStep('confirm', a.confirmIt, 'confirmed', (r) => r.status === 'scheduled'),
+    approval('approve', a.approveIt, 'approve'),
+    approval('reject', a.rejectIt, 'reject', crm.confirms.reject),
+    appointmentStep('confirm', a.confirmIt, 'confirmed', (r) => r.status === 'scheduled' && !awaiting(r)),
     appointmentStep('complete', a.complete, 'completed', open),
     appointmentStep('noshow', a.noShow, 'no_show', open),
     {

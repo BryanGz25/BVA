@@ -43,6 +43,29 @@ export const data: AgentDataPort = {
   async customerAppointments() {
     return [{ id: '50', startsAt: '2026-11-27T15:00:00.000Z', endsAt: '2026-11-27T15:45:00.000Z', status: 'scheduled', service: 'Limpieza dental', staff: 'Dra. Vargas' }]
   },
+  async availableSlots(serviceName, from, to, staffName) {
+    calls.push(`availableSlots:${serviceName}:${from.toISOString()}:${to.toISOString()}:${staffName ?? ''}`)
+    return {
+      servicio: 'Limpieza dental',
+      duracionMin: 45,
+      huecos: [
+        { slotId: 'slot-1', fechaLocal: '2026-11-26', horaLocal: '09:00', profesional: 'Dra. Vargas' },
+        { slotId: 'slot-2', fechaLocal: '2026-11-26', horaLocal: '10:30', profesional: 'Dra. Vargas' },
+      ],
+    }
+  },
+  async bookAppointment(booking) {
+    calls.push(`bookAppointment:${booking.slotId}:${booking.phone}:${booking.name ?? ''}`)
+    return { citaId: '77', servicio: 'Limpieza dental', fechaLocal: '2026-11-26', horaLocal: '09:00', profesional: 'Dra. Vargas', porAprobar: false }
+  },
+  async rescheduleAppointment(change) {
+    calls.push(`rescheduleAppointment:${change.customerIds.join(',')}:${change.appointmentId}:${change.slotId}`)
+    return { hecho: true, requierePersona: false, motivo: null, cita: { citaId: change.appointmentId, servicio: 'Limpieza dental', fechaLocal: '2026-11-26', horaLocal: '10:30', profesional: 'Dra. Vargas', porAprobar: false } }
+  },
+  async cancelAppointment(change) {
+    calls.push(`cancelAppointment:${change.customerIds.join(',')}:${change.appointmentId}`)
+    return { hecho: true, requierePersona: false, motivo: null, cita: null }
+  },
   async searchCatalog(query) {
     calls.push(`searchCatalog:${query}`)
     return [{ kind: 'service', name: 'Limpieza dental', description: null, price: '25000.00', currency: 'CRC', detail: '45 min' }]

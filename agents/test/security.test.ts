@@ -41,7 +41,7 @@ test('atención sin contacto verificado no puede consultar clientes aunque el me
   assert.equal(input.contactoVerificado, null)
   const llm = scriptedLlm([
     reply([call('buscar_clientes', { consulta: '8888-1234' }), call('citas_de_cliente', { clienteId: '1', dias: 30 })]),
-    final({ ...answer, escalar: true, motivoEscalamiento: 'Pide sus citas sin contacto verificado' }),
+    final({ ...answer, intencion: 'consulta', escalar: true, motivoEscalamiento: 'Pide sus citas sin contacto verificado' }),
   ])
   const outcome = await runAgent(atencion, input, scoped, llm.llm)
   assert.deepEqual(toolNames(llm.requests[0]), ['buscar_catalogo', 'registrar_prospecto', FINAL_TOOL])

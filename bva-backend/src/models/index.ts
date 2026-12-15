@@ -5,6 +5,7 @@ import { User, initUser } from './User.js'
 import { Subscription, initSubscription } from './Subscription.js'
 import { Customer, Lead, initCrm } from './crm.js'
 import { Service, Staff, Appointment, initServiceModule } from './serviceModule.js'
+import { AgendaSettings, BusinessClosure, BusinessHours, initAgenda } from './agenda.js'
 import { Property, Booking, initTourism } from './tourism.js'
 import { Product, Order, OrderItem, InventoryLog, initCommerce } from './commerce.js'
 import { SuperAdmin, initSuperAdmin } from './SuperAdmin.js'
@@ -45,6 +46,7 @@ export { AgentOrder, AgentPayment, AgentProduct, AgentQuota, AgentSubscription, 
 export { EmailBroadcast, PageVisit }
 export { PlatformSetting, SupportMessage, SupportTicket }
 export { AgentFollowUp, AgentRunAction, AgentSchedule, SupplierInvoice }
+export { AgendaSettings, BusinessClosure, BusinessHours }
 export { ValidationError } from './User.js'
 
 /**
@@ -58,6 +60,7 @@ export function initModels(connection: Sequelize) {
   initSubscription(connection)
   initCrm(connection)
   initServiceModule(connection)
+  initAgenda(connection)
   initTourism(connection)
   initCommerce(connection)
   initSuperAdmin(connection)
@@ -96,6 +99,9 @@ export function initModels(connection: Sequelize) {
   ownedByTenant(Service)
   ownedByTenant(Staff)
   ownedByTenant(Appointment)
+  ownedByTenant(BusinessHours)
+  ownedByTenant(BusinessClosure)
+  ownedByTenant(AgendaSettings)
   ownedByTenant(Property)
   ownedByTenant(Booking)
   ownedByTenant(Product)
@@ -107,6 +113,8 @@ export function initModels(connection: Sequelize) {
   Lead.belongsTo(Customer, { foreignKey: 'customerId', ...restrict })
   Lead.belongsTo(User, { as: 'assignee', foreignKey: 'assignedTo', ...restrict })
   Staff.belongsTo(User, { foreignKey: 'userId', ...restrict })
+  BusinessHours.belongsTo(Staff, { foreignKey: 'staffId', ...restrict })
+  BusinessClosure.belongsTo(Staff, { foreignKey: 'staffId', ...restrict })
 
   Appointment.belongsTo(Customer, { foreignKey: 'customerId', ...restrict })
   Appointment.belongsTo(Service, { foreignKey: 'serviceId', ...restrict })
@@ -256,7 +264,7 @@ export function initModels(connection: Sequelize) {
     Consent, PasswordResetToken, LoginChallenge, OauthFlow, MfaRecoveryCode, RequestAssignment, TenantRequestNote,
     WahaRule, WahaMessage, WahaSession, WahaChat, SubscriptionPayment, PlatformNote, LegalDocument, ReceivedInvoice, SocialPost, StoredFile,
     AgentProduct, AgentOrder, AgentSubscription, AgentPayment, PaymentEvent, AgentQuota, AgentTrial, PaymentCustomer,
-    PageVisit, EmailBroadcast, SupportTicket, SupportMessage, PlatformSetting, AgentRunAction, AgentSchedule, AgentFollowUp, SupplierInvoice,
+    PageVisit, EmailBroadcast, SupportTicket, SupportMessage, PlatformSetting, AgentRunAction, AgentSchedule, AgentFollowUp, SupplierInvoice, BusinessHours, BusinessClosure, AgendaSettings,
   }
 }
 

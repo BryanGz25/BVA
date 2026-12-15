@@ -9,6 +9,12 @@ import type { ChatMessage, ChatRequest, LlmClient, LlmResponse } from 'bva-agent
 
 export type Json = Record<string, unknown>
 type Call = { name: string; args: Json }
+/** Lo que devolvió buscar_catalogo: `{ resultados, coincidencias, catalogoVacio }` (o una lista, formato viejo). */
+const catalog = (results: Map<string, unknown>): Json[] | undefined => {
+  const found = results.get('buscar_catalogo') as Json[] | { resultados?: Json[] } | undefined
+  if (found === undefined) return undefined
+  return Array.isArray(found) ? found : (found.resultados ?? [])
+}
 
 /** Lo que va entre <datos>…</datos>, ya como objeto. */
 const unwrap = (content: string): unknown => JSON.parse(content.replace(/^<datos>|<\/datos>$/g, '').replace(/\\u003c/g, '<'))
@@ -62,7 +68,7 @@ const STEPS: Record<string, Step> = {
     return { reponer: [], sinMovimiento: [], resumen: 'Reponga primero lo que se agota antes.' }
   },
   rag(input, results) {
-    const items = results.get('buscar_catalogo') as Array<Json> | undefined
+    const items = catalog(results)
     // Busca con la palabra más larga de la pregunta, como haría el modelo con una palabra clave.
     const keyword = String(input.pregunta).split(/[^\p{L}]+/u).sort((x, y) => y.length - x.length)[0]
     if (!items) return [{ name: 'buscar_catalogo', args: { consulta: keyword } }]
@@ -72,7 +78,7 @@ const STEPS: Record<string, Step> = {
       : { respuesta: 'No lo encontré en el catálogo.', fuentes: [], sinInformacion: true }
   },
   redes(input, results) {
-    const items = results.get('buscar_catalogo') as Array<Json> | undefined
+    const items = catalog(results)
     if (!items) return [{ name: 'buscar_catalogo', args: { consulta: null } }]
     const name = String(items[0]?.name ?? 'nuestros servicios')
     return {
@@ -84,7 +90,7 @@ const STEPS: Record<string, Step> = {
     }
   },
   multimedia(input, results) {
-    const items = results.get('buscar_catalogo') as Array<Json> | undefined
+    const items = catalog(results)
     if (!items) return [{ name: 'buscar_catalogo', args: { consulta: null } }]
     return {
       titulo: String(items[0]?.name ?? 'Promoción'), texto: String(input.objetivo),

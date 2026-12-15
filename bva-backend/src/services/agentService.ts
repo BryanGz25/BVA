@@ -16,7 +16,13 @@ export function getLlmClient(agentCode?: string | null): LlmClient | null {
   const model = modelFor(agentCode)
   let client = clients.get(model)
   if (!client) {
-    client = createLlmClient({ apiKey: config.agents.apiKey, baseUrl: config.agents.baseUrl, model, thinking: config.agents.thinking })
+    client = createLlmClient({
+      apiKey: config.agents.apiKey,
+      baseUrl: config.agents.baseUrl,
+      model,
+      thinking: config.agents.thinking,
+      reasoningEffort: config.agents.reasoningEffort,
+    })
     clients.set(model, client)
   }
   return client

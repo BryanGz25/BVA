@@ -3,7 +3,11 @@ import { foreignKey, primaryKey, type Id } from './shared.js'
 
 /* ───────────── Lo que la empresa hizo con el resultado de un agente ───────────── */
 
-export const AGENT_ACTIONS = ['whatsapp', 'social_drafts', 'report_file', 'restock_file', 'supplier_invoice', 'assign_dispatches', 'lead_contacted'] as const
+export const AGENT_ACTIONS = [
+  'whatsapp', 'social_drafts', 'report_file', 'restock_file', 'supplier_invoice', 'assign_dispatches', 'lead_contacted',
+  // Lo que hizo solo el agente de atención (sin persona: userId null).
+  'appointment_booked', 'appointment_moved', 'appointment_cancelled', 'lead_captured',
+] as const
 export type AgentActionKind = (typeof AGENT_ACTIONS)[number]
 
 /**
@@ -15,7 +19,8 @@ export class AgentRunAction extends Model<InferAttributes<AgentRunAction>, Infer
   declare id: CreationOptional<Id>
   declare tenantId: Id
   declare runId: Id
-  declare userId: Id
+  /** Null cuando lo hizo el propio agente (agendar por WhatsApp, registrar un prospecto). */
+  declare userId: CreationOptional<Id | null>
   declare action: AgentActionKind
   declare itemKey: string
   /** Cómo se hizo: «enviado» por el panel, «enlace» (se abrió WhatsApp), «creado». */
@@ -173,7 +178,7 @@ export function initAgentWork(sequelize: Sequelize): void {
       id: primaryKey,
       tenantId: foreignKey(),
       runId: foreignKey(),
-      userId: foreignKey(),
+      userId: foreignKey(true),
       action: { type: DataTypes.ENUM(...AGENT_ACTIONS), allowNull: false },
       itemKey: { type: DataTypes.STRING(40), allowNull: false },
       mode: { type: DataTypes.STRING(20), allowNull: false },

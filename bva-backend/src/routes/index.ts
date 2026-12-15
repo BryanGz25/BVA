@@ -19,7 +19,7 @@ import { adminPolicy } from '../middlewares/adminPolicy.js'
 import { finance, smtpTest, system } from '../controllers/adminFinanceController.js'
 import * as teamV from '../validators/adminTeam.js'
 import { dashboard } from '../controllers/adminDashboardController.js'
-import { metrics } from '../controllers/adminMetricsController.js'
+import { catalogAlertList, metrics } from '../controllers/adminMetricsController.js'
 import { listBroadcasts, previewBroadcast, sendBroadcast } from '../controllers/adminEmailController.js'
 import { recordVisit } from '../controllers/visitController.js'
 import { search } from '../controllers/adminSearchController.js'
@@ -140,6 +140,7 @@ export function createRouter(limits: Partial<RateLimits> = {}, store?: RateLimit
   admin.delete('/team/:id/2fa', resetTeamMemberTwoFactor)
   admin.get('/dashboard', dashboard)
   admin.get('/metrics', metrics)
+  admin.get('/agents/catalog-alerts', catalogAlertList)
   admin.get('/search', validateQuery(adminToolsV.searchSchema), search)
   admin.get('/export', validateQuery(adminToolsV.exportSchema), exportTable)
   admin.get('/emails', validateQuery(pageSchema), listBroadcasts)

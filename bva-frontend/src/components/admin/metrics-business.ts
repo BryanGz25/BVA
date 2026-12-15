@@ -84,13 +84,24 @@ export class MetricsAi {
       {
         label: text.ai.okRate,
         value: `${share(ai.byResult.ok ?? 0, ai.runs30)} %`,
-        hint: `${text.ai.review}: ${count(ai.byResult.revisar ?? 0)} · ${text.ai.errors}: ${count(ai.byResult.error ?? 0)}`,
+        hint: ai.reliability
+          ? `${text.ai.approval}: ${count(ai.reliability.approval)} · ${text.ai.verification}: ${count(ai.reliability.verification)} · ${text.ai.errors}: ${count(ai.reliability.error)}`
+          : `${text.ai.review}: ${count(ai.byResult.revisar ?? 0)} · ${text.ai.errors}: ${count(ai.byResult.error ?? 0)}`,
       },
       { label: text.people.active, value: count(people.active), hint: `${text.people.recent}: ${count(people.activeLast7)}` },
     ]
   })
   protected readonly results = computed((): ShareItem[] => {
     const r = this.ai().byResult
+    const split = this.ai().reliability
+    if (split) {
+      return [
+        { id: 'ok', label: text.ai.okRate, value: split.ok, tone: 'good' },
+        { id: 'approval', label: text.ai.approval, value: split.approval, tone: 'warn' },
+        { id: 'verification', label: text.ai.verification, value: split.verification },
+        { id: 'error', label: text.ai.errors, value: split.error, tone: 'bad' },
+      ]
+    }
     return [
       { id: 'ok', label: text.ai.okRate, value: r.ok ?? 0, tone: 'good' },
       { id: 'revisar', label: text.ai.review, value: r.revisar ?? 0, tone: 'warn' },

@@ -77,7 +77,10 @@ export class WahaChat extends Model<InferAttributes<WahaChat>, InferCreationAttr
   declare tenantId: Id
   declare chatId: string
   declare botPaused: CreationOptional<boolean>
+  /** Persona que pausó el bot; null = lo pausó la IA al pasar el chat a una persona (esa pausa vence). */
   declare pausedBy: CreationOptional<Id | null>
+  /** Cuándo empezó la pausa. Null en filas viejas: cuenta updatedAt. */
+  declare pausedAt: CreationOptional<Date | null>
   declare createdAt: CreationOptional<Date>
   declare updatedAt: CreationOptional<Date>
 }
@@ -97,6 +100,7 @@ export function initWaha(sequelize: Sequelize): void {
       chatId: { type: DataTypes.STRING(80), allowNull: false },
       botPaused: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
       pausedBy: foreignKey(true),
+      pausedAt: { type: DataTypes.DATE(3), allowNull: true },
       createdAt: DataTypes.DATE(3),
       updatedAt: DataTypes.DATE(3),
     },

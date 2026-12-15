@@ -1,4 +1,4 @@
-import { LlmError, type ChatMessage, type LlmClient, type LlmTool, type LlmUsage, type ToolCall } from './llm.js'
+import { LlmError, type ChatMessage, type LlmClient, type LlmInfo, type LlmTool, type LlmUsage, type ToolCall } from './llm.js'
 import { AgentInputError, validate } from './schema.js'
 import type { AgentContext, AgentDefinition, AgentInput, AgentOutput, RunMemory, RunResult, ToolDefinition } from './types.js'
 
@@ -14,20 +14,40 @@ const MAX_FIXES = 2
 const MAX_TOOL_RESULT_CHARS = 12_000
 const MAX_ARRAY_ITEMS = 60
 const MAX_NAME_CHARS = 80
-const OUT_OF_TIME = 'El agente superó el tiempo máximo de ejecución'
+/** Motivo de una ejecución cortada por su tiempo límite (también lo distingue el bot de WhatsApp). */
+export const OUT_OF_TIME_ERROR = 'El agente superó el tiempo máximo de ejecución'
+const OUT_OF_TIME = OUT_OF_TIME_ERROR
 
 export type ToolTrace = { name: string; ok: boolean }
 
+/**
+ * Por qué quedó en «revisar»: 'approval' = el agente pide aprobación por diseño (su `review`);
+ * 'verification' = el motor agotó las correcciones y la verificación sigue pendiente.
+ */
+export type ReviewKind = 'approval' | 'verification'
+
+/** Herramientas que cambian datos: su resultado se entrega al backend para registrar la acción. */
+export const EFFECT_TOOLS = new Set(['agendar_cita', 'reprogramar_cita', 'cancelar_cita', 'registrar_prospecto'])
+
+/** Lo que una herramienta cambió de verdad (aunque la ejecución termine en error o en revisión). */
+export type RunEffect = { tool: string; result: unknown }
+
 export type RunOutcome = {
+  /** Cambios hechos por herramientas (agendar, mover, cancelar, registrar prospecto). Sin texto de la conversación. */
+  effects?: RunEffect[]
   result: RunResult
   output: AgentOutput | null
   /** Por qué necesita revisión humana (result = 'revisar'). */
   reviewReason: string | null
+  /** Solo con result = 'revisar': aprobación por diseño o verificación fallida. */
+  reviewKind: ReviewKind | null
   /** Mensaje seguro para mostrar (result = 'error'). */
   error: string | null
   steps: number
   usage: LlmUsage
   tools: ToolTrace[]
+  /** Proveedor (host) y modelo que atendieron la ejecución; null con clientes simulados. */
+  llm: LlmInfo | null
   /** Error original para el registro del servidor; nunca se envía al cliente. */
   internalError?: unknown
 }
@@ -95,10 +115,11 @@ const toLlmTools = (agent: AgentDefinition, tools: ToolDefinition[]): LlmTool[] 
 ]
 
 /** Herramientas de esta entrada: `toolsFor` solo puede reducir o reemplazar por nombre, nunca agregar. */
-const activeTools = (agent: AgentDefinition, input: AgentInput): ToolDefinition[] => {
-  if (!agent.toolsFor) return agent.tools
+const activeTools = (agent: AgentDefinition, input: AgentInput, ctx: AgentContext): ToolDefinition[] => {
+  const ready = (tool: ToolDefinition) => !tool.requires || ctx.capabilities?.[tool.requires] === true
+  if (!agent.toolsFor) return agent.tools.filter(ready)
   const allowed = new Set(agent.tools.map((tool) => tool.name))
-  return agent.toolsFor(input).filter((tool) => allowed.has(tool.name))
+  return agent.toolsFor(input).filter((tool) => allowed.has(tool.name) && ready(tool))
 }
 
 /** Acepta JSON con cercos de markdown (```json ... ```), que algunos modelos agregan. */
@@ -184,8 +205,9 @@ export async function runAgent(
   const controller = new AbortController()
   if (deadlineMs <= 0) controller.abort()
   const timer = setTimeout(() => controller.abort(), Math.max(0, deadlineMs))
+  const deadline = Date.now() + Math.max(0, deadlineMs)
   try {
-    return await loop(agent, input, ctx, llm, options, controller.signal)
+    return await loop(agent, input, ctx, llm, options, controller.signal, deadline)
   } finally {
     clearTimeout(timer)
   }
@@ -198,16 +220,19 @@ async function loop(
   llm: LlmClient,
   { maxSteps = agent.maxSteps ?? DEFAULT_MAX_STEPS, maxToolCalls = DEFAULT_MAX_TOOL_CALLS, maxTotalTokens = DEFAULT_MAX_TOTAL_TOKENS }: RunOptions,
   signal: AbortSignal,
+  deadline: number,
 ): Promise<RunOutcome> {
   const usage: LlmUsage = { promptTokens: 0, completionTokens: 0, cacheHitTokens: 0 }
   const tools: ToolTrace[] = []
-  const usable = activeTools(agent, input)
+  const effects: RunEffect[] = []
+  const usable = activeTools(agent, input, ctx)
   const llmTools = toLlmTools(agent, usable)
   const byName = new Map(usable.map((tool) => [tool.name, tool]))
   const cache = new Map<string, unknown>()
   const memory: RunMemory = {
     input,
     now: ctx.now,
+    tools: usable.map((tool) => tool.name),
     calls: [],
     results: <T>(tool: string) => memory.calls.filter((c) => c.tool === tool).map((c) => c.result as T),
   }
@@ -218,18 +243,36 @@ async function loop(
   let toolCallsUsed = 0
   let fixes = 0
 
+  const llmInfo = llm.info ?? null
   const fail = (error: string, steps: number, internalError?: unknown): RunOutcome => ({
-    result: 'error', output: null, reviewReason: null, error, steps, usage, tools, internalError,
+    result: 'error', output: null, reviewReason: null, reviewKind: null, error, steps, usage, tools, effects, llm: llmInfo, internalError,
   })
+
+  /**
+   * Toda corrección gasta uno de los MAX_FIXES intentos, sea de formato, de herramientas
+   * obligatorias o de verificación: así un modelo terco no quema los 8 pasos.
+   */
+  const askToFix = (problems: string[]): string[] | null => {
+    if (fixes >= MAX_FIXES) return null
+    fixes++
+    return problems.slice(0, 10)
+  }
 
   /** Resultado final con revisión en código. Devuelve el outcome o los problemas a corregir. */
   const settle = (args: AgentOutput, step: number): RunOutcome | string[] => {
     const problems = validate(agent.output, args)
-    if (problems.length) return problems.slice(0, 10)
+    if (problems.length) {
+      // Sin formato válido no hay nada que entregar, ni siquiera para revisión.
+      return askToFix(problems) ?? fail(`El resultado no cumple el formato tras ${MAX_FIXES} correcciones`, step)
+    }
 
     const used = new Set(memory.calls.map((c) => c.tool))
     const missing = (agent.requiredTools ?? []).filter((name) => !used.has(name))
-    if (missing.length) return [`Antes de entregar debes consultar: ${missing.join(', ')}. No inventes datos.`]
+    if (missing.length) {
+      // Un resultado sin consultar los datos sería inventado: no se entrega.
+      return askToFix([`Antes de entregar debes consultar: ${missing.join(', ')}. No inventes datos.`])
+        ?? fail(`El agente entregó sin consultar ${missing.join(', ')} tras ${MAX_FIXES} correcciones`, step)
+    }
 
     let verifyProblems: string[] = []
     try {
@@ -237,9 +280,9 @@ async function loop(
     } catch (error) {
       return fail('No se pudo verificar el resultado del agente', step, error)
     }
-    if (verifyProblems.length && fixes < MAX_FIXES) {
-      fixes++
-      return verifyProblems.slice(0, 10)
+    if (verifyProblems.length) {
+      const fix = askToFix(verifyProblems)
+      if (fix) return fix
     }
 
     let output = args
@@ -251,8 +294,12 @@ async function loop(
       return fail('No se pudo revisar el resultado del agente', step, error)
     }
     // Si tras los intentos sigue sin cuadrar, se entrega igual pero marcado para una persona.
-    if (verifyProblems.length) reviewReason = `Verificación pendiente: ${verifyProblems.slice(0, 3).join('; ')}`
-    return { result: reviewReason ? 'revisar' : 'ok', output, reviewReason, error: null, steps: step, usage, tools }
+    let reviewKind: ReviewKind | null = reviewReason ? 'approval' : null
+    if (verifyProblems.length) {
+      reviewReason = `Verificación pendiente: ${verifyProblems.slice(0, 3).join('; ')}`
+      reviewKind = 'verification'
+    }
+    return { result: reviewReason ? 'revisar' : 'ok', output, reviewReason, reviewKind, error: null, steps: step, usage, tools, effects, llm: llmInfo }
   }
 
   for (let step = 1; step <= maxSteps; step++) {
@@ -260,7 +307,7 @@ async function loop(
 
     let response
     try {
-      response = await withinDeadline(llm.chat({ messages, tools: llmTools, signal }), signal)
+      response = await withinDeadline(llm.chat({ messages, tools: llmTools, signal, deadline }), signal)
     } catch (error) {
       if (signal.aborted) return fail(OUT_OF_TIME, step, error)
       return fail(error instanceof LlmError ? error.message : 'Falló la llamada al proveedor de IA', step, error)
@@ -340,6 +387,7 @@ async function loop(
         const result = await withinDeadline(tool.execute(args, ctx, signal), signal)
         cache.set(key, result)
         memory.calls.push({ tool: tool.name, args, result })
+        if (EFFECT_TOOLS.has(tool.name)) effects.push({ tool: tool.name, result })
         tools.push({ name: tool.name, ok: true })
         replyData(result)
       } catch (error) {

@@ -1,6 +1,8 @@
+import { recordBotEffects } from './agentBotActions.js'
 import { AgentInputError, runAgent, type AgentDefinition } from 'bva-agents'
 import { config } from '../config/env.js'
-import { AgentRun, type Agent, type Tenant } from '../models/index.js'
+import { AgentRun, TenantModule, type Agent, type Tenant } from '../models/index.js'
+import { agendaReady } from './availability.js'
 import type { Id } from '../models/shared.js'
 import { HttpError } from '../utils/httpError.js'
 import { logger } from '../utils/logger.js'
@@ -47,6 +49,8 @@ export async function executeAgent({ tenant, agent, catalogEntry, body, platform
       timezone: tenant.timezone,
       now,
       data: createAgentDataPort(tenant.id, { platform, timezone: tenant.timezone }),
+      // La agenda (disponibilidad) solo con el módulo de citas y el horario configurado.
+      capabilities: { agenda: await agendaReady(tenant.id, await TenantModule.enabledKeys(tenant.id)) },
     },
     llm,
     { deadlineMs: config.agents.runDeadlineMs },
@@ -65,13 +69,17 @@ export async function executeAgent({ tenant, agent, catalogEntry, body, platform
     result: outcome.result,
     output: outcome.output,
     reviewReason: outcome.reviewReason?.slice(0, 300) ?? null,
+    reviewKind: outcome.result === 'revisar' ? outcome.reviewKind : null,
     error: outcome.error?.slice(0, 300) ?? null,
     steps: outcome.steps,
     promptTokens: outcome.usage.promptTokens,
     completionTokens: outcome.usage.completionTokens,
     cacheHitTokens: outcome.usage.cacheHitTokens,
     durationMs: Date.now() - startedAt,
+    provider: outcome.llm?.provider ?? null,
+    model: outcome.llm?.model ?? null,
   })
+  await recordBotEffects(tenant.id, run.id, outcome.effects ?? [])
   run.agent = catalogEntry
   return run
 }

@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { approveRun, askRag, listAgents, listRuns, runAgentHandler } from '../controllers/agentController.js'
+import { approveRun, askRag, getCatalogStatus, getReliability, listAgents, listRuns, runAgentHandler } from '../controllers/agentController.js'
 import { createAgentToken, listAgentTokens, revokeAgentToken } from '../controllers/agentTokenController.js'
 import { getRunActions, listSupplierInvoices, postRunAction, reviewSupplierInvoice, uploadSupplierXml } from '../controllers/agentWorkController.js'
 import { listSchedules, todayActivity, updateSchedule } from '../controllers/agentScheduleController.js'
@@ -9,7 +9,7 @@ import { makeLimiter, type RateLimitStoreFactory } from '../middlewares/rateLimi
 import { requireRole } from '../middlewares/requireRole.js'
 import { validateBody, validateIds, validateQuery } from '../middlewares/validateRequest.js'
 import { agentInputSchema, newAgentTokenSchema } from '../validators/agents.js'
-import { agentScheduleSchema, followUpOutcomeSchema, runActionSchema, runListSchema, supplierInvoiceListSchema, supplierInvoiceReviewSchema, supplierXmlSchema } from '../validators/agentRuns.js'
+import { agentScheduleSchema, followUpOutcomeSchema, reliabilitySchema, runActionSchema, runListSchema, supplierInvoiceListSchema, supplierInvoiceReviewSchema, supplierXmlSchema } from '../validators/agentRuns.js'
 
 /** /api/agents — acepta la sesión del usuario (JWT) o un token de agente. */
 export function createAgentRouter(store?: RateLimitStoreFactory) {
@@ -27,6 +27,7 @@ export function createAgentRouter(store?: RateLimitStoreFactory) {
   const router = Router()
   router.use(verifyAgentAuth)
   router.get('/', listAgents)
+  router.get('/catalog-status', getCatalogStatus)
   router.post('/rag/ask', runLimiter, validateBody(agentInputSchema), askRag)
   router.post('/:slug/run', runLimiter, validateBody(agentInputSchema), runAgentHandler)
   return router
@@ -35,6 +36,7 @@ export function createAgentRouter(store?: RateLimitStoreFactory) {
 /** /api/agent-runs — bitácora. Solo con sesión (va después de verifyToken). */
 export const agentRunRouter = validateIds(Router())
 agentRunRouter.get('/', requireRole('owner', 'admin', 'agent', 'viewer'), validateQuery(runListSchema), listRuns)
+agentRunRouter.get('/reliability', requireRole('owner', 'admin', 'viewer'), validateQuery(reliabilitySchema), getReliability)
 agentRunRouter.post('/:id/approve', requireRole('owner', 'admin'), approveRun)
 // Acciones reales con el resultado: el servicio revisa qué rol puede cada una (WhatsApp, también el colaborador).
 agentRunRouter.get('/:id/actions', requireRole('owner', 'admin', 'agent'), getRunActions)

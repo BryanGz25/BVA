@@ -25,7 +25,7 @@ async function request(path: string, init: RequestInit): Promise<Response> {
 }
 
 /** Crea, cambia o elimina. La API exige JSON en toda petición que cambie datos. */
-export async function crmSend(method: 'POST' | 'PATCH' | 'DELETE', path: string, body: Record<string, unknown> = {}): Promise<void> {
+export async function crmSend(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body: Record<string, unknown> = {}): Promise<void> {
   await request(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 }
 

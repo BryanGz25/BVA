@@ -68,3 +68,19 @@ describe('percent', () => {
     expect(percent(8.3)).toBe('8,3 %')
   })
 })
+
+describe('citas por aprobar (las agendó el bot)', () => {
+  const pending = { id: 9, status: 'scheduled', approvalUntil: '2027-01-11T18:00:00.000Z', bookedVia: 'whatsapp' }
+  it('se distinguen y se aprueban o rechazan, en vez de confirmarse', () => {
+    expect(appointments.badge?.(pending)).toEqual({ value: 'pending_approval', tone: 'warn' })
+    expect(valueLabel('pending_approval', appointments.labels)).toBe('Por aprobar')
+    const ids = actionsFor(appointments, 'agent', pending).map((a) => a.id)
+    expect(ids).toEqual(expect.arrayContaining(['approve', 'reject']))
+    expect(ids).not.toContain('confirm')
+  })
+  it('una cita normal no ofrece aprobar ni rechazar', () => {
+    const ids = actionsFor(appointments, 'agent', { id: 3, status: 'scheduled', approvalUntil: null }).map((a) => a.id)
+    expect(ids).toContain('confirm')
+    expect(ids).not.toContain('approve')
+  })
+})
